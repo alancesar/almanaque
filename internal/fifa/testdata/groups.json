@@ -1,0 +1,326 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdGroup": "289275",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group A"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-11T00:00:00Z",
+      "EndDate": "2026-06-24T00:00:00Z",
+      "SequenceOrder": 1,
+      "Properties": {
+        "IdIFES": "289275"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289276",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group B"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-12T00:00:00Z",
+      "EndDate": "2026-06-24T00:00:00Z",
+      "SequenceOrder": 2,
+      "Properties": {
+        "IdIFES": "289276"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289277",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group C"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-13T00:00:00Z",
+      "EndDate": "2026-06-24T00:00:00Z",
+      "SequenceOrder": 3,
+      "Properties": {
+        "IdIFES": "289277"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289278",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group D"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-12T00:00:00Z",
+      "EndDate": "2026-06-25T00:00:00Z",
+      "SequenceOrder": 4,
+      "Properties": {
+        "IdIFES": "289278"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289279",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group E"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-14T00:00:00Z",
+      "EndDate": "2026-06-25T00:00:00Z",
+      "SequenceOrder": 5,
+      "Properties": {
+        "IdIFES": "289279"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289280",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group F"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-14T00:00:00Z",
+      "EndDate": "2026-06-25T00:00:00Z",
+      "SequenceOrder": 6,
+      "Properties": {
+        "IdIFES": "289280"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289281",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group G"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-15T00:00:00Z",
+      "EndDate": "2026-06-26T00:00:00Z",
+      "SequenceOrder": 7,
+      "Properties": {
+        "IdIFES": "289281"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289282",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group H"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-15T00:00:00Z",
+      "EndDate": "2026-06-26T00:00:00Z",
+      "SequenceOrder": 8,
+      "Properties": {
+        "IdIFES": "289282"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289283",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group I"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-16T00:00:00Z",
+      "EndDate": "2026-06-26T00:00:00Z",
+      "SequenceOrder": 9,
+      "Properties": {
+        "IdIFES": "289283"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdGroup": "289284",
+      "IdSeason": "285023",
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "IdCompetition": "17",
+      "IdStage": "289273",
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group J"
+        }
+      ],
+      "Description": [],
+      "StartDate": "2026-06-16T00:00:00Z",
+      "EndDate": "2026-06-27T00:00:00Z",
+      "SequenceOrder": 10,
+      "Properties": {
+        "IdIFES": "289284"
+      },
+      "IsUpdateable": null
+    }
+  ]
+}

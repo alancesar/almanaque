@@ -1,6 +1,6 @@
 # Integration tests for `internal/fifa`
 
-> **Status:** planned, not implemented. This document describes work to be done.
+> **Status:** Step 1 ✓ complete (fixtures captured). Steps 2–3 in progress.
 
 ## Context
 

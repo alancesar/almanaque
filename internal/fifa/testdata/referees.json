@@ -1,0 +1,296 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdAssociation": "VEN",
+      "IdReferee": "221377",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Juan SOTO"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Juan SOTO"
+        }
+      ],
+      "Country": "VEN",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1977-10-14T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 1,
+      "Height": 183,
+      "Weight": 79,
+      "MotherTonge": "SPA",
+      "Properties": {
+        "IdIFES": "221377"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "CMR",
+      "IdReferee": "240345",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Elvis NOUPUE"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Elvis NOUPUE"
+        }
+      ],
+      "Country": "CMR",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1983-07-25T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 2,
+      "Height": 173,
+      "Weight": 78,
+      "MotherTonge": "FRE",
+      "Properties": {
+        "IdIFES": "240345"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "TGA",
+      "IdReferee": "241934",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Tevita MAKASINI"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Tevita MAKASINI"
+        }
+      ],
+      "Country": "TGA",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1976-11-26T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 2,
+      "Height": 180,
+      "Weight": 73,
+      "MotherTonge": "ENG",
+      "Properties": {
+        "IdIFES": "241934"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "GAM",
+      "IdReferee": "258226",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Bakary GASSAMA"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Bakary GASSAMA"
+        }
+      ],
+      "Country": "GAM",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1979-02-10T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 1,
+      "Height": 184,
+      "Weight": 66,
+      "MotherTonge": "ENG",
+      "Properties": {
+        "IdIFES": "258226"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "ZAM",
+      "IdReferee": "261888",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Janny SIKAZWE"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Janny SIKAZWE"
+        }
+      ],
+      "Country": "ZAM",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1979-05-26T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 1,
+      "Height": 182,
+      "Weight": 74,
+      "MotherTonge": "ENG",
+      "Properties": {
+        "IdIFES": "261888"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "VEN",
+      "IdReferee": "262055",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Jorge Urrego Martínez"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Jorge URREGO"
+        }
+      ],
+      "Country": "VEN",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1981-10-09T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 2,
+      "Height": 166,
+      "Weight": 55,
+      "MotherTonge": "SPA",
+      "Properties": {
+        "IdIFES": "262055"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "NZL",
+      "IdReferee": "279473",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Mark RULE"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Mark RULE"
+        }
+      ],
+      "Country": "NZL",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1981-06-08T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 2,
+      "Height": 184,
+      "Weight": 80,
+      "MotherTonge": "ENG",
+      "Properties": {
+        "IdIFES": "279473"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "NED",
+      "IdReferee": "279576",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Pol van Boekel"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Pol VAN BOEKEL"
+        }
+      ],
+      "Country": "NED",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1975-09-19T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 1,
+      "Height": 187,
+      "Weight": 80,
+      "MotherTonge": "ENG",
+      "Properties": {
+        "IdIFES": "279576"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "ESP",
+      "IdReferee": "280881",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Roberto Díaz Pérez Del Palomar"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Roberto DIAZ"
+        }
+      ],
+      "Country": "ESP",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1976-04-29T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 2,
+      "Height": 186,
+      "Weight": 85,
+      "MotherTonge": "SPA",
+      "Properties": {
+        "IdIFES": "280881"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdAssociation": "MEX",
+      "IdReferee": "280936",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Alberto Morín Méndez"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Alberto MORIN"
+        }
+      ],
+      "Country": "MEX",
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "BirthDate": "1980-08-10T00:00:00Z",
+      "InternationalSince": null,
+      "Role": 2,
+      "Height": 176,
+      "Weight": 77,
+      "MotherTonge": "SPA",
+      "Properties": {
+        "IdIFES": "280936"
+      },
+      "IsUpdateable": null
+    }
+  ]
+}

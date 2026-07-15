@@ -1,0 +1,44 @@
+{
+  "IdTeam": "1903518",
+  "IdConfederation": "CONCACAF",
+  "ActiveStatus": null,
+  "Type": 0,
+  "AgeType": 7,
+  "FootballType": 0,
+  "Gender": 1,
+  "Name": [
+    {
+      "Locale": "en-GB",
+      "Description": "América"
+    }
+  ],
+  "IdAssociation": "MEX",
+  "IdCity": null,
+  "Headquarters": null,
+  "TrainingCentre": null,
+  "OfficialSite": null,
+  "City": "Coyoacán, 04850 Ciudad de México",
+  "IdCountry": "MEX",
+  "PostalCode": null,
+  "RegionName": null,
+  "ShortClubName": "Club América",
+  "Abbreviation": "CFA",
+  "Street": "Prol. División del Nte. 3901,, Coapa, Ex-Hacienda Coapa,",
+  "FoundationYear": 1916,
+  "Stadium": null,
+  "PictureUrl": "https://api.fifa.com/api/v3/picture/teams-{format}-{size}/1903518",
+  "ThumbnailUrl": null,
+  "DisplayName": [
+    {
+      "Locale": "en-GB",
+      "Description": "CFA"
+    }
+  ],
+  "Content": [],
+  "Properties": {
+    "StatsPerformIfesId": "1903518",
+    "IdStatsPerform": "eu8c408f59yx7egaqossbv25e",
+    "IdIFES": "1903518"
+  },
+  "IsUpdateable": null
+}
