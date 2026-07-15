@@ -23,15 +23,15 @@ type (
 
 func (rr refereeResponse) ToDomain() football.Referee {
 	return football.Referee{
-		RefereeID:     stringToUint(rr.IdReferee),
-		AssociationID: rr.IdAssociation,
-		Name:          rr.Name.Value(),
-		Alias:         rr.Alias.Value(),
-		CountryCode:   rr.Country,
-		BirthDate:     rr.BirthDate,
-		Role:          football.RefereeRole(rr.Role),
-		Height:        rr.Height,
-		Weight:        rr.Weight,
+		RefereeID:       stringToUint(rr.IdReferee),
+		AssociationCode: rr.IdAssociation,
+		Name:            rr.Name.Value(),
+		Alias:           rr.Alias.Value(),
+		CountryCode:     rr.Country,
+		BirthDate:       rr.BirthDate,
+		Role:            football.RefereeRole(rr.Role),
+		Height:          rr.Height,
+		Weight:          rr.Weight,
 	}
 }
 

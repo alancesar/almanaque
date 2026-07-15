@@ -2,7 +2,7 @@ package football
 
 type (
 	Confederation struct {
-		ConfederationID      string `json:"confederation_id"`
+		ConfederationCode    string `json:"confederation_code"`
 		Name                 string `json:"name"`
 		Acronym              string `json:"acronym"`
 		CountryCode          string `json:"country_code"`

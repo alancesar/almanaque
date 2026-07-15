@@ -9,15 +9,15 @@ type (
 	TeamType uint
 
 	Team struct {
-		TeamID          uint     `json:"team_id"`
-		CountryCode     string   `json:"country_code"`
-		AssociationID   string   `json:"association_id"`
-		ConfederationID string   `json:"confederation_id"`
-		Name            string   `json:"name"`
-		DisplayName     string   `json:"display_name"`
-		ShortName       string   `json:"short_name"`
-		Gender          Gender   `json:"gender"`
-		Type            TeamType `json:"type"`
+		TeamID             uint     `json:"team_id"`
+		CountryCode        string   `json:"country_code"`
+		AssociationCode    string   `json:"association_code"`
+		ConfederationCode  string   `json:"confederation_code"`
+		Name               string   `json:"name"`
+		DisplayName        string   `json:"display_name"`
+		ShortName          string   `json:"short_name"`
+		Gender             Gender   `json:"gender"`
+		Type               TeamType `json:"type"`
 	}
 )
 

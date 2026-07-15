@@ -28,15 +28,15 @@ type (
 	RefereeRole uint
 
 	Referee struct {
-		RefereeID     uint        `json:"referee_id"`
-		AssociationID string      `json:"association_id"`
-		Name          string      `json:"name"`
-		Alias         string      `json:"alias"`
-		CountryCode   string      `json:"country_code"`
-		BirthDate     time.Time   `json:"birth_date"`
-		Role          RefereeRole `json:"role"`
-		Height        uint        `json:"height"`
-		Weight        uint        `json:"weight"`
+		RefereeID       uint        `json:"referee_id"`
+		AssociationCode string      `json:"association_code"`
+		Name            string      `json:"name"`
+		Alias           string      `json:"alias"`
+		CountryCode     string      `json:"country_code"`
+		BirthDate       time.Time   `json:"birth_date"`
+		Role            RefereeRole `json:"role"`
+		Height          uint        `json:"height"`
+		Weight          uint        `json:"weight"`
 	}
 )
 

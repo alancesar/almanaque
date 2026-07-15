@@ -96,10 +96,54 @@ func (c Client) GetGroups(seasonID uint) ([]football.Group, error) {
 	return response.Results.ToDomain(), nil
 }
 
+func (c Client) GetStadiums(seasonID uint) ([]football.Stadium, error) {
+	url := fmt.Sprintf("%s/stadiums/season/%d", c.BasePath, seasonID)
+
+	var response SearchResponse[StadiumsResponse]
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Results.ToDomain(), nil
+}
+
 func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
 	url := fmt.Sprintf("%s/seasonreferees/season/%d", c.BasePath, seasonID)
 
 	var response SearchResponse[RefereesResponse]
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Results.ToDomain(), nil
+}
+
+func (c Client) GetCountry(countryCode string) (football.Country, error) {
+	url := fmt.Sprintf("%s/countries/%s", c.BasePath, countryCode)
+
+	var country CountryResponse
+	if err := c.doGet(url, &country); err != nil {
+		return football.Country{}, err
+	}
+
+	return country.ToDomain(), nil
+}
+
+func (c Client) GetCity(cityID uint) (football.City, error) {
+	url := fmt.Sprintf("%s/cities/id/%d", c.BasePath, cityID)
+
+	var city CityResponse
+	if err := c.doGet(url, &city); err != nil {
+		return football.City{}, err
+	}
+
+	return city.ToDomain(), nil
+}
+
+func (c Client) GetConfederations() ([]football.Confederation, error) {
+	url := fmt.Sprintf("%s/confederations", c.BasePath)
+
+	var response SearchResponse[ConfederationsResponse]
 	if err := c.doGet(url, &response); err != nil {
 		return nil, err
 	}

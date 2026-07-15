@@ -17,7 +17,7 @@ func (cr CountryResponse) ToDomain() football.Country {
 		CountryCode: cr.IdCountry,
 		Name:        cr.Name,
 		Alias:       cr.Alias.Value(),
-		ISO2:        cr.Iso3166Alpha2,
-		ISO3:        cr.Iso3166Alpha3,
+		ISO2Code:    cr.Iso3166Alpha2,
+		ISO3Code:    cr.Iso3166Alpha3,
 	}
 }

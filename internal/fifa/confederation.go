@@ -17,7 +17,7 @@ type (
 
 func (cr ConfederationResponse) ToDomain() football.Confederation {
 	return football.Confederation{
-		ConfederationID:      cr.IdConfederation,
+		ConfederationCode:    cr.IdConfederation,
 		Name:                 cr.Name.Value(),
 		Acronym:              cr.ConfederationAcronym.Value(),
 		CountryCode:          cr.Country,

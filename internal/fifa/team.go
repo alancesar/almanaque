@@ -19,14 +19,14 @@ type (
 
 func (tr TeamResponse) ToDomain() football.Team {
 	return football.Team{
-		TeamID:          stringToUint(tr.IdTeam),
-		CountryCode:     tr.IdCountry,
-		AssociationID:   tr.IdAssociation,
-		ConfederationID: tr.IdConfederation,
-		Name:            tr.Name.Value(),
-		DisplayName:     tr.DisplayName.Value(),
-		ShortName:       tr.ShortClubName,
-		Gender:          football.Gender(tr.Gender),
-		Type:            football.TeamType(tr.Type),
+		TeamID:            stringToUint(tr.IdTeam),
+		CountryCode:       tr.IdCountry,
+		AssociationCode:   tr.IdAssociation,
+		ConfederationCode: tr.IdConfederation,
+		Name:              tr.Name.Value(),
+		DisplayName:       tr.DisplayName.Value(),
+		ShortName:         tr.ShortClubName,
+		Gender:            football.Gender(tr.Gender),
+		Type:              football.TeamType(tr.Type),
 	}
 }

@@ -5,7 +5,7 @@ type (
 		CountryCode string `json:"country_code"`
 		Name        string `json:"name"`
 		Alias       string `json:"alias"`
-		ISO2        string `json:"iso_2"`
-		ISO3        string `json:"iso_3"`
+		ISO2Code    string `json:"iso_2_code"`
+		ISO3Code    string `json:"iso_3_code"`
 	}
 )
