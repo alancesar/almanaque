@@ -8,8 +8,6 @@ type (
 		Name                 LocalizedString `json:"Name"`
 		ConfederationAcronym LocalizedString `json:"ConfederationAcronym"`
 		Country              string          `json:"Country"`
-		NumberOfAssociations uint            `json:"NumberOfAssociations"`
-		OrderPosition        uint            `json:"OrderPosition"`
 	}
 
 	ConfederationsResponse []ConfederationResponse
@@ -17,12 +15,10 @@ type (
 
 func (cr ConfederationResponse) ToDomain() football.Confederation {
 	return football.Confederation{
-		ConfederationCode:    cr.IdConfederation,
-		Name:                 cr.Name.Value(),
-		Acronym:              cr.ConfederationAcronym.Value(),
-		CountryCode:          cr.Country,
-		NumberOfAssociations: cr.NumberOfAssociations,
-		Order:                cr.OrderPosition,
+		ConfederationCode: cr.IdConfederation,
+		Name:              cr.Name.Value(),
+		Acronym:           cr.ConfederationAcronym.Value(),
+		CountryCode:       cr.Country,
 	}
 }
 

@@ -18,11 +18,9 @@ func TestClient_GetConfederations(t *testing.T) {
 	}
 
 	assertEqual(t, got[0], football.Confederation{
-		ConfederationCode:    "CAF",
-		Name:                 "Confédération Africaine de Football",
-		Acronym:              "CAF",
-		CountryCode:          "EGY",
-		NumberOfAssociations: 54,
-		Order:                1,
+		ConfederationCode: "CAF",
+		Name:              "Confédération Africaine de Football",
+		Acronym:           "CAF",
+		CountryCode:       "EGY",
 	})
 }
