@@ -1,0 +1,54 @@
+package model
+
+import (
+	"fifa-dataset/pkg/football"
+	"time"
+)
+
+type (
+	Team struct {
+		TeamID            uint      `gorm:"primarykey"`
+		CountryCode       string
+		AssociationCode   string
+		ConfederationCode string
+		Name              string
+		DisplayName       string
+		ShortName         string
+		Gender            uint
+		Type              uint
+		CreatedAt         time.Time
+		UpdatedAt         time.Time
+	}
+)
+
+func (t Team) TableName() string {
+	return "team"
+}
+
+func NewTeam(t football.Team) Team {
+	return Team{
+		TeamID:            t.TeamID,
+		CountryCode:       t.CountryCode,
+		AssociationCode:   t.AssociationCode,
+		ConfederationCode: t.ConfederationCode,
+		Name:              t.Name,
+		DisplayName:       t.DisplayName,
+		ShortName:         t.ShortName,
+		Gender:            uint(t.Gender),
+		Type:              uint(t.Type),
+	}
+}
+
+func (t Team) ToDomain() football.Team {
+	return football.Team{
+		TeamID:            t.TeamID,
+		CountryCode:       t.CountryCode,
+		AssociationCode:   t.AssociationCode,
+		ConfederationCode: t.ConfederationCode,
+		Name:              t.Name,
+		DisplayName:       t.DisplayName,
+		ShortName:         t.ShortName,
+		Gender:            football.Gender(t.Gender),
+		Type:              football.TeamType(t.Type),
+	}
+}
