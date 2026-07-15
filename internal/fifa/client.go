@@ -108,6 +108,17 @@ func (c Client) GetStadiums(seasonID uint) ([]football.Stadium, error) {
 }
 
 
+func (c Client) GetConfederations() ([]football.Confederation, error) {
+	url := fmt.Sprintf("%s/confederations", c.BasePath)
+
+	var response SearchResponse[ConfederationsResponse]
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Results.ToDomain(), nil
+}
+
 func (c Client) doGet(url string, output any) error {
 	resp, err := http.Get(url)
 	if err != nil {
