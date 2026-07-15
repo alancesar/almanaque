@@ -7,32 +7,32 @@ import (
 
 type (
 	Match struct {
-		MatchID                    uint      `gorm:"primarykey"`
-		CompetitionID              uint
-		SeasonID                   uint
-		StageID                    uint
-		GroupID                    *uint
-		Attendance                 uint
-		Date                       time.Time
-		LocalDate                  time.Time
-		HomeTeamID                 uint
-		HomeTeamTactics            string
-		AwayTeamID                 uint
-		AwayTeamTactics            string
-		RegularScoreHome           uint
-		RegularScoreAway           uint
-		PenaltyShootoutScoreHome   *uint
-		PenaltyShootoutScoreAway   *uint
-		StadiumID                  uint
-		MatchTime                  string
-		Winner                     *uint
-		PlaceHolderHome            string
-		PlaceHolderAway            string
-		MatchStatus                uint
-		ResultType                 uint
-		MatchNumber                uint
-		CreatedAt                  time.Time
-		UpdatedAt                  time.Time
+		MatchID                  uint `gorm:"primarykey"`
+		CompetitionID            uint
+		SeasonID                 uint
+		StageID                  uint
+		GroupID                  *uint
+		Attendance               uint
+		Date                     time.Time
+		LocalDate                time.Time
+		HomeTeamID               uint
+		HomeTeamTactics          string
+		AwayTeamID               uint
+		AwayTeamTactics          string
+		RegularScoreHome         uint
+		RegularScoreAway         uint
+		PenaltyShootoutScoreHome *uint
+		PenaltyShootoutScoreAway *uint
+		StadiumID                uint
+		MatchTime                string
+		Winner                   *uint
+		PlaceHolderHome          string
+		PlaceHolderAway          string
+		MatchStatus              uint
+		ResultType               uint
+		MatchNumber              uint
+		CreatedAt                time.Time
+		UpdatedAt                time.Time
 	}
 )
 
@@ -62,10 +62,8 @@ func NewMatch(m football.Match) Match {
 		MatchNumber:      m.MatchNumber,
 	}
 	if m.PenaltyShootoutScore != nil {
-		home := m.PenaltyShootoutScore.Home
-		away := m.PenaltyShootoutScore.Away
-		db.PenaltyShootoutScoreHome = &home
-		db.PenaltyShootoutScoreAway = &away
+		db.PenaltyShootoutScoreHome = new(m.PenaltyShootoutScore.Home)
+		db.PenaltyShootoutScoreAway = new(m.PenaltyShootoutScore.Away)
 	}
 	return db
 }
@@ -99,13 +97,13 @@ func (m Match) ToDomain() football.Match {
 		Stadium: football.Stadium{
 			StadiumID: m.StadiumID,
 		},
-		MatchTime:      m.MatchTime,
-		Winner:         m.Winner,
+		MatchTime:       m.MatchTime,
+		Winner:          m.Winner,
 		PlaceHolderHome: m.PlaceHolderHome,
 		PlaceHolderAway: m.PlaceHolderAway,
-		MatchStatus:    football.MatchStatus(m.MatchStatus),
-		ResultType:     football.ResultType(m.ResultType),
-		MatchNumber:    m.MatchNumber,
+		MatchStatus:     football.MatchStatus(m.MatchStatus),
+		ResultType:      football.ResultType(m.ResultType),
+		MatchNumber:     m.MatchNumber,
 	}
 	if m.PenaltyShootoutScoreHome != nil && m.PenaltyShootoutScoreAway != nil {
 		d.PenaltyShootoutScore = &football.Score{
