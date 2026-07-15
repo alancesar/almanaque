@@ -65,7 +65,7 @@ type (
 
 	Team struct {
 		TeamID          uint     `json:"team_id"`
-		CountryID       string   `json:"country_id"`
+		CountryCode     string   `json:"country_code"`
 		AssociationID   string   `json:"association_id"`
 		ConfederationID string   `json:"confederation_id"`
 		Name            string   `json:"name"`

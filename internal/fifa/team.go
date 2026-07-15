@@ -20,7 +20,7 @@ type (
 func (tr TeamResponse) ToDomain() competition.Team {
 	return competition.Team{
 		TeamID:          stringToUint(tr.IdTeam),
-		CountryID:       tr.IdCountry,
+		CountryCode:     tr.IdCountry,
 		AssociationID:   tr.IdAssociation,
 		ConfederationID: tr.IdConfederation,
 		Name:            tr.Name.Value(),
