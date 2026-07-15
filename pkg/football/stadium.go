@@ -22,7 +22,6 @@ type (
 		Roof        bool      `json:"roof"`
 		Turf        *Turf     `json:"turf"`
 		Built       time.Time `json:"built"`
-		Location    *Location `json:"location"`
 	}
 )
 
