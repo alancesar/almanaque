@@ -96,6 +96,17 @@ func (c Client) GetGroups(seasonID uint) ([]football.Group, error) {
 	return response.Results.ToDomain(), nil
 }
 
+func (c Client) GetStadiums(seasonID uint) ([]football.Stadium, error) {
+	url := fmt.Sprintf("%s/stadiums/season/%d", c.BasePath, seasonID)
+
+	var response SearchResponse[StadiumsResponse]
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Results.ToDomain(), nil
+}
+
 func (c Client) doGet(url string, output any) error {
 	resp, err := http.Get(url)
 	if err != nil {
