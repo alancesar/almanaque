@@ -1,6 +1,6 @@
 # Integration tests for `internal/fifa`
 
-> **Status:** Steps 1–2 ✓ complete. Step 3 in progress (entity tests).
+> **Status:** ✓ Complete. All 11 integration tests green; zero network access.
 
 ## Context
 

@@ -1,0 +1,21 @@
+package fifa
+
+import (
+	"fifa-dataset/pkg/football"
+	"testing"
+)
+
+func TestClient_GetCompetition(t *testing.T) {
+	c := newTestClient(t, "/competitions/17", "competition.json")
+
+	got, err := c.GetCompetition(17)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertEqual(t, got, football.Competition{
+		CompetitionID: 17,
+		Name:          "FIFA World Cup™",
+		Gender:        football.Male,
+	})
+}

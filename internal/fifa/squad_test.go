@@ -1,0 +1,38 @@
+package fifa
+
+import (
+	"fifa-dataset/pkg/football"
+	"testing"
+	"time"
+)
+
+func TestClient_GetSquads(t *testing.T) {
+	c := newTestClient(t, "/teams/squads/all/17/285023", "squads.json")
+
+	got, err := c.GetSquads(17, 285023)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 3 {
+		t.Fatalf("len = %d, want 3", len(got))
+	}
+
+	if len(got[0].Players) != 10 {
+		t.Fatalf("squad 0 players len = %d, want 10", len(got[0].Players))
+	}
+
+	birthDate, _ := time.Parse(time.RFC3339, "1994-06-24T00:00:00Z")
+	assertEqual(t, got[0].Players[0], football.PlayerSquad{
+		Player: football.Player{
+			PlayerID:  448217,
+			Name:      "Matt TURNER",
+			ShortName: "TURNER",
+			BirthDate: birthDate,
+			Height:    190,
+			Weight:    79,
+		},
+		JerseyNum: 1,
+		Position:  football.Goalkeeper,
+	})
+}
