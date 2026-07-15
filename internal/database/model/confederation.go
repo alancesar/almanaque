@@ -16,10 +16,6 @@ type (
 	}
 )
 
-func (c Confederation) TableName() string {
-	return "confederation"
-}
-
 func NewConfederation(c football.Confederation) Confederation {
 	return Confederation{
 		ConfederationCode: c.ConfederationCode,
@@ -27,6 +23,10 @@ func NewConfederation(c football.Confederation) Confederation {
 		Acronym:           c.Acronym,
 		CountryCode:       c.CountryCode,
 	}
+}
+
+func (c Confederation) TableName() string {
+	return "confederation"
 }
 
 func (c Confederation) ToDomain() football.Confederation {

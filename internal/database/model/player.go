@@ -18,10 +18,6 @@ type (
 	}
 )
 
-func (p Player) TableName() string {
-	return "player"
-}
-
 func NewPlayer(p football.Player) Player {
 	return Player{
 		PlayerID:  p.PlayerID,
@@ -31,6 +27,10 @@ func NewPlayer(p football.Player) Player {
 		Weight:    p.Weight,
 		Height:    p.Height,
 	}
+}
+
+func (p Player) TableName() string {
+	return "player"
 }
 
 func (p Player) ToDomain() football.Player {

@@ -15,16 +15,16 @@ type (
 	}
 )
 
-func (c Competition) TableName() string {
-	return "competition"
-}
-
 func NewCompetition(c football.Competition) Competition {
 	return Competition{
 		CompetitionID: c.CompetitionID,
 		Name:          c.Name,
 		Gender:        uint(c.Gender),
 	}
+}
+
+func (c Competition) TableName() string {
+	return "competition"
 }
 
 func (c Competition) ToDomain() football.Competition {

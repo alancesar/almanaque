@@ -21,10 +21,6 @@ type (
 	}
 )
 
-func (t Team) TableName() string {
-	return "team"
-}
-
 func NewTeam(t football.Team) Team {
 	return Team{
 		TeamID:            t.TeamID,
@@ -37,6 +33,10 @@ func NewTeam(t football.Team) Team {
 		Gender:            uint(t.Gender),
 		Type:              uint(t.Type),
 	}
+}
+
+func (t Team) TableName() string {
+	return "team"
 }
 
 func (t Team) ToDomain() football.Team {

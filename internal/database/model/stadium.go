@@ -15,16 +15,16 @@ type (
 	}
 )
 
-func (s Stadium) TableName() string {
-	return "stadium"
-}
-
 func NewStadium(s football.Stadium) Stadium {
 	return Stadium{
 		StadiumID: s.StadiumID,
 		Name:      s.Name,
 		CityID:    s.CityID,
 	}
+}
+
+func (s Stadium) TableName() string {
+	return "stadium"
 }
 
 func (s Stadium) ToDomain() football.Stadium {

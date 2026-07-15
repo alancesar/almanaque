@@ -20,10 +20,6 @@ type (
 	}
 )
 
-func (r Referee) TableName() string {
-	return "referee"
-}
-
 func NewReferee(r football.Referee) Referee {
 	return Referee{
 		RefereeID:       r.RefereeID,
@@ -35,6 +31,10 @@ func NewReferee(r football.Referee) Referee {
 		Height:          r.Height,
 		Weight:          r.Weight,
 	}
+}
+
+func (r Referee) TableName() string {
+	return "referee"
 }
 
 func (r Referee) ToDomain() football.Referee {

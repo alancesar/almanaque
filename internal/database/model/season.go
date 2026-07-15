@@ -16,10 +16,6 @@ type (
 	}
 )
 
-func (s Season) TableName() string {
-	return "season"
-}
-
 func NewSeason(s football.Season) Season {
 	return Season{
 		SeasonID:      s.SeasonID,
@@ -27,6 +23,10 @@ func NewSeason(s football.Season) Season {
 		Name:          s.Name,
 		Abbreviation:  s.Abbreviation,
 	}
+}
+
+func (s Season) TableName() string {
+	return "season"
 }
 
 func (s Season) ToDomain() football.Season {

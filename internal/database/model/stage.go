@@ -20,10 +20,6 @@ type (
 	}
 )
 
-func (s Stage) TableName() string {
-	return "stage"
-}
-
 func NewStage(s football.Stage) Stage {
 	return Stage{
 		StageID:       s.StageID,
@@ -35,6 +31,10 @@ func NewStage(s football.Stage) Stage {
 		Type:          uint(s.Type),
 		Order:         s.Order,
 	}
+}
+
+func (s Stage) TableName() string {
+	return "stage"
 }
 
 func (s Stage) ToDomain() football.Stage {

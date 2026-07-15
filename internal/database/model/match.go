@@ -36,10 +36,6 @@ type (
 	}
 )
 
-func (m Match) TableName() string {
-	return "match"
-}
-
 func NewMatch(m football.Match) Match {
 	db := Match{
 		MatchID:          m.MatchID,
@@ -72,6 +68,10 @@ func NewMatch(m football.Match) Match {
 		db.PenaltyShootoutScoreAway = &away
 	}
 	return db
+}
+
+func (m Match) TableName() string {
+	return "match"
 }
 
 func (m Match) ToDomain() football.Match {

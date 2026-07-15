@@ -20,10 +20,6 @@ type (
 	}
 )
 
-func (g Group) TableName() string {
-	return "group"
-}
-
 func NewGroup(g football.Group) Group {
 	return Group{
 		GroupID:       g.GroupID,
@@ -35,6 +31,10 @@ func NewGroup(g football.Group) Group {
 		EndDate:       g.EndDate,
 		Order:         g.Order,
 	}
+}
+
+func (g Group) TableName() string {
+	return "group"
 }
 
 func (g Group) ToDomain() football.Group {

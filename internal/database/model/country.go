@@ -17,10 +17,6 @@ type (
 	}
 )
 
-func (c Country) TableName() string {
-	return "country"
-}
-
 func NewCountry(c football.Country) Country {
 	return Country{
 		CountryCode: c.CountryCode,
@@ -29,6 +25,10 @@ func NewCountry(c football.Country) Country {
 		ISO2Code:    c.ISO2Code,
 		ISO3Code:    c.ISO3Code,
 	}
+}
+
+func (c Country) TableName() string {
+	return "country"
 }
 
 func (c Country) ToDomain() football.Country {
