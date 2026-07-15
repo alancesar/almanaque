@@ -6,7 +6,7 @@ import (
 )
 
 type (
-	refereeResponse struct {
+	RefereeResponse struct {
 		IdReferee     string          `json:"IdReferee"`
 		IdAssociation string          `json:"IdAssociation"`
 		Name          LocalizedString `json:"Name"`
@@ -18,10 +18,10 @@ type (
 		Weight        uint            `json:"Weight"`
 	}
 
-	RefereesResponse []refereeResponse
+	RefereesResponse []RefereeResponse
 )
 
-func (rr refereeResponse) ToDomain() football.Referee {
+func (rr RefereeResponse) ToDomain() football.Referee {
 	return football.Referee{
 		RefereeID:       stringToUint(rr.IdReferee),
 		AssociationCode: rr.IdAssociation,
