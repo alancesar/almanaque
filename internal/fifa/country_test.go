@@ -6,18 +6,18 @@ import (
 )
 
 func TestClient_GetCountry(t *testing.T) {
-	c := newTestClient(t, "/countries/MEX", "country.json")
+	c := newTestClient(t, "/countries/BRA", "country.json")
 
-	got, err := c.GetCountry("MEX")
+	got, err := c.GetCountry("BRA")
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	assertEqual(t, got, football.Country{
-		CountryCode: "MEX",
-		Name:        "Mexico",
-		Alias:       "Mexico",
-		ISO2Code:    "MX",
-		ISO3Code:    "MEX",
+		CountryCode: "BRA",
+		Name:        "Brazil",
+		Alias:       "Brazil",
+		ISO2Code:    "BR",
+		ISO3Code:    "BRA",
 	})
 }

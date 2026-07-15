@@ -10,8 +10,8 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
   - Competition: `17` (FIFA World Cup)
   - Season 2026: `285023`
   - Season Qatar 2022: `255711` (referees only; 2026 has no officials assigned yet)
+  - Country: `BRA` (Brazil - Palmeiras' country)
   - Team: `1884426` (Palmeiras - discovered via Gustavo Gomez)
-  - Country: `MEX` / `BRA`
   - City: `400256355` (Atlanta)
 
 ## Fixtures and Trim Rules
@@ -21,7 +21,7 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 | `competition.json`    | `/competitions/17`                   | None                                    | 382 B |
 | `season.json`         | `/seasons/285023`                    | None                                    | 1.5 K |
 | `team.json`           | `/teams/1884426`                     | None                                    | 955 B |
-| `country.json`        | `/countries/MEX`                     | None                                    | 299 B |
+| `country.json`        | `/countries/BRA`                     | None                                    | 302 B |
 | `city.json`           | `/cities/id/400256355`               | None                                    | 308 B |
 | `stages.json`         | `/stages?idSeason=285023`            | None (7 ≤ 10)                           | 4.0 K |
 | `groups.json`         | `/competitiongroups?idSeason=285023` | `Results[:10]`                          | 6.9 K |

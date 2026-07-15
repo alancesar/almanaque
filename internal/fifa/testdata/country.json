@@ -1,16 +1,16 @@
 {
-  "IdCountry": "MEX",
-  "Name": "Mexico",
-  "Iso3166Alpha2": "MX",
-  "Iso3166Alpha3": "MEX",
+  "IdCountry": "BRA",
+  "Name": "Brazil",
+  "Iso3166Alpha2": "BR",
+  "Iso3166Alpha3": "BRA",
   "Alias": [
     {
       "Locale": "en-GB",
-      "Description": "Mexico"
+      "Description": "Brazil"
     }
   ],
   "GracenoteCode": null,
-  "StatsPerformId": "5trdr3jf42i20zj1hnkvcytr6",
+  "StatsPerformId": "2vufyvpoxd9lfl9f6vpp7tz6y",
   "Properties": {},
   "IsUpdateable": null
 }
