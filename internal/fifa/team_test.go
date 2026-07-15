@@ -6,21 +6,21 @@ import (
 )
 
 func TestClient_GetTeam(t *testing.T) {
-	c := newTestClient(t, "/teams/1903518", "team.json")
+	c := newTestClient(t, "/teams/1884426", "team.json")
 
-	got, err := c.GetTeam(1903518)
+	got, err := c.GetTeam(1884426)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	assertEqual(t, got, football.Team{
-		TeamID:            1903518,
-		CountryCode:       "MEX",
-		AssociationCode:   "MEX",
-		ConfederationCode: "CONCACAF",
-		Name:              "América",
-		DisplayName:       "CFA",
-		ShortName:         "Club América",
+		TeamID:            1884426,
+		CountryCode:       "BRA",
+		AssociationCode:   "BRA",
+		ConfederationCode: "CONMEBOL",
+		Name:              "Palmeiras",
+		DisplayName:       "PAL",
+		ShortName:         "Palmeiras",
 		Gender:            football.Male,
 		Type:              football.Club,
 	})

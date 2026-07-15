@@ -1,6 +1,6 @@
 {
-  "IdTeam": "1903518",
-  "IdConfederation": "CONCACAF",
+  "IdTeam": "1884426",
+  "IdConfederation": "CONMEBOL",
   "ActiveStatus": null,
   "Type": 0,
   "AgeType": 7,
@@ -9,36 +9,36 @@
   "Name": [
     {
       "Locale": "en-GB",
-      "Description": "América"
+      "Description": "Palmeiras"
     }
   ],
-  "IdAssociation": "MEX",
+  "IdAssociation": "BRA",
   "IdCity": null,
   "Headquarters": null,
   "TrainingCentre": null,
   "OfficialSite": null,
-  "City": "Coyoacán, 04850 Ciudad de México",
-  "IdCountry": "MEX",
-  "PostalCode": null,
+  "City": "São Paulo, São Paulo",
+  "IdCountry": "BRA",
+  "PostalCode": "05005-030",
   "RegionName": null,
-  "ShortClubName": "Club América",
-  "Abbreviation": "CFA",
-  "Street": "Prol. División del Nte. 3901,, Coapa, Ex-Hacienda Coapa,",
-  "FoundationYear": 1916,
+  "ShortClubName": "Palmeiras",
+  "Abbreviation": "PAL",
+  "Street": null,
+  "FoundationYear": 1914,
   "Stadium": null,
-  "PictureUrl": "https://api.fifa.com/api/v3/picture/teams-{format}-{size}/1903518",
+  "PictureUrl": "https://api.fifa.com/api/v3/picture/teams-{format}-{size}/1884426",
   "ThumbnailUrl": null,
   "DisplayName": [
     {
-      "Locale": "en-GB",
-      "Description": "CFA"
+      "Locale": "en-gb",
+      "Description": "PAL"
     }
   ],
   "Content": [],
   "Properties": {
-    "StatsPerformIfesId": "1903518",
-    "IdStatsPerform": "eu8c408f59yx7egaqossbv25e",
-    "IdIFES": "1903518"
+    "IdIFES": "1884426",
+    "StatsPerformIfesId": "1884426",
+    "IdStatsPerform": "b9d2xcvxxcwplyp4le9ulnlv9"
   },
   "IsUpdateable": null
 }
