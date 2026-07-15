@@ -23,7 +23,7 @@ func TestClient_GetSquads(t *testing.T) {
 	}
 
 	birthDate, _ := time.Parse(time.RFC3339, "1994-06-24T00:00:00Z")
-	assertEqual(t, got[0].Players[0], football.PlayerSquad{
+	assertEqual(t, got[0].Players[0], football.SquadPlayer{
 		Player: football.Player{
 			PlayerID:  448217,
 			Name:      "Matt TURNER",
@@ -32,7 +32,7 @@ func TestClient_GetSquads(t *testing.T) {
 			Height:    190,
 			Weight:    79,
 		},
-		JerseyNum: 1,
+		JerseyNum: new(uint(1)),
 		Position:  football.Goalkeeper,
 	})
 }
