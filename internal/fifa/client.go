@@ -96,22 +96,10 @@ func (c Client) GetGroups(seasonID uint) ([]football.Group, error) {
 	return response.Results.ToDomain(), nil
 }
 
-func (c Client) GetStadiums(seasonID uint) ([]football.Stadium, error) {
-	url := fmt.Sprintf("%s/stadiums/season/%d", c.BasePath, seasonID)
+func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
+	url := fmt.Sprintf("%s/seasonreferees/season/%d", c.BasePath, seasonID)
 
-	var response SearchResponse[StadiumsResponse]
-	if err := c.doGet(url, &response); err != nil {
-		return nil, err
-	}
-
-	return response.Results.ToDomain(), nil
-}
-
-
-func (c Client) GetConfederations() ([]football.Confederation, error) {
-	url := fmt.Sprintf("%s/confederations", c.BasePath)
-
-	var response SearchResponse[ConfederationsResponse]
+	var response SearchResponse[RefereesResponse]
 	if err := c.doGet(url, &response); err != nil {
 		return nil, err
 	}
