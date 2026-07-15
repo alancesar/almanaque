@@ -1,0 +1,41 @@
+package football
+
+import "time"
+
+type (
+	MatchStatus uint
+	ResultType  uint
+
+	MatchTeam struct {
+		TeamID  uint   `json:"team_id"`
+		Tactics string `json:"tactics"`
+	}
+
+	Score struct {
+		Home uint `json:"home"`
+		Away uint `json:"away"`
+	}
+
+	Match struct {
+		MatchID              uint        `json:"match_id"`
+		CompetitionID        uint        `json:"competition_id"`
+		SeasonID             uint        `json:"season_id"`
+		StageID              uint        `json:"stage_id"`
+		GroupID              *uint       `json:"group_id,omitempty"`
+		Attendance           uint        `json:"attendance"`
+		Date                 time.Time   `json:"date"`
+		LocalDate            time.Time   `json:"local_date"`
+		HomeTeam             MatchTeam   `json:"home_team"`
+		AwayTeam             MatchTeam   `json:"away_team"`
+		RegularScore         Score       `json:"regular_score"`
+		PenaltyShootoutScore *Score      `json:"penalty_shootout_score,omitempty"`
+		Stadium              Stadium     `json:"stadium"`
+		MatchTime            string      `json:"match_time"`
+		Winner               *uint       `json:"winner,omitempty"`
+		PlaceHolderHome      string      `json:"place_holder_home"`
+		PlaceHolderAway      string      `json:"place_holder_away"`
+		MatchStatus          MatchStatus `json:"match_status"`
+		ResultType           ResultType  `json:"result_type"`
+		MatchNumber          uint        `json:"match_number"`
+	}
+)

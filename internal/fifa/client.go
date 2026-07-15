@@ -140,6 +140,17 @@ func (c Client) GetCity(cityID uint) (football.City, error) {
 	return city.ToDomain(), nil
 }
 
+func (c Client) GetMatches(seasonID uint) ([]football.Match, error) {
+	url := fmt.Sprintf("%s/calendar/matches?idSeason=%d", c.BasePath, seasonID)
+
+	var response SearchResponse[MatchesResponse]
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Results.ToDomain(), nil
+}
+
 func (c Client) GetConfederations() ([]football.Confederation, error) {
 	url := fmt.Sprintf("%s/confederations", c.BasePath)
 

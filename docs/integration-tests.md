@@ -1,10 +1,10 @@
 # Integration tests for `internal/fifa`
 
-> **Status:** ✓ Complete. All 11 integration tests green; zero network access.
+> **Status:** ✓ Complete. All 12 integration tests green; zero network access.
 
 ## Context
 
-`internal/fifa` has 11 public `Client.Get*` methods and zero tests. Each one chains four steps that can independently break:
+`internal/fifa` has 12 public `Client.Get*` methods and zero tests. Each one chains four steps that can independently break:
 
 ```
 URL construction → HTTP → JSON decode into a *Response type → ToDomain() → pkg/football entity
@@ -18,19 +18,19 @@ All figures below were measured against the live API (`https://api.fifa.com/api/
 
 ## Decisions
 
-| Decision | Choice |
-|---|---|
+| Decision         | Choice                                                                                                                                                                       |
+|------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Fixture trimming | Cap top-level `Results` at 10; squads use 3 teams × 10 players; cap confederations' unmapped `Organisation` at 3. Everything else byte-for-byte as returned. Total ≈ 105 KB. |
-| Dependencies | **None.** stdlib `reflect.DeepEqual`, no `go-cmp`. |
-| List assertions | Slice length + full deep-compare of the first element + targeted null checks. |
+| Dependencies     | **None.** stdlib `reflect.DeepEqual`, no `go-cmp`.                                                                                                                           |
+| List assertions  | Slice length + full deep-compare of the first element + targeted null checks.                                                                                                |
 
 ## Why the squads trim is 3×10 and not 10×3
 
 Squads nest (48 teams × 26 players), so a flat cap of 10 multiplies out to 226 KB. Measured alternatives:
 
-| variant | size | `Position` values covered |
-|---|---|---|
-| 10 teams × 3 players | 96.0 KB | `[0,1,2]` — no Forward |
+| variant                  | size        | `Position` values covered  |
+|--------------------------|-------------|----------------------------|
+| 10 teams × 3 players     | 96.0 KB     | `[0,1,2]` — no Forward     |
 | **3 teams × 10 players** | **65.8 KB** | **`[0,1,2,3]` — all four** |
 
 3×10 is smaller *and* strictly better: only the deeper player list reaches a Forward, so it is the only variant that exercises the whole `Position` enum. Everywhere else the flat cap of 10 is cheap (all ≤ 8 KB).
@@ -41,19 +41,20 @@ Note that a `for i, x := range xs` loop behaves identically at 3 or 10 — extra
 
 Fetch from `https://api.fifa.com/api/v3` and trim with `jq`. One file per endpoint, pretty-printed so diffs are reviewable.
 
-| fixture | endpoint | trim | size |
-|---|---|---|---|
-| `competition.json` | `/competitions/17` | none | 0.3 KB |
-| `season.json` | `/seasons/285023` | none | 1.0 KB |
-| `team.json` | `/teams/1903518` | none | 0.8 KB |
-| `country.json` | `/countries/MEX` | none | 0.2 KB |
-| `city.json` | `/cities/id/400256355` | none | 0.2 KB |
-| `stages.json` | `/stages?idSeason=285023` | none (7 ≤ 10) | 4.0 KB |
-| `groups.json` | `/competitiongroups?idSeason=285023` | `Results[:10]` | 6.9 KB |
-| `stadiums.json` | `/stadiums/season/285023` | `Results[:10]` | 7.9 KB |
-| `referees.json` | `/seasonreferees/season/255711` | `Results[:10]` | 6.2 KB |
-| `confederations.json` | `/confederations` | `Organisation[:3]` | 11.3 KB |
-| `squads.json` | `/teams/squads/all/17/285023` | `Results[:3]`, `Players[:10]` | 65.8 KB |
+| fixture               | endpoint                             | trim                                                           | size    |
+|-----------------------|--------------------------------------|----------------------------------------------------------------|---------|
+| `competition.json`    | `/competitions/17`                   | none                                                           | 0.3 KB  |
+| `season.json`         | `/seasons/285023`                    | none                                                           | 1.0 KB  |
+| `team.json`           | `/teams/1903518`                     | none                                                           | 0.8 KB  |
+| `country.json`        | `/countries/MEX`                     | none                                                           | 0.2 KB  |
+| `city.json`           | `/cities/id/400256355`               | none                                                           | 0.2 KB  |
+| `stages.json`         | `/stages?idSeason=285023`            | none (7 ≤ 10)                                                  | 4.0 KB  |
+| `groups.json`         | `/competitiongroups?idSeason=285023` | `Results[:10]`                                                 | 6.9 KB  |
+| `stadiums.json`       | `/stadiums/season/285023`            | `Results[:10]`                                                 | 7.9 KB  |
+| `referees.json`       | `/seasonreferees/season/255711`      | `Results[:10]`                                                 | 6.2 KB  |
+| `confederations.json` | `/confederations`                    | `Organisation[:3]`                                             | 11.3 KB |
+| `squads.json`         | `/teams/squads/all/17/285023`        | `Results[:3]`, `Players[:10]`                                  | 65.8 KB |
+| `matches.json`        | `/calendar/matches?idSeason=285023`  | First 7 group-stage `Results` + 3 hand-picked knockout results | 45.5 KB |
 
 Trim recipes:
 
@@ -132,7 +133,7 @@ The `toJSON` rendering is what makes stdlib-only comparison workable: `encoding/
 
 ## Step 3 — One test file per entity
 
-Mirror the source layout: `competition_test.go`, `season_test.go`, `team_test.go`, `squad_test.go`, `stage_test.go`, `group_test.go`, `stadium_test.go`, `referee_test.go`, `country_test.go`, `city_test.go`, `confederation_test.go`.
+Mirror the source layout: `competition_test.go`, `season_test.go`, `team_test.go`, `squad_test.go`, `stage_test.go`, `group_test.go`, `stadium_test.go`, `referee_test.go`, `country_test.go`, `city_test.go`, `confederation_test.go`, `match_test.go`.
 
 Single-object endpoints deep-compare the whole entity:
 
@@ -190,22 +191,26 @@ func TestClient_GetStadiums(t *testing.T) {
 
 Captured live during planning — use these directly rather than re-deriving:
 
-| endpoint | expected |
-|---|---|
-| `GetCompetition(17)` | `{17, "FIFA World Cup™", Male}` — note the ™ |
-| `GetSeason(285023)` | `SeasonID 285023`, `CompetitionID 17`, `"FIFA World Cup 2026™"`, abbrev `"FWC 2026"`, `HostTeams [43921, 43899, 43911]`, 48 member codes |
-| `GetTeam(1903518)` | `"América"`, display `"CFA"`, short `"Club América"`, `MEX`/`MEX`/`CONCACAF`, `Male`, `Club` |
-| `GetCity(400256355)` | `"ATLANTA"`, alias `"Atlanta"`, `USA`, `State ""`, TZ `"Eastern Standard Time"`, **`Location` nil** |
-| `GetStadiums(285023)[0]` | `400098290`, `"Atlanta Stadium"`, city `400256355`/`"Atlanta"`, `USA`, **`Turf` and `Location` both nil** |
-| `GetReferees(255711)[0]` | `221377`, `"Juan SOTO"`, `VEN`/`VEN`, born 1977-10-14 UTC, `MainReferee`, 183/79 |
-| `GetConfederations()[0]` | `"CAF"`, `"Confédération Africaine de Football"`, acronym `"CAF"`, `EGY`, 54 associations, order 1 |
-| `GetSquads(17, 285023)` | 3 teams; team 0 has 10 players, first is `"Matt TURNER"` (`448217`, jersey 1, `Goalkeeper`, born 1994-06-24, 79/190) |
+| endpoint                 | expected                                                                                                                                 |
+|--------------------------|------------------------------------------------------------------------------------------------------------------------------------------|
+| `GetCompetition(17)`     | `{17, "FIFA World Cup™", Male}` — note the ™                                                                                             |
+| `GetSeason(285023)`      | `SeasonID 285023`, `CompetitionID 17`, `"FIFA World Cup 2026™"`, abbrev `"FWC 2026"`, `HostTeams [43921, 43899, 43911]`, 48 member codes |
+| `GetTeam(1903518)`       | `"América"`, display `"CFA"`, short `"Club América"`, `MEX`/`MEX`/`CONCACAF`, `Male`, `Club`                                             |
+| `GetCity(400256355)`     | `"ATLANTA"`, alias `"Atlanta"`, `USA`, `State ""`, TZ `"Eastern Standard Time"`, **`Location` nil**                                      |
+| `GetStadiums(285023)[0]` | `400098290`, `"Atlanta Stadium"`, city `400256355`/`"Atlanta"`, `USA`, **`Turf` and `Location` both nil**                                |
+| `GetReferees(255711)[0]` | `221377`, `"Juan SOTO"`, `VEN`/`VEN`, born 1977-10-14 UTC, `MainReferee`, 183/79                                                         |
+| `GetConfederations()[0]` | `"CAF"`, `"Confédération Africaine de Football"`, acronym `"CAF"`, `EGY`, 54 associations, order 1                                       |
+| `GetSquads(17, 285023)`  | 3 teams; team 0 has 10 players, first is `"Matt TURNER"` (`448217`, jersey 1, `Goalkeeper`, born 1994-06-24, 79/190)                     |
+| `GetMatches(285023)[0]`  | `400021443`, MEX (`43911`) 2 x 0 RSA (`43883`), `GroupID 289275`, `Winner 43911`, Mexico City Stadium, **`PenaltyShootoutScore` nil**     |
+| `GetMatches(285023)[7]`  | Round of 32, `400021513`, GER (`43948`) 1(3) x 1(4) PAR (`43928`), **`GroupID` nil**, `ResultType PenaltyShootout`, `PenaltyShootoutScore {3,4}`, `Winner 43928` |
+| `GetMatches(285023)[8]`  | Quarter-final, `400021539`, NOR 1 x 2 ENG after extra time, `ResultType ExtraTime`, **`PenaltyShootoutScore` nil**                        |
+| `GetMatches(285023)[9]`  | Semi-final, `400021540`, ENG vs ARG, **`MatchStatus ToBePlayed`**, `RegularScore {0,0}`, `Attendance 0`, `Winner` nil — not yet played     |
 
 The two null-pointer assertions carry real weight (`Stadium.Turf`, `City.Location`). They are the reason those fields are pointers, and a passing build proves nothing about them.
 
 ## Verification
 
-`go test ./... -v` — all 11 methods green, no network access (everything served from `testdata/`).
+`go test ./... -v` — all 12 methods green, no network access (everything served from `testdata/`).
 
 Then confirm the tests actually bite, rather than passing vacuously:
 
