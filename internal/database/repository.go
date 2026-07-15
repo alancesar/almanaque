@@ -29,8 +29,7 @@ func (g Gorm) GetPlayerByID(ctx context.Context, playerID uint) (football.Player
 }
 
 func (g Gorm) SavePlayer(ctx context.Context, player football.Player) error {
-	m := model.NewPlayer(player)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewPlayer(player))).Error; err != nil {
 		return err
 	}
 
@@ -51,8 +50,7 @@ func (g Gorm) GetCityByID(ctx context.Context, cityID uint) (football.City, bool
 }
 
 func (g Gorm) SaveCity(ctx context.Context, city football.City) error {
-	m := model.NewCity(city)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewCity(city))).Error; err != nil {
 		return err
 	}
 
@@ -73,8 +71,7 @@ func (g Gorm) GetCompetitionByID(ctx context.Context, competitionID uint) (footb
 }
 
 func (g Gorm) SaveCompetition(ctx context.Context, competition football.Competition) error {
-	m := model.NewCompetition(competition)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewCompetition(competition))).Error; err != nil {
 		return err
 	}
 
@@ -95,8 +92,7 @@ func (g Gorm) GetConfederationByID(ctx context.Context, confederationID uint) (f
 }
 
 func (g Gorm) SaveConfederation(ctx context.Context, confederation football.Confederation) error {
-	m := model.NewConfederation(confederation)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewConfederation(confederation))).Error; err != nil {
 		return err
 	}
 
@@ -117,8 +113,7 @@ func (g Gorm) GetCountryByID(ctx context.Context, countryID uint) (football.Coun
 }
 
 func (g Gorm) SaveCountry(ctx context.Context, country football.Country) error {
-	m := model.NewCountry(country)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewCountry(country))).Error; err != nil {
 		return err
 	}
 
@@ -139,8 +134,7 @@ func (g Gorm) GetMatchByID(ctx context.Context, matchID uint) (football.Match, b
 }
 
 func (g Gorm) SaveMatch(ctx context.Context, match football.Match) error {
-	m := model.NewMatch(match)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewMatch(match))).Error; err != nil {
 		return err
 	}
 
@@ -161,8 +155,7 @@ func (g Gorm) GetRefereeByID(ctx context.Context, refereeID uint) (football.Refe
 }
 
 func (g Gorm) SaveReferee(ctx context.Context, referee football.Referee) error {
-	m := model.NewReferee(referee)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewReferee(referee))).Error; err != nil {
 		return err
 	}
 
@@ -183,8 +176,7 @@ func (g Gorm) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stad
 }
 
 func (g Gorm) SaveStadium(ctx context.Context, stadium football.Stadium) error {
-	m := model.NewStadium(stadium)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewStadium(stadium))).Error; err != nil {
 		return err
 	}
 
@@ -205,8 +197,7 @@ func (g Gorm) GetStageByID(ctx context.Context, stageID uint) (football.Stage, b
 }
 
 func (g Gorm) SaveStage(ctx context.Context, stage football.Stage) error {
-	m := model.NewStage(stage)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewStage(stage))).Error; err != nil {
 		return err
 	}
 
@@ -227,8 +218,7 @@ func (g Gorm) GetTeamByID(ctx context.Context, teamID uint) (football.Team, bool
 }
 
 func (g Gorm) SaveTeam(ctx context.Context, team football.Team) error {
-	m := model.NewTeam(team)
-	if err := g.db.WithContext(ctx).Create(&m).Error; err != nil {
+	if err := g.db.WithContext(ctx).Create(new(model.NewTeam(team))).Error; err != nil {
 		return err
 	}
 
