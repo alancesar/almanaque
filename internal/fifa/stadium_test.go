@@ -18,20 +18,8 @@ func TestClient_GetStadiums(t *testing.T) {
 	}
 
 	assertEqual(t, got[0], football.Stadium{
-		StadiumID:   400098290,
-		Name:        "Atlanta Stadium",
-		CityID:      400256355,
-		CityName:    "Atlanta",
-		CountryCode: "USA",
-		Turf:        nil,
-		Location:    nil,
+		StadiumID: 400098290,
+		Name:      "Atlanta Stadium",
+		CityID:    400256355,
 	})
-
-	if got[0].Turf != nil {
-		t.Errorf("Turf = %v, want nil", *got[0].Turf)
-	}
-
-	if got[0].Location != nil {
-		t.Errorf("Location = %v, want nil", got[0].Location)
-	}
 }

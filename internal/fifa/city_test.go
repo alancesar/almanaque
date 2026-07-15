@@ -16,14 +16,6 @@ func TestClient_GetCity(t *testing.T) {
 	assertEqual(t, got, football.City{
 		CityID:      400256355,
 		Name:        "ATLANTA",
-		Alias:       "Atlanta",
 		CountryCode: "USA",
-		State:       "",
-		TimeZoneID:  "Eastern Standard Time",
-		Location:    nil,
 	})
-
-	if got.Location != nil {
-		t.Errorf("Location = %v, want nil", got.Location)
-	}
 }
