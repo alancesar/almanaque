@@ -5,17 +5,20 @@ responses into clean domain entities.
 
 ## Layout
 
-| Path            | Holds                                                                                       |
-|-----------------|---------------------------------------------------------------------------------------------|
-| `internal/fifa` | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
-| `pkg/football`  | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
-| `docs/`         | Design docs and plans.                                                                      |
+| Path                     | Holds                                                                                       |
+|--------------------------|---------------------------------------------------------------------------------------------|
+| `internal/fifa`          | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
+| `internal/database`      | Persistence. `Gorm` repository, GORM models, storing/fetching domain entities.              |
+| `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
+| `docs/`                  | Design docs and plans.                                                                      |
 
-The split is the point: FIFA's oddities stay in `internal/`, and `pkg/football`
-stays clean. Dependencies point one way — `internal/fifa` imports
+The split is the point: FIFA's oddities stay in `internal/fifa`, GORM's
+oddities stay in `internal/database`, and `pkg/football` stays clean.
+Dependencies point one way — `internal/fifa` and `internal/database` import
 `pkg/football`, never the reverse.
 
-Zero external dependencies. Keep it that way unless there's a strong reason.
+GORM is the one exception to zero-dependency; otherwise keep it that way
+unless there's a strong reason.
 
 ## Structure
 
@@ -111,6 +114,42 @@ In `internal/fifa/client.go` — don't reinvent these:
   plain strings while their `Alias` is localized. Check the payload.
 - `stringToUint` — string ID → `uint`.
 - `SearchResponse[T]` — the `{ContinuationToken, Results}` paged envelope.
+
+### Database Models
+
+Mirrors the `internal/fifa` pattern, but the mapping runs both ways. One file
+per entity in `internal/database/model/<entity>.go`:
+
+```go
+type (
+	Player struct {
+		PlayerID  uint `gorm:"primarykey"`
+		Name      string
+		ShortName string
+		BirthDate time.Time
+		Weight    float32
+		Height    float32
+		CreatedAt time.Time
+		UpdatedAt time.Time
+	}
+)
+
+func (p Player) TableName() string {
+	return "player"
+}
+
+func NewPlayer(p football.Player) Player { ... }  // domain -> model
+func (p Player) ToDomain() football.Player { ... } // model -> domain
+```
+
+- `TableName()` on every model — don't rely on GORM's pluralization guess.
+- `CreatedAt`/`UpdatedAt` by default — GORM manages these automatically.
+- No indexes, unique constraints, or nullability tags unless a real query
+  needs one. Don't add them speculatively.
+- `Gorm` in `internal/database/repository.go` is the repository — one struct
+  wrapping `*gorm.DB`, thin methods per query
+  (`GetPlayerByID`) that convert to/from `model` and return `football` types.
+  Same "no logic beyond the mapping" rule as `Client` in `internal/fifa`.
 
 ## Adding an Endpoint
 
