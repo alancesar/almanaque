@@ -64,8 +64,7 @@ func (mr MatchResponse) ToDomain() football.Match {
 	}
 
 	if mr.IdGroup != "" {
-		groupID := stringToUint(mr.IdGroup)
-		m.GroupID = &groupID
+		m.GroupID = new(stringToUint(mr.IdGroup))
 	}
 
 	if mr.HomeTeamPenaltyScore != nil && mr.AwayTeamPenaltyScore != nil {
@@ -76,8 +75,7 @@ func (mr MatchResponse) ToDomain() football.Match {
 	}
 
 	if mr.Winner != nil {
-		winnerID := stringToUint(*mr.Winner)
-		m.Winner = &winnerID
+		m.Winner = new(stringToUint(*mr.Winner))
 	}
 
 	return m

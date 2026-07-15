@@ -20,15 +20,12 @@ func TestClient_GetMatches(t *testing.T) {
 
 	date, _ := time.Parse(time.RFC3339, "2026-06-11T19:00:00Z")
 	localDate, _ := time.Parse(time.RFC3339, "2026-06-11T13:00:00Z")
-	groupID := uint(289275)
-	winner := uint(43911)
-
 	assertEqual(t, got[0], football.Match{
 		MatchID:       400021443,
 		CompetitionID: 17,
 		SeasonID:      285023,
 		StageID:       289273,
-		GroupID:       &groupID,
+		GroupID:       new(uint(289275)),
 		Attendance:    80824,
 		Date:          date,
 		LocalDate:     localDate,
@@ -50,7 +47,7 @@ func TestClient_GetMatches(t *testing.T) {
 			CityID:    400222094,
 		},
 		MatchTime:       "98'",
-		Winner:          &winner,
+		Winner:          new(uint(43911)),
 		PlaceHolderHome: "A1",
 		PlaceHolderAway: "A2",
 		MatchStatus:     football.MatchStatus(0),
@@ -69,10 +66,9 @@ func TestClient_GetMatches(t *testing.T) {
 	}
 
 	// Round of 32, GER 1(3)-1(4) PAR — decided on penalties.
-	penaltyWinner := uint(43928)
 	assertEqual(t, got[7].ResultType, football.ResultType(2))
 	assertEqual(t, got[7].PenaltyShootoutScore, &football.Score{Home: 3, Away: 4})
-	assertEqual(t, got[7].Winner, &penaltyWinner)
+	assertEqual(t, got[7].Winner, new(uint(43928)))
 
 	// Knockout matches have no group: GroupID must be nil, not a zero-valued pointer.
 	if got[7].GroupID != nil {
