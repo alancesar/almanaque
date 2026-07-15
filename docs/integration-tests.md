@@ -1,6 +1,6 @@
 # Integration tests for `internal/fifa`
 
-> **Status:** Step 1 ✓ complete (fixtures captured). Steps 2–3 in progress.
+> **Status:** Steps 1–2 ✓ complete. Step 3 in progress (entity tests).
 
 ## Context
 
