@@ -31,7 +31,6 @@ type (
 		RefereeID       uint        `json:"referee_id"`
 		AssociationCode string      `json:"association_code"`
 		Name            string      `json:"name"`
-		Alias           string      `json:"alias"`
 		CountryCode     string      `json:"country_code"`
 		BirthDate       time.Time   `json:"birth_date"`
 		Role            RefereeRole `json:"role"`

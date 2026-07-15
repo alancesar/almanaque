@@ -23,7 +23,6 @@ func TestClient_GetReferees(t *testing.T) {
 		RefereeID:       221377,
 		AssociationCode: "VEN",
 		Name:            "Juan SOTO",
-		Alias:           "Juan SOTO",
 		CountryCode:     "VEN",
 		BirthDate:       birthDate,
 		Role:            football.MainReferee,
