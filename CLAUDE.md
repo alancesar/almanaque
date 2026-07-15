@@ -1,0 +1,140 @@
+# Fifa Dataset
+
+Go client for the FIFA public API (`https://api.fifa.com/api/v3`), mapping raw
+responses into clean domain entities.
+
+## Layout
+
+| Path            | Holds                                                                                       |
+|-----------------|---------------------------------------------------------------------------------------------|
+| `internal/fifa` | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
+| `pkg/football`  | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
+| `docs/`         | Design docs and plans.                                                                      |
+
+The split is the point: FIFA's oddities stay in `internal/`, and `pkg/football`
+stays clean. Dependencies point one way — `internal/fifa` imports
+`pkg/football`, never the reverse.
+
+Zero external dependencies. Keep it that way unless there's a strong reason.
+
+## Structure
+
+One file per entity in both packages, named after the entity: `stadium.go`,
+`referee.go`, `city.go`. Its enum, its `String()`, and its response types all
+live in that file.
+
+## Code Standards
+
+### Group Declarations in `type ( )` and `const ( )` Blocks
+
+Always. Even for a single type — never a bare `type Foo struct{}`.
+Order: `const ( )` first, then `type ( )`, then methods.
+
+```go
+const (
+	Artificial Turf = 0
+	Grass      Turf = 1
+)
+
+type (
+	Turf uint
+
+	Stadium struct {
+		StadiumID uint  `json:"stadium_id"`
+		Turf      *Turf `json:"turf"`
+	}
+)
+
+func (t Turf) String() string { ... }
+```
+
+### Identifiers: `ID` For Numbers, `Code` for Strings
+
+Numeric IDs are **always `uint`**, never `string`, and end in `ID`:
+`StadiumID`, `TeamID`, `PlayerID`, `SeasonID`.
+
+String identifiers end in `Code`: `CountryCode` (`"MEX"`),
+`ConfederationCode` (`"CAF"`), `AssociationCode`, `ISO2Code`.
+
+FIFA sends numeric IDs as strings (`"400098290"`). Convert with `stringToUint`
+in the mapping layer — the domain never sees a stringly-typed ID.
+
+### `ToDomain()` Does All Mapping
+
+Every `*Response` type has a `ToDomain()` returning its `football` entity. This
+is the only place FIFA's shape is allowed to leak. Slice types get their own
+`ToDomain()` that loops:
+
+```go
+func (sr StadiumResponse) ToDomain() football.Stadium { ... }
+
+func (sr StadiumsResponse) ToDomain() []football.Stadium {
+	stadiums := make([]football.Stadium, len(sr))
+	for i, s := range sr {
+		stadiums[i] = s.ToDomain()
+	}
+
+	return stadiums
+}
+```
+
+`Client` methods stay thin: build URL → `doGet` → `ToDomain()`. No logic.
+
+### Pointers Only Where the Zero Value Lies
+
+Default to zero values for absent data. Use a pointer **only** when `0` is a
+real, wrong meaning:
+
+- `Stadium.Turf *Turf` — `0` means `Artificial`, so a null would claim an
+  artificial pitch.
+- `Stadium.Location` / `City.Location *Location` — `{0,0}` is a real place.
+- But `Capacity uint` (null → `0` reads as unset) and `Built time.Time`
+  (null → zero time) need no pointer.
+
+### Enums
+
+`uint`-based named type with a `String()` returning `"Unknown"` in `default`.
+Match FIFA's numbering where possible; when their `0` is a meaningful value,
+use a pointer rather than shifting the constants.
+
+### JSON Tags
+
+- `pkg/football`: `snake_case` (`json:"country_code"`).
+- `internal/fifa`: mirror FIFA's _PascalCase_ exactly (`json:"IdStadium"`).
+
+### Reuse the Client Helpers
+
+In `internal/fifa/client.go` — don't reinvent these:
+
+- `LocalizedString` + `.Value()` — for FIFA's `[{Locale, Description}]` arrays.
+  Note: not every text field is localized. `Country.Name` and `City.Name` are
+  plain strings while their `Alias` is localized. Check the payload.
+- `stringToUint` — string ID → `uint`.
+- `SearchResponse[T]` — the `{ContinuationToken, Results}` paged envelope.
+
+## Adding an Endpoint
+
+1. Check `swagger-v1.json` for the shape, then **verify against the live API** —
+   swagger and reality diverge (nullable fields especially).
+2. Domain entity in `pkg/football/<entity>.go`.
+3. `<Entity>Response` (+ `<Entity>sResponse` if a list) with `ToDomain()` in
+   `internal/fifa/<entity>.go`.
+4. Thin `Get<Entity>` on `Client`.
+
+Reference IDs for manual checks: competition `17` (FIFA World Cup), season
+`285023` (2026), season `255711` (Qatar 2022 — use this for referees; 2026 has
+no officials assigned yet), team `1903518` (América).
+
+## Known Gaps
+
+- `doGet` never checks `resp.StatusCode`. A 404/500 body is fed to the JSON
+  decoder, so an error response decodes into a zero-valued entity with a `nil`
+  error.
+- No tests yet. See `docs/integration-tests.md` for the plan.
+- Stale JSON tags in `pkg/football`: `Squad.TeamID` is tagged `squad_id`,
+  `Player.Weight` is tagged `width`, `Competition.Gender` has no tag.
+
+## Commits
+
+Conventional commits (`feat:`, `refactor:`, `docs:`, `fix:`). Explain *why* in
+the body. Keep commits narrow — one endpoint or one concern each.
