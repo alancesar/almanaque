@@ -2,7 +2,7 @@ package fifa
 
 import (
 	"encoding/json"
-	"fifa-dataset/pkg/competition"
+	"fifa-dataset/pkg/football"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -30,29 +30,29 @@ func NewClient(basePath string) *Client {
 	}
 }
 
-func (c Client) GetCompetition(competitionID uint) (competition.Competition, error) {
+func (c Client) GetCompetition(competitionID uint) (football.Competition, error) {
 	url := fmt.Sprintf("%s/competitions/%d", c.BasePath, competitionID)
 
 	var cr CompetitionResponse
 	if err := c.doGet(url, &cr); err != nil {
-		return competition.Competition{}, err
+		return football.Competition{}, err
 	}
 
 	return cr.ToDomain(), nil
 }
 
-func (c Client) GetSeason(seasonID uint) (competition.Season, error) {
+func (c Client) GetSeason(seasonID uint) (football.Season, error) {
 	url := fmt.Sprintf("%s/seasons/%d", c.BasePath, seasonID)
 
 	var season SeasonResponse
 	if err := c.doGet(url, &season); err != nil {
-		return competition.Season{}, err
+		return football.Season{}, err
 	}
 
 	return season.ToDomain(), nil
 }
 
-func (c Client) GetSquads(competitionID, seasonID uint) ([]competition.Squad, error) {
+func (c Client) GetSquads(competitionID, seasonID uint) ([]football.Squad, error) {
 	url := fmt.Sprintf("%s/teams/squads/all/%d/%d", c.BasePath, competitionID, seasonID)
 
 	var response SearchResponse[SquadsResponse]
@@ -63,18 +63,18 @@ func (c Client) GetSquads(competitionID, seasonID uint) ([]competition.Squad, er
 	return response.Results.ToDomain(), nil
 }
 
-func (c Client) GetTeam(teamID uint) (competition.Team, error) {
+func (c Client) GetTeam(teamID uint) (football.Team, error) {
 	url := fmt.Sprintf("%s/teams/%d", c.BasePath, teamID)
 
 	var team TeamResponse
 	if err := c.doGet(url, &team); err != nil {
-		return competition.Team{}, err
+		return football.Team{}, err
 	}
 
 	return team.ToDomain(), nil
 }
 
-func (c Client) GetStages(seasonID uint) ([]competition.Stage, error) {
+func (c Client) GetStages(seasonID uint) ([]football.Stage, error) {
 	url := fmt.Sprintf("%s/stages?idSeason=%d", c.BasePath, seasonID)
 
 	var response SearchResponse[StagesResponse]
@@ -85,7 +85,7 @@ func (c Client) GetStages(seasonID uint) ([]competition.Stage, error) {
 	return response.Results.ToDomain(), nil
 }
 
-func (c Client) GetGroups(seasonID uint) ([]competition.Group, error) {
+func (c Client) GetGroups(seasonID uint) ([]football.Group, error) {
 	url := fmt.Sprintf("%s/competitiongroups?idSeason=%d", c.BasePath, seasonID)
 
 	var response SearchResponse[GroupsResponse]

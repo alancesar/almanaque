@@ -1,7 +1,7 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/competition"
+	"fifa-dataset/pkg/football"
 	"time"
 )
 
@@ -21,9 +21,9 @@ type (
 	}
 )
 
-func (pr PlayerSquadResponse) ToDomain() competition.PlayerSquad {
-	return competition.PlayerSquad{
-		Player: competition.Player{
+func (pr PlayerSquadResponse) ToDomain() football.PlayerSquad {
+	return football.PlayerSquad{
+		Player: football.Player{
 			PlayerID:  stringToUint(pr.IdPlayer),
 			Name:      pr.PlayerName.Value(),
 			ShortName: pr.ShortName.Value(),
@@ -32,6 +32,6 @@ func (pr PlayerSquadResponse) ToDomain() competition.PlayerSquad {
 			Height:    pr.Height,
 		},
 		JerseyNum: pr.JerseyNum,
-		Position:  competition.Position(pr.Position),
+		Position:  football.Position(pr.Position),
 	}
 }

@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/competition"
+import "fifa-dataset/pkg/football"
 
 type (
 	SquadResponse struct {
@@ -14,8 +14,8 @@ type (
 	SquadsResponse []SquadResponse
 )
 
-func (sr SquadResponse) ToDomain(players []competition.PlayerSquad) competition.Squad {
-	return competition.Squad{
+func (sr SquadResponse) ToDomain(players []football.PlayerSquad) football.Squad {
+	return football.Squad{
 		CompetitionID: stringToUint(sr.IdCompetition),
 		SeasonID:      stringToUint(sr.IdSeason),
 		TeamID:        stringToUint(sr.IdTeam),
@@ -23,10 +23,10 @@ func (sr SquadResponse) ToDomain(players []competition.PlayerSquad) competition.
 	}
 }
 
-func (sr SquadsResponse) ToDomain() []competition.Squad {
-	squads := make([]competition.Squad, len(sr))
+func (sr SquadsResponse) ToDomain() []football.Squad {
+	squads := make([]football.Squad, len(sr))
 	for i, result := range sr {
-		players := make([]competition.PlayerSquad, len(result.Players))
+		players := make([]football.PlayerSquad, len(result.Players))
 		for j, player := range result.Players {
 			players[j] = player.ToDomain()
 		}

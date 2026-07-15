@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/competition"
+import "fifa-dataset/pkg/football"
 
 type (
 	TeamResponse struct {
@@ -17,8 +17,8 @@ type (
 	}
 )
 
-func (tr TeamResponse) ToDomain() competition.Team {
-	return competition.Team{
+func (tr TeamResponse) ToDomain() football.Team {
+	return football.Team{
 		TeamID:          stringToUint(tr.IdTeam),
 		CountryCode:     tr.IdCountry,
 		AssociationID:   tr.IdAssociation,
@@ -26,7 +26,7 @@ func (tr TeamResponse) ToDomain() competition.Team {
 		Name:            tr.Name.Value(),
 		DisplayName:     tr.DisplayName.Value(),
 		ShortName:       tr.ShortClubName,
-		Gender:          competition.Gender(tr.Gender),
-		Type:            competition.TeamType(tr.Type),
+		Gender:          football.Gender(tr.Gender),
+		Type:            football.TeamType(tr.Type),
 	}
 }

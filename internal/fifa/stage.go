@@ -1,7 +1,7 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/competition"
+	"fifa-dataset/pkg/football"
 	"time"
 )
 
@@ -20,21 +20,21 @@ type (
 	StagesResponse []StageResponse
 )
 
-func (sr StageResponse) ToDomain() competition.Stage {
-	return competition.Stage{
+func (sr StageResponse) ToDomain() football.Stage {
+	return football.Stage{
 		StageID:       stringToUint(sr.IdStage),
 		SeasonID:      stringToUint(sr.IdSeason),
 		Name:          sr.Name.Value(),
 		CompetitionID: stringToUint(sr.IdCompetition),
 		StartDate:     sr.StartDate,
 		EndDate:       sr.EndDate,
-		Type:          competition.StageType(sr.Type),
+		Type:          football.StageType(sr.Type),
 		Order:         sr.SequenceOrder,
 	}
 }
 
-func (sr StagesResponse) ToDomain() []competition.Stage {
-	stages := make([]competition.Stage, len(sr))
+func (sr StagesResponse) ToDomain() []football.Stage {
+	stages := make([]football.Stage, len(sr))
 	for i, s := range sr {
 		stages[i] = s.ToDomain()
 	}

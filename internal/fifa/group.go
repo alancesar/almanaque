@@ -1,7 +1,7 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/competition"
+	"fifa-dataset/pkg/football"
 	"time"
 )
 
@@ -20,8 +20,8 @@ type (
 	GroupsResponse []GroupResponse
 )
 
-func (gr GroupResponse) ToDomain() competition.Group {
-	return competition.Group{
+func (gr GroupResponse) ToDomain() football.Group {
+	return football.Group{
 		GroupID:       stringToUint(gr.IdGroup),
 		SeasonID:      stringToUint(gr.IdSeason),
 		CompetitionID: stringToUint(gr.IdCompetition),
@@ -33,8 +33,8 @@ func (gr GroupResponse) ToDomain() competition.Group {
 	}
 }
 
-func (gr GroupsResponse) ToDomain() []competition.Group {
-	groups := make([]competition.Group, len(gr))
+func (gr GroupsResponse) ToDomain() []football.Group {
+	groups := make([]football.Group, len(gr))
 	for i, g := range gr {
 		groups[i] = g.ToDomain()
 	}

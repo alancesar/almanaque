@@ -1,7 +1,7 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/competition"
+	"fifa-dataset/pkg/football"
 	"time"
 )
 
@@ -21,13 +21,13 @@ type (
 	}
 )
 
-func (sr SeasonResponse) ToDomain() competition.Season {
+func (sr SeasonResponse) ToDomain() football.Season {
 	hostTeams := make([]uint, len(sr.HostTeams))
 	for i, team := range sr.HostTeams {
 		hostTeams[i] = stringToUint(team.IdTeam)
 	}
 
-	return competition.Season{
+	return football.Season{
 		SeasonID:      stringToUint(sr.IdSeason),
 		CompetitionID: stringToUint(sr.IdCompetition),
 		Name:          sr.Name.Value(),
