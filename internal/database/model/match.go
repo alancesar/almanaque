@@ -9,31 +9,31 @@ type (
 	Match struct {
 		MatchID                  uint `gorm:"primarykey"`
 		CompetitionID            uint
-		Competition              Competition `gorm:"foreignKey:CompetitionID"`
+		Competition              Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
 		SeasonID                 uint
-		Season                   Season `gorm:"foreignKey:SeasonID"`
+		Season                   Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
 		StageID                  uint
-		Stage                    Stage `gorm:"foreignKey:StageID"`
+		Stage                    Stage `gorm:"foreignKey:StageID;references:StageID"`
 		GroupID                  *uint
-		Group                    *Group `gorm:"foreignKey:GroupID"`
+		Group                    *Group `gorm:"foreignKey:GroupID;references:GroupID"`
 		Attendance               uint
 		Date                     time.Time
 		LocalDate                time.Time
 		HomeTeamID               uint
-		HomeTeam                 Team `gorm:"foreignKey:HomeTeamID"`
+		HomeTeam                 Team `gorm:"foreignKey:HomeTeamID;references:TeamID"`
 		HomeTeamTactics          string
 		AwayTeamID               uint
-		AwayTeam                 Team `gorm:"foreignKey:AwayTeamID"`
+		AwayTeam                 Team `gorm:"foreignKey:AwayTeamID;references:TeamID"`
 		AwayTeamTactics          string
 		RegularScoreHome         uint
 		RegularScoreAway         uint
 		PenaltyShootoutScoreHome *uint
 		PenaltyShootoutScoreAway *uint
 		StadiumID                uint
-		Stadium                  Stadium `gorm:"foreignKey:StadiumID"`
+		Stadium                  Stadium `gorm:"foreignKey:StadiumID;references:StadiumID"`
 		MatchTime                string
 		WinnerID                 *uint
-		WinnerTeam               *Team `gorm:"foreignKey:WinnerID"`
+		WinnerTeam               *Team `gorm:"foreignKey:WinnerID;references:TeamID"`
 		PlaceHolderHome          string
 		PlaceHolderAway          string
 		MatchStatus              uint
@@ -62,14 +62,14 @@ func NewMatch(m football.Match) Match {
 		Attendance: m.Attendance,
 		Date:       m.Date,
 		LocalDate:  m.LocalDate,
-		HomeTeamID: m.HomeTeam.TeamID,
+		HomeTeamID: m.HomeTeam.GetTeamID(),
 		HomeTeam: Team{
-			TeamID: m.HomeTeam.TeamID,
+			TeamID: m.HomeTeam.GetTeamID(),
 		},
 		HomeTeamTactics: m.HomeTeam.Tactics,
-		AwayTeamID:      m.AwayTeam.TeamID,
+		AwayTeamID:      m.AwayTeam.GetTeamID(),
 		AwayTeam: Team{
-			TeamID: m.AwayTeam.TeamID,
+			TeamID: m.AwayTeam.GetTeamID(),
 		},
 		AwayTeamTactics:  m.AwayTeam.Tactics,
 		RegularScoreHome: m.RegularScore.Home,
@@ -120,11 +120,15 @@ func (m Match) ToDomain() football.Match {
 		Date:          m.Date,
 		LocalDate:     m.LocalDate,
 		HomeTeam: football.MatchTeam{
-			TeamID:  m.HomeTeamID,
+			Team: football.Team{
+				TeamID: m.HomeTeam.TeamID,
+			},
 			Tactics: m.HomeTeamTactics,
 		},
 		AwayTeam: football.MatchTeam{
-			TeamID:  m.AwayTeamID,
+			Team: football.Team{
+				TeamID: m.AwayTeamID,
+			},
 			Tactics: m.AwayTeamTactics,
 		},
 		RegularScore: football.Score{

@@ -9,9 +9,9 @@ type (
 	Stage struct {
 		StageID       uint `gorm:"primarykey"`
 		SeasonID      uint
-		Season        Season `gorm:"foreignKey:SeasonID"`
+		Season        Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
 		CompetitionID uint
-		Competition   Competition `gorm:"foreignKey:CompetitionID"`
+		Competition   Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
 		Name          string
 		StartDate     time.Time
 		EndDate       time.Time

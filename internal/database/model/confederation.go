@@ -11,7 +11,7 @@ type (
 		Name              string
 		Acronym           string
 		CountryCode       string
-		Country           Country `gorm:"foreignKey:CountryCode"`
+		Country           Country `gorm:"foreignKey:CountryCode;references:CountryCode"`
 		CreatedAt         time.Time
 		UpdatedAt         time.Time
 	}

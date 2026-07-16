@@ -9,7 +9,7 @@ type (
 	Season struct {
 		SeasonID      uint `gorm:"primarykey"`
 		CompetitionID uint
-		Competition   Competition `gorm:"foreignKey:CompetitionID"`
+		Competition   Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
 		Name          string
 		Abbreviation  string
 		CreatedAt     time.Time

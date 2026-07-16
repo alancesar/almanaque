@@ -9,11 +9,11 @@ type (
 	Group struct {
 		GroupID       uint `gorm:"primarykey"`
 		SeasonID      uint
-		Season        Season `gorm:"foreignKey:SeasonID"`
+		Season        Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
 		CompetitionID uint
-		Competition   Competition `gorm:"foreignKey:CompetitionID"`
+		Competition   Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
 		StageID       uint
-		Stage         Stage `gorm:"foreignKey:StageID"`
+		Stage         Stage `gorm:"foreignKey:StageID;references:StageID"`
 		Name          string
 		StartDate     time.Time
 		EndDate       time.Time

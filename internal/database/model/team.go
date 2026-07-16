@@ -9,10 +9,10 @@ type (
 	Team struct {
 		TeamID            uint `gorm:"primarykey"`
 		CountryCode       string
-		Country           Country `gorm:"foreignKey:CountryCode"`
+		Country           Country `gorm:"foreignKey:CountryCode;references:CountryCode"`
 		AssociationCode   string
 		ConfederationCode string
-		Confederation     Confederation `gorm:"foreignKey:ConfederationCode"`
+		Confederation     Confederation `gorm:"foreignKey:ConfederationCode;references:ConfederationCode"`
 		Name              string
 		DisplayName       string
 		ShortName         string

@@ -5,11 +5,11 @@ import "fifa-dataset/pkg/football"
 type (
 	SquadPlayer struct {
 		TeamID    uint   `gorm:"primarykey"`
-		Team      Team   `gorm:"foreignKey:TeamID"`
+		Team      Team   `gorm:"foreignKey:TeamID;references:TeamID"`
 		PlayerID  uint   `gorm:"primarykey"`
-		Player    Player `gorm:"foreignKey:PlayerID"`
+		Player    Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		SeasonID  uint   `gorm:"primarykey"`
-		Season    Season `gorm:"foreignKey:SeasonID"`
+		Season    Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
 		JerseyNum *uint
 		Position  uint
 	}

@@ -10,7 +10,7 @@ type (
 		StadiumID uint `gorm:"primarykey"`
 		Name      string
 		CityID    uint
-		City      City `gorm:"foreignKey:CityID"`
+		City      City `gorm:"foreignKey:CityID;references:CityID"`
 		CreatedAt time.Time
 		UpdatedAt time.Time
 	}
