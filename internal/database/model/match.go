@@ -21,10 +21,10 @@ type (
 		LocalDate                time.Time
 		HomeTeamID               uint
 		HomeTeam                 Team `gorm:"foreignKey:HomeTeamID;references:TeamID"`
-		HomeTeamTactics          string
+		HomeTeamTactics          *string
 		AwayTeamID               uint
 		AwayTeam                 Team `gorm:"foreignKey:AwayTeamID;references:TeamID"`
-		AwayTeamTactics          string
+		AwayTeamTactics          *string
 		RegularScoreHome         uint
 		RegularScoreAway         uint
 		PenaltyShootoutScoreHome *uint
@@ -34,8 +34,8 @@ type (
 		MatchTime                string
 		WinnerID                 *uint
 		WinnerTeam               *Team `gorm:"foreignKey:WinnerID;references:TeamID"`
-		PlaceHolderHome          string
-		PlaceHolderAway          string
+		PlaceHolderHome          *string
+		PlaceHolderAway          *string
 		MatchStatus              uint
 		ResultType               uint
 		MatchNumber              uint
@@ -66,23 +66,36 @@ func NewMatch(m football.Match) Match {
 		HomeTeam: Team{
 			TeamID: m.HomeTeam.GetTeamID(),
 		},
-		HomeTeamTactics: m.HomeTeam.Tactics,
-		AwayTeamID:      m.AwayTeam.GetTeamID(),
+		AwayTeamID: m.AwayTeam.GetTeamID(),
 		AwayTeam: Team{
 			TeamID: m.AwayTeam.GetTeamID(),
 		},
-		AwayTeamTactics:  m.AwayTeam.Tactics,
 		RegularScoreHome: m.RegularScore.Home,
 		RegularScoreAway: m.RegularScore.Away,
 		StadiumID:        m.Stadium.StadiumID,
 		Stadium:          NewStadium(m.Stadium),
 		MatchTime:        m.MatchTime,
-		PlaceHolderHome:  m.PlaceHolderHome,
-		PlaceHolderAway:  m.PlaceHolderAway,
 		MatchStatus:      uint(m.MatchStatus),
 		ResultType:       uint(m.ResultType),
 		MatchNumber:      m.MatchNumber,
 	}
+
+	if m.HomeTeam.Tactics != "" {
+		db.HomeTeamTactics = &m.HomeTeam.Tactics
+	}
+
+	if m.AwayTeam.Tactics != "" {
+		db.AwayTeamTactics = &m.AwayTeam.Tactics
+	}
+
+	if m.PlaceHolderHome != "" {
+		db.PlaceHolderHome = &m.PlaceHolderHome
+	}
+
+	if m.PlaceHolderAway != "" {
+		db.PlaceHolderAway = &m.PlaceHolderAway
+	}
+
 	if m.PenaltyShootoutScore != nil {
 		db.PenaltyShootoutScoreHome = new(m.PenaltyShootoutScore.Home)
 		db.PenaltyShootoutScoreAway = new(m.PenaltyShootoutScore.Away)
@@ -123,13 +136,11 @@ func (m Match) ToDomain() football.Match {
 			Team: football.Team{
 				TeamID: m.HomeTeam.TeamID,
 			},
-			Tactics: m.HomeTeamTactics,
 		},
 		AwayTeam: football.MatchTeam{
 			Team: football.Team{
 				TeamID: m.AwayTeamID,
 			},
-			Tactics: m.AwayTeamTactics,
 		},
 		RegularScore: football.Score{
 			Home: m.RegularScoreHome,
@@ -140,19 +151,35 @@ func (m Match) ToDomain() football.Match {
 			Name:      m.Stadium.Name,
 			CityID:    m.Stadium.CityID,
 		},
-		MatchTime:       m.MatchTime,
-		WinnerID:        m.WinnerID,
-		PlaceHolderHome: m.PlaceHolderHome,
-		PlaceHolderAway: m.PlaceHolderAway,
-		MatchStatus:     football.MatchStatus(m.MatchStatus),
-		ResultType:      football.ResultType(m.ResultType),
-		MatchNumber:     m.MatchNumber,
+		MatchTime:   m.MatchTime,
+		WinnerID:    m.WinnerID,
+		MatchStatus: football.MatchStatus(m.MatchStatus),
+		ResultType:  football.ResultType(m.ResultType),
+		MatchNumber: m.MatchNumber,
 	}
+
 	if m.PenaltyShootoutScoreHome != nil && m.PenaltyShootoutScoreAway != nil {
 		d.PenaltyShootoutScore = &football.Score{
 			Home: *m.PenaltyShootoutScoreHome,
 			Away: *m.PenaltyShootoutScoreAway,
 		}
 	}
+
+	if m.HomeTeamTactics != nil {
+		d.HomeTeam.Tactics = *m.HomeTeamTactics
+	}
+
+	if m.AwayTeamTactics != nil {
+		d.AwayTeam.Tactics = *m.AwayTeamTactics
+	}
+
+	if m.PlaceHolderHome != nil {
+		d.PlaceHolderHome = *m.PlaceHolderHome
+	}
+
+	if m.PlaceHolderAway != nil {
+		d.PlaceHolderAway = *m.PlaceHolderAway
+	}
+
 	return d
 }
