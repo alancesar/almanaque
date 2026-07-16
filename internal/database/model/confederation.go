@@ -11,6 +11,7 @@ type (
 		Name              string
 		Acronym           string
 		CountryCode       string
+		Country           Country `gorm:"foreignKey:CountryCode"`
 		CreatedAt         time.Time
 		UpdatedAt         time.Time
 	}
@@ -22,6 +23,9 @@ func NewConfederation(c football.Confederation) Confederation {
 		Name:              c.Name,
 		Acronym:           c.Acronym,
 		CountryCode:       c.CountryCode,
+		Country: Country{
+			CountryCode: c.CountryCode,
+		},
 	}
 }
 

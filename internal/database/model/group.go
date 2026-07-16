@@ -9,8 +9,11 @@ type (
 	Group struct {
 		GroupID       uint `gorm:"primarykey"`
 		SeasonID      uint
+		Season        Season `gorm:"foreignKey:SeasonID"`
 		CompetitionID uint
+		Competition   Competition `gorm:"foreignKey:CompetitionID"`
 		StageID       uint
+		Stage         Stage `gorm:"foreignKey:StageID"`
 		Name          string
 		StartDate     time.Time
 		EndDate       time.Time
@@ -22,14 +25,23 @@ type (
 
 func NewGroup(g football.Group) Group {
 	return Group{
-		GroupID:       g.GroupID,
-		SeasonID:      g.SeasonID,
+		GroupID:  g.GroupID,
+		SeasonID: g.SeasonID,
+		Season: Season{
+			SeasonID: g.SeasonID,
+		},
 		CompetitionID: g.CompetitionID,
-		StageID:       g.StageID,
-		Name:          g.Name,
-		StartDate:     g.StartDate,
-		EndDate:       g.EndDate,
-		Order:         g.Order,
+		Competition: Competition{
+			CompetitionID: g.CompetitionID,
+		},
+		StageID: g.StageID,
+		Stage: Stage{
+			StageID: g.StageID,
+		},
+		Name:      g.Name,
+		StartDate: g.StartDate,
+		EndDate:   g.EndDate,
+		Order:     g.Order,
 	}
 }
 

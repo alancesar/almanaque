@@ -9,6 +9,7 @@ type (
 	Season struct {
 		SeasonID      uint `gorm:"primarykey"`
 		CompetitionID uint
+		Competition   Competition `gorm:"foreignKey:CompetitionID"`
 		Name          string
 		Abbreviation  string
 		CreatedAt     time.Time
@@ -20,8 +21,11 @@ func NewSeason(s football.Season) Season {
 	return Season{
 		SeasonID:      s.SeasonID,
 		CompetitionID: s.CompetitionID,
-		Name:          s.Name,
-		Abbreviation:  s.Abbreviation,
+		Competition: Competition{
+			CompetitionID: s.CompetitionID,
+		},
+		Name:         s.Name,
+		Abbreviation: s.Abbreviation,
 	}
 }
 

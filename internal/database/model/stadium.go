@@ -10,6 +10,7 @@ type (
 		StadiumID uint `gorm:"primarykey"`
 		Name      string
 		CityID    uint
+		City      City `gorm:"foreignKey:CityID"`
 		CreatedAt time.Time
 		UpdatedAt time.Time
 	}
@@ -20,6 +21,9 @@ func NewStadium(s football.Stadium) Stadium {
 		StadiumID: s.StadiumID,
 		Name:      s.Name,
 		CityID:    s.CityID,
+		City: City{
+			CityID: s.CityID,
+		},
 	}
 }
 

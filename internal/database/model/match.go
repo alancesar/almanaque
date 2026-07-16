@@ -9,23 +9,31 @@ type (
 	Match struct {
 		MatchID                  uint `gorm:"primarykey"`
 		CompetitionID            uint
+		Competition              Competition `gorm:"foreignKey:CompetitionID"`
 		SeasonID                 uint
+		Season                   Season `gorm:"foreignKey:SeasonID"`
 		StageID                  uint
+		Stage                    Stage `gorm:"foreignKey:StageID"`
 		GroupID                  *uint
+		Group                    *Group `gorm:"foreignKey:GroupID"`
 		Attendance               uint
 		Date                     time.Time
 		LocalDate                time.Time
 		HomeTeamID               uint
+		HomeTeam                 Team `gorm:"foreignKey:HomeTeamID"`
 		HomeTeamTactics          string
 		AwayTeamID               uint
+		AwayTeam                 Team `gorm:"foreignKey:AwayTeamID"`
 		AwayTeamTactics          string
 		RegularScoreHome         uint
 		RegularScoreAway         uint
 		PenaltyShootoutScoreHome *uint
 		PenaltyShootoutScoreAway *uint
 		StadiumID                uint
+		Stadium                  Stadium `gorm:"foreignKey:StadiumID"`
 		MatchTime                string
-		Winner                   *uint
+		WinnerID                 *uint
+		WinnerTeam               *Team `gorm:"foreignKey:WinnerID"`
 		PlaceHolderHome          string
 		PlaceHolderAway          string
 		MatchStatus              uint
@@ -38,23 +46,37 @@ type (
 
 func NewMatch(m football.Match) Match {
 	db := Match{
-		MatchID:          m.MatchID,
-		CompetitionID:    m.CompetitionID,
-		SeasonID:         m.SeasonID,
-		StageID:          m.StageID,
-		GroupID:          m.GroupID,
-		Attendance:       m.Attendance,
-		Date:             m.Date,
-		LocalDate:        m.LocalDate,
-		HomeTeamID:       m.HomeTeam.TeamID,
-		HomeTeamTactics:  m.HomeTeam.Tactics,
-		AwayTeamID:       m.AwayTeam.TeamID,
+		MatchID:       m.MatchID,
+		CompetitionID: m.CompetitionID,
+		Competition: Competition{
+			CompetitionID: m.CompetitionID,
+		},
+		SeasonID: m.SeasonID,
+		Season: Season{
+			SeasonID: m.SeasonID,
+		},
+		StageID: m.StageID,
+		Stage: Stage{
+			StageID: m.StageID,
+		},
+		Attendance: m.Attendance,
+		Date:       m.Date,
+		LocalDate:  m.LocalDate,
+		HomeTeamID: m.HomeTeam.TeamID,
+		HomeTeam: Team{
+			TeamID: m.HomeTeam.TeamID,
+		},
+		HomeTeamTactics: m.HomeTeam.Tactics,
+		AwayTeamID:      m.AwayTeam.TeamID,
+		AwayTeam: Team{
+			TeamID: m.AwayTeam.TeamID,
+		},
 		AwayTeamTactics:  m.AwayTeam.Tactics,
 		RegularScoreHome: m.RegularScore.Home,
 		RegularScoreAway: m.RegularScore.Away,
 		StadiumID:        m.Stadium.StadiumID,
+		Stadium:          NewStadium(m.Stadium),
 		MatchTime:        m.MatchTime,
-		Winner:           m.Winner,
 		PlaceHolderHome:  m.PlaceHolderHome,
 		PlaceHolderAway:  m.PlaceHolderAway,
 		MatchStatus:      uint(m.MatchStatus),
@@ -65,6 +87,21 @@ func NewMatch(m football.Match) Match {
 		db.PenaltyShootoutScoreHome = new(m.PenaltyShootoutScore.Home)
 		db.PenaltyShootoutScoreAway = new(m.PenaltyShootoutScore.Away)
 	}
+
+	if m.GroupID != nil {
+		db.GroupID = m.GroupID
+		db.Group = &Group{
+			GroupID: *m.GroupID,
+		}
+	}
+
+	if m.WinnerID != nil {
+		db.WinnerID = m.WinnerID
+		db.WinnerTeam = &Team{
+			TeamID: *m.WinnerID,
+		}
+	}
+
 	return db
 }
 
@@ -96,9 +133,11 @@ func (m Match) ToDomain() football.Match {
 		},
 		Stadium: football.Stadium{
 			StadiumID: m.StadiumID,
+			Name:      m.Stadium.Name,
+			CityID:    m.Stadium.CityID,
 		},
 		MatchTime:       m.MatchTime,
-		Winner:          m.Winner,
+		WinnerID:        m.WinnerID,
 		PlaceHolderHome: m.PlaceHolderHome,
 		PlaceHolderAway: m.PlaceHolderAway,
 		MatchStatus:     football.MatchStatus(m.MatchStatus),

@@ -9,8 +9,10 @@ type (
 	Stage struct {
 		StageID       uint `gorm:"primarykey"`
 		SeasonID      uint
-		Name          string
+		Season        Season `gorm:"foreignKey:SeasonID"`
 		CompetitionID uint
+		Competition   Competition `gorm:"foreignKey:CompetitionID"`
+		Name          string
 		StartDate     time.Time
 		EndDate       time.Time
 		Type          uint
@@ -24,12 +26,16 @@ func NewStage(s football.Stage) Stage {
 	return Stage{
 		StageID:       s.StageID,
 		SeasonID:      s.SeasonID,
-		Name:          s.Name,
+		Season:        Season{SeasonID: s.SeasonID},
 		CompetitionID: s.CompetitionID,
-		StartDate:     s.StartDate,
-		EndDate:       s.EndDate,
-		Type:          uint(s.Type),
-		Order:         s.Order,
+		Competition: Competition{
+			CompetitionID: s.CompetitionID,
+		},
+		Name:      s.Name,
+		StartDate: s.StartDate,
+		EndDate:   s.EndDate,
+		Type:      uint(s.Type),
+		Order:     s.Order,
 	}
 }
 
