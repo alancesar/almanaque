@@ -75,7 +75,7 @@ func (mr MatchResponse) ToDomain() football.Match {
 	}
 
 	if mr.Winner != nil {
-		m.Winner = new(stringToUint(*mr.Winner))
+		m.WinnerID = new(stringToUint(*mr.Winner))
 	}
 
 	return m
@@ -92,7 +92,9 @@ func (mr MatchesResponse) ToDomain() []football.Match {
 
 func (mtr MatchTeamResponse) ToDomain() football.MatchTeam {
 	return football.MatchTeam{
-		TeamID:  stringToUint(mtr.IdTeam),
+		Team: football.Team{
+			TeamID: stringToUint(mtr.IdTeam),
+		},
 		Tactics: mtr.Tactics,
 	}
 }

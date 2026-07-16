@@ -118,6 +118,17 @@ func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
 	return response.Results.ToDomain(), nil
 }
 
+func (c Client) GetCountries() ([]football.Country, error) {
+	url := fmt.Sprintf("%s/countries?count=200", c.BasePath)
+
+	var response SearchResponse[CountriesResponse]
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Results.ToDomain(), nil
+}
+
 func (c Client) GetCountry(countryCode string) (football.Country, error) {
 	url := fmt.Sprintf("%s/countries/%s", c.BasePath, countryCode)
 
