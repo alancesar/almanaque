@@ -33,13 +33,13 @@ func TestClient_GetMatches(t *testing.T) {
 			Team: football.Team{
 				TeamID: 43911,
 			},
-			Tactics: "4-1-2-3",
+			Tactics: new("4-1-2-3"),
 		},
 		AwayTeam: football.MatchTeam{
 			Team: football.Team{
 				TeamID: 43883,
 			},
-			Tactics: "5-3-2",
+			Tactics: new("5-3-2"),
 		},
 		RegularScore: football.Score{
 			Home: 2,
@@ -50,10 +50,10 @@ func TestClient_GetMatches(t *testing.T) {
 			Name:      "Mexico City Stadium",
 			CityID:    400222094,
 		},
-		MatchTime:       "98'",
+		MatchTime:       new("98'"),
 		WinnerID:        new(uint(43911)),
-		PlaceHolderHome: "A1",
-		PlaceHolderAway: "A2",
+		PlaceHolderHome: new("A1"),
+		PlaceHolderAway: new("A2"),
 		MatchStatus:     football.MatchStatus(0),
 		ResultType:      football.ResultType(1),
 		MatchNumber:     1,

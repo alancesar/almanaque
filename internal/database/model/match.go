@@ -74,29 +74,14 @@ func NewMatch(m football.Match) Match {
 		RegularScoreAway: m.RegularScore.Away,
 		StadiumID:        m.Stadium.StadiumID,
 		Stadium:          NewStadium(m.Stadium),
+		HomeTeamTactics:  m.HomeTeam.Tactics,
+		AwayTeamTactics:  m.AwayTeam.Tactics,
+		MatchTime:        m.MatchTime,
+		PlaceHolderHome:  m.PlaceHolderHome,
+		PlaceHolderAway:  m.PlaceHolderAway,
 		MatchStatus:      uint(m.MatchStatus),
 		ResultType:       uint(m.ResultType),
 		MatchNumber:      m.MatchNumber,
-	}
-
-	if m.MatchTime != "" {
-		db.MatchTime = &m.MatchTime
-	}
-
-	if m.HomeTeam.Tactics != "" {
-		db.HomeTeamTactics = &m.HomeTeam.Tactics
-	}
-
-	if m.AwayTeam.Tactics != "" {
-		db.AwayTeamTactics = &m.AwayTeam.Tactics
-	}
-
-	if m.PlaceHolderHome != "" {
-		db.PlaceHolderHome = &m.PlaceHolderHome
-	}
-
-	if m.PlaceHolderAway != "" {
-		db.PlaceHolderAway = &m.PlaceHolderAway
 	}
 
 	if m.PenaltyShootoutScore != nil {
@@ -139,11 +124,13 @@ func (m Match) ToDomain() football.Match {
 			Team: football.Team{
 				TeamID: m.HomeTeam.TeamID,
 			},
+			Tactics: m.HomeTeamTactics,
 		},
 		AwayTeam: football.MatchTeam{
 			Team: football.Team{
 				TeamID: m.AwayTeamID,
 			},
+			Tactics: m.AwayTeamTactics,
 		},
 		RegularScore: football.Score{
 			Home: m.RegularScoreHome,
@@ -154,14 +141,13 @@ func (m Match) ToDomain() football.Match {
 			Name:      m.Stadium.Name,
 			CityID:    m.Stadium.CityID,
 		},
-		WinnerID:    m.WinnerID,
-		MatchStatus: football.MatchStatus(m.MatchStatus),
-		ResultType:  football.ResultType(m.ResultType),
-		MatchNumber: m.MatchNumber,
-	}
-
-	if m.MatchTime != nil {
-		d.MatchTime = *m.MatchTime
+		MatchTime:       m.MatchTime,
+		WinnerID:        m.WinnerID,
+		PlaceHolderHome: m.PlaceHolderHome,
+		PlaceHolderAway: m.PlaceHolderAway,
+		MatchStatus:     football.MatchStatus(m.MatchStatus),
+		ResultType:      football.ResultType(m.ResultType),
+		MatchNumber:     m.MatchNumber,
 	}
 
 	if m.PenaltyShootoutScoreHome != nil && m.PenaltyShootoutScoreAway != nil {
@@ -169,22 +155,6 @@ func (m Match) ToDomain() football.Match {
 			Home: *m.PenaltyShootoutScoreHome,
 			Away: *m.PenaltyShootoutScoreAway,
 		}
-	}
-
-	if m.HomeTeamTactics != nil {
-		d.HomeTeam.Tactics = *m.HomeTeamTactics
-	}
-
-	if m.AwayTeamTactics != nil {
-		d.AwayTeam.Tactics = *m.AwayTeamTactics
-	}
-
-	if m.PlaceHolderHome != nil {
-		d.PlaceHolderHome = *m.PlaceHolderHome
-	}
-
-	if m.PlaceHolderAway != nil {
-		d.PlaceHolderAway = *m.PlaceHolderAway
 	}
 
 	return d

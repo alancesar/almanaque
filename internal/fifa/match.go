@@ -22,10 +22,10 @@ type (
 		HomeTeamPenaltyScore *uint             `json:"HomeTeamPenaltyScore"`
 		AwayTeamPenaltyScore *uint             `json:"AwayTeamPenaltyScore"`
 		Stadium              StadiumResponse   `json:"Stadium"`
-		MatchTime            string            `json:"MatchTime"`
+		MatchTime            *string           `json:"MatchTime"`
 		Winner               *string           `json:"Winner"`
-		PlaceHolderA         string            `json:"PlaceHolderA"`
-		PlaceHolderB         string            `json:"PlaceHolderB"`
+		PlaceHolderA         *string           `json:"PlaceHolderA"`
+		PlaceHolderB         *string           `json:"PlaceHolderB"`
 		MatchStatus          uint              `json:"MatchStatus"`
 		ResultType           uint              `json:"ResultType"`
 		MatchNumber          uint              `json:"MatchNumber"`
@@ -34,8 +34,8 @@ type (
 	MatchesResponse []MatchResponse
 
 	MatchTeamResponse struct {
-		IdTeam  string `json:"IdTeam"`
-		Tactics string `json:"Tactics"`
+		IdTeam  string  `json:"IdTeam"`
+		Tactics *string `json:"Tactics"`
 	}
 )
 
