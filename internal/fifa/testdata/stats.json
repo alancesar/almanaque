@@ -1,0 +1,205 @@
+{
+  "IdCompetition": "17",
+  "SeasonStats": [
+    {
+      "IdSeason": "1",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1930 FIFA World Cup Uruguay™"
+        }
+      ],
+      "StartDate": "1930-07-13T18:00:00Z",
+      "EndDate": "1930-07-30T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/1",
+      "MatchesPlayed": 18,
+      "QualifiedTeams": 11,
+      "GoalsScored": 70,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.0,
+      "RedCardsPerMatch": 0.055555555555555552,
+      "GoalsPerMatch": 3.8888888888888888,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "3",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1934 FIFA World Cup Italy™"
+        }
+      ],
+      "StartDate": "1934-05-27T14:30:00Z",
+      "EndDate": "1934-06-10T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/3",
+      "MatchesPlayed": 17,
+      "QualifiedTeams": 16,
+      "GoalsScored": 70,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.0,
+      "RedCardsPerMatch": 0.058823529411764705,
+      "GoalsPerMatch": 4.117647058823529,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "5",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1938 FIFA World Cup France™"
+        }
+      ],
+      "StartDate": "1938-06-04T15:00:00Z",
+      "EndDate": "1938-06-19T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/5",
+      "MatchesPlayed": 18,
+      "QualifiedTeams": 13,
+      "GoalsScored": 84,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.0,
+      "RedCardsPerMatch": 0.22222222222222221,
+      "GoalsPerMatch": 4.666666666666667,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "7",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1950 FIFA World Cup Brazil™"
+        }
+      ],
+      "StartDate": "1950-06-24T18:00:00Z",
+      "EndDate": "1950-07-16T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/7",
+      "MatchesPlayed": 22,
+      "QualifiedTeams": 12,
+      "GoalsScored": 88,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.045454545454545456,
+      "RedCardsPerMatch": 0.0,
+      "GoalsPerMatch": 4.0,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "9",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1954 FIFA World Cup Switzerland™"
+        }
+      ],
+      "StartDate": "1954-06-16T16:00:00Z",
+      "EndDate": "1954-07-04T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/9",
+      "MatchesPlayed": 26,
+      "QualifiedTeams": 13,
+      "GoalsScored": 140,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.0,
+      "RedCardsPerMatch": 0.11538461538461538,
+      "GoalsPerMatch": 5.384615384615385,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "15",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1958 FIFA World Cup Sweden™"
+        }
+      ],
+      "StartDate": "1958-06-08T12:00:00Z",
+      "EndDate": "1958-06-29T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/15",
+      "MatchesPlayed": 35,
+      "QualifiedTeams": 16,
+      "GoalsScored": 126,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.0,
+      "RedCardsPerMatch": 0.085714285714285715,
+      "GoalsPerMatch": 3.6,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "21",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1962 FIFA World Cup Chile™"
+        }
+      ],
+      "StartDate": "1962-05-30T19:00:00Z",
+      "EndDate": "1962-06-17T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/21",
+      "MatchesPlayed": 32,
+      "QualifiedTeams": 16,
+      "GoalsScored": 89,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.03125,
+      "RedCardsPerMatch": 0.1875,
+      "GoalsPerMatch": 2.78125,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "26",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1966 FIFA World Cup England™"
+        }
+      ],
+      "StartDate": "1966-07-11T18:30:00Z",
+      "EndDate": "1966-07-30T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/26",
+      "MatchesPlayed": 32,
+      "QualifiedTeams": 16,
+      "GoalsScored": 89,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.71875,
+      "RedCardsPerMatch": 0.15625,
+      "GoalsPerMatch": 2.78125,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "32",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1970 FIFA World Cup Mexico™"
+        }
+      ],
+      "StartDate": "1970-05-31T17:00:00Z",
+      "EndDate": "1970-06-21T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/32",
+      "MatchesPlayed": 32,
+      "QualifiedTeams": 16,
+      "GoalsScored": 95,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 1.8125,
+      "RedCardsPerMatch": 0.0,
+      "GoalsPerMatch": 2.96875,
+      "AverageAttendance": 0
+    },
+    {
+      "IdSeason": "39",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "1974 FIFA World Cup Germany™"
+        }
+      ],
+      "StartDate": "1974-06-13T15:00:00Z",
+      "EndDate": "1974-07-07T00:00:00Z",
+      "PictureUrl": "https://api.fifa.com/api/v3/picture/tournaments-{format}-{size}/39",
+      "MatchesPlayed": 38,
+      "QualifiedTeams": 16,
+      "GoalsScored": 97,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 2.2894736842105261,
+      "RedCardsPerMatch": 0.13157894736842105,
+      "GoalsPerMatch": 2.5526315789473686,
+      "AverageAttendance": 0
+    }
+  ]
+}

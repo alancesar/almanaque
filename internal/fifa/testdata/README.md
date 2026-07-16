@@ -30,6 +30,7 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 | `confederations.json` | `/confederations`                    | `Organisation[:3]` per entry                                 | 22 K  |
 | `squads.json`         | `/teams/squads/all/17/285023`        | `Results[:3]`, `Players[:10]` per squad                      | 66 K  |
 | `matches.json`        | `/calendar/matches?idSeason=285023`  | First 7 group-stage results + 3 hand-picked knockout results | 47 K  |
+| `stats.json`          | `/competitionstatistics/competition/17` | `SeasonStats[:10]`                                           | 6.1 K |
 
 ## Notes
 
