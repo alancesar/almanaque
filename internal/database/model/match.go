@@ -31,7 +31,7 @@ type (
 		PenaltyShootoutScoreAway *uint
 		StadiumID                uint
 		Stadium                  Stadium `gorm:"foreignKey:StadiumID;references:StadiumID"`
-		MatchTime                string
+		MatchTime                *string
 		WinnerID                 *uint
 		WinnerTeam               *Team `gorm:"foreignKey:WinnerID;references:TeamID"`
 		PlaceHolderHome          *string
@@ -74,10 +74,13 @@ func NewMatch(m football.Match) Match {
 		RegularScoreAway: m.RegularScore.Away,
 		StadiumID:        m.Stadium.StadiumID,
 		Stadium:          NewStadium(m.Stadium),
-		MatchTime:        m.MatchTime,
 		MatchStatus:      uint(m.MatchStatus),
 		ResultType:       uint(m.ResultType),
 		MatchNumber:      m.MatchNumber,
+	}
+
+	if m.MatchTime != "" {
+		db.MatchTime = &m.MatchTime
 	}
 
 	if m.HomeTeam.Tactics != "" {
@@ -151,11 +154,14 @@ func (m Match) ToDomain() football.Match {
 			Name:      m.Stadium.Name,
 			CityID:    m.Stadium.CityID,
 		},
-		MatchTime:   m.MatchTime,
 		WinnerID:    m.WinnerID,
 		MatchStatus: football.MatchStatus(m.MatchStatus),
 		ResultType:  football.ResultType(m.ResultType),
 		MatchNumber: m.MatchNumber,
+	}
+
+	if m.MatchTime != nil {
+		d.MatchTime = *m.MatchTime
 	}
 
 	if m.PenaltyShootoutScoreHome != nil && m.PenaltyShootoutScoreAway != nil {
