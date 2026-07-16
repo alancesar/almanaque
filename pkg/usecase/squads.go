@@ -1,0 +1,88 @@
+package usecase
+
+import (
+	"context"
+	"fifa-dataset/pkg/football"
+)
+
+type (
+	PlayerRepository interface {
+		SavePlayer(ctx context.Context, player football.Player) error
+	}
+
+	TeamClient interface {
+		GetTeam(teamID uint) (football.Team, error)
+	}
+
+	TeamRepository interface {
+		SaveTeam(ctx context.Context, team football.Team) error
+	}
+
+	SquadClient interface {
+		TeamClient
+		GetSquads(competitionID, seasonID uint) ([]football.Squad, error)
+	}
+
+	SquadRepository interface {
+		PlayerRepository
+		TeamRepository
+		SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error
+	}
+
+	FetchSquads struct {
+		c  SquadClient
+		r  SquadRepository
+		tc map[uint]bool
+	}
+)
+
+func NewFetchSquads(c SquadClient, r SquadRepository) *FetchSquads {
+	return &FetchSquads{
+		c:  c,
+		r:  r,
+		tc: make(map[uint]bool),
+	}
+}
+
+func (uc *FetchSquads) Execute(ctx context.Context, competitionID, seasonID uint) error {
+	squads, err := uc.c.GetSquads(competitionID, seasonID)
+	if err != nil {
+		return err
+	}
+
+	for _, squad := range squads {
+		if err := uc.fetchAndSaveTeam(ctx, squad.TeamID); err != nil {
+			return err
+		}
+
+		for _, squadPlayer := range squad.Players {
+			if err := uc.r.SavePlayer(ctx, squadPlayer.Player); err != nil {
+				return err
+			}
+
+			if err := uc.r.SaveSquadPlayer(ctx, squadPlayer); err != nil {
+				return err
+			}
+		}
+	}
+
+	return nil
+}
+
+func (uc *FetchSquads) fetchAndSaveTeam(ctx context.Context, teamID uint) error {
+	if _, ok := uc.tc[teamID]; ok {
+		return nil
+	}
+
+	team, err := uc.c.GetTeam(teamID)
+	if err != nil {
+		return err
+	}
+
+	if err := uc.r.SaveTeam(ctx, team); err != nil {
+		return err
+	}
+
+	uc.tc[teamID] = true
+	return nil
+}
