@@ -153,7 +153,7 @@ func (p Player) ToDomain() football.Player { ... } // model -> domain
 
 ## Adding an Endpoint
 
-1. Check `swagger-v1.json` for the shape, then **verify against the live API** —
+1. Check `docs/swagger_v1.json` for the shape, then **verify against the live API** —
    swagger and reality diverge (nullable fields especially).
 2. Domain entity in `pkg/football/<entity>.go`.
 3. `<Entity>Response` (+ `<Entity>sResponse` if a list) with `ToDomain()` in
@@ -169,7 +169,6 @@ no officials assigned yet), team `1903518` (América).
 - `doGet` never checks `resp.StatusCode`. A 404/500 body is fed to the JSON
   decoder, so an error response decodes into a zero-valued entity with a `nil`
   error.
-- No tests yet. See `docs/integration-tests.md` for the plan.
 - Stale JSON tags in `pkg/football`: `Squad.TeamID` is tagged `squad_id`,
   `Player.Weight` is tagged `width`, `Competition.Gender` has no tag.
 

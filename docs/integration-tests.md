@@ -1,10 +1,10 @@
 # Integration tests for `internal/fifa`
 
-> **Status:** ✓ Complete. All 12 integration tests green; zero network access.
+> **Status:** ✓ Complete. All 13 integration tests green; zero network access.
 
 ## Context
 
-`internal/fifa` has 12 public `Client.Get*` methods and zero tests. Each one chains four steps that can independently break:
+`internal/fifa` has 13 public `Client.Get*` methods. Each one chains four steps that can independently break:
 
 ```
 URL construction → HTTP → JSON decode into a *Response type → ToDomain() → pkg/football entity
@@ -15,6 +15,10 @@ Nothing currently guards any of it. The mapping layer is exactly the kind of cod
 The plan is integration tests that drive each method end-to-end against an `httptest` server serving **real, unedited FIFA JSON** checked into `testdata/`. Two payoffs: a regression suite, and a committed set of real samples to consult when implementing new endpoints.
 
 All figures below were measured against the live API (`https://api.fifa.com/api/v3`) during planning, using the reference IDs: competition 17, season 285023, season 255711 (referees), team 1903518.
+
+## Reference
+
+- **`swagger_v1.json`** — FIFA API OpenAPI/Swagger specification. Consult this for endpoint shapes and field names, then verify against the live API (swagger and reality sometimes diverge, especially around nullable fields).
 
 ## Decisions
 
@@ -55,6 +59,7 @@ Fetch from `https://api.fifa.com/api/v3` and trim with `jq`. One file per endpoi
 | `confederations.json` | `/confederations`                    | `Organisation[:3]`                                             | 11.3 KB |
 | `squads.json`         | `/teams/squads/all/17/285023`        | `Results[:3]`, `Players[:10]`                                  | 65.8 KB |
 | `matches.json`        | `/calendar/matches?idSeason=285023`  | First 7 group-stage `Results` + 3 hand-picked knockout results | 45.5 KB |
+| `stats.json`          | `/competitionstatistics/competition/17` | `SeasonStats[:10]`                                           | 6.1 KB  |
 
 Trim recipes:
 
@@ -133,7 +138,7 @@ The `toJSON` rendering is what makes stdlib-only comparison workable: `encoding/
 
 ## Step 3 — One test file per entity
 
-Mirror the source layout: `competition_test.go`, `season_test.go`, `team_test.go`, `squad_test.go`, `stage_test.go`, `group_test.go`, `stadium_test.go`, `referee_test.go`, `country_test.go`, `city_test.go`, `confederation_test.go`, `match_test.go`.
+Mirror the source layout: `competition_test.go`, `season_test.go`, `team_test.go`, `squad_test.go`, `stage_test.go`, `group_test.go`, `stadium_test.go`, `referee_test.go`, `country_test.go`, `city_test.go`, `confederation_test.go`, `match_test.go`, `stats_test.go`.
 
 Single-object endpoints deep-compare the whole entity:
 
