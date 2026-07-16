@@ -15,8 +15,8 @@ type (
 	Stage struct {
 		StageID       uint      `json:"stage_id"`
 		SeasonID      uint      `json:"season_id"`
-		Name          string    `json:"name"`
 		CompetitionID uint      `json:"competition_id"`
+		Name          string    `json:"name"`
 		StartDate     time.Time `json:"start_date"`
 		EndDate       time.Time `json:"end_date"`
 		Type          StageType `json:"type"`

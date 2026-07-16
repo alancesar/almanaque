@@ -7,7 +7,7 @@ type (
 	ResultType  uint
 
 	MatchTeam struct {
-		TeamID  uint   `json:"team_id"`
+		Team    Team   `json:"team"`
 		Tactics string `json:"tactics"`
 	}
 
@@ -31,7 +31,7 @@ type (
 		PenaltyShootoutScore *Score      `json:"penalty_shootout_score,omitempty"`
 		Stadium              Stadium     `json:"stadium"`
 		MatchTime            string      `json:"match_time"`
-		Winner               *uint       `json:"winner,omitempty"`
+		WinnerID             *uint       `json:"winner_id,omitempty"`
 		PlaceHolderHome      string      `json:"place_holder_home"`
 		PlaceHolderAway      string      `json:"place_holder_away"`
 		MatchStatus          MatchStatus `json:"match_status"`
@@ -39,3 +39,7 @@ type (
 		MatchNumber          uint        `json:"match_number"`
 	}
 )
+
+func (m MatchTeam) GetTeamID() uint {
+	return m.Team.TeamID
+}
