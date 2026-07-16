@@ -9,7 +9,7 @@ import (
 func TestClient_GetMatches(t *testing.T) {
 	c := newTestClient(t, "/calendar/matches?idSeason=285023", "matches.json")
 
-	got, err := c.GetMatches(285023)
+	got, err := c.GetMatchesBySeasonID(285023)
 	if err != nil {
 		t.Fatal(err)
 	}

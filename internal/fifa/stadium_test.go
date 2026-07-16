@@ -8,7 +8,7 @@ import (
 func TestClient_GetStadiums(t *testing.T) {
 	c := newTestClient(t, "/stadiums/season/285023", "stadiums.json")
 
-	got, err := c.GetStadiums(285023)
+	got, err := c.GetStadiumsBySeasonID(285023)
 	if err != nil {
 		t.Fatal(err)
 	}

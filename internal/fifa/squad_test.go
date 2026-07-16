@@ -32,6 +32,8 @@ func TestClient_GetSquads(t *testing.T) {
 			Height:    190,
 			Weight:    79,
 		},
+		TeamID:    43921,
+		SeasonID:  285023,
 		JerseyNum: new(uint(1)),
 		Position:  football.Goalkeeper,
 	})

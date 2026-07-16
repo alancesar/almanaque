@@ -25,13 +25,13 @@ func (sr SquadResponse) ToDomain(players []football.SquadPlayer) football.Squad 
 
 func (sr SquadsResponse) ToDomain() []football.Squad {
 	squads := make([]football.Squad, len(sr))
-	for i, result := range sr {
-		players := make([]football.SquadPlayer, len(result.Players))
-		for j, player := range result.Players {
-			players[j] = player.ToDomain()
+	for i, squad := range sr {
+		players := make([]football.SquadPlayer, len(squad.Players))
+		for j, player := range squad.Players {
+			players[j] = player.ToDomain(stringToUint(squad.IdSeason))
 		}
 
-		squads[i] = result.ToDomain(players)
+		squads[i] = squad.ToDomain(players)
 	}
 
 	return squads

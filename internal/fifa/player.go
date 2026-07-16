@@ -9,7 +9,6 @@ type (
 	PlayerSquadResponse struct {
 		IdTeam     string          `json:"IdTeam"`
 		IdPlayer   string          `json:"IdPlayer"`
-		IdSeason   string          `json:"IdSeason"`
 		PlayerName LocalizedString `json:"PlayerName"`
 		ShortName  LocalizedString `json:"ShortName"`
 		JerseyNum  *uint           `json:"JerseyNum"`
@@ -21,7 +20,7 @@ type (
 	}
 )
 
-func (pr PlayerSquadResponse) ToDomain() football.SquadPlayer {
+func (pr PlayerSquadResponse) ToDomain(seasonID uint) football.SquadPlayer {
 	sp := football.SquadPlayer{
 		Player: football.Player{
 			PlayerID:  stringToUint(pr.IdPlayer),
@@ -32,7 +31,7 @@ func (pr PlayerSquadResponse) ToDomain() football.SquadPlayer {
 			Height:    pr.Height,
 		},
 		TeamID:   stringToUint(pr.IdTeam),
-		SeasonID: stringToUint(pr.IdSeason),
+		SeasonID: seasonID,
 		Position: football.Position(pr.Position),
 	}
 

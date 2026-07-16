@@ -74,7 +74,7 @@ func (c Client) GetTeam(teamID uint) (football.Team, error) {
 	return team.ToDomain(), nil
 }
 
-func (c Client) GetStages(seasonID uint) ([]football.Stage, error) {
+func (c Client) GetStagesBySeasonID(seasonID uint) ([]football.Stage, error) {
 	url := fmt.Sprintf("%s/stages?idSeason=%d", c.BasePath, seasonID)
 
 	var response SearchResponse[StagesResponse]
@@ -85,7 +85,7 @@ func (c Client) GetStages(seasonID uint) ([]football.Stage, error) {
 	return response.Results.ToDomain(), nil
 }
 
-func (c Client) GetGroups(seasonID uint) ([]football.Group, error) {
+func (c Client) GetGroupsBySeasonID(seasonID uint) ([]football.Group, error) {
 	url := fmt.Sprintf("%s/competitiongroups?idSeason=%d", c.BasePath, seasonID)
 
 	var response SearchResponse[GroupsResponse]
@@ -96,7 +96,7 @@ func (c Client) GetGroups(seasonID uint) ([]football.Group, error) {
 	return response.Results.ToDomain(), nil
 }
 
-func (c Client) GetStadiums(seasonID uint) ([]football.Stadium, error) {
+func (c Client) GetStadiumsBySeasonID(seasonID uint) ([]football.Stadium, error) {
 	url := fmt.Sprintf("%s/stadiums/season/%d", c.BasePath, seasonID)
 
 	var response SearchResponse[StadiumsResponse]
@@ -151,7 +151,7 @@ func (c Client) GetCity(cityID uint) (football.City, error) {
 	return city.ToDomain(), nil
 }
 
-func (c Client) GetMatches(seasonID uint) ([]football.Match, error) {
+func (c Client) GetMatchesBySeasonID(seasonID uint) ([]football.Match, error) {
 	url := fmt.Sprintf("%s/calendar/matches?idSeason=%d", c.BasePath, seasonID)
 
 	var response SearchResponse[MatchesResponse]
@@ -171,6 +171,17 @@ func (c Client) GetConfederations() ([]football.Confederation, error) {
 	}
 
 	return response.Results.ToDomain(), nil
+}
+
+func (c Client) GetStatsByCompetitionID(competitionID uint) (football.CompetitionStats, error) {
+	url := fmt.Sprintf("%s/competitionstatistics/competition/%d", c.BasePath, competitionID)
+
+	var response CompetitionStatsResponse
+	if err := c.doGet(url, &response); err != nil {
+		return football.CompetitionStats{}, err
+	}
+
+	return response.ToDomain(), nil
 }
 
 func (c Client) doGet(url string, output any) error {
