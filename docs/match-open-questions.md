@@ -88,12 +88,12 @@ they're different populations. The `MatchOfficial` swagger schema
 (`internal/fifa` would call this `OfficialResponse`) and the existing
 `RefereeResponse` schema are structurally different:
 
-| | `MatchOfficial` (embedded in a match) | `RefereeResponse` (`/seasonreferees/season/{id}`) |
-|---|---|---|
-| ID field | `OfficialId` | `IdReferee` |
-| Role field | `OfficialType` (0–13, `MatchOfficial`-specific) | `Role` (0–16, `RefereeRole`-specific — see `pkg/football/referee.go`) |
-| Extra fields | `NameShort`, `TypeLocalized` | `Height`, `Weight`, `BirthDate`, `MotherTonge`, `InternationalSince` |
-| Scope | per-match assignment (who officiated *this* match) | roster of all referees registered for a *season* |
+|              | `MatchOfficial` (embedded in a match)              | `RefereeResponse` (`/seasonreferees/season/{id}`)                     |
+|--------------|----------------------------------------------------|-----------------------------------------------------------------------|
+| ID field     | `OfficialId`                                       | `IdReferee`                                                           |
+| Role field   | `OfficialType` (0–13, `MatchOfficial`-specific)    | `Role` (0–16, `RefereeRole`-specific — see `pkg/football/referee.go`) |
+| Extra fields | `NameShort`, `TypeLocalized`                       | `Height`, `Weight`, `BirthDate`, `MotherTonge`, `InternationalSince`  |
+| Scope        | per-match assignment (who officiated *this* match) | roster of all referees registered for a *season*                      |
 
 **`OfficialType` (on `MatchOfficial`) enum** — `[VERIFIED]` from swagger:
 
