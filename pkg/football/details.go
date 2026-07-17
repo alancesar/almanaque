@@ -170,7 +170,13 @@ type (
 	// actor: the assisted scorer on an Assist, the incoming player on a
 	// Substitution, the beaten goalkeeper's team on a Goal, and so on.
 	MatchEvent struct {
-		EventID           uint           `json:"event_id"`
+		EventID uint `json:"event_id"`
+		// Order is the event's 0-based position in FIFA's reported sequence —
+		// the only reliable total order. Timestamp ties don't guarantee one
+		// (two events can share an instant) and EventID doesn't sort
+		// chronologically, so callers building a timeline should sort by
+		// Order rather than either of those.
+		Order             uint           `json:"order"`
 		TeamID            *uint          `json:"team_id,omitempty"`
 		PlayerID          *uint          `json:"player_id,omitempty"`
 		SecondaryTeamID   *uint          `json:"secondary_team_id,omitempty"`

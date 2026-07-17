@@ -34,6 +34,7 @@ func main() {
 		&model.SquadPlayer{},
 		&model.Referee{},
 		&model.Match{},
+		&model.MatchEvent{},
 	); err != nil {
 		log.Fatal(err)
 	}

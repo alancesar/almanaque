@@ -49,6 +49,39 @@ func (g Gorm) SaveMatch(ctx context.Context, match football.Match) error {
 	return g.save(ctx, new(model.NewMatch(match)))
 }
 
+func (g Gorm) GetMatchDetailsByMatchID(ctx context.Context, matchID uint) (football.MatchDetails, error) {
+	var rows []model.MatchEvent
+	if err := g.db.WithContext(ctx).
+		Where("match_id = ?", matchID).
+		Order("sequence").
+		Find(&rows).Error; err != nil {
+		return football.MatchDetails{}, err
+	}
+
+	events := make([]football.MatchEvent, len(rows))
+	for i, r := range rows {
+		events[i] = r.ToDomain()
+	}
+
+	return football.MatchDetails{
+		MatchID: matchID,
+		Events:  events,
+	}, nil
+}
+
+func (g Gorm) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
+	if len(details.Events) == 0 {
+		return nil
+	}
+
+	events := make([]model.MatchEvent, len(details.Events))
+	for i, e := range details.Events {
+		events[i] = model.NewMatchEvent(details.MatchID, e)
+	}
+
+	return g.save(ctx, &events)
+}
+
 func (g Gorm) SaveReferee(ctx context.Context, referee football.Referee) error {
 	return g.save(ctx, new(model.NewReferee(referee)))
 }

@@ -158,3 +158,22 @@ the exact same shape needed for `IdTeam`/`IdPlayer`/`IdSubTeam`/
 `match.go`'s call site was simplified to reuse it (dropped the `if` guard
 entirely, moved into the struct literal, matching CLAUDE.md's "Reuse the
 Client Helpers" guidance).
+
+## 9. `internal/database` persistence — done
+
+`[VERIFIED]` — `internal/database/model/details.go` (`MatchEvent`, keyed by
+composite `(MatchID, EventID)` — no header table, mirroring the
+`Squad`/`SquadPlayer` precedent of no `model.Squad`) and
+`Gorm.GetMatchDetailsByMatchID`/`Gorm.SaveMatchDetails` are now written.
+
+Initially this ordered reads by `timestamp` alone, which turned out to be
+unreliable: `EventID` doesn't sort chronologically, and the Qatar Final data
+has same-timestamp ties where it matters (a `Penalty` award and the
+`GoalFromPenalty` it produces share an instant, and `timestamp`-only
+ordering swapped their effect/cause order on read-back). Fixed by adding
+`football.MatchEvent.Order` — the event's 0-based position in FIFA's
+reported `Event` array, set once in `internal/fifa/details.go` at fetch
+time (the only place the original order is directly available) and
+persisted as `MatchEvent.Order` (column `sequence`, since `order` is a SQL
+reserved word). `GetMatchDetailsByMatchID` now orders by `sequence`, so
+read-back order is exact rather than a best-effort approximation.

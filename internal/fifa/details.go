@@ -36,7 +36,7 @@ type (
 func (tr MatchTimelineResponse) ToDomain() football.MatchDetails {
 	events := make([]football.MatchEvent, len(tr.Event))
 	for i, e := range tr.Event {
-		events[i] = e.ToDomain()
+		events[i] = e.ToDomain(uint(i))
 	}
 
 	return football.MatchDetails{
@@ -45,9 +45,10 @@ func (tr MatchTimelineResponse) ToDomain() football.MatchDetails {
 	}
 }
 
-func (er MatchTimelineEventResponse) ToDomain() football.MatchEvent {
+func (er MatchTimelineEventResponse) ToDomain(order uint) football.MatchEvent {
 	e := football.MatchEvent{
 		EventID:           stringToUint(er.EventId),
+		Order:             order,
 		TeamID:            stringPtrToUintPtr(er.IdTeam),
 		PlayerID:          stringPtrToUintPtr(er.IdPlayer),
 		SecondaryTeamID:   stringPtrToUintPtr(er.IdSubTeam),
