@@ -133,8 +133,22 @@ const (
 )
 
 type (
+	// MatchPeriod is the phase of play an event happened in. FIFA's 0 is
+	// UnknownPeriod, so a zero value is honestly unknown rather than a real
+	// period. A match that goes the distance walks FirstHalf through
+	// PenaltyShootout; a regular-time one never emits the extra-time values.
 	MatchPeriod uint
-	EventType   uint
+
+	// EventType is what a timeline event records. FIFA's 0 is Goal — a real,
+	// meaningful zero, so an absent Type reads as a goal.
+	//
+	// The list is long and heavily specialized: a goal can arrive as Goal,
+	// GoalFromFreeKick, GoalFromPenalty, GoalOverhead and more, so match on
+	// the specific values you care about rather than assuming Goal covers
+	// every one. The block from 1073 up sits apart from the rest and overlaps
+	// it in meaning (Card vs. YellowCard/RedCard, PlayerOn/PlayerOff vs.
+	// Substitution).
+	EventType uint
 
 	// PitchPosition is a shot/goal's location on the pitch, normalized -1..1 on
 	// both axes. Only present on shot-related events (Goal, Shot, GoalFromPenalty, ...).
@@ -172,9 +186,15 @@ type (
 		GoalPosition      *GoalPosition  `json:"goal_position,omitempty"`
 	}
 
+	// MatchDetails is a match's timeline: everything that happened in it, in
+	// the order FIFA reports it. It complements Match, which carries the
+	// fixture and the final result but none of the events behind it.
 	MatchDetails struct {
-		MatchID uint         `json:"match_id"`
-		Events  []MatchEvent `json:"events"`
+		MatchID uint `json:"match_id"`
+		// Events is empty for a match that has not kicked off. Coverage
+		// thins out for historical matches — see
+		// docs/match-details-open-questions.md item 4.
+		Events []MatchEvent `json:"events"`
 	}
 )
 

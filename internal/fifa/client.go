@@ -1,3 +1,13 @@
+// Package fifa is the transport layer for FIFA's public API
+// (https://api.fifa.com/api/v3). It owns everything FIFA-API-shaped — URL
+// building, the PascalCase *Response types and FIFA's JSON quirks — and hands
+// the rest of the program clean pkg/football entities through each response
+// type's ToDomain method.
+//
+// Endpoint shapes come from docs/swagger_v1.json, verified against the live
+// API. FIFA's spec is stale in places — nullable fields and required query
+// parameters especially — so where the two disagree, the method's doc comment
+// says which one this client follows.
 package fifa
 
 import (
@@ -9,27 +19,55 @@ import (
 )
 
 type (
+	// Client is a read-only client for FIFA's public API. It needs no
+	// credentials: every endpoint used here is public. The zero value is not
+	// usable — build one with NewClient.
 	Client struct {
+		// BasePath is the API root each URL is built on, with no trailing
+		// slash: "https://api.fifa.com/api/v3" in production, an httptest
+		// server's URL in tests.
 		BasePath string
 	}
 
+	// LocalizedString is FIFA's shape for translated text: one
+	// {Locale, Description} pair per available language. Use Value to read it.
+	//
+	// Not every text field is localized. Country.Name and City.Name are plain
+	// strings while their Alias is a LocalizedString — check the payload
+	// rather than assuming.
 	LocalizedString []struct {
 		Locale      string `json:"Locale"`
 		Description string `json:"Description"`
 	}
 
+	// SearchResponse is the envelope FIFA wraps every list endpoint's results
+	// in.
+	//
+	// Only the first page is ever read. FIFA paginates by having the caller
+	// echo ContinuationToken back in an "x-mdp-continuation-token" request
+	// header, which doGet does not send. Endpoints taking a count query
+	// parameter can raise the page size instead, which is how GetCountries
+	// gets the whole list in one request.
 	SearchResponse[T any] struct {
+		// ContinuationToken is FIFA's cursor for the next page. It is decoded
+		// but never sent back, so it has no effect.
 		ContinuationToken string `json:"ContinuationToken"`
-		Results           T      `json:"Results"`
+		// Results holds this page's elements.
+		Results T `json:"Results"`
 	}
 )
 
+// NewClient returns a Client rooted at basePath, which should be an API root
+// with no trailing slash (e.g. "https://api.fifa.com/api/v3").
 func NewClient(basePath string) *Client {
 	return &Client{
 		BasePath: basePath,
 	}
 }
 
+// GetCompetition returns a competition — its name and the gender that plays it.
+//
+// GET /competitions/{idCompetition}. Competition 17 is the FIFA World Cup.
 func (c Client) GetCompetition(competitionID uint) (football.Competition, error) {
 	url := fmt.Sprintf("%s/competitions/%d", c.BasePath, competitionID)
 
@@ -41,6 +79,10 @@ func (c Client) GetCompetition(competitionID uint) (football.Competition, error)
 	return cr.ToDomain(), nil
 }
 
+// GetSeason returns a single edition of a competition — the 2026 World Cup
+// (season 285023) rather than the World Cup itself.
+//
+// GET /seasons/{idSeason}.
 func (c Client) GetSeason(seasonID uint) (football.Season, error) {
 	url := fmt.Sprintf("%s/seasons/%d", c.BasePath, seasonID)
 
@@ -52,6 +94,12 @@ func (c Client) GetSeason(seasonID uint) (football.Season, error) {
 	return season.ToDomain(), nil
 }
 
+// GetSquads returns every participating team's squad for a competition and
+// season, each with its player list.
+//
+// GET /teams/squads/all/{idCompetition}/{idSeason}. Players replaced during the
+// season are left out: FIFA's includeReplacedPlayers defaults to false and this
+// client does not set it. Returns the first page only (see SearchResponse).
 func (c Client) GetSquads(competitionID, seasonID uint) ([]football.Squad, error) {
 	url := fmt.Sprintf("%s/teams/squads/all/%d/%d", c.BasePath, competitionID, seasonID)
 
@@ -63,6 +111,9 @@ func (c Client) GetSquads(competitionID, seasonID uint) ([]football.Squad, error
 	return response.Results.ToDomain(), nil
 }
 
+// GetTeam returns a team — club or national side.
+//
+// GET /teams/{idTeam}. Team 1903518 is América, 1884426 is Palmeiras.
 func (c Client) GetTeam(teamID uint) (football.Team, error) {
 	url := fmt.Sprintf("%s/teams/%d", c.BasePath, teamID)
 
@@ -74,6 +125,12 @@ func (c Client) GetTeam(teamID uint) (football.Team, error) {
 	return team.ToDomain(), nil
 }
 
+// GetStagesBySeasonID returns a season's stages — group stage, round of 32, up
+// to the final. Sort by Stage.Order to get them in playing order.
+//
+// GET /stages?idSeason={seasonID}. Returns the first page only (see
+// SearchResponse), though a season has few enough stages that one page holds
+// them all — the 2026 World Cup has 7.
 func (c Client) GetStagesBySeasonID(seasonID uint) ([]football.Stage, error) {
 	url := fmt.Sprintf("%s/stages?idSeason=%d", c.BasePath, seasonID)
 
@@ -85,6 +142,16 @@ func (c Client) GetStagesBySeasonID(seasonID uint) ([]football.Stage, error) {
 	return response.Results.ToDomain(), nil
 }
 
+// GetGroupsBySeasonID returns a season's groups (Group A, Group B, ...), each
+// pointing back at the stage it belongs to.
+//
+// GET /competitiongroups?idSeason={seasonID}. Swagger and the live API diverge
+// here, and this follows the live API: the spec marks all four of
+// idCompetition, idSeason, idStage and idGroup required and documents a single
+// CompetitionGroup as the response. In practice the endpoint wants at least one
+// of them rather than all four — idSeason on its own is enough — and answers
+// with the usual paged envelope. Returns the first page only (see
+// SearchResponse).
 func (c Client) GetGroupsBySeasonID(seasonID uint) ([]football.Group, error) {
 	url := fmt.Sprintf("%s/competitiongroups?idSeason=%d", c.BasePath, seasonID)
 
@@ -96,6 +163,10 @@ func (c Client) GetGroupsBySeasonID(seasonID uint) ([]football.Group, error) {
 	return response.Results.ToDomain(), nil
 }
 
+// GetStadiumsBySeasonID returns the stadiums hosting a season's matches.
+//
+// GET /stadiums/season/{idSeason}. Returns the first page only (see
+// SearchResponse).
 func (c Client) GetStadiumsBySeasonID(seasonID uint) ([]football.Stadium, error) {
 	url := fmt.Sprintf("%s/stadiums/season/%d", c.BasePath, seasonID)
 
@@ -107,6 +178,13 @@ func (c Client) GetStadiumsBySeasonID(seasonID uint) ([]football.Stadium, error)
 	return response.Results.ToDomain(), nil
 }
 
+// GetReferees returns the match officials appointed to a season — main
+// referees, assistants and VAR crew alike, told apart by Referee.Role.
+//
+// GET /seasonreferees/season/{idSeason}. The swagger describes the path
+// parameter as an association ID; it is the season ID. A season with no
+// appointments yet returns an empty list rather than an error, which is what
+// season 285023 (2026) still does — use 255711 (Qatar 2022) to get data.
 func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
 	url := fmt.Sprintf("%s/seasonreferees/season/%d", c.BasePath, seasonID)
 
@@ -118,6 +196,11 @@ func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
 	return response.Results.ToDomain(), nil
 }
 
+// GetCountries returns FIFA's country list.
+//
+// GET /countries?count=200. The count raises FIFA's default page size so the
+// list arrives in one response, since this client does not follow continuation
+// tokens (see SearchResponse).
 func (c Client) GetCountries() ([]football.Country, error) {
 	url := fmt.Sprintf("%s/countries?count=200", c.BasePath)
 
@@ -129,6 +212,12 @@ func (c Client) GetCountries() ([]football.Country, error) {
 	return response.Results.ToDomain(), nil
 }
 
+// GetCountry returns a country by its FIFA country code — the value carried in
+// Country.CountryCode, e.g. "BRA".
+//
+// GET /countries/{countryCode}. The swagger calls this an ISO code, but it is
+// FIFA's own IdCountry; Country exposes the real ISO 3166 codes separately as
+// ISO2Code and ISO3Code.
 func (c Client) GetCountry(countryCode string) (football.Country, error) {
 	url := fmt.Sprintf("%s/countries/%s", c.BasePath, countryCode)
 
@@ -140,6 +229,10 @@ func (c Client) GetCountry(countryCode string) (football.Country, error) {
 	return country.ToDomain(), nil
 }
 
+// GetCity returns a city — the one a Stadium sits in, reached through
+// Stadium.CityID.
+//
+// GET /cities/id/{cityId}.
 func (c Client) GetCity(cityID uint) (football.City, error) {
 	url := fmt.Sprintf("%s/cities/id/%d", c.BasePath, cityID)
 
@@ -151,6 +244,16 @@ func (c Client) GetCity(cityID uint) (football.City, error) {
 	return city.ToDomain(), nil
 }
 
+// GetMatchesBySeasonID returns a season's match calendar, played and scheduled
+// alike — Match.MatchStatus tells them apart.
+//
+// GET /calendar/matches?idSeason={seasonID}.
+//
+// This truncates. The request sets no count, so FIFA applies its default page
+// size of 50 (max 500) and only the season's first 50 matches come back; the
+// 2026 World Cup season has 104. Because the calendar is ordered
+// chronologically and the group stage alone exceeds 50, the knockout rounds are
+// never reached. See docs/match-open-questions.md.
 func (c Client) GetMatchesBySeasonID(seasonID uint) ([]football.Match, error) {
 	url := fmt.Sprintf("%s/calendar/matches?idSeason=%d", c.BasePath, seasonID)
 
@@ -162,6 +265,11 @@ func (c Client) GetMatchesBySeasonID(seasonID uint) ([]football.Match, error) {
 	return response.Results.ToDomain(), nil
 }
 
+// GetConfederations returns FIFA's six confederations (AFC, CAF, CONCACAF,
+// CONMEBOL, OFC, UEFA).
+//
+// GET /confederations. The endpoint takes no count parameter; the six fit in
+// one page.
 func (c Client) GetConfederations() ([]football.Confederation, error) {
 	url := fmt.Sprintf("%s/confederations", c.BasePath)
 
@@ -173,6 +281,11 @@ func (c Client) GetConfederations() ([]football.Confederation, error) {
 	return response.Results.ToDomain(), nil
 }
 
+// GetStatsByCompetitionID returns aggregate statistics for every season of a
+// competition — goals per match, attendance, cards per match and so on.
+//
+// GET /competitionstatistics/competition/{idCompetition}. Answers with a bare
+// object, not the paged envelope.
 func (c Client) GetStatsByCompetitionID(competitionID uint) (football.CompetitionStats, error) {
 	url := fmt.Sprintf("%s/competitionstatistics/competition/%d", c.BasePath, competitionID)
 
@@ -184,6 +297,13 @@ func (c Client) GetStatsByCompetitionID(competitionID uint) (football.Competitio
 	return response.ToDomain(), nil
 }
 
+// GetMatchTimeline returns a match's event-by-event timeline: goals, cards,
+// substitutions, VAR checks and the period markers between them.
+//
+// GET /timelines/{idMatch}. Answers with a bare object, not the paged envelope.
+// Match 400128145 (the Qatar 2022 final) goes to extra time and penalties, so
+// it exercises MatchPeriod and EventType values a regular-time match never
+// produces.
 func (c Client) GetMatchTimeline(matchID uint) (football.MatchDetails, error) {
 	url := fmt.Sprintf("%s/timelines/%d", c.BasePath, matchID)
 
@@ -195,6 +315,11 @@ func (c Client) GetMatchTimeline(matchID uint) (football.MatchDetails, error) {
 	return response.ToDomain(), nil
 }
 
+// doGet fetches url and decodes the JSON body into output.
+//
+// Known gap: the response status is never checked, so a 404 or 500 body goes
+// straight to the decoder. An error response typically decodes into a
+// zero-valued entity and a nil error, leaving the caller unaware.
 func (c Client) doGet(url string, output any) error {
 	resp, err := http.Get(url)
 	if err != nil {
@@ -212,6 +337,9 @@ func (c Client) doGet(url string, output any) error {
 	return nil
 }
 
+// Value returns the first translation's text, or "" when FIFA sent none.
+// Requests go out without a language parameter, which FIFA answers with English
+// only, so the first entry is the English one.
 func (l LocalizedString) Value() string {
 	if len(l) == 0 {
 		return ""
@@ -220,11 +348,17 @@ func (l LocalizedString) Value() string {
 	return l[0].Description
 }
 
+// stringToUint converts one of FIFA's stringly-typed numeric IDs ("400098290")
+// into the uint the domain expects. Anything that does not parse — including
+// FIFA's empty string for an absent ID — becomes 0.
 func stringToUint(value string) uint {
 	v, _ := strconv.Atoi(value)
 	return uint(v)
 }
 
+// stringPtrToUintPtr is stringToUint for FIFA's optional string IDs, such as a
+// match's Winner or a timeline event's IdTeam. nil survives as nil, so an
+// absent ID stays distinguishable from ID 0.
 func stringPtrToUintPtr(value *string) *uint {
 	if value == nil {
 		return nil

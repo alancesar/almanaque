@@ -5,14 +5,25 @@ import (
 )
 
 type (
+	// SeasonStats is one season's aggregate numbers, as FIFA computes them —
+	// nothing here is derived locally.
+	//
+	// Zero is not the same as "none": FIFA never recorded attendance or cards
+	// for the early tournaments, so the 1930 World Cup reports AvgAttendance 0
+	// and YellowCardsPerMatch 0 rather than omitting them. Treat a 0 on an
+	// old season as missing data.
 	SeasonStats struct {
-		SeasonID            uint      `json:"season_id"`
-		Name                string    `json:"name"`
-		AvgAttendance       uint      `json:"avg_attendance"`
-		AvgTotalAttempts    float64   `json:"avg_total_attempts"`
-		GoalsPerMatch       float64   `json:"goals_per_match"`
-		GoalsScored         uint      `json:"goals_scored"`
-		MatchesPlayed       uint      `json:"matches_played"`
+		SeasonID uint `json:"season_id"`
+		// Name is the season's name, e.g. "1930 FIFA World Cup Uruguay™".
+		Name string `json:"name"`
+		// AvgAttendance is the mean attendance per match.
+		AvgAttendance uint `json:"avg_attendance"`
+		// AvgTotalAttempts is the mean shots per match, both sides combined.
+		AvgTotalAttempts float64 `json:"avg_total_attempts"`
+		GoalsPerMatch    float64 `json:"goals_per_match"`
+		GoalsScored      uint    `json:"goals_scored"`
+		MatchesPlayed    uint    `json:"matches_played"`
+		// QualifiedTeams is how many teams contested the season.
 		QualifiedTeams      uint      `json:"qualified_teams"`
 		RedCardsPerMatch    float64   `json:"red_cards_per_match"`
 		YellowCardsPerMatch float64   `json:"yellow_cards_per_match"`
@@ -20,6 +31,8 @@ type (
 		EndDate             time.Time `json:"end_date"`
 	}
 
+	// CompetitionStats gathers a competition's per-season statistics — for the
+	// World Cup, every edition back to 1930.
 	CompetitionStats struct {
 		CompetitionID uint          `json:"competition_id"`
 		SeasonStats   []SeasonStats `json:"season_stats"`

@@ -5,6 +5,9 @@ import (
 )
 
 const (
+	// RefereeRole values. Numbering and names follow FIFA's swagger spec
+	// exactly (docs/swagger_v1.json, Referee.Role), which covers officials for
+	// futsal and beach soccer alongside the football ones.
 	UnknownRole                    RefereeRole = 0
 	MainReferee                    RefereeRole = 1
 	AssistantReferee               RefereeRole = 2
@@ -25,17 +28,32 @@ const (
 )
 
 type (
+	// RefereeRole is the job an official is appointed to for a season. FIFA's
+	// 0 is Unknown, so a zero value is honestly unknown rather than a real
+	// role.
+	//
+	// MainReferee stringifies to "Referee", keeping FIFA's own name for it.
 	RefereeRole uint
 
+	// Referee is a match official appointed to a season — the role field
+	// covers the whole crew, not just the referee in the middle.
+	//
+	// Officials are appointed per season, so the same person can appear under
+	// several seasons, in principle with different roles.
 	Referee struct {
-		RefereeID       uint        `json:"referee_id"`
-		AssociationCode string      `json:"association_code"`
-		Name            string      `json:"name"`
-		CountryCode     string      `json:"country_code"`
-		BirthDate       time.Time   `json:"birth_date"`
-		Role            RefereeRole `json:"role"`
-		Height          uint        `json:"height"`
-		Weight          uint        `json:"weight"`
+		RefereeID uint `json:"referee_id"`
+		// AssociationCode is the member association the official is registered
+		// with, e.g. "VEN".
+		AssociationCode string `json:"association_code"`
+		Name            string `json:"name"`
+		// CountryCode is the official's country, e.g. "VEN".
+		CountryCode string      `json:"country_code"`
+		BirthDate   time.Time   `json:"birth_date"`
+		Role        RefereeRole `json:"role"`
+		// Height is in centimetres, 0 when FIFA has no figure.
+		Height uint `json:"height"`
+		// Weight is in kilograms, 0 when FIFA has no figure.
+		Weight uint `json:"weight"`
 	}
 )
 
