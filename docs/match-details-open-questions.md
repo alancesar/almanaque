@@ -4,10 +4,15 @@ Filed while analyzing `/api/v3/timelines/{idMatch}` to design
 `pkg/football/match_details.go`. Raw samples backing every claim below live in
 `docs/samples/`: `matches/season_1.json` (1930, 18 matches) and
 `matches/season_255711.json` (Qatar 2022, 64 matches) from `/calendar/matches`,
-plus `timelines/season1_*.json` (all 18 matches of the 1930 tournament) and
-`timelines/qatar2022_*.json` (4 selected 2022 matches: an opener decided in
-regular time, two matches decided on penalties after extra time — including
+plus `timelines/qatar2022_*.json` (4 selected 2022 matches: an opener decided
+in regular time, two matches decided on penalties after extra time — including
 the Final — and one Round-of-16 penalty shootout).
+
+The 18 `timelines/season1_*.json` captures (all of the 1930 tournament) backed
+item 4 and have since been dropped — 71 events across 18 matches, too sparse
+and too synthetic to be worth carrying. They remain in git history at
+`54b050e`; `git show 54b050e:docs/samples/timelines/season1_1084.json` restores
+any of them, and `/api/v3/timelines/{idMatch}` still serves them live.
 
 ## 1. `Period` and `Type` enums
 
@@ -66,6 +71,11 @@ type, which is speculative given only 3 of 104 types have been checked this
 closely.
 
 ## 4. 1930 timeline data is sparse and its timestamps are synthetic
+
+**Note:** the `timelines/season1_*.json` samples this item was verified against
+were dropped from `docs/samples/` (see the header) — they survive at `54b050e`
+and on the live API. The findings below stand as recorded; re-checking them
+means refetching.
 
 `[VERIFIED]` — every 1930 event (71 total across 18 matches) uses only 4
 `Type` values: `Goal`, `GoalFromPenalty`, `OwnGoal`, `RedCard`. No
