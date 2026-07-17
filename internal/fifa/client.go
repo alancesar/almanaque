@@ -247,15 +247,14 @@ func (c Client) GetCity(cityID uint) (football.City, error) {
 // GetMatchesBySeasonID returns a season's match calendar, played and scheduled
 // alike — Match.MatchStatus tells them apart.
 //
-// GET /calendar/matches?idSeason={seasonID}.
-//
-// This truncates. The request sets no count, so FIFA applies its default page
-// size of 50 (max 500) and only the season's first 50 matches come back; the
-// 2026 World Cup season has 104. Because the calendar is ordered
-// chronologically and the group stage alone exceeds 50, the knockout rounds are
-// never reached. See docs/match-open-questions.md.
+// GET /calendar/matches?idSeason={seasonID}&count=500. The count is FIFA's
+// maximum, raising a default page size of 50 that would otherwise cut the 2026
+// World Cup's 104-match season off inside the group stage — the calendar is
+// chronological, so the knockout rounds go last. A season of more than 500
+// matches would still truncate, since this client does not follow continuation
+// tokens (see SearchResponse).
 func (c Client) GetMatchesBySeasonID(seasonID uint) ([]football.Match, error) {
-	url := fmt.Sprintf("%s/calendar/matches?idSeason=%d", c.BasePath, seasonID)
+	url := fmt.Sprintf("%s/calendar/matches?idSeason=%d&count=500", c.BasePath, seasonID)
 
 	var response SearchResponse[MatchesResponse]
 	if err := c.doGet(url, &response); err != nil {
