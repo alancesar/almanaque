@@ -1,10 +1,10 @@
 # Integration tests for `internal/fifa`
 
-> **Status:** ✓ Complete. All 13 integration tests green; zero network access.
+> **Status:** ✓ Complete. All 14 integration tests green; zero network access.
 
 ## Context
 
-`internal/fifa` has 13 public `Client.Get*` methods. Each one chains four steps that can independently break:
+`internal/fifa` has 15 public `Client.Get*` methods, 14 of which have a dedicated integration test (`GetCountries`, the list variant, predates this plan and has no test of its own — `GetCountry`, the single-object variant, does). Each one chains four steps that can independently break:
 
 ```
 URL construction → HTTP → JSON decode into a *Response type → ToDomain() → pkg/football entity
@@ -14,7 +14,7 @@ Nothing currently guards any of it. The mapping layer is exactly the kind of cod
 
 The plan is integration tests that drive each method end-to-end against an `httptest` server serving **real, unedited FIFA JSON** checked into `testdata/`. Two payoffs: a regression suite, and a committed set of real samples to consult when implementing new endpoints.
 
-All figures below were measured against the live API (`https://api.fifa.com/api/v3`) during planning, using the reference IDs: competition 17, season 285023, season 255711 (referees), team 1903518.
+All figures below were measured against the live API (`https://api.fifa.com/api/v3`) during planning, using the reference IDs: competition 17, season 285023, season 255711 (referees), team 1903518, match 400128145 (timelines — see item 14, added when `GetMatchTimeline` was built).
 
 ## Reference
 
@@ -60,6 +60,19 @@ Fetch from `https://api.fifa.com/api/v3` and trim with `jq`. One file per endpoi
 | `squads.json`         | `/teams/squads/all/17/285023`        | `Results[:3]`, `Players[:10]`                                  | 65.8 KB |
 | `matches.json`        | `/calendar/matches?idSeason=285023`  | First 7 group-stage `Results` + 3 hand-picked knockout results | 45.5 KB |
 | `stats.json`          | `/competitionstatistics/competition/17` | `SeasonStats[:10]`                                           | 6.1 KB  |
+| `timelines.json`      | `/timelines/400128145` (Qatar 2022 Final) | 19 hand-picked `Event` entries out of 322 — see below       | 15.7 KB |
+
+`timelines.json` breaks the "everything else byte-for-byte" rule above: a
+full match timeline is ~100-125 KB and mostly repetitive (throw-ins,
+clearances, aerial duels), so it's a curated slice rather than a `jq[:N]`
+prefix. Entries are hand-picked — one of each of `StartTime`, `Shot` (has
+`PositionX/Y` + `GoalGatePositionY/Z`), `Penalty` (award), `GoalFromPenalty`,
+`Assist`, `Goal`, `Substitution`, `YellowCard` — plus the *entire* penalty
+shootout sequence (`Period 11`) through the closing `EndMatch`, so both the
+extra-time and shootout paths get real coverage. All field values (IDs,
+timestamps, descriptions) are real, just filtered down from the full match;
+see `docs/match-details-open-questions.md` for the source analysis and
+`docs/samples/timelines/qatar2022_400128145.json` for the untrimmed capture.
 
 Trim recipes:
 
@@ -138,7 +151,7 @@ The `toJSON` rendering is what makes stdlib-only comparison workable: `encoding/
 
 ## Step 3 — One test file per entity
 
-Mirror the source layout: `competition_test.go`, `season_test.go`, `team_test.go`, `squad_test.go`, `stage_test.go`, `group_test.go`, `stadium_test.go`, `referee_test.go`, `country_test.go`, `city_test.go`, `confederation_test.go`, `match_test.go`, `stats_test.go`.
+Mirror the source layout: `competition_test.go`, `season_test.go`, `team_test.go`, `squad_test.go`, `stage_test.go`, `group_test.go`, `stadium_test.go`, `referee_test.go`, `country_test.go`, `city_test.go`, `confederation_test.go`, `match_test.go`, `stats_test.go`, `details_test.go`.
 
 Single-object endpoints deep-compare the whole entity:
 
@@ -210,12 +223,13 @@ Captured live during planning — use these directly rather than re-deriving:
 | `GetMatches(285023)[7]`  | Round of 32, `400021513`, GER (`43948`) 1(3) x 1(4) PAR (`43928`), **`GroupID` nil**, `ResultType PenaltyShootout`, `PenaltyShootoutScore {3,4}`, `Winner 43928` |
 | `GetMatches(285023)[8]`  | Quarter-final, `400021539`, NOR 1 x 2 ENG after extra time, `ResultType ExtraTime`, **`PenaltyShootoutScore` nil**                        |
 | `GetMatches(285023)[9]`  | Semi-final, `400021540`, ENG vs ARG, **`MatchStatus ToBePlayed`**, `RegularScore {0,0}`, `Attendance 0`, `Winner` nil — not yet played     |
+| `GetMatchTimeline(400128145)` | Qatar 2022 Final, `MatchID 400128145`, 19 events; `[0]` `StartTime` with **`TeamID`/`PlayerID` nil**; `[1]` `Shot` with `Position`/`GoalPosition` both non-nil; `[3]` `GoalFromPenalty` — Messi (`229397`) for team `43922`, `SecondaryTeamID 43946`, timestamp `2022-12-18T15:22:29.083Z`; last event `EndMatch`, `Period FullTime`, `Score {3,3}`, `PenaltyScore {4,2}` |
 
 The two null-pointer assertions carry real weight (`Stadium.Turf`, `City.Location`). They are the reason those fields are pointers, and a passing build proves nothing about them.
 
 ## Verification
 
-`go test ./... -v` — all 12 methods green, no network access (everything served from `testdata/`).
+`go test ./... -v` — all 14 tested methods green, no network access (everything served from `testdata/`).
 
 Then confirm the tests actually bite, rather than passing vacuously:
 

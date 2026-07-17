@@ -56,6 +56,7 @@ func (mr MatchResponse) ToDomain() football.Match {
 		},
 		Stadium:         mr.Stadium.ToDomain(),
 		MatchTime:       mr.MatchTime,
+		WinnerID:        stringPtrToUintPtr(mr.Winner),
 		PlaceHolderHome: mr.PlaceHolderA,
 		PlaceHolderAway: mr.PlaceHolderB,
 		MatchStatus:     football.MatchStatus(mr.MatchStatus),
@@ -72,10 +73,6 @@ func (mr MatchResponse) ToDomain() football.Match {
 			Home: *mr.HomeTeamPenaltyScore,
 			Away: *mr.AwayTeamPenaltyScore,
 		}
-	}
-
-	if mr.Winner != nil {
-		m.WinnerID = new(stringToUint(*mr.Winner))
 	}
 
 	return m

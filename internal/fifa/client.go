@@ -184,6 +184,17 @@ func (c Client) GetStatsByCompetitionID(competitionID uint) (football.Competitio
 	return response.ToDomain(), nil
 }
 
+func (c Client) GetMatchTimeline(matchID uint) (football.MatchDetails, error) {
+	url := fmt.Sprintf("%s/timelines/%d", c.BasePath, matchID)
+
+	var response MatchTimelineResponse
+	if err := c.doGet(url, &response); err != nil {
+		return football.MatchDetails{}, err
+	}
+
+	return response.ToDomain(), nil
+}
+
 func (c Client) doGet(url string, output any) error {
 	resp, err := http.Get(url)
 	if err != nil {
@@ -212,4 +223,12 @@ func (l LocalizedString) Value() string {
 func stringToUint(value string) uint {
 	v, _ := strconv.Atoi(value)
 	return uint(v)
+}
+
+func stringPtrToUintPtr(value *string) *uint {
+	if value == nil {
+		return nil
+	}
+
+	return new(stringToUint(*value))
 }

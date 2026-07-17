@@ -119,14 +119,32 @@ already keeps FIFA's raw display string rather than a structured type.
 for the `NN'[+MM']` format — not attempted here since nothing currently
 consumes it that way.
 
-## 8. No `internal/fifa` response type or `Client` method exists yet
+## 8. `internal/fifa` response type and `Client` method — done
 
-`[VERIFIED]` — this pass only produced the `pkg/football` domain entity
-(`MatchDetails`, `MatchEvent`, `PitchPosition`, `GoalPosition`, plus the
-`MatchPeriod`/`EventType` enums). Per CLAUDE.md's "Adding an Endpoint"
-steps 3–4, `internal/fifa/match_details.go` (`MatchTimelineResponse` +
-`ToDomain()`) and a thin `Client.GetMatchTimeline(matchID uint)` still need
-to be written, using the raw samples in `docs/samples/timelines/` as the
-fixture source. `LiveMatchTimeline.Properties`/`.IsUpdateable` were checked
-across all 22 downloaded samples and are `null` in every one — not worth
-mapping.
+`[VERIFIED]` — `internal/fifa/details.go` (`MatchTimelineResponse` +
+`MatchTimelineEventResponse`, both with `ToDomain()`) and
+`Client.GetMatchTimeline(matchID uint)` are now written, closing out
+CLAUDE.md's "Adding an Endpoint" steps 3–4. (The domain file was renamed
+from `match_details.go` to `pkg/football/details.go` after the initial
+pass, so `internal/fifa/details.go` mirrors that naming.)
+`LiveMatchTimeline.Properties`/`.IsUpdateable` were checked across all 22
+downloaded samples and are `null` in every one — not mapped.
+
+Test fixture: `internal/fifa/testdata/timelines.json` is a curated
+19-event slice of the real Qatar Final (`docs/samples/timelines/
+qatar2022_400128145.json`), not the full 322-event raw dump — hand-picked
+to cover a `StartTime` (no team/player), a `Shot` (with `PositionX/Y` and
+`GoalGatePositionY/Z`), a `Penalty` award, a `GoalFromPenalty` in regular
+time, an `Assist`, a `Goal`, a `Substitution`, a `YellowCard`, and the full
+penalty-shootout sequence ending in `EndMatch` — all real IDs/timestamps/
+descriptions, just filtered down from the full match.
+
+**Found while wiring this up:** `internal/fifa/match.go`'s existing
+`Winner *string` → `WinnerID *uint` conversion
+(`if mr.Winner != nil { m.WinnerID = new(stringToUint(*mr.Winner)) }`) was
+the exact same shape needed for `IdTeam`/`IdPlayer`/`IdSubTeam`/
+`IdSubPlayer` → `*uint` here, so it became a new shared helper,
+`stringPtrToUintPtr`, next to `stringToUint` in `client.go` — and
+`match.go`'s call site was simplified to reuse it (dropped the `if` guard
+entirely, moved into the struct literal, matching CLAUDE.md's "Reuse the
+Client Helpers" guidance).

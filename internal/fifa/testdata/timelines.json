@@ -1,0 +1,574 @@
+{
+  "IdStage": "285077",
+  "IdMatch": "400128145",
+  "IdCompetition": "17",
+  "IdSeason": "255711",
+  "IdGroup": null,
+  "Event": [
+    {
+      "EventId": "18191500000016",
+      "Timestamp": "2022-12-18T15:00:06.505Z",
+      "MatchMinute": "1'",
+      "Period": 3,
+      "HomeGoals": 0,
+      "AwayGoals": 0,
+      "Type": 7,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Start Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee signals the start of the first period."
+        }
+      ]
+    },
+    {
+      "EventId": "18191500000095",
+      "IdTeam": "43922",
+      "IdPlayer": "430628",
+      "IdSubPlayer": "297105",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T15:04:46.609Z",
+      "MatchMinute": "5'",
+      "Period": 3,
+      "HomeGoals": 0,
+      "AwayGoals": 0,
+      "Type": 12,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Attempt at Goal"
+        }
+      ],
+      "PositionX": 0.5242626,
+      "PositionY": 0.3215859,
+      "GoalGatePositionY": -0.020735294,
+      "GoalGatePositionZ": 0.102,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MAC ALLISTER (Argentina) attempts an effort on goal."
+        }
+      ]
+    },
+    {
+      "EventId": "18191500600354",
+      "IdTeam": "43922",
+      "IdPlayer": "229397",
+      "IdSubPlayer": "297105",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T15:22:29.083Z",
+      "MatchMinute": "23'",
+      "Period": 3,
+      "HomeGoals": 0,
+      "AwayGoals": 0,
+      "Type": 6,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Awarded"
+        }
+      ],
+      "PositionX": 0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": 0.06544118,
+      "GoalGatePositionZ": 0.017,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": []
+    },
+    {
+      "EventId": "18191500000354",
+      "IdTeam": "43922",
+      "IdPlayer": "229397",
+      "IdSubPlayer": "297105",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T15:22:29.083Z",
+      "MatchMinute": "23'",
+      "Period": 3,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": 0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": 0.06544118,
+      "GoalGatePositionZ": 0.017,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MESSI (Argentina) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500200535",
+      "IdTeam": "43922",
+      "IdPlayer": "430628",
+      "IdSubPlayer": "266800",
+      "IdSubTeam": "43922",
+      "Timestamp": "2022-12-18T15:35:29.919Z",
+      "MatchMinute": "36'",
+      "Period": 3,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 1,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Assist"
+        }
+      ],
+      "PositionX": 0.85156995,
+      "PositionY": 0.2452276,
+      "GoalGatePositionY": 0.044852942,
+      "GoalGatePositionZ": 0.019,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Assisted by MAC ALLISTER."
+        }
+      ]
+    },
+    {
+      "EventId": "18191500000535",
+      "IdTeam": "43922",
+      "IdPlayer": "266800",
+      "IdSubPlayer": "297105",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T15:35:29.919Z",
+      "MatchMinute": "36'",
+      "Period": 3,
+      "HomeGoals": 2,
+      "AwayGoals": 0,
+      "Type": 0,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Goal!"
+        }
+      ],
+      "PositionX": 0.85156995,
+      "PositionY": 0.2452276,
+      "GoalGatePositionY": 0.044852942,
+      "GoalGatePositionZ": 0.019,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "DI MAR\u00cdA (Argentina) scores!!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500000621",
+      "IdTeam": "43946",
+      "IdPlayer": "430696",
+      "IdSubPlayer": "398680",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T15:40:41.92Z",
+      "MatchMinute": "41'",
+      "Period": 3,
+      "HomeGoals": 2,
+      "AwayGoals": 0,
+      "Type": 5,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Substitution"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "KOLO MUANI (in) comes off the bench to replace DEMBELE (out) (France)"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500000790",
+      "IdTeam": "43922",
+      "IdPlayer": "448252",
+      "Timestamp": "2022-12-18T15:52:05.76Z",
+      "MatchMinute": "45'+7'",
+      "Period": 3,
+      "HomeGoals": 2,
+      "AwayGoals": 0,
+      "Type": 2,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Yellow card"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "FERN\u00c1NDEZ (Argentina) is booked by the referee."
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002049",
+      "IdTeam": "43946",
+      "IdPlayer": "389867",
+      "IdSubPlayer": "308300",
+      "IdSubTeam": "43922",
+      "Timestamp": "2022-12-18T17:48:50.602Z",
+      "MatchMinute": "121'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.07044118,
+      "GoalGatePositionZ": 0.112,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MBAPPE (France) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002050",
+      "IdTeam": "43922",
+      "IdPlayer": "229397",
+      "IdSubPlayer": "297105",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T17:49:37.411Z",
+      "MatchMinute": "121'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.049264707,
+      "GoalGatePositionZ": 0.013,
+      "HomePenaltyGoals": 1,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MESSI (Argentina) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500602051",
+      "IdTeam": "43946",
+      "IdPlayer": "401460",
+      "IdSubPlayer": "308300",
+      "IdSubTeam": "43922",
+      "Timestamp": "2022-12-18T17:50:17.419Z",
+      "MatchMinute": "122'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 60,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty missed"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.06308824,
+      "GoalGatePositionZ": 0.066,
+      "HomePenaltyGoals": 1,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "COMAN (France) misses his penalty"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002053",
+      "IdTeam": "43922",
+      "IdPlayer": "392905",
+      "IdSubPlayer": "297105",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T17:51:02.435Z",
+      "MatchMinute": "123'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": 0.0036764706,
+      "GoalGatePositionZ": 0.017,
+      "HomePenaltyGoals": 2,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "DYBALA (Argentina) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500602054",
+      "IdTeam": "43946",
+      "IdPlayer": "405893",
+      "IdSubPlayer": "308300",
+      "IdSubTeam": "43922",
+      "Timestamp": "2022-12-18T17:52:04.883Z",
+      "MatchMinute": "124'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 65,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty missed"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.11470588,
+      "GoalGatePositionZ": 0.016,
+      "HomePenaltyGoals": 2,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "TCHOUAMENI (France) misses from the penalty spot!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002055",
+      "IdTeam": "43922",
+      "IdPlayer": "332847",
+      "IdSubPlayer": "297105",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T17:52:51.139Z",
+      "MatchMinute": "125'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.06955882,
+      "GoalGatePositionZ": 0.018,
+      "HomePenaltyGoals": 3,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "PAREDES (Argentina) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002057",
+      "IdTeam": "43922",
+      "IdPlayer": "308300",
+      "Timestamp": "2022-12-18T17:53:40.24Z",
+      "MatchMinute": "125'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 2,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Yellow card"
+        }
+      ],
+      "HomePenaltyGoals": 3,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MARTINEZ E. (Argentina) is booked by the referee."
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002056",
+      "IdTeam": "43946",
+      "IdPlayer": "430696",
+      "IdSubPlayer": "308300",
+      "IdSubTeam": "43922",
+      "Timestamp": "2022-12-18T17:53:44.898Z",
+      "MatchMinute": "126'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.0175,
+      "GoalGatePositionZ": 0.168,
+      "HomePenaltyGoals": 3,
+      "AwayPenaltyGoals": 2,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "KOLO MUANI (France) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002058",
+      "IdTeam": "43922",
+      "IdPlayer": "402926",
+      "IdSubPlayer": "297105",
+      "IdSubTeam": "43946",
+      "Timestamp": "2022-12-18T17:54:33.01Z",
+      "MatchMinute": "126'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.07514706,
+      "GoalGatePositionZ": 0.02,
+      "HomePenaltyGoals": 4,
+      "AwayPenaltyGoals": 2,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MONTIEL (Argentina) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002059",
+      "Timestamp": "2022-12-18T17:55:04.859Z",
+      "MatchMinute": "127'",
+      "Period": 11,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 8,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "End Time"
+        }
+      ],
+      "HomePenaltyGoals": 4,
+      "AwayPenaltyGoals": 2,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The penalty shoot-out is over."
+        }
+      ]
+    },
+    {
+      "EventId": "18191500002060",
+      "Timestamp": "2022-12-18T17:55:12.771Z",
+      "MatchMinute": "127'",
+      "Period": 10,
+      "HomeGoals": 3,
+      "AwayGoals": 3,
+      "Type": 26,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Match end"
+        }
+      ],
+      "HomePenaltyGoals": 4,
+      "AwayPenaltyGoals": 2,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The final whistle sounds."
+        }
+      ]
+    }
+  ],
+  "Properties": {},
+  "IsUpdateable": null
+}
