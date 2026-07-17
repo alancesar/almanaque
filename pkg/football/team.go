@@ -1,11 +1,12 @@
 package football
 
 const (
-	// TeamType values. Numbering follows FIFA's swagger spec
-	// (docs/swagger_v1.json, Team.Type), which also defines 2=Unknown and
-	// 3=Other. Neither is modeled here, so String reports both as "Unknown".
-	Club     TeamType = 0
-	National TeamType = 1
+	// TeamType values. Numbering and names follow FIFA's swagger spec exactly
+	// (docs/swagger_v1.json, Team.Type).
+	Club            TeamType = 0
+	National        TeamType = 1
+	UnknownTeamType TeamType = 2
+	Other           TeamType = 3
 )
 
 type (
@@ -43,6 +44,8 @@ func (t TeamType) String() string {
 		return "Club"
 	case National:
 		return "National"
+	case Other:
+		return "Other"
 	default:
 		return "Unknown"
 	}

@@ -1,11 +1,12 @@
 package football
 
 const (
-	// Gender values. Numbering follows FIFA's swagger spec exactly
-	// (docs/swagger_v1.json, Competition.Gender), which also defines 9999 for
-	// unknown — String reports that, like any unrecognized value, as "Unknown".
-	Male   Gender = 1
-	Female Gender = 2
+	// Gender values. Numbering and names follow FIFA's swagger spec exactly
+	// (docs/swagger_v1.json, Competition.Gender). FIFA's unknown sits at 9999
+	// rather than 0.
+	Male          Gender = 1
+	Female        Gender = 2
+	UnknownGender Gender = 9999
 )
 
 type (

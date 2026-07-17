@@ -26,12 +26,16 @@ stage. Querying the live API for the full season (`count=500`) as of
 played (bronze final, final, and the second semi-final). `internal/fifa/
 testdata/matches.json` now includes one `ToBePlayed` sample (see item 6).
 
-**To do:** add the full `const` block to `pkg/football/match.go` (pattern:
-`stadium.go`'s `Turf`, `team.go`'s `TeamType`) with a `String()` covering all
-12 members. Only 2 of 12 values (`Played`, `ToBePlayed`) have been observed
-live so far — the rest (`Live`, `Abandoned`, `Postponed`, `Cancelled`,
-`Forfeited`, `Delayed`, `Interruption`, `LineUps`, `Rescheduled`,
-`Suspended`) can't be sampled from a real payload until they occur.
+**Done.** The full `const` block and a `String()` covering all 12 members are
+now in `pkg/football/match.go`. Only 2 of 12 values (`Played`, `ToBePlayed`)
+have been observed live — the rest (`Live`, `Abandoned`, `Postponed`,
+`Cancelled`, `Forfeited`, `Delayed`, `Interruption`, `LineUps`, `Rescheduled`,
+`Suspended`) can't be sampled from a real payload until they occur, so
+`pkg/football/match_test.go` pins the mapping with a table-driven test instead.
+
+The members are prefixed (`MatchStatusPlayed`, not `Played`) because FIFA's
+bare names collide inside `package football`: `Abandoned` is already a
+`MatchPeriod` and `Postponed` an `EventType`.
 
 ## 2. `ResultType` enum
 
@@ -53,12 +57,17 @@ testdata/matches.json` now includes one real `PenaltyShootout` sample
 `AwayTeamPenaltyScore: 4`) and one `ExtraTime` sample (Quarter-final, NOR
 1–2 ENG after extra time, no penalties) — `match_test.go` now asserts both.
 
-**To do:** add the full `const` block + `String()`. `Aggregated`,
+**Done.** The full `const` block + `String()` are now in
+`pkg/football/match.go`, prefixed for the same reason as item 1 (`ExtraTime`
+and `PenaltyShootout` are both already `MatchPeriod` members). `Aggregated`,
 `AggregatedExtraTime`, `AwayGoal`, `AwayGoalExtraTime`, `GoldenGoal`,
 `SilverGoal`, `TossOfCoin`, `Forfeit`, `Awarded` remain unobserved in this
-competition format (World Cup doesn't use two-legged ties or golden goal) —
-those branches may never get a real fixture sample from this competition and
-would need a table-driven unit test on `String()` instead.
+competition format (World Cup doesn't use two-legged ties or golden goal), so
+those branches are covered by the table-driven `String()` test in
+`pkg/football/match_test.go` rather than a fixture.
+
+Note our `ResultTypeUnknown` fixes FIFA's spelling of `0` (`Unknow`), and
+stringifies through the `default` branch as `"Unknown"`.
 
 ## 3. `OfficialityStatus` enum
 

@@ -5,18 +5,20 @@ import (
 )
 
 const (
-	// StageType values. Numbering follows FIFA's swagger spec
-	// (docs/swagger_v1.json, Stage.Type), which also defines 2=League and
-	// 3=Unknown. Neither is modeled here, so String reports a league stage as
-	// "Unknown" — a World Cup season never produces one, but a domestic
-	// competition would.
-	Knockout   StageType = 0
-	GroupStage StageType = 1
+	// StageType values. Numbering and names follow FIFA's swagger spec exactly
+	// (docs/swagger_v1.json, Stage.Type).
+	Knockout         StageType = 0
+	GroupStage       StageType = 1
+	League           StageType = 2
+	UnknownStageType StageType = 3
 )
 
 type (
 	// StageType is a stage's format. FIFA's 0 is Knockout — a real,
 	// meaningful zero, so an absent Type reads as a knockout stage.
+	//
+	// A World Cup season only ever uses Knockout and GroupStage; League is for
+	// competitions played as a table rather than a bracket.
 	StageType uint
 
 	// Stage is a phase of a Season: "First Stage", "Round of 32", "Final".
@@ -62,6 +64,8 @@ func (s StageType) String() string {
 		return "Knockout"
 	case GroupStage:
 		return "GroupStage"
+	case League:
+		return "League"
 	default:
 		return "Unknown"
 	}

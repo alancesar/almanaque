@@ -2,36 +2,60 @@ package football
 
 import "time"
 
+const (
+	// MatchStatus values. Numbering and names follow FIFA's swagger spec
+	// exactly (docs/swagger_v1.json, CompetitionMatch.MatchStatus). They are
+	// prefixed with the type because FIFA's bare names collide across enums —
+	// Abandoned is also a MatchPeriod, Postponed also an EventType.
+	//
+	// 2, 5 and 6 are unassigned, and 99 sits outside the run, so a value of 2
+	// is as unrecognized as a value of 50.
+	MatchStatusPlayed       MatchStatus = 0
+	MatchStatusToBePlayed   MatchStatus = 1
+	MatchStatusLive         MatchStatus = 3
+	MatchStatusAbandoned    MatchStatus = 4
+	MatchStatusPostponed    MatchStatus = 7
+	MatchStatusCancelled    MatchStatus = 8
+	MatchStatusForfeited    MatchStatus = 9
+	MatchStatusDelayed      MatchStatus = 10
+	MatchStatusInterruption MatchStatus = 11
+	MatchStatusLineUps      MatchStatus = 12
+	MatchStatusRescheduled  MatchStatus = 13
+	MatchStatusSuspended    MatchStatus = 99
+
+	// ResultType values. Numbering and names follow FIFA's swagger spec
+	// (docs/swagger_v1.json, CompetitionMatch.ResultType), except that FIFA
+	// spells 0 "Unknow" and this does not.
+	ResultTypeUnknown             ResultType = 0
+	ResultTypeNormalResult        ResultType = 1
+	ResultTypePenaltyShootout     ResultType = 2
+	ResultTypeExtraTime           ResultType = 3
+	ResultTypeAggregated          ResultType = 4
+	ResultTypeAggregatedExtraTime ResultType = 5
+	ResultTypeAwayGoal            ResultType = 6
+	ResultTypeAwayGoalExtraTime   ResultType = 7
+	ResultTypeGoldenGoal          ResultType = 8
+	ResultTypeSilverGoal          ResultType = 9
+	ResultTypeTossOfCoin          ResultType = 10
+	ResultTypeForfeit             ResultType = 11
+	ResultTypeAwarded             ResultType = 12
+)
+
 type (
-	// MatchStatus is where a match sits in its lifecycle. Numbering follows
-	// FIFA's swagger spec (docs/swagger_v1.json, CompetitionMatch.MatchStatus):
+	// MatchStatus is where a match sits in its lifecycle. FIFA's 0 is
+	// MatchStatusPlayed — a real, meaningful zero, so an absent status reads
+	// as a played match.
 	//
-	//	0=Played        1=ToBePlayed   3=Live       4=Abandoned
-	//	7=Postponed     8=Cancelled    9=Forfeited  10=Delayed
-	//	11=Interruption 12=LineUps     13=Rescheduled
-	//	99=Suspended
-	//
-	// 2, 5 and 6 are unassigned. Note 0 (Played) is a meaningful zero, so an
-	// absent status reads as a played match.
-	//
-	// The named constants and String are still to be written — see
-	// docs/match-open-questions.md item 1. Only Played and ToBePlayed have
-	// been observed live.
+	// Only Played and ToBePlayed have been observed live: the rest need a
+	// match to actually be abandoned, forfeited or suspended.
 	MatchStatus uint
 
-	// ResultType is how a match's result came about. Numbering follows FIFA's
-	// swagger spec (docs/swagger_v1.json, CompetitionMatch.ResultType), whose
-	// spelling of 0 is FIFA's own:
+	// ResultType is how a match's result came about. FIFA's 0 means unknown
+	// and is what a not-yet-played match carries.
 	//
-	//	0=Unknow      1=NormalResult         2=PenaltyShootout  3=ExtraTime
-	//	4=Aggregated  5=AggregatedExtraTime  6=AwayGoal         7=AwayGoalExtraTime
-	//	8=GoldenGoal  9=SilverGoal           10=TossOfCoin      11=Forfeit
-	//	12=Awarded
-	//
-	// A not-yet-played match carries 0. The named constants and String are
-	// still to be written — see docs/match-open-questions.md item 2. Only 0-3
-	// occur in a World Cup season; the aggregate and away-goal values need a
-	// two-legged competition format.
+	// A World Cup season only produces 0-3. The aggregate and away-goal values
+	// need two-legged ties, and golden/silver goal are abolished, so those
+	// branches are unlikely to be seen from this competition.
 	ResultType uint
 
 	// MatchTeam is one side of a Match. Only Team.TeamID is populated — the
@@ -100,6 +124,68 @@ type (
 		MatchNumber uint `json:"match_number"`
 	}
 )
+
+func (s MatchStatus) String() string {
+	switch s {
+	case MatchStatusPlayed:
+		return "Played"
+	case MatchStatusToBePlayed:
+		return "ToBePlayed"
+	case MatchStatusLive:
+		return "Live"
+	case MatchStatusAbandoned:
+		return "Abandoned"
+	case MatchStatusPostponed:
+		return "Postponed"
+	case MatchStatusCancelled:
+		return "Cancelled"
+	case MatchStatusForfeited:
+		return "Forfeited"
+	case MatchStatusDelayed:
+		return "Delayed"
+	case MatchStatusInterruption:
+		return "Interruption"
+	case MatchStatusLineUps:
+		return "LineUps"
+	case MatchStatusRescheduled:
+		return "Rescheduled"
+	case MatchStatusSuspended:
+		return "Suspended"
+	default:
+		return "Unknown"
+	}
+}
+
+func (r ResultType) String() string {
+	switch r {
+	case ResultTypeNormalResult:
+		return "NormalResult"
+	case ResultTypePenaltyShootout:
+		return "PenaltyShootout"
+	case ResultTypeExtraTime:
+		return "ExtraTime"
+	case ResultTypeAggregated:
+		return "Aggregated"
+	case ResultTypeAggregatedExtraTime:
+		return "AggregatedExtraTime"
+	case ResultTypeAwayGoal:
+		return "AwayGoal"
+	case ResultTypeAwayGoalExtraTime:
+		return "AwayGoalExtraTime"
+	case ResultTypeGoldenGoal:
+		return "GoldenGoal"
+	case ResultTypeSilverGoal:
+		return "SilverGoal"
+	case ResultTypeTossOfCoin:
+		return "TossOfCoin"
+	case ResultTypeForfeit:
+		return "Forfeit"
+	case ResultTypeAwarded:
+		return "Awarded"
+	default:
+		return "Unknown"
+	}
+}
 
 func (m MatchTeam) GetTeamID() uint {
 	return m.Team.TeamID
