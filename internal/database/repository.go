@@ -52,6 +52,10 @@ func (g Gorm) SaveMatch(ctx context.Context, match football.Match) error {
 func (g Gorm) GetMatchDetailsByMatchID(ctx context.Context, matchID uint) (football.MatchDetails, error) {
 	var rows []model.MatchEvent
 	if err := g.db.WithContext(ctx).
+		Preload("Team").
+		Preload("Player").
+		Preload("SecondaryTeam").
+		Preload("SecondaryPlayer").
 		Where("match_id = ?", matchID).
 		Order("sequence").
 		Find(&rows).Error; err != nil {

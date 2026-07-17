@@ -47,16 +47,12 @@ func (tr MatchTimelineResponse) ToDomain() football.MatchDetails {
 
 func (er MatchTimelineEventResponse) ToDomain(order uint) football.MatchEvent {
 	e := football.MatchEvent{
-		EventID:           stringToUint(er.EventId),
-		Order:             order,
-		TeamID:            stringPtrToUintPtr(er.IdTeam),
-		PlayerID:          stringPtrToUintPtr(er.IdPlayer),
-		SecondaryTeamID:   stringPtrToUintPtr(er.IdSubTeam),
-		SecondaryPlayerID: stringPtrToUintPtr(er.IdSubPlayer),
-		Timestamp:         er.Timestamp,
-		Minute:            er.MatchMinute,
-		Period:            football.MatchPeriod(er.Period),
-		Type:              football.EventType(er.Type),
+		EventID:   stringToUint(er.EventId),
+		Order:     order,
+		Timestamp: er.Timestamp,
+		Minute:    er.MatchMinute,
+		Period:    football.MatchPeriod(er.Period),
+		Type:      football.EventType(er.Type),
 		Score: football.Score{
 			Home: er.HomeGoals,
 			Away: er.AwayGoals,
@@ -65,6 +61,22 @@ func (er MatchTimelineEventResponse) ToDomain(order uint) football.MatchEvent {
 			Home: er.HomePenaltyGoals,
 			Away: er.AwayPenaltyGoals,
 		},
+	}
+
+	if teamID := stringPtrToUintPtr(er.IdTeam); teamID != nil {
+		e.Team = &football.Team{TeamID: *teamID}
+	}
+
+	if playerID := stringPtrToUintPtr(er.IdPlayer); playerID != nil {
+		e.Player = &football.Player{PlayerID: *playerID}
+	}
+
+	if secondaryTeamID := stringPtrToUintPtr(er.IdSubTeam); secondaryTeamID != nil {
+		e.SecondaryTeam = &football.Team{TeamID: *secondaryTeamID}
+	}
+
+	if secondaryPlayerID := stringPtrToUintPtr(er.IdSubPlayer); secondaryPlayerID != nil {
+		e.SecondaryPlayer = &football.Player{PlayerID: *secondaryPlayerID}
 	}
 
 	if description := er.EventDescription.Value(); description != "" {

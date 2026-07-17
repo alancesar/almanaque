@@ -27,8 +27,8 @@ func TestClient_GetMatchTimeline(t *testing.T) {
 	if start.Type != football.StartTime {
 		t.Errorf("Events[0].Type = %v, want StartTime", start.Type)
 	}
-	if start.TeamID != nil {
-		t.Errorf("Events[0].TeamID = %v, want nil", *start.TeamID)
+	if start.Team != nil {
+		t.Errorf("Events[0].Team = %v, want nil", *start.Team)
 	}
 
 	// A shot carries pitch and goal-frame position data.
@@ -47,9 +47,9 @@ func TestClient_GetMatchTimeline(t *testing.T) {
 	goal := got.Events[3]
 	assertEqual(t, goal.Type, football.GoalFromPenalty)
 	assertEqual(t, goal.Period, football.FirstHalf)
-	assertEqual(t, goal.TeamID, new(uint(43922)))
-	assertEqual(t, goal.PlayerID, new(uint(229397)))
-	assertEqual(t, goal.SecondaryTeamID, new(uint(43946)))
+	assertEqual(t, goal.Team, new(football.Team{TeamID: 43922}))
+	assertEqual(t, goal.Player, new(football.Player{PlayerID: 229397}))
+	assertEqual(t, goal.SecondaryTeam, new(football.Team{TeamID: 43946}))
 	wantDesc := "MESSI (Argentina) successfully converts the penalty!"
 	if goal.Description == nil || *goal.Description != wantDesc {
 		t.Errorf("Events[3].Description = %v, want %q", goal.Description, wantDesc)

@@ -56,24 +56,24 @@ func NewMatchEvent(matchID uint, e football.MatchEvent) MatchEvent {
 		Description:      e.Description,
 	}
 
-	if e.TeamID != nil {
-		db.TeamID = e.TeamID
-		db.Team = &Team{TeamID: *e.TeamID}
+	if e.Team != nil {
+		db.TeamID = &e.Team.TeamID
+		db.Team = &Team{TeamID: e.Team.TeamID}
 	}
 
-	if e.PlayerID != nil {
-		db.PlayerID = e.PlayerID
-		db.Player = &Player{PlayerID: *e.PlayerID}
+	if e.Player != nil {
+		db.PlayerID = &e.Player.PlayerID
+		db.Player = &Player{PlayerID: e.Player.PlayerID}
 	}
 
-	if e.SecondaryTeamID != nil {
-		db.SecondaryTeamID = e.SecondaryTeamID
-		db.SecondaryTeam = &Team{TeamID: *e.SecondaryTeamID}
+	if e.SecondaryTeam != nil {
+		db.SecondaryTeamID = &e.SecondaryTeam.TeamID
+		db.SecondaryTeam = &Team{TeamID: e.SecondaryTeam.TeamID}
 	}
 
-	if e.SecondaryPlayerID != nil {
-		db.SecondaryPlayerID = e.SecondaryPlayerID
-		db.SecondaryPlayer = &Player{PlayerID: *e.SecondaryPlayerID}
+	if e.SecondaryPlayer != nil {
+		db.SecondaryPlayerID = &e.SecondaryPlayer.PlayerID
+		db.SecondaryPlayer = &Player{PlayerID: e.SecondaryPlayer.PlayerID}
 	}
 
 	if e.Position != nil {
@@ -95,16 +95,12 @@ func (e MatchEvent) TableName() string {
 
 func (e MatchEvent) ToDomain() football.MatchEvent {
 	d := football.MatchEvent{
-		EventID:           e.EventID,
-		Order:             e.Order,
-		TeamID:            e.TeamID,
-		PlayerID:          e.PlayerID,
-		SecondaryTeamID:   e.SecondaryTeamID,
-		SecondaryPlayerID: e.SecondaryPlayerID,
-		Timestamp:         e.Timestamp,
-		Minute:            e.Minute,
-		Period:            football.MatchPeriod(e.Period),
-		Type:              football.EventType(e.Type),
+		EventID:   e.EventID,
+		Order:     e.Order,
+		Timestamp: e.Timestamp,
+		Minute:    e.Minute,
+		Period:    football.MatchPeriod(e.Period),
+		Type:      football.EventType(e.Type),
 		Score: football.Score{
 			Home: e.ScoreHome,
 			Away: e.ScoreAway,
@@ -114,6 +110,38 @@ func (e MatchEvent) ToDomain() football.MatchEvent {
 			Away: e.PenaltyScoreAway,
 		},
 		Description: e.Description,
+	}
+
+	switch {
+	case e.Team != nil:
+		team := e.Team.ToDomain()
+		d.Team = &team
+	case e.TeamID != nil:
+		d.Team = &football.Team{TeamID: *e.TeamID}
+	}
+
+	switch {
+	case e.Player != nil:
+		player := e.Player.ToDomain()
+		d.Player = &player
+	case e.PlayerID != nil:
+		d.Player = &football.Player{PlayerID: *e.PlayerID}
+	}
+
+	switch {
+	case e.SecondaryTeam != nil:
+		team := e.SecondaryTeam.ToDomain()
+		d.SecondaryTeam = &team
+	case e.SecondaryTeamID != nil:
+		d.SecondaryTeam = &football.Team{TeamID: *e.SecondaryTeamID}
+	}
+
+	switch {
+	case e.SecondaryPlayer != nil:
+		player := e.SecondaryPlayer.ToDomain()
+		d.SecondaryPlayer = &player
+	case e.SecondaryPlayerID != nil:
+		d.SecondaryPlayer = &football.Player{PlayerID: *e.SecondaryPlayerID}
 	}
 
 	if e.PositionX != nil && e.PositionY != nil {

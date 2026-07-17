@@ -165,8 +165,8 @@ type (
 	}
 
 	// MatchEvent is one entry in a match's timeline. FIFA reuses the same fields
-	// across very different event types, so TeamID/PlayerID are the event's primary
-	// actor and SecondaryTeamID/SecondaryPlayerID carry a second, type-dependent
+	// across very different event types, so Team/Player are the event's primary
+	// actor and SecondaryTeam/SecondaryPlayer carry a second, type-dependent
 	// actor: the assisted scorer on an Assist, the incoming player on a
 	// Substitution, the beaten goalkeeper's team on a Goal, and so on.
 	MatchEvent struct {
@@ -176,20 +176,30 @@ type (
 		// (two events can share an instant) and EventID doesn't sort
 		// chronologically, so callers building a timeline should sort by
 		// Order rather than either of those.
-		Order             uint           `json:"order"`
-		TeamID            *uint          `json:"team_id,omitempty"`
-		PlayerID          *uint          `json:"player_id,omitempty"`
-		SecondaryTeamID   *uint          `json:"secondary_team_id,omitempty"`
-		SecondaryPlayerID *uint          `json:"secondary_player_id,omitempty"`
-		Timestamp         time.Time      `json:"timestamp"`
-		Minute            string         `json:"minute"`
-		Period            MatchPeriod    `json:"period"`
-		Type              EventType      `json:"type"`
-		Score             Score          `json:"score"`
-		PenaltyScore      Score          `json:"penalty_score"`
-		Description       *string        `json:"description,omitempty"`
-		Position          *PitchPosition `json:"position,omitempty"`
-		GoalPosition      *GoalPosition  `json:"goal_position,omitempty"`
+		Order uint `json:"order"`
+		// Team is the event's primary-actor team, nil when FIFA reports none
+		// for this event Type (StartTime, EndTime, EndMatch, CoinToss,
+		// VarNotification). Only Team.TeamID is populated — same
+		// id-only-until-fetched convention as MatchTeam.
+		Team *Team `json:"team,omitempty"`
+		// Player is the event's primary-actor player, nil under the same
+		// conditions as Team. Only Player.PlayerID is populated.
+		Player *Player `json:"player,omitempty"`
+		// SecondaryTeam is the second, type-dependent team described above.
+		// Only SecondaryTeam.TeamID is populated.
+		SecondaryTeam *Team `json:"secondary_team,omitempty"`
+		// SecondaryPlayer is the second, type-dependent player described
+		// above. Only SecondaryPlayer.PlayerID is populated.
+		SecondaryPlayer *Player        `json:"secondary_player,omitempty"`
+		Timestamp       time.Time      `json:"timestamp"`
+		Minute          string         `json:"minute"`
+		Period          MatchPeriod    `json:"period"`
+		Type            EventType      `json:"type"`
+		Score           Score          `json:"score"`
+		PenaltyScore    Score          `json:"penalty_score"`
+		Description     *string        `json:"description,omitempty"`
+		Position        *PitchPosition `json:"position,omitempty"`
+		GoalPosition    *GoalPosition  `json:"goal_position,omitempty"`
 	}
 
 	// MatchDetails is a match's timeline: everything that happened in it, in
