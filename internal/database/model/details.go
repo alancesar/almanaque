@@ -58,22 +58,18 @@ func NewMatchEvent(matchID uint, e football.MatchEvent) MatchEvent {
 
 	if e.Team != nil {
 		db.TeamID = &e.Team.TeamID
-		db.Team = &Team{TeamID: e.Team.TeamID}
 	}
 
 	if e.Player != nil {
 		db.PlayerID = &e.Player.PlayerID
-		db.Player = &Player{PlayerID: e.Player.PlayerID}
 	}
 
 	if e.SecondaryTeam != nil {
 		db.SecondaryTeamID = &e.SecondaryTeam.TeamID
-		db.SecondaryTeam = &Team{TeamID: e.SecondaryTeam.TeamID}
 	}
 
 	if e.SecondaryPlayer != nil {
 		db.SecondaryPlayerID = &e.SecondaryPlayer.PlayerID
-		db.SecondaryPlayer = &Player{PlayerID: e.SecondaryPlayer.PlayerID}
 	}
 
 	if e.Position != nil {
