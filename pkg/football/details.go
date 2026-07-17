@@ -178,7 +178,7 @@ type (
 		// Order rather than either of those.
 		Order uint `json:"order"`
 		// Team is the event's primary-actor team, nil when FIFA reports none
-		// for this event Type (StartTime, EndTime, EndMatch, CoinToss,
+		// for this event Type (StartTime, EndTime, EndMatch, TossCoin,
 		// VarNotification). Only Team.TeamID is populated — same
 		// id-only-until-fetched convention as MatchTeam.
 		Team *Team `json:"team,omitempty"`
