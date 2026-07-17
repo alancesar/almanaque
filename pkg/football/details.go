@@ -183,7 +183,12 @@ type (
 		// only ever populates Team.TeamID, same id-only-until-fetched
 		// convention as MatchTeam; a MatchEvent read back via
 		// Gorm.GetMatchDetailsByMatchID may instead carry the fully hydrated
-		// Team, if that team has already been saved via SaveTeam.
+		// Team, if that team has already been saved via SaveTeam. There's no
+		// way to tell the two situations apart from this field alone — an
+		// ID-only Team here means either "not fetched yet" (fresh FIFA
+		// data) or "no matching row in the DB" (a persisted read for a team
+		// that hasn't been saved). Check Team.Name or another populated-only-
+		// on-save field if the distinction matters to the caller.
 		Team *Team `json:"team,omitempty"`
 		// Player is the event's primary-actor player, nil under the same
 		// conditions as Team, and populated the same way (ID-only from a
