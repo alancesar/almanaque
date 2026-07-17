@@ -179,17 +179,21 @@ type (
 		Order uint `json:"order"`
 		// Team is the event's primary-actor team, nil when FIFA reports none
 		// for this event Type (StartTime, EndTime, EndMatch, TossCoin,
-		// VarNotification). Only Team.TeamID is populated — same
-		// id-only-until-fetched convention as MatchTeam.
+		// VarNotification). A fresh fetch from fifa.Client.GetMatchTimeline
+		// only ever populates Team.TeamID, same id-only-until-fetched
+		// convention as MatchTeam; a MatchEvent read back via
+		// Gorm.GetMatchDetailsByMatchID may instead carry the fully hydrated
+		// Team, if that team has already been saved via SaveTeam.
 		Team *Team `json:"team,omitempty"`
 		// Player is the event's primary-actor player, nil under the same
-		// conditions as Team. Only Player.PlayerID is populated.
+		// conditions as Team, and populated the same way (ID-only from a
+		// fresh FIFA fetch, potentially hydrated after a DB read).
 		Player *Player `json:"player,omitempty"`
-		// SecondaryTeam is the second, type-dependent team described above.
-		// Only SecondaryTeam.TeamID is populated.
+		// SecondaryTeam is the second, type-dependent team described above,
+		// populated the same way as Team.
 		SecondaryTeam *Team `json:"secondary_team,omitempty"`
 		// SecondaryPlayer is the second, type-dependent player described
-		// above. Only SecondaryPlayer.PlayerID is populated.
+		// above, populated the same way as Team.
 		SecondaryPlayer *Player        `json:"secondary_player,omitempty"`
 		Timestamp       time.Time      `json:"timestamp"`
 		Minute          string         `json:"minute"`
