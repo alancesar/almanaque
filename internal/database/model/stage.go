@@ -28,14 +28,12 @@ func NewStage(s football.Stage) Stage {
 		SeasonID:      s.SeasonID,
 		Season:        Season{SeasonID: s.SeasonID},
 		CompetitionID: s.CompetitionID,
-		Competition: Competition{
-			CompetitionID: s.CompetitionID,
-		},
-		Name:      s.Name,
-		StartDate: s.StartDate,
-		EndDate:   s.EndDate,
-		Type:      uint(s.Type),
-		Order:     s.Order,
+		Competition:   Competition{CompetitionID: s.CompetitionID},
+		Name:          s.Name,
+		StartDate:     s.StartDate,
+		EndDate:       s.EndDate,
+		Type:          uint(s.Type),
+		Order:         s.Order,
 	}
 }
 

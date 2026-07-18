@@ -25,21 +25,17 @@ type (
 
 func NewTeam(t football.Team) Team {
 	return Team{
-		TeamID:      t.TeamID,
-		CountryCode: t.CountryCode,
-		Country: Country{
-			CountryCode: t.CountryCode,
-		},
+		TeamID:            t.TeamID,
+		CountryCode:       t.CountryCode,
+		Country:           Country{CountryCode: t.CountryCode},
 		AssociationCode:   t.AssociationCode,
 		ConfederationCode: t.ConfederationCode,
-		Confederation: Confederation{
-			ConfederationCode: t.ConfederationCode,
-		},
-		Name:        t.Name,
-		DisplayName: t.DisplayName,
-		ShortName:   t.ShortName,
-		Gender:      uint(t.Gender),
-		Type:        uint(t.Type),
+		Confederation:     Confederation{ConfederationCode: t.ConfederationCode},
+		Name:              t.Name,
+		DisplayName:       t.DisplayName,
+		ShortName:         t.ShortName,
+		Gender:            uint(t.Gender),
+		Type:              uint(t.Type),
 	}
 }
 

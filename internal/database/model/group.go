@@ -25,23 +25,17 @@ type (
 
 func NewGroup(g football.Group) Group {
 	return Group{
-		GroupID:  g.GroupID,
-		SeasonID: g.SeasonID,
-		Season: Season{
-			SeasonID: g.SeasonID,
-		},
+		GroupID:       g.GroupID,
+		SeasonID:      g.SeasonID,
+		Season:        Season{SeasonID: g.SeasonID},
 		CompetitionID: g.CompetitionID,
-		Competition: Competition{
-			CompetitionID: g.CompetitionID,
-		},
-		StageID: g.StageID,
-		Stage: Stage{
-			StageID: g.StageID,
-		},
-		Name:      g.Name,
-		StartDate: g.StartDate,
-		EndDate:   g.EndDate,
-		Order:     g.Order,
+		Competition:   Competition{CompetitionID: g.CompetitionID},
+		StageID:       g.StageID,
+		Stage:         Stage{StageID: g.StageID},
+		Name:          g.Name,
+		StartDate:     g.StartDate,
+		EndDate:       g.EndDate,
+		Order:         g.Order,
 	}
 }
 

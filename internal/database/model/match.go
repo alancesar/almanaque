@@ -46,30 +46,20 @@ type (
 
 func NewMatch(m football.Match) Match {
 	db := Match{
-		MatchID:       m.MatchID,
-		CompetitionID: m.CompetitionID,
-		Competition: Competition{
-			CompetitionID: m.CompetitionID,
-		},
-		SeasonID: m.SeasonID,
-		Season: Season{
-			SeasonID: m.SeasonID,
-		},
-		StageID: m.StageID,
-		Stage: Stage{
-			StageID: m.StageID,
-		},
-		Attendance: m.Attendance,
-		Date:       m.Date,
-		LocalDate:  m.LocalDate,
-		HomeTeamID: m.HomeTeam.GetTeamID(),
-		HomeTeam: Team{
-			TeamID: m.HomeTeam.GetTeamID(),
-		},
-		AwayTeamID: m.AwayTeam.GetTeamID(),
-		AwayTeam: Team{
-			TeamID: m.AwayTeam.GetTeamID(),
-		},
+		MatchID:          m.MatchID,
+		CompetitionID:    m.CompetitionID,
+		Competition:      Competition{CompetitionID: m.CompetitionID},
+		SeasonID:         m.SeasonID,
+		Season:           Season{SeasonID: m.SeasonID},
+		StageID:          m.StageID,
+		Stage:            Stage{StageID: m.StageID},
+		Attendance:       m.Attendance,
+		Date:             m.Date,
+		LocalDate:        m.LocalDate,
+		HomeTeamID:       m.HomeTeam.GetTeamID(),
+		HomeTeam:         Team{TeamID: m.HomeTeam.GetTeamID()},
+		AwayTeamID:       m.AwayTeam.GetTeamID(),
+		AwayTeam:         Team{TeamID: m.AwayTeam.GetTeamID()},
 		RegularScoreHome: m.RegularScore.Home,
 		RegularScoreAway: m.RegularScore.Away,
 		StadiumID:        m.Stadium.StadiumID,

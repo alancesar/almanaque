@@ -21,9 +21,7 @@ func NewStadium(s football.Stadium) Stadium {
 		StadiumID: s.StadiumID,
 		Name:      s.Name,
 		CityID:    s.CityID,
-		City: City{
-			CityID: s.CityID,
-		},
+		City:      City{CityID: s.CityID},
 	}
 }
 

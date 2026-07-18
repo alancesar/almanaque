@@ -23,9 +23,7 @@ func NewConfederation(c football.Confederation) Confederation {
 		Name:              c.Name,
 		Acronym:           c.Acronym,
 		CountryCode:       c.CountryCode,
-		Country: Country{
-			CountryCode: c.CountryCode,
-		},
+		Country:           Country{CountryCode: c.CountryCode},
 	}
 }
 

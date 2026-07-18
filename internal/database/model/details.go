@@ -72,26 +72,16 @@ type (
 
 func NewMatchDetailsKey(mk football.MatchKey, teamID uint) MatchDetailsKey {
 	key := MatchDetailsKey{
-		MatchID: mk.MatchID,
-		Match: Match{
-			MatchID: mk.MatchID,
-		},
+		MatchID:       mk.MatchID,
+		Match:         Match{MatchID: mk.MatchID},
 		CompetitionID: mk.CompetitionID,
-		Competition: Competition{
-			CompetitionID: mk.CompetitionID,
-		},
-		SeasonID: mk.SeasonID,
-		Season: Season{
-			SeasonID: mk.SeasonID,
-		},
-		StageID: mk.StageID,
-		Stage: Stage{
-			StageID: mk.StageID,
-		},
-		TeamID: teamID,
-		Team: Team{
-			TeamID: teamID,
-		},
+		Competition:   Competition{CompetitionID: mk.CompetitionID},
+		SeasonID:      mk.SeasonID,
+		Season:        Season{SeasonID: mk.SeasonID},
+		StageID:       mk.StageID,
+		Stage:         Stage{StageID: mk.StageID},
+		TeamID:        teamID,
+		Team:          Team{TeamID: teamID},
 	}
 
 	if mk.GroupID != nil {

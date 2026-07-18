@@ -21,11 +21,9 @@ func NewSeason(s football.Season) Season {
 	return Season{
 		SeasonID:      s.SeasonID,
 		CompetitionID: s.CompetitionID,
-		Competition: Competition{
-			CompetitionID: s.CompetitionID,
-		},
-		Name:         s.Name,
-		Abbreviation: s.Abbreviation,
+		Competition:   Competition{CompetitionID: s.CompetitionID},
+		Name:          s.Name,
+		Abbreviation:  s.Abbreviation,
 	}
 }
 

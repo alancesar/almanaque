@@ -47,23 +47,15 @@ type (
 
 func NewMatchEvent(timeline football.MatchTimeline, e football.MatchEvent) MatchEvent {
 	db := MatchEvent{
-		EventID: e.EventID,
-		MatchID: timeline.MatchID,
-		Match: Match{
-			MatchID: timeline.MatchID,
-		},
-		CompetitionID: timeline.CompetitionID,
-		Competition: Competition{
-			CompetitionID: timeline.CompetitionID,
-		},
-		SeasonID: timeline.SeasonID,
-		Season: Season{
-			SeasonID: timeline.SeasonID,
-		},
-		StageID: timeline.StageID,
-		Stage: Stage{
-			StageID: timeline.StageID,
-		},
+		EventID:          e.EventID,
+		MatchID:          timeline.MatchID,
+		Match:            Match{MatchID: timeline.MatchID},
+		CompetitionID:    timeline.CompetitionID,
+		Competition:      Competition{CompetitionID: timeline.CompetitionID},
+		SeasonID:         timeline.SeasonID,
+		Season:           Season{SeasonID: timeline.SeasonID},
+		StageID:          timeline.StageID,
+		Stage:            Stage{StageID: timeline.StageID},
 		Order:            e.Order,
 		Timestamp:        e.Timestamp,
 		Minute:           e.Minute,

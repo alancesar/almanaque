@@ -7,7 +7,7 @@ import (
 
 type (
 	Country struct {
-		CountryCode string    `gorm:"primarykey"`
+		CountryCode string `gorm:"primarykey"`
 		Name        string
 		Alias       string
 		ISO2Code    string
