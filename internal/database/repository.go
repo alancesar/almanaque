@@ -49,6 +49,57 @@ func (g Gorm) SaveMatch(ctx context.Context, match football.Match) error {
 	return g.save(ctx, new(model.NewMatch(match)))
 }
 
+func (g Gorm) SaveMatchDetails(ctx context.Context, details football.MatchDetails, homeTeam, awayTeam football.MatchTeamDetails) error {
+	var players []model.MatchPlayer
+	var goals []model.MatchGoal
+	var bookings []model.MatchBooking
+	var substitutions []model.MatchSubstitution
+
+	for _, team := range []football.MatchTeamDetails{homeTeam, awayTeam} {
+		for _, p := range team.Players {
+			players = append(players, model.NewMatchPlayer(details, team.TeamID, p))
+		}
+
+		for _, gl := range team.Goals {
+			goals = append(goals, model.NewMatchGoal(details, gl))
+		}
+
+		for _, b := range team.Bookings {
+			bookings = append(bookings, model.NewMatchBooking(details, b))
+		}
+
+		for _, s := range team.Substitutions {
+			substitutions = append(substitutions, model.NewMatchSubstitution(details, s))
+		}
+	}
+
+	if len(players) > 0 {
+		if err := g.save(ctx, &players); err != nil {
+			return err
+		}
+	}
+
+	if len(goals) > 0 {
+		if err := g.save(ctx, &goals); err != nil {
+			return err
+		}
+	}
+
+	if len(bookings) > 0 {
+		if err := g.save(ctx, &bookings); err != nil {
+			return err
+		}
+	}
+
+	if len(substitutions) > 0 {
+		if err := g.save(ctx, &substitutions); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 func (g Gorm) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
 	if len(timeline.Events) == 0 {
 		return nil
