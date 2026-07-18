@@ -35,17 +35,21 @@ type (
 	}
 
 	MatchTeamDetailsResponse struct {
-		Score        uint                   `json:"Score"`
-		IdTeam       string                 `json:"IdTeam"`
-		IdCountry    string                 `json:"IdCountry"`
-		PictureUrl   string                 `json:"PictureUrl"`
-		TeamType     uint                   `json:"TeamType"`
-		AgeType      uint                   `json:"AgeType"`
-		Tactics      string                 `json:"Tactics"`
-		TeamName     LocalizedString        `json:"TeamName"`
-		Abbreviation string                 `json:"Abbreviation"`
-		Coaches      []CoachResponse        `json:"Coaches"`
-		Players      []PlayerDetailResponse `json:"Players"`
+		Score          uint                   `json:"Score"`
+		IdTeam         string                 `json:"IdTeam"`
+		IdCountry      string                 `json:"IdCountry"`
+		PictureUrl     string                 `json:"PictureUrl"`
+		TeamType       uint                   `json:"TeamType"`
+		AgeType        uint                   `json:"AgeType"`
+		Tactics        string                 `json:"Tactics"`
+		TeamName       LocalizedString        `json:"TeamName"`
+		Abbreviation   string                 `json:"Abbreviation"`
+		Coaches        []CoachResponse        `json:"Coaches"`
+		Players        []PlayerDetailResponse `json:"Players"`
+		Staffs         []StaffResponse        `json:"Staffs"`
+		Goals          []GoalResponse         `json:"Goals"`
+		Bookings       []BookingResponse      `json:"Bookings"`
+		Substitutions  []SubstitutionResponse `json:"Substitutions"`
 	}
 
 	OfficialResponse struct {
@@ -78,5 +82,45 @@ type (
 		ShortName     LocalizedString `json:"ShortName"`
 		Position      uint            `json:"Position"`
 		FieldStatus   uint            `json:"FieldStatus"`
+	}
+
+	StaffResponse struct {
+		IdStaff    string          `json:"IdStaff"`
+		IdCountry  string          `json:"IdCountry"`
+		Role       uint            `json:"Role"`
+		PictureUrl *string         `json:"PictureUrl"`
+		Name       LocalizedString `json:"Name"`
+		Alias      LocalizedString `json:"Alias"`
+	}
+
+	GoalResponse struct {
+		Type            uint   `json:"Type"`
+		IdPlayer        string `json:"IdPlayer"`
+		Minute          string `json:"Minute"`
+		IdAssistPlayer  *string `json:"IdAssistPlayer"`
+		Period          uint   `json:"Period"`
+		IdTeam          string `json:"IdTeam"`
+	}
+
+	BookingResponse struct {
+		Card        uint    `json:"Card"`
+		Period      uint    `json:"Period"`
+		IdPlayer    *string `json:"IdPlayer"`
+		IdCoach     *string `json:"IdCoach"`
+		IdStaff     *string `json:"IdStaff"`
+		IdTeam      string  `json:"IdTeam"`
+		Minute      string  `json:"Minute"`
+	}
+
+	SubstitutionResponse struct {
+		Period               uint            `json:"Period"`
+		Reason               uint            `json:"Reason"`
+		SubstitutePosition   uint            `json:"SubstitutePosition"`
+		IdPlayerOff          string          `json:"IdPlayerOff"`
+		IdPlayerOn           string          `json:"IdPlayerOn"`
+		PlayerOffName        LocalizedString `json:"PlayerOffName"`
+		PlayerOnName         LocalizedString `json:"PlayerOnName"`
+		Minute               string          `json:"Minute"`
+		IdTeam               string          `json:"IdTeam"`
 	}
 )
