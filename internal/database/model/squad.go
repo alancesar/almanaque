@@ -46,6 +46,6 @@ func (s SquadPlayer) ToDomain() football.SquadPlayer {
 		TeamID:    s.TeamID,
 		SeasonID:  s.SeasonID,
 		JerseyNum: s.JerseyNum,
-		Position:  football.Position(s.Position),
+		Position:  football.PlayerPosition(s.Position),
 	}
 }

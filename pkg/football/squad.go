@@ -1,24 +1,24 @@
 package football
 
 const (
-	// Position values. Numbering follows FIFA's swagger spec
+	// PlayerPosition values. Numbering follows FIFA's swagger spec
 	// (docs/swagger_v1.json, TeamPlayer.Position), which abbreviates them to
 	// "GK", "D", "M", "F", "W" and "P"; the names here are FIFA's own
 	// expansions, taken from the PositionLocalized field it sends alongside.
-	Goalkeeper      Position = 0
-	Defender        Position = 1
-	Midfielder      Position = 2
-	Forward         Position = 3
-	UnknownPosition Position = 4
-	Wing            Position = 5
-	Pivot           Position = 6
-	VAR             Position = 7
-	Substitute      Position = 8
+	Goalkeeper      PlayerPosition = 0
+	Defender        PlayerPosition = 1
+	Midfielder      PlayerPosition = 2
+	Forward         PlayerPosition = 3
+	UnknownPosition PlayerPosition = 4
+	Wing            PlayerPosition = 5
+	Pivot           PlayerPosition = 6
+	VAR             PlayerPosition = 7
+	Substitute      PlayerPosition = 8
 )
 
 type (
-	// Position is where a player lines up. FIFA's 0 is Goalkeeper — a real,
-	// meaningful zero, so an absent Position reads as a goalkeeper.
+	// PlayerPosition is where a player lines up. FIFA's 0 is Goalkeeper — a real,
+	// meaningful zero, so an absent PlayerPosition reads as a goalkeeper.
 	//
 	// One list covers all three codes FIFA runs. Football squads use
 	// Goalkeeper through Forward; futsal and beach soccer add Wing and Pivot
@@ -26,7 +26,7 @@ type (
 	// Verified against the Futsal World Cup 2024 (season 288439) and the Beach
 	// Soccer World Cup 2025 (season 288910), whose squads span 0-6; no sampled
 	// squad has reached VAR or Substitute.
-	Position uint
+	PlayerPosition uint
 
 	// SquadPlayer is a Player as registered for one team in one season: the
 	// same person can appear in several squads, each with its own number and
@@ -37,8 +37,8 @@ type (
 		SeasonID uint `json:"season_id"`
 		// JerseyNum is the player's shirt number, nil when FIFA has not
 		// assigned one yet.
-		JerseyNum *uint    `json:"jersey_num"`
-		Position  Position `json:"position"`
+		JerseyNum *uint          `json:"jersey_num"`
+		Position  PlayerPosition `json:"position"`
 	}
 
 	// Squad is one team's registered players for a competition and season.
@@ -52,7 +52,7 @@ type (
 	}
 )
 
-func (p Position) String() string {
+func (p PlayerPosition) String() string {
 	switch p {
 	case Goalkeeper:
 		return "Goalkeeper"

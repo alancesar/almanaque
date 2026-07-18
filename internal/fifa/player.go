@@ -32,7 +32,7 @@ func (pr PlayerSquadResponse) ToDomain(seasonID uint) football.SquadPlayer {
 		},
 		TeamID:   stringToUint(pr.IdTeam),
 		SeasonID: seasonID,
-		Position: football.Position(pr.Position),
+		Position: football.PlayerPosition(pr.Position),
 	}
 
 	if pr.JerseyNum != nil && *pr.JerseyNum != 0 {
