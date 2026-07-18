@@ -136,7 +136,7 @@ type (
 )
 
 func (d MatchDetailsResponse) ToDomain() football.MatchDetails {
-	details := football.MatchDetails{
+	return football.MatchDetails{
 		MatchKey: football.MatchKey{
 			MatchID:       stringToUint(d.IdMatch),
 			CompetitionID: stringToUint(d.IdCompetition),
@@ -144,44 +144,60 @@ func (d MatchDetailsResponse) ToDomain() football.MatchDetails {
 			StageID:       stringToUint(d.IdStage),
 			GroupID:       stringPtrToUintPtr(d.IdGroup),
 		},
-		Attendance: stringToUint(d.Attendance),
-		Date:       d.Date,
-		LocalDate:  d.LocalDate,
-		HomeTeam:   d.HomeTeam.ToDomain(),
-		AwayTeam:   d.AwayTeam.ToDomain(),
-		RegularScore: football.Score{
-			Home: d.HomeTeam.Score,
-			Away: d.AwayTeam.Score,
-		},
-		Stadium:     d.Stadium.ToDomain(),
-		MatchTime:   d.MatchTime,
-		WinnerID:    stringPtrToUintPtr(d.Winner),
 		MatchStatus: football.MatchStatus(d.MatchStatus),
 		ResultType:  football.ResultType(d.ResultType),
-		MatchNumber: d.MatchNumber,
 	}
-
-	if details.ResultType == football.ResultTypePenaltyShootout {
-		details.PenaltyShootoutScore = &football.Score{
-			Home: d.HomeTeamPenaltyScore,
-			Away: d.AwayTeamPenaltyScore,
-		}
-	}
-
-	return details
 }
 
 func (m MatchTeamDetailsResponse) ToDomain() football.MatchTeamDetails {
 	return football.MatchTeamDetails{
 		TeamID:        stringToUint(m.IdTeam),
 		TeamName:      m.TeamName.Value(),
+		Coaches:       m.Coaches.ToDomain(),
 		Players:       m.Players.ToDomain(),
+		Staffs:        m.Staffs.ToDomain(),
 		Goals:         m.Goals.ToDomain(),
 		Bookings:      m.Bookings.ToDomain(),
 		Substitutions: m.Substitutions.ToDomain(),
-		Staffs:        nil,
-		Coaches:       nil,
 	}
+}
+
+func (cr CoachResponse) ToDomain() football.MatchCoachDetails {
+	return football.MatchCoachDetails{
+		CoachID:     cr.IdCoach,
+		CountryCode: cr.IdCountry,
+		Name:        cr.Name.Value(),
+		Alias:       cr.Alias.Value(),
+		Role:        cr.Role,
+	}
+}
+
+func (cr CoachesResponse) ToDomain() []football.MatchCoachDetails {
+	coaches := make([]football.MatchCoachDetails, len(cr))
+	for i, coach := range cr {
+		coaches[i] = coach.ToDomain()
+	}
+
+	return coaches
+}
+
+func (sr StaffResponse) ToDomain() football.MatchStaffDetails {
+	return football.MatchStaffDetails{
+		StaffID:     sr.IdStaff,
+		CountryCode: sr.IdCountry,
+		Role:        sr.Role,
+		Name:        sr.Name.Value(),
+		Alias:       sr.Alias.Value(),
+	}
+}
+
+func (sr StaffsResponse) ToDomain() []football.MatchStaffDetails {
+	staffs := make([]football.MatchStaffDetails, len(sr))
+	for i, staff := range sr {
+		staffs[i] = staff.ToDomain()
+	}
+
+	return staffs
 }
 
 func (pdr PlayerDetailResponse) ToDomain() football.MatchPlayerDetails {

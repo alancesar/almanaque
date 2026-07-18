@@ -1,0 +1,453 @@
+{
+  "IdMatch": "400128145",
+  "IdStage": "285077",
+  "IdGroup": null,
+  "IdSeason": "255711",
+  "IdCompetition": "17",
+  "CompetitionName": [
+    {
+      "Locale": "en-GB",
+      "Description": "FIFA World Cup™"
+    }
+  ],
+  "SeasonName": [
+    {
+      "Locale": "en-GB",
+      "Description": "FIFA World Cup Qatar 2022™"
+    }
+  ],
+  "StageName": [
+    {
+      "Locale": "en-GB",
+      "Description": "Final"
+    }
+  ],
+  "GroupName": [],
+  "Stadium": {
+    "IdStadium": "400090323",
+    "Name": [
+      {
+        "Locale": "en-GB",
+        "Description": "Lusail Stadium"
+      }
+    ],
+    "Capacity": null,
+    "WebAddress": null,
+    "Built": null,
+    "Roof": false,
+    "Turf": null,
+    "IdCity": "400157371",
+    "CityName": [
+      {
+        "Locale": "en-GB",
+        "Description": "Al Daayen"
+      }
+    ],
+    "IdCountry": "QAT",
+    "PostalCode": null,
+    "Street": null,
+    "Email": null,
+    "Fax": null,
+    "Phone": null,
+    "AffiliationCountry": null,
+    "AffiliationRegion": null,
+    "Latitude": null,
+    "Longitude": null,
+    "Length": null,
+    "Width": null,
+    "Properties": {
+      "IdIFES": "5047371"
+    },
+    "IsUpdateable": null
+  },
+  "ResultType": 2,
+  "MatchDay": "1",
+  "MatchNumber": 64,
+  "MatchStatus": 0,
+  "OfficialityStatus": 1,
+  "HomeTeamPenaltyScore": 4,
+  "AwayTeamPenaltyScore": 2,
+  "Attendance": "88966",
+  "Date": "2022-12-18T15:00:00Z",
+  "LocalDate": "2022-12-18T18:00:00Z",
+  "MatchTime": "0'",
+  "TimeDefined": true,
+  "Winner": "43922",
+  "Period": 10,
+  "HomeTeam": {
+    "Score": 3,
+    "IdTeam": "43922",
+    "IdCountry": "ARG",
+    "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/ARG",
+    "TeamType": 1,
+    "AgeType": 7,
+    "Tactics": "4-3-3",
+    "TeamName": [
+      {
+        "Locale": "en-GB",
+        "Description": "Argentina"
+      }
+    ],
+    "Abbreviation": "ARG",
+    "Coaches": [
+      {
+        "IdCoach": "153933",
+        "IdCountry": "ARG",
+        "PictureUrl": null,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Roberto AYALA"
+          }
+        ],
+        "Alias": [
+          {
+            "Locale": "en-GB",
+            "Description": "AYALA"
+          }
+        ],
+        "Role": 1,
+        "SpecialStatus": null
+      },
+      {
+        "IdCoach": "183380",
+        "IdCountry": "ARG",
+        "PictureUrl": "https://digitalhub.fifa.com/transform/1cd0729f-827e-4547-b7cb-93b186c209a5/1442739826",
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Lionel SCALONI"
+          }
+        ],
+        "Alias": [
+          {
+            "Locale": "en-GB",
+            "Description": "Lionel SCALONI"
+          }
+        ],
+        "Role": 0,
+        "SpecialStatus": null
+      }
+    ],
+    "Players": [
+      {
+        "IdPlayer": "308300",
+        "IdTeam": "43922",
+        "ShirtNumber": 23,
+        "Status": 1,
+        "SpecialStatus": 2,
+        "Captain": false,
+        "PlayerName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Emiliano MARTINEZ"
+          }
+        ],
+        "ShortName": [
+          {
+            "Locale": "en-GB",
+            "Description": "MARTINEZ E."
+          }
+        ],
+        "Position": 0,
+        "PlayerPicture": {
+          "Id": "EC57583F-85ED-4B6E-B6198EC94DE13B8F",
+          "PictureUrl": "https://digitalhub.fifa.com/transform/ec57583f-85ed-4b6e-b619-8ec94de13b8f/1442740128"
+        },
+        "FieldStatus": 1,
+        "LineupX": 10.0,
+        "LineupY": 1.0
+      },
+      {
+        "IdPlayer": "308322",
+        "IdTeam": "43922",
+        "ShirtNumber": 3,
+        "Status": 1,
+        "SpecialStatus": 2,
+        "Captain": false,
+        "PlayerName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Nicolas TAGLIAFICO"
+          }
+        ],
+        "ShortName": [
+          {
+            "Locale": "en-GB",
+            "Description": "TAGLIAFICO"
+          }
+        ],
+        "Position": 1,
+        "PlayerPicture": {
+          "Id": "9C5788AF-5F9C-4D80-BA26296EDD06E352",
+          "PictureUrl": "https://digitalhub.fifa.com/transform/9c5788af-5f9c-4d80-ba26-296edd06e352/1442740186"
+        },
+        "FieldStatus": 2,
+        "LineupX": 2.0,
+        "LineupY": 4.0
+      }
+    ],
+    "Staffs": [],
+    "Goals": [
+      {
+        "Type": 1,
+        "IdPlayer": "229397",
+        "Minute": "23'",
+        "IdAssistPlayer": "297105",
+        "Period": 3,
+        "IdGoal": null,
+        "IdTeam": "43922"
+      }
+    ],
+    "Bookings": [
+      {
+        "Card": 1,
+        "Period": 3,
+        "IdEvent": null,
+        "EventNumber": null,
+        "IdPlayer": "448252",
+        "IdCoach": null,
+        "IdStaff": null,
+        "IdTeam": "43922",
+        "Minute": "45'+7'",
+        "Reason": null
+      }
+    ],
+    "Substitutions": [
+      {
+        "IdEvent": null,
+        "Period": 5,
+        "Reason": 0,
+        "SubstitutePosition": 4,
+        "IdPlayerOff": "266800",
+        "IdPlayerOn": "401204",
+        "PlayerOffName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Angel DI MARIA"
+          }
+        ],
+        "PlayerOnName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Marcos ACUNA"
+          }
+        ],
+        "Minute": "64'",
+        "IdTeam": "43922"
+      }
+    ]
+  },
+  "AwayTeam": {
+    "Score": 3,
+    "IdTeam": "43946",
+    "IdCountry": "FRA",
+    "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/FRA",
+    "TeamType": 1,
+    "AgeType": 7,
+    "Tactics": "4-3-3",
+    "TeamName": [
+      {
+        "Locale": "en-gb",
+        "Description": "France"
+      }
+    ],
+    "Abbreviation": "FRA",
+    "Coaches": [
+      {
+        "IdCoach": "48455",
+        "IdCountry": "FRA",
+        "PictureUrl": "https://digitalhub.fifa.com/transform/690dac61-e428-47fd-84b8-88b21cb97922/1442232928",
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Didier Deschamps"
+          }
+        ],
+        "Alias": [
+          {
+            "Locale": "en-gb",
+            "Description": "D. Deschamps"
+          }
+        ],
+        "Role": 0,
+        "SpecialStatus": null
+      },
+      {
+        "IdCoach": "207353",
+        "IdCountry": "FRA",
+        "PictureUrl": null,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Guy Stéphan"
+          }
+        ],
+        "Alias": [
+          {
+            "Locale": "en-gb",
+            "Description": "G. Stéphan"
+          }
+        ],
+        "Role": 1,
+        "SpecialStatus": null
+      }
+    ],
+    "Players": [
+      {
+        "IdPlayer": "297105",
+        "IdTeam": "43946",
+        "ShirtNumber": 1,
+        "Status": 1,
+        "SpecialStatus": 3,
+        "Captain": true,
+        "PlayerName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Hugo LLORIS"
+          }
+        ],
+        "ShortName": [
+          {
+            "Locale": "en-GB",
+            "Description": "LLORIS"
+          }
+        ],
+        "Position": 0,
+        "PlayerPicture": {
+          "Id": "14A6F35E-6853-4BBC-BCC7EB7B4774F226",
+          "PictureUrl": "https://digitalhub.fifa.com/transform/14a6f35e-6853-4bbc-bcc7-eb7b4774f226/1442232958"
+        },
+        "FieldStatus": 1,
+        "LineupX": 10.0,
+        "LineupY": 1.0
+      },
+      {
+        "IdPlayer": "359440",
+        "IdTeam": "43946",
+        "ShirtNumber": 4,
+        "Status": 1,
+        "SpecialStatus": 2,
+        "Captain": false,
+        "PlayerName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Raphael VARANE"
+          }
+        ],
+        "ShortName": [
+          {
+            "Locale": "en-GB",
+            "Description": "VARANE"
+          }
+        ],
+        "Position": 1,
+        "PlayerPicture": {
+          "Id": "04752DA5-C26F-40E0-B5FCBA6AF9ADCA95",
+          "PictureUrl": "https://digitalhub.fifa.com/transform/04752da5-c26f-40e0-b5fc-ba6af9adca95/1442234000"
+        },
+        "FieldStatus": 2,
+        "LineupX": 14.0,
+        "LineupY": 4.0
+      }
+    ],
+    "Staffs": [],
+    "Goals": [
+      {
+        "Type": 1,
+        "IdPlayer": "389867",
+        "Minute": "80'",
+        "IdAssistPlayer": "308300",
+        "Period": 5,
+        "IdGoal": null,
+        "IdTeam": "43946"
+      }
+    ],
+    "Bookings": [
+      {
+        "Card": 1,
+        "Period": 5,
+        "IdEvent": null,
+        "EventNumber": null,
+        "IdPlayer": "402047",
+        "IdCoach": null,
+        "IdStaff": null,
+        "IdTeam": "43946",
+        "Minute": "55'",
+        "Reason": null
+      }
+    ],
+    "Substitutions": [
+      {
+        "IdEvent": null,
+        "Period": 3,
+        "Reason": 0,
+        "SubstitutePosition": 4,
+        "IdPlayerOff": "398680",
+        "IdPlayerOn": "430696",
+        "PlayerOffName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Ousmane DEMBELE"
+          }
+        ],
+        "PlayerOnName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Randal KOLO MUANI"
+          }
+        ],
+        "Minute": "41'",
+        "IdTeam": "43946"
+      }
+    ]
+  },
+  "Officials": [
+    {
+      "IdCountry": "POL",
+      "OfficialId": "327975",
+      "NameShort": [
+        {
+          "Locale": "en-gb",
+          "Description": "S. Marciniak"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Szymon MARCINIAK"
+        }
+      ],
+      "OfficialType": 1,
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Referee"
+        }
+      ]
+    },
+    {
+      "IdCountry": "POL",
+      "OfficialId": "314292",
+      "NameShort": [
+        {
+          "Locale": "en-gb",
+          "Description": "P. Sokolnicki"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Pawel SOKOLNICKI"
+        }
+      ],
+      "OfficialType": 2,
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Assistant Referee 1"
+        }
+      ]
+    }
+  ]
+}
