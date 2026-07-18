@@ -19,15 +19,11 @@ func TestClient_GetMatchDetails(t *testing.T) {
 
 	response := got[0]
 
-	assertEqual(t, response.ToDomain(), football.MatchDetails{
-		MatchKey: football.MatchKey{
-			MatchID:       400128145,
-			CompetitionID: 17,
-			SeasonID:      255711,
-			StageID:       285077,
-		},
-		MatchStatus: football.MatchStatusPlayed,
-		ResultType:  football.ResultTypePenaltyShootout,
+	assertEqual(t, response.ToDomain().MatchKey, football.MatchKey{
+		MatchID:       400128145,
+		CompetitionID: 17,
+		SeasonID:      255711,
+		StageID:       285077,
 	})
 
 	homeTeam := response.HomeTeam.ToDomain()

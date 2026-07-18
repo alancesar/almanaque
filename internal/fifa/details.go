@@ -144,8 +144,8 @@ func (d MatchDetailsResponse) ToDomain() football.MatchDetails {
 			StageID:       stringToUint(d.IdStage),
 			GroupID:       stringPtrToUintPtr(d.IdGroup),
 		},
-		MatchStatus: football.MatchStatus(d.MatchStatus),
-		ResultType:  football.ResultType(d.ResultType),
+		HomeTeam: d.HomeTeam.ToDomain(),
+		AwayTeam: d.AwayTeam.ToDomain(),
 	}
 }
 

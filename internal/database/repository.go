@@ -49,28 +49,20 @@ func (g Gorm) SaveMatch(ctx context.Context, match football.Match) error {
 	return g.save(ctx, new(model.NewMatch(match)))
 }
 
-func (g Gorm) SaveMatchDetails(ctx context.Context, details football.MatchDetails, homeTeam, awayTeam football.MatchTeamDetails) error {
+func (g Gorm) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
+	if err := g.saveMatchTeamDetails(ctx, details.MatchKey, details.HomeTeam); err != nil {
+		return err
+	}
+
+	return g.saveMatchTeamDetails(ctx, details.MatchKey, details.AwayTeam)
+}
+
+func (g Gorm) saveMatchTeamDetails(ctx context.Context, mk football.MatchKey, team football.MatchTeamDetails) error {
+	key := model.NewMatchDetailsKey(mk, team.TeamID)
+
 	var players []model.MatchPlayer
-	var goals []model.MatchGoal
-	var bookings []model.MatchBooking
-	var substitutions []model.MatchSubstitution
-
-	for _, team := range []football.MatchTeamDetails{homeTeam, awayTeam} {
-		for _, p := range team.Players {
-			players = append(players, model.NewMatchPlayer(details, team.TeamID, p))
-		}
-
-		for _, gl := range team.Goals {
-			goals = append(goals, model.NewMatchGoal(details, gl))
-		}
-
-		for _, b := range team.Bookings {
-			bookings = append(bookings, model.NewMatchBooking(details, b))
-		}
-
-		for _, s := range team.Substitutions {
-			substitutions = append(substitutions, model.NewMatchSubstitution(details, s))
-		}
+	for _, p := range team.Players {
+		players = append(players, model.NewMatchPlayer(key, p))
 	}
 
 	if len(players) > 0 {
@@ -79,9 +71,21 @@ func (g Gorm) SaveMatchDetails(ctx context.Context, details football.MatchDetail
 		}
 	}
 
+	var goals []model.MatchGoal
+	for _, goal := range team.Goals {
+		goals = append(goals, model.NewMatchGoal(key, goal))
+	}
+
 	if len(goals) > 0 {
 		if err := g.save(ctx, &goals); err != nil {
 			return err
+		}
+	}
+
+	var bookings []model.MatchBooking
+	for _, b := range team.Bookings {
+		if b.PlayerID != nil {
+			bookings = append(bookings, model.NewMatchBooking(key, b))
 		}
 	}
 
@@ -89,6 +93,11 @@ func (g Gorm) SaveMatchDetails(ctx context.Context, details football.MatchDetail
 		if err := g.save(ctx, &bookings); err != nil {
 			return err
 		}
+	}
+
+	var substitutions []model.MatchSubstitution
+	for _, s := range team.Substitutions {
+		substitutions = append(substitutions, model.NewMatchSubstitution(key, s))
 	}
 
 	if len(substitutions) > 0 {

@@ -62,23 +62,23 @@ type (
 	}
 )
 
-func newMatchDetailsKey(details football.MatchDetails, teamID uint) MatchDetailsKey {
+func NewMatchDetailsKey(mk football.MatchKey, teamID uint) MatchDetailsKey {
 	key := MatchDetailsKey{
-		MatchID: details.MatchID,
+		MatchID: mk.MatchID,
 		Match: Match{
-			MatchID: details.MatchID,
+			MatchID: mk.MatchID,
 		},
-		CompetitionID: details.CompetitionID,
+		CompetitionID: mk.CompetitionID,
 		Competition: Competition{
-			CompetitionID: details.CompetitionID,
+			CompetitionID: mk.CompetitionID,
 		},
-		SeasonID: details.SeasonID,
+		SeasonID: mk.SeasonID,
 		Season: Season{
-			SeasonID: details.SeasonID,
+			SeasonID: mk.SeasonID,
 		},
-		StageID: details.StageID,
+		StageID: mk.StageID,
 		Stage: Stage{
-			StageID: details.StageID,
+			StageID: mk.StageID,
 		},
 		TeamID: teamID,
 		Team: Team{
@@ -86,19 +86,19 @@ func newMatchDetailsKey(details football.MatchDetails, teamID uint) MatchDetails
 		},
 	}
 
-	if details.GroupID != nil {
-		key.GroupID = details.GroupID
+	if mk.GroupID != nil {
+		key.GroupID = mk.GroupID
 		key.Group = &Group{
-			GroupID: *details.GroupID,
+			GroupID: *mk.GroupID,
 		}
 	}
 
 	return key
 }
 
-func NewMatchPlayer(details football.MatchDetails, teamID uint, p football.MatchPlayerDetails) MatchPlayer {
+func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPlayer {
 	return MatchPlayer{
-		MatchDetailsKey: newMatchDetailsKey(details, teamID),
+		MatchDetailsKey: key,
 		PlayerID:        p.PlayerID,
 		Player:          Player{PlayerID: p.PlayerID},
 		ShirtNumber:     p.ShirtNumber,
@@ -109,9 +109,9 @@ func NewMatchPlayer(details football.MatchDetails, teamID uint, p football.Match
 	}
 }
 
-func NewMatchGoal(details football.MatchDetails, g football.MatchGoalDetails) MatchGoal {
+func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 	goal := MatchGoal{
-		MatchDetailsKey: newMatchDetailsKey(details, g.TeamID),
+		MatchDetailsKey: key,
 		PlayerID:        g.PlayerID,
 		Player:          Player{PlayerID: g.PlayerID},
 		Type:            uint(g.Type),
@@ -127,9 +127,9 @@ func NewMatchGoal(details football.MatchDetails, g football.MatchGoalDetails) Ma
 	return goal
 }
 
-func NewMatchBooking(details football.MatchDetails, b football.MatchBookingDetails) MatchBooking {
+func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchBooking {
 	booking := MatchBooking{
-		MatchDetailsKey: newMatchDetailsKey(details, b.TeamID),
+		MatchDetailsKey: key,
 		Card:            uint(b.Card),
 		Minute:          b.Minute,
 		Period:          uint(b.Period),
@@ -143,9 +143,9 @@ func NewMatchBooking(details football.MatchDetails, b football.MatchBookingDetai
 	return booking
 }
 
-func NewMatchSubstitution(details football.MatchDetails, s football.MatchSubstitutionDetails) MatchSubstitution {
+func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetails) MatchSubstitution {
 	return MatchSubstitution{
-		MatchDetailsKey:    newMatchDetailsKey(details, s.TeamID),
+		MatchDetailsKey:    key,
 		PlayerOffID:        s.PlayerOffID,
 		PlayerOff:          Player{PlayerID: s.PlayerOffID},
 		PlayerOnID:         s.PlayerOnID,

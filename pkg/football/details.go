@@ -46,8 +46,8 @@ type (
 
 	MatchDetails struct {
 		MatchKey
-		MatchStatus MatchStatus `json:"match_status"`
-		ResultType  ResultType  `json:"result_type"`
+		HomeTeam MatchTeamDetails `json:"home_team"`
+		AwayTeam MatchTeamDetails `json:"away_team"`
 	}
 
 	MatchTeamDetails struct {
