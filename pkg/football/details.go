@@ -1,7 +1,5 @@
 package football
 
-import "time"
-
 const (
 	SubstitutionReasonUnknown  SubstitutionReason = 0
 	SubstitutionReasonInjury   SubstitutionReason = 1
@@ -48,35 +46,8 @@ type (
 
 	MatchDetails struct {
 		MatchKey
-		// Attendance is 0 for a match that has not been played.
-		Attendance uint `json:"attendance"`
-		// Date is kickoff in UTC.
-		Date time.Time `json:"date"`
-		// LocalDate is kickoff as a wall clock at the stadium. See Match.LocalDate.
-		LocalDate time.Time        `json:"local_date"`
-		HomeTeam  MatchTeamDetails `json:"home_team"`
-		AwayTeam  MatchTeamDetails `json:"away_team"`
-		// RegularScore is the score play finished on — extra time included,
-		// penalties excluded. A shootout win reads 1-1 here.
-		RegularScore Score `json:"regular_score"`
-		// PenaltyShootoutScore is the shootout tally, nil unless the match
-		// went to penalties (ResultType 2).
-		PenaltyShootoutScore *Score `json:"penalty_shootout_score,omitempty"`
-		// Stadium carries only StadiumID, Name and CityID.
-		Stadium Stadium `json:"stadium"`
-		// MatchTime is the clock at the match's final event, e.g. "98'" —
-		// stoppage time included, so it overruns 90' and 120'. Nil until the
-		// match is played.
-		MatchTime *string `json:"match_time,omitempty"`
-		// WinnerID is the winning team's ID. Nil for a draw as well as for a
-		// match not yet played, so check MatchStatus to tell the two apart.
-		WinnerID    *uint       `json:"winner_id,omitempty"`
 		MatchStatus MatchStatus `json:"match_status"`
 		ResultType  ResultType  `json:"result_type"`
-		// MatchNumber is FIFA's fixture number within the season, counting
-		// from 1. It follows the bracket rather than the calendar, so it is
-		// not a chronological ordering.
-		MatchNumber uint `json:"match_number"`
 	}
 
 	MatchTeamDetails struct {
