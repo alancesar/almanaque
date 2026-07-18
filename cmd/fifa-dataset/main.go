@@ -35,6 +35,11 @@ func main() {
 		&model.Referee{},
 		&model.Match{},
 		&model.MatchEvent{},
+		&model.MatchDetailsKey{},
+		&model.MatchPlayer{},
+		&model.MatchGoal{},
+		&model.MatchBooking{},
+		&model.MatchSubstitution{},
 	); err != nil {
 		log.Fatal(err)
 	}
