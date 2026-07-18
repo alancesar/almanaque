@@ -21,14 +21,16 @@ func TestClient_GetMatches(t *testing.T) {
 	date, _ := time.Parse(time.RFC3339, "2026-06-11T19:00:00Z")
 	localDate, _ := time.Parse(time.RFC3339, "2026-06-11T13:00:00Z")
 	assertEqual(t, got[0], football.Match{
-		MatchID:       400021443,
-		CompetitionID: 17,
-		SeasonID:      285023,
-		StageID:       289273,
-		GroupID:       new(uint(289275)),
-		Attendance:    80824,
-		Date:          date,
-		LocalDate:     localDate,
+		MatchKey: football.MatchKey{
+			MatchID:       400021443,
+			CompetitionID: 17,
+			SeasonID:      285023,
+			StageID:       289273,
+			GroupID:       new(uint(289275)),
+		},
+		Attendance: 80824,
+		Date:       date,
+		LocalDate:  localDate,
 		HomeTeam: football.MatchTeam{
 			Team: football.Team{
 				TeamID: 43911,

@@ -74,16 +74,19 @@ type (
 		Away uint `json:"away"`
 	}
 
-	// Match is a fixture, played or scheduled — MatchStatus tells which.
-	// Everything about the result is nil or zero until it has been played.
-	Match struct {
+	MatchKey struct {
 		MatchID       uint `json:"match_id"`
 		CompetitionID uint `json:"competition_id"`
 		SeasonID      uint `json:"season_id"`
 		StageID       uint `json:"stage_id"`
-		// GroupID is nil for knockout matches, which belong to a stage but no
-		// group.
+		// GroupID is nil for knockout matches, which belong to a stage but no group.
 		GroupID *uint `json:"group_id,omitempty"`
+	}
+
+	// Match is a fixture, played or scheduled — MatchStatus tells which.
+	// Everything about the result is nil or zero until it has been played.
+	Match struct {
+		MatchKey
 		// Attendance is 0 for a match that has not been played.
 		Attendance uint `json:"attendance"`
 		// Date is kickoff in UTC.

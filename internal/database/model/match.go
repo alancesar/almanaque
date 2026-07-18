@@ -112,14 +112,16 @@ func (m Match) TableName() string {
 
 func (m Match) ToDomain() football.Match {
 	d := football.Match{
-		MatchID:       m.MatchID,
-		CompetitionID: m.CompetitionID,
-		SeasonID:      m.SeasonID,
-		StageID:       m.StageID,
-		GroupID:       m.GroupID,
-		Attendance:    m.Attendance,
-		Date:          m.Date,
-		LocalDate:     m.LocalDate,
+		MatchKey: football.MatchKey{
+			MatchID:       m.MatchID,
+			CompetitionID: m.CompetitionID,
+			SeasonID:      m.SeasonID,
+			StageID:       m.StageID,
+			GroupID:       m.GroupID,
+		},
+		Attendance: m.Attendance,
+		Date:       m.Date,
+		LocalDate:  m.LocalDate,
 		HomeTeam: football.MatchTeam{
 			Team: football.Team{
 				TeamID: m.HomeTeam.TeamID,

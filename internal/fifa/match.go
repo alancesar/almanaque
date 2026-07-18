@@ -34,22 +34,31 @@ type (
 	MatchesResponse []MatchResponse
 
 	MatchTeamResponse struct {
-		IdTeam  string  `json:"IdTeam"`
-		Tactics *string `json:"Tactics"`
+		Score        uint            `json:"Score"`
+		IdTeam       string          `json:"IdTeam"`
+		IdCountry    string          `json:"IdCountry"`
+		PictureUrl   string          `json:"PictureUrl"`
+		TeamType     uint            `json:"TeamType"`
+		AgeType      uint            `json:"AgeType"`
+		Tactics      *string         `json:"Tactics"`
+		TeamName     LocalizedString `json:"TeamName"`
+		Abbreviation string          `json:"Abbreviation"`
 	}
 )
 
 func (mr MatchResponse) ToDomain() football.Match {
 	m := football.Match{
-		MatchID:       stringToUint(mr.IdMatch),
-		CompetitionID: stringToUint(mr.IdCompetition),
-		SeasonID:      stringToUint(mr.IdSeason),
-		StageID:       stringToUint(mr.IdStage),
-		Attendance:    stringToUint(mr.Attendance),
-		Date:          mr.Date,
-		LocalDate:     mr.LocalDate,
-		HomeTeam:      mr.Home.ToDomain(),
-		AwayTeam:      mr.Away.ToDomain(),
+		MatchKey: football.MatchKey{
+			MatchID:       stringToUint(mr.IdMatch),
+			CompetitionID: stringToUint(mr.IdCompetition),
+			SeasonID:      stringToUint(mr.IdSeason),
+			StageID:       stringToUint(mr.IdStage),
+		},
+		Attendance: stringToUint(mr.Attendance),
+		Date:       mr.Date,
+		LocalDate:  mr.LocalDate,
+		HomeTeam:   mr.Home.ToDomain(),
+		AwayTeam:   mr.Away.ToDomain(),
 		RegularScore: football.Score{
 			Home: mr.HomeTeamScore,
 			Away: mr.AwayTeamScore,
