@@ -13,20 +13,14 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(got) != 1 {
-		t.Fatalf("len = %d, want 1", len(got))
-	}
-
-	response := got[0]
-
-	assertEqual(t, response.ToDomain().MatchKey, football.MatchKey{
+	assertEqual(t, got.MatchKey, football.MatchKey{
 		MatchID:       400128145,
 		CompetitionID: 17,
 		SeasonID:      255711,
 		StageID:       285077,
 	})
 
-	homeTeam := response.HomeTeam.ToDomain()
+	homeTeam := got.HomeTeam
 	if homeTeam.TeamID != 43922 {
 		t.Errorf("HomeTeam.TeamID = %d, want 43922", homeTeam.TeamID)
 	}
@@ -106,7 +100,7 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		SubstitutePosition: football.UnknownPosition,
 	})
 
-	awayTeam := response.AwayTeam.ToDomain()
+	awayTeam := got.AwayTeam
 	if awayTeam.TeamID != 43946 {
 		t.Errorf("AwayTeam.TeamID = %d, want 43946", awayTeam.TeamID)
 	}
@@ -136,11 +130,7 @@ func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if len(got) != 1 {
-		t.Fatalf("len = %d, want 1", len(got))
-	}
-
-	awayTeam := got[0].AwayTeam.ToDomain()
+	awayTeam := got.AwayTeam
 	if awayTeam.TeamID != 43976 {
 		t.Errorf("AwayTeam.TeamID = %d, want 43976", awayTeam.TeamID)
 	}

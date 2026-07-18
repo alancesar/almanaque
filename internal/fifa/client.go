@@ -318,15 +318,15 @@ func (c Client) GetMatchTimeline(matchID uint) (football.MatchTimeline, error) {
 // coaches, players, officials, stadium, weather, and possession stats.
 //
 // GET /live/football/{idMatch}. Answers with a bare object, not the paged envelope.
-func (c Client) GetMatchDetails(matchID uint) ([]MatchDetailsResponse, error) {
+func (c Client) GetMatchDetails(matchID uint) (football.MatchDetails, error) {
 	url := fmt.Sprintf("%s/live/football/%d", c.BasePath, matchID)
 
 	var response MatchDetailsResponse
 	if err := c.doGet(url, &response); err != nil {
-		return nil, err
+		return football.MatchDetails{}, err
 	}
 
-	return []MatchDetailsResponse{response}, nil
+	return response.ToDomain(), nil
 }
 
 // doGet fetches url and decodes the JSON body into output.
