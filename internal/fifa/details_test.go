@@ -6,18 +6,18 @@ import (
 )
 
 func TestClient_GetMatchDetails(t *testing.T) {
-	c := newTestClient(t, "/live/football/400128145", "match_details.json")
+	c := newTestClient(t, "/live/football/400128131", "details.json")
 
-	got, err := c.GetMatchDetails(400128145)
+	got, err := c.GetMatchDetails(400128131)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	assertEqual(t, got.MatchKey, football.MatchKey{
-		MatchID:       400128145,
+		MatchID:       400128131,
 		CompetitionID: 17,
 		SeasonID:      255711,
-		StageID:       285077,
+		StageID:       285073,
 	})
 
 	homeTeam := got.HomeTeam
@@ -64,56 +64,68 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		FieldStatus: football.PlayerFieldStatusIn,
 	})
 
-	if len(homeTeam.Goals) != 1 {
-		t.Fatalf("len(HomeTeam.Goals) = %d, want 1", len(homeTeam.Goals))
+	if len(homeTeam.Goals) != 2 {
+		t.Fatalf("len(HomeTeam.Goals) = %d, want 2", len(homeTeam.Goals))
 	}
 	assertEqual(t, homeTeam.Goals[0], football.MatchGoalDetails{
 		TeamID:         43922,
 		PlayerID:       229397,
-		Type:           football.GoalTypePenalty,
-		AssistPlayerID: new(uint(297105)),
-		Minute:         "23'",
+		Order:          0,
+		Type:           football.GoalTypeGoal,
+		AssistPlayerID: new(uint(339117)),
+		Minute:         "35'",
 		Period:         football.FirstHalf,
 	})
+	assertEqual(t, homeTeam.Goals[1].Order, uint(1))
 
-	if len(homeTeam.Bookings) != 1 {
-		t.Fatalf("len(HomeTeam.Bookings) = %d, want 1", len(homeTeam.Bookings))
+	if homeTeam.Bookings == nil {
+		t.Error("HomeTeam.Bookings = nil, want non-nil empty slice")
 	}
-	assertEqual(t, homeTeam.Bookings[0], football.MatchBookingDetails{
-		TeamID:   43922,
-		PlayerID: new(uint(448252)),
-		Card:     football.CardTypeYellow,
-		Minute:   "45'+7'",
-		Period:   football.FirstHalf,
-	})
+	if len(homeTeam.Bookings) != 0 {
+		t.Errorf("len(HomeTeam.Bookings) = %d, want 0", len(homeTeam.Bookings))
+	}
 
 	if len(homeTeam.Substitutions) != 1 {
 		t.Fatalf("len(HomeTeam.Substitutions) = %d, want 1", len(homeTeam.Substitutions))
 	}
 	assertEqual(t, homeTeam.Substitutions[0], football.MatchSubstitutionDetails{
 		TeamID:             43922,
-		PlayerOffID:        266800,
-		PlayerOnID:         401204,
-		Minute:             "64'",
+		PlayerOffID:        228537,
+		PlayerOnID:         402921,
+		Order:              0,
+		Minute:             "50'",
 		Period:             football.SecondHalf,
 		Reason:             football.SubstitutionReasonUnknown,
 		SubstitutePosition: football.UnknownPosition,
 	})
 
 	awayTeam := got.AwayTeam
-	if awayTeam.TeamID != 43946 {
-		t.Errorf("AwayTeam.TeamID = %d, want 43946", awayTeam.TeamID)
+	if awayTeam.TeamID != 43976 {
+		t.Errorf("AwayTeam.TeamID = %d, want 43976", awayTeam.TeamID)
 	}
 	if len(awayTeam.Coaches) != 2 {
 		t.Fatalf("len(AwayTeam.Coaches) = %d, want 2", len(awayTeam.Coaches))
 	}
 	assertEqual(t, awayTeam.Coaches[0], football.MatchCoachDetails{
-		CoachID:     "48455",
-		CountryCode: "FRA",
-		Name:        "Didier Deschamps",
-		Alias:       "D. Deschamps",
-		Role:        0,
+		CoachID:     "94505",
+		CountryCode: "AUS",
+		Name:        "Tony VIDMAR",
+		Alias:       "Tony VIDMAR",
+		Role:        1,
 	})
+
+	if len(awayTeam.Bookings) != 2 {
+		t.Fatalf("len(AwayTeam.Bookings) = %d, want 2", len(awayTeam.Bookings))
+	}
+	assertEqual(t, awayTeam.Bookings[0], football.MatchBookingDetails{
+		TeamID:   43976,
+		PlayerID: new(uint(355775)),
+		Order:    0,
+		Card:     football.CardTypeYellow,
+		Minute:   "15'",
+		Period:   football.FirstHalf,
+	})
+	assertEqual(t, awayTeam.Bookings[1].Order, uint(1))
 }
 
 // TestClient_GetMatchDetails_OwnGoal covers the FIFA API's own-goal quirk:
@@ -123,7 +135,7 @@ func TestClient_GetMatchDetails(t *testing.T) {
 // entry's IdTeam field still names Argentina — the scoring player's own
 // team, not the credited one.
 func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
-	c := newTestClient(t, "/live/football/400128131", "match_details_own_goal.json")
+	c := newTestClient(t, "/live/football/400128131", "details.json")
 
 	got, err := c.GetMatchDetails(400128131)
 	if err != nil {
@@ -141,6 +153,7 @@ func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
 	assertEqual(t, awayTeam.Goals[0], football.MatchGoalDetails{
 		TeamID:         43922,
 		PlayerID:       448252,
+		Order:          0,
 		Type:           football.GoalTypeOwn,
 		AssistPlayerID: new(uint(308300)),
 		Minute:         "77'",
