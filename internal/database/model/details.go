@@ -7,10 +7,18 @@ import (
 
 type (
 	MatchEvent struct {
+		EventID           uint  `gorm:"primarykey"`
 		MatchID           uint  `gorm:"primarykey"`
 		Match             Match `gorm:"foreignKey:MatchID;references:MatchID"`
-		EventID           uint  `gorm:"primarykey"`
-		Order             uint  `gorm:"column:sequence"`
+		CompetitionID     uint
+		Competition       Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
+		SeasonID          uint
+		Season            Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
+		StageID           uint
+		Stage             Stage `gorm:"foreignKey:StageID;references:StageID"`
+		GroupID           *uint
+		Group             *Group `gorm:"foreignKey:GroupID;references:GroupID"`
+		Order             uint   `gorm:"column:sequence"`
 		TeamID            *uint
 		Team              *Team `gorm:"foreignKey:TeamID;references:TeamID"`
 		PlayerID          *uint
@@ -37,13 +45,25 @@ type (
 	}
 )
 
-func NewMatchEvent(matchID uint, e football.MatchEvent) MatchEvent {
+func NewMatchEvent(timeline football.MatchTimeline, e football.MatchEvent) MatchEvent {
 	db := MatchEvent{
-		MatchID: matchID,
+		EventID: e.EventID,
+		MatchID: timeline.MatchID,
 		Match: Match{
-			MatchID: matchID,
+			MatchID: timeline.MatchID,
 		},
-		EventID:          e.EventID,
+		CompetitionID: timeline.CompetitionID,
+		Competition: Competition{
+			CompetitionID: timeline.CompetitionID,
+		},
+		SeasonID: timeline.SeasonID,
+		Season: Season{
+			SeasonID: timeline.SeasonID,
+		},
+		StageID: timeline.StageID,
+		Stage: Stage{
+			StageID: timeline.StageID,
+		},
 		Order:            e.Order,
 		Timestamp:        e.Timestamp,
 		Minute:           e.Minute,
@@ -56,20 +76,39 @@ func NewMatchEvent(matchID uint, e football.MatchEvent) MatchEvent {
 		Description:      e.Description,
 	}
 
+	if timeline.GroupID != nil {
+		db.GroupID = timeline.GroupID
+		db.Group = &Group{
+			GroupID: *timeline.GroupID,
+		}
+	}
+
 	if e.Team != nil {
 		db.TeamID = &e.Team.TeamID
+		db.Team = &Team{
+			TeamID: e.Team.TeamID,
+		}
 	}
 
 	if e.Player != nil {
 		db.PlayerID = &e.Player.PlayerID
+		db.Player = &Player{
+			PlayerID: e.Player.PlayerID,
+		}
 	}
 
 	if e.SecondaryTeam != nil {
 		db.SecondaryTeamID = &e.SecondaryTeam.TeamID
+		db.SecondaryTeam = &Team{
+			TeamID: e.SecondaryTeam.TeamID,
+		}
 	}
 
 	if e.SecondaryPlayer != nil {
 		db.SecondaryPlayerID = &e.SecondaryPlayer.PlayerID
+		db.SecondaryPlayer = &Player{
+			PlayerID: e.SecondaryPlayer.PlayerID,
+		}
 	}
 
 	if e.Position != nil {

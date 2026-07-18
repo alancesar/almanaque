@@ -10,7 +10,7 @@ type (
 		IdCompetition        string            `json:"IdCompetition"`
 		IdSeason             string            `json:"IdSeason"`
 		IdStage              string            `json:"IdStage"`
-		IdGroup              string            `json:"IdGroup"`
+		IdGroup              *string           `json:"IdGroup"`
 		Attendance           string            `json:"Attendance"`
 		IdMatch              string            `json:"IdMatch"`
 		Date                 time.Time         `json:"Date"`
@@ -53,6 +53,7 @@ func (mr MatchResponse) ToDomain() football.Match {
 			CompetitionID: stringToUint(mr.IdCompetition),
 			SeasonID:      stringToUint(mr.IdSeason),
 			StageID:       stringToUint(mr.IdStage),
+			GroupID:       stringPtrToUintPtr(mr.IdGroup),
 		},
 		Attendance: stringToUint(mr.Attendance),
 		Date:       mr.Date,
@@ -71,10 +72,6 @@ func (mr MatchResponse) ToDomain() football.Match {
 		MatchStatus:     football.MatchStatus(mr.MatchStatus),
 		ResultType:      football.ResultType(mr.ResultType),
 		MatchNumber:     mr.MatchNumber,
-	}
-
-	if mr.IdGroup != "" {
-		m.GroupID = new(stringToUint(mr.IdGroup))
 	}
 
 	if mr.HomeTeamPenaltyScore != nil && mr.AwayTeamPenaltyScore != nil {

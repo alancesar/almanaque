@@ -49,30 +49,6 @@ func (g Gorm) SaveMatch(ctx context.Context, match football.Match) error {
 	return g.save(ctx, new(model.NewMatch(match)))
 }
 
-func (g Gorm) GetMatchTimelineByMatchID(ctx context.Context, matchID uint) (football.MatchTimeline, error) {
-	var rows []model.MatchEvent
-	if err := g.db.WithContext(ctx).
-		Preload("Team").
-		Preload("Player").
-		Preload("SecondaryTeam").
-		Preload("SecondaryPlayer").
-		Where("match_id = ?", matchID).
-		Order("sequence").
-		Find(&rows).Error; err != nil {
-		return football.MatchTimeline{}, err
-	}
-
-	events := make([]football.MatchEvent, len(rows))
-	for i, r := range rows {
-		events[i] = r.ToDomain()
-	}
-
-	return football.MatchTimeline{
-		MatchID: matchID,
-		Events:  events,
-	}, nil
-}
-
 func (g Gorm) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
 	if len(timeline.Events) == 0 {
 		return nil
@@ -80,7 +56,7 @@ func (g Gorm) SaveMatchTimeline(ctx context.Context, timeline football.MatchTime
 
 	events := make([]model.MatchEvent, len(timeline.Events))
 	for i, e := range timeline.Events {
-		events[i] = model.NewMatchEvent(timeline.MatchID, e)
+		events[i] = model.NewMatchEvent(timeline, e)
 	}
 
 	return g.save(ctx, &events)

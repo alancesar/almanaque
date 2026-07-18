@@ -215,7 +215,7 @@ type (
 	// the order FIFA reports it. It complements Match, which carries the
 	// fixture and the final result but none of the events behind it.
 	MatchTimeline struct {
-		MatchID uint `json:"match_id"`
+		MatchKey
 		// Events is empty for a match that has not kicked off. Coverage
 		// thins out for historical matches — see
 		// docs/match-details-open-questions.md item 4.

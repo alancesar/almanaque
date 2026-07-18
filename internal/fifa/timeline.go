@@ -7,8 +7,12 @@ import (
 
 type (
 	MatchTimelineResponse struct {
-		IdMatch string                       `json:"IdMatch"`
-		Event   []MatchTimelineEventResponse `json:"Event"`
+		IdCompetition string                       `json:"IdCompetition"`
+		IdSeason      string                       `json:"IdSeason"`
+		IdStage       string                       `json:"IdStage"`
+		IdGroup       *string                      `json:"IdGroup"`
+		IdMatch       string                       `json:"IdMatch"`
+		Event         []MatchTimelineEventResponse `json:"Event"`
 	}
 
 	MatchTimelineEventResponse struct {
@@ -40,8 +44,14 @@ func (tr MatchTimelineResponse) ToDomain() football.MatchTimeline {
 	}
 
 	return football.MatchTimeline{
-		MatchID: stringToUint(tr.IdMatch),
-		Events:  events,
+		MatchKey: football.MatchKey{
+			MatchID:       stringToUint(tr.IdMatch),
+			CompetitionID: stringToUint(tr.IdCompetition),
+			SeasonID:      stringToUint(tr.IdSeason),
+			StageID:       stringToUint(tr.IdStage),
+			GroupID:       stringPtrToUintPtr(tr.IdGroup),
+		},
+		Events: events,
 	}
 }
 
