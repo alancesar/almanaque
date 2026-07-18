@@ -314,6 +314,21 @@ func (c Client) GetMatchTimeline(matchID uint) (football.MatchTimeline, error) {
 	return response.ToDomain(), nil
 }
 
+// GetMatchDetails returns comprehensive details about a match including teams,
+// coaches, players, officials, stadium, weather, and possession stats.
+//
+// GET /live/football/{idMatch}. Answers with a bare object, not the paged envelope.
+func (c Client) GetMatchDetails(matchID uint) ([]MatchDetailsResponse, error) {
+	url := fmt.Sprintf("%s/live/football/%d", c.BasePath, matchID)
+
+	var response MatchDetailsResponse
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return []MatchDetailsResponse{response}, nil
+}
+
 // doGet fetches url and decodes the JSON body into output.
 //
 // Known gap: the response status is never checked, so a 404 or 500 body goes
