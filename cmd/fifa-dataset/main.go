@@ -12,7 +12,10 @@ import (
 	"gorm.io/gorm"
 )
 
-const fifaWorldCupCompetitionID = 17
+const (
+	fifaWorldCupCompetitionID = 17
+	qatar2022FinalMatchID     = 400128145
+)
 
 func main() {
 	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{})
@@ -49,6 +52,11 @@ func main() {
 	backfill := usecase.NewBackfill(client, repository)
 
 	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
+		log.Fatal(err)
+	}
+
+	fetchMatchDetails := usecase.NewFetchMatchDetails(client, repository)
+	if err := fetchMatchDetails.Execute(context.Background(), qatar2022FinalMatchID); err != nil {
 		log.Fatal(err)
 	}
 }
