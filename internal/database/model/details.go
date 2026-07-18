@@ -14,13 +14,13 @@ type (
 		Stage         Stage `gorm:"foreignKey:StageID;references:StageID"`
 		GroupID       *uint
 		Group         *Group `gorm:"foreignKey:GroupID;references:GroupID"`
-		TeamID        uint
-		Team          Team `gorm:"foreignKey:TeamID;references:TeamID"`
+		TeamID        uint   `gorm:"primarykey"`
+		Team          Team   `gorm:"foreignKey:TeamID;references:TeamID"`
 	}
 
 	MatchPlayer struct {
 		MatchDetailsKey
-		PlayerID    uint
+		PlayerID    uint   `gorm:"primarykey"`
 		Player      Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		ShirtNumber uint
 		Status      uint
@@ -31,6 +31,10 @@ type (
 
 	MatchGoal struct {
 		MatchDetailsKey
+		// Order is the goal's 0-based position in FIFA's per-team Goals
+		// array. It's part of the primary key because FIFA gives goals no ID
+		// and a player can score more than once.
+		Order    uint `gorm:"primarykey"`
 		PlayerID uint
 		Player   Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		// PlayerTeamID is the scoring player's own team. It matches
@@ -50,6 +54,10 @@ type (
 
 	MatchBooking struct {
 		MatchDetailsKey
+		// Order is the booking's 0-based position in FIFA's per-team
+		// Bookings array. It's part of the primary key because FIFA gives
+		// bookings no ID and a player can be booked more than once.
+		Order    uint `gorm:"primarykey"`
 		PlayerID *uint
 		Player   *Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		Card     uint
@@ -59,10 +67,14 @@ type (
 
 	MatchSubstitution struct {
 		MatchDetailsKey
+		// Order is the substitution's 0-based position in FIFA's per-team
+		// Substitutions array. It's part of the primary key because FIFA
+		// gives substitutions no ID.
+		Order              uint `gorm:"primarykey"`
 		PlayerOffID        uint
-		PlayerOff          Player `gorm:"foreignKey:PlayerOffID;references:PlayerOffID"`
+		PlayerOff          Player `gorm:"foreignKey:PlayerOffID;references:PlayerID"`
 		PlayerOnID         uint
-		PlayerOn           Player `gorm:"foreignKey:PlayerOnID;references:PlayerOnID"`
+		PlayerOn           Player `gorm:"foreignKey:PlayerOnID;references:PlayerID"`
 		Minute             string
 		Period             uint
 		Reason             uint
@@ -110,6 +122,7 @@ func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPla
 func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 	goal := MatchGoal{
 		MatchDetailsKey: key,
+		Order:           g.Order,
 		PlayerID:        g.PlayerID,
 		Player:          Player{PlayerID: g.PlayerID},
 		PlayerTeamID:    g.TeamID,
@@ -130,6 +143,7 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchBooking {
 	booking := MatchBooking{
 		MatchDetailsKey: key,
+		Order:           b.Order,
 		Card:            uint(b.Card),
 		Minute:          b.Minute,
 		Period:          uint(b.Period),
@@ -146,6 +160,7 @@ func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchB
 func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetails) MatchSubstitution {
 	return MatchSubstitution{
 		MatchDetailsKey:    key,
+		Order:              s.Order,
 		PlayerOffID:        s.PlayerOffID,
 		PlayerOff:          Player{PlayerID: s.PlayerOffID},
 		PlayerOnID:         s.PlayerOnID,

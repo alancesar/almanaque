@@ -87,8 +87,12 @@ type (
 	}
 
 	MatchGoalDetails struct {
-		TeamID         uint        `json:"team_id"`
-		PlayerID       uint        `json:"player_id"`
+		TeamID   uint `json:"team_id"`
+		PlayerID uint `json:"player_id"`
+		// Order is the goal's 0-based position in FIFA's per-team Goals array.
+		// FIFA gives goals no ID, and a player can score more than once, so
+		// this is the only reliable way to tell two of a player's goals apart.
+		Order          uint        `json:"order"`
 		Type           GoalType    `json:"type"`
 		AssistPlayerID *uint       `json:"assist_player_id"`
 		Minute         string      `json:"minute"`
@@ -96,22 +100,31 @@ type (
 	}
 
 	MatchBookingDetails struct {
-		TeamID   uint        `json:"team_id"`
-		PlayerID *uint       `json:"player_id"`
-		CoachID  *uint       `json:"coach_id"`
-		StaffID  *uint       `json:"staff_id"`
-		Card     CardType    `json:"card"`
-		Minute   string      `json:"minute"`
-		Period   MatchPeriod `json:"period"`
+		TeamID   uint  `json:"team_id"`
+		PlayerID *uint `json:"player_id"`
+		// Order is the booking's 0-based position in FIFA's per-team Bookings
+		// array. FIFA gives bookings no ID, and a player can be booked twice
+		// (yellow then second-yellow), so this is the only reliable way to
+		// tell two of a player's bookings apart.
+		Order   uint        `json:"order"`
+		CoachID *uint       `json:"coach_id"`
+		StaffID *uint       `json:"staff_id"`
+		Card    CardType    `json:"card"`
+		Minute  string      `json:"minute"`
+		Period  MatchPeriod `json:"period"`
 	}
 
 	MatchSubstitutionDetails struct {
-		TeamID      uint               `json:"team_id"`
-		PlayerOffID uint               `json:"player_off_id"`
-		PlayerOnID  uint               `json:"player_on_id"`
-		Minute      string             `json:"minute"`
-		Period      MatchPeriod        `json:"period"`
-		Reason      SubstitutionReason `json:"reason"`
+		TeamID      uint `json:"team_id"`
+		PlayerOffID uint `json:"player_off_id"`
+		PlayerOnID  uint `json:"player_on_id"`
+		// Order is the substitution's 0-based position in FIFA's per-team
+		// Substitutions array. FIFA gives substitutions no ID, so this is the
+		// only reliable way to tell separate substitutions apart.
+		Order  uint               `json:"order"`
+		Minute string             `json:"minute"`
+		Period MatchPeriod        `json:"period"`
+		Reason SubstitutionReason `json:"reason"`
 		// SubstitutePosition is where the incoming player lines up. FIFA's
 		// numbering for this field matches PlayerPosition exactly.
 		SubstitutePosition PlayerPosition `json:"substitute_position"`

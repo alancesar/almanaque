@@ -224,10 +224,11 @@ func (pdr PlayersDetailResponse) ToDomain() []football.MatchPlayerDetails {
 	return players
 }
 
-func (gr GoalResponse) ToDomain() football.MatchGoalDetails {
+func (gr GoalResponse) ToDomain(order uint) football.MatchGoalDetails {
 	return football.MatchGoalDetails{
 		TeamID:         stringToUint(gr.IdTeam),
 		PlayerID:       stringToUint(gr.IdPlayer),
+		Order:          order,
 		Type:           football.GoalType(gr.Type),
 		AssistPlayerID: stringPtrToUintPtr(gr.IdAssistPlayer),
 		Minute:         gr.Minute,
@@ -238,16 +239,17 @@ func (gr GoalResponse) ToDomain() football.MatchGoalDetails {
 func (gr GoalsResponse) ToDomain() []football.MatchGoalDetails {
 	goals := make([]football.MatchGoalDetails, len(gr))
 	for i, goal := range gr {
-		goals[i] = goal.ToDomain()
+		goals[i] = goal.ToDomain(uint(i))
 	}
 
 	return goals
 }
 
-func (br BookingResponse) ToDomain() football.MatchBookingDetails {
+func (br BookingResponse) ToDomain(order uint) football.MatchBookingDetails {
 	return football.MatchBookingDetails{
 		TeamID:   stringToUint(br.IdTeam),
 		PlayerID: stringPtrToUintPtr(br.IdPlayer),
+		Order:    order,
 		CoachID:  stringPtrToUintPtr(br.IdCoach),
 		StaffID:  stringPtrToUintPtr(br.IdStaff),
 		Card:     football.CardType(br.Card),
@@ -259,17 +261,18 @@ func (br BookingResponse) ToDomain() football.MatchBookingDetails {
 func (br BookingsResponse) ToDomain() []football.MatchBookingDetails {
 	bookings := make([]football.MatchBookingDetails, len(br))
 	for i, booking := range br {
-		bookings[i] = booking.ToDomain()
+		bookings[i] = booking.ToDomain(uint(i))
 	}
 
 	return bookings
 }
 
-func (sr SubstitutionResponse) ToDomain() football.MatchSubstitutionDetails {
+func (sr SubstitutionResponse) ToDomain(order uint) football.MatchSubstitutionDetails {
 	return football.MatchSubstitutionDetails{
 		TeamID:             stringToUint(sr.IdTeam),
 		PlayerOffID:        stringToUint(sr.IdPlayerOff),
 		PlayerOnID:         stringToUint(sr.IdPlayerOn),
+		Order:              order,
 		Minute:             sr.Minute,
 		Period:             football.MatchPeriod(sr.Period),
 		Reason:             football.SubstitutionReason(sr.Reason),
@@ -280,7 +283,7 @@ func (sr SubstitutionResponse) ToDomain() football.MatchSubstitutionDetails {
 func (sr SubstitutionsResponse) ToDomain() []football.MatchSubstitutionDetails {
 	substitutions := make([]football.MatchSubstitutionDetails, len(sr))
 	for i, substitution := range sr {
-		substitutions[i] = substitution.ToDomain()
+		substitutions[i] = substitution.ToDomain(uint(i))
 	}
 
 	return substitutions
