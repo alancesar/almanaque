@@ -33,13 +33,13 @@ type (
 	}
 )
 
-func (tr MatchTimelineResponse) ToDomain() football.MatchDetails {
+func (tr MatchTimelineResponse) ToDomain() football.MatchTimeline {
 	events := make([]football.MatchEvent, len(tr.Event))
 	for i, e := range tr.Event {
 		events[i] = e.ToDomain(uint(i))
 	}
 
-	return football.MatchDetails{
+	return football.MatchTimeline{
 		MatchID: stringToUint(tr.IdMatch),
 		Events:  events,
 	}

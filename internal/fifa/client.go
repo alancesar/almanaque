@@ -303,12 +303,12 @@ func (c Client) GetStatsByCompetitionID(competitionID uint) (football.Competitio
 // Match 400128145 (the Qatar 2022 final) goes to extra time and penalties, so
 // it exercises MatchPeriod and EventType values a regular-time match never
 // produces.
-func (c Client) GetMatchTimeline(matchID uint) (football.MatchDetails, error) {
+func (c Client) GetMatchTimeline(matchID uint) (football.MatchTimeline, error) {
 	url := fmt.Sprintf("%s/timelines/%d", c.BasePath, matchID)
 
 	var response MatchTimelineResponse
 	if err := c.doGet(url, &response); err != nil {
-		return football.MatchDetails{}, err
+		return football.MatchTimeline{}, err
 	}
 
 	return response.ToDomain(), nil

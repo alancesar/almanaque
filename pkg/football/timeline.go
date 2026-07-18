@@ -182,7 +182,7 @@ type (
 		// VarNotification). A fresh fetch from fifa.Client.GetMatchTimeline
 		// only ever populates Team.TeamID, same id-only-until-fetched
 		// convention as MatchTeam; a MatchEvent read back via
-		// Gorm.GetMatchDetailsByMatchID may instead carry the fully hydrated
+		// Gorm.GetMatchTimelineByMatchID may instead carry the fully hydrated
 		// Team, if that team has already been saved via SaveTeam. There's no
 		// way to tell the two situations apart from this field alone — an
 		// ID-only Team here means either "not fetched yet" (fresh FIFA
@@ -211,10 +211,10 @@ type (
 		GoalPosition    *GoalPosition  `json:"goal_position,omitempty"`
 	}
 
-	// MatchDetails is a match's timeline: everything that happened in it, in
+	// MatchTimeline is a match's timeline: everything that happened in it, in
 	// the order FIFA reports it. It complements Match, which carries the
 	// fixture and the final result but none of the events behind it.
-	MatchDetails struct {
+	MatchTimeline struct {
 		MatchID uint `json:"match_id"`
 		// Events is empty for a match that has not kicked off. Coverage
 		// thins out for historical matches — see
