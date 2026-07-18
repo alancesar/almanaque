@@ -121,3 +121,39 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		Role:        0,
 	})
 }
+
+// TestClient_GetMatchDetails_OwnGoal covers the FIFA API's own-goal quirk:
+// Argentina beat Australia 2-1 in the Qatar 2022 Round of 16, and Australia's
+// goal was an own goal by Argentina's Enzo Fernandez. FIFA nests that goal
+// under AwayTeam (Australia, the team actually credited with it), but the
+// entry's IdTeam field still names Argentina — the scoring player's own
+// team, not the credited one.
+func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
+	c := newTestClient(t, "/live/football/400128131", "match_details_own_goal.json")
+
+	got, err := c.GetMatchDetails(400128131)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 {
+		t.Fatalf("len = %d, want 1", len(got))
+	}
+
+	awayTeam := got[0].AwayTeam.ToDomain()
+	if awayTeam.TeamID != 43976 {
+		t.Errorf("AwayTeam.TeamID = %d, want 43976", awayTeam.TeamID)
+	}
+
+	if len(awayTeam.Goals) != 1 {
+		t.Fatalf("len(AwayTeam.Goals) = %d, want 1", len(awayTeam.Goals))
+	}
+	assertEqual(t, awayTeam.Goals[0], football.MatchGoalDetails{
+		TeamID:         43922,
+		PlayerID:       448252,
+		Type:           football.GoalTypeOwn,
+		AssistPlayerID: new(uint(308300)),
+		Minute:         "77'",
+		Period:         football.SecondHalf,
+	})
+}

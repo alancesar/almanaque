@@ -31,8 +31,16 @@ type (
 
 	MatchGoal struct {
 		MatchDetailsKey
-		PlayerID       uint
-		Player         Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
+		PlayerID uint
+		Player   Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
+		// PlayerTeamID is the scoring player's own team. It matches
+		// MatchDetailsKey.TeamID for a normal goal, but differs from it for
+		// an own goal (Type Own): TeamID stays the credited team (whichever
+		// team's Goals array FIFA nested the entry under), while
+		// PlayerTeamID names the team the player who put the ball in the
+		// net actually plays for.
+		PlayerTeamID   uint
+		PlayerTeam     Team `gorm:"foreignKey:PlayerTeamID;references:TeamID"`
 		Type           uint
 		AssistPlayerID *uint
 		AssistPlayer   *Player
@@ -114,6 +122,8 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 		MatchDetailsKey: key,
 		PlayerID:        g.PlayerID,
 		Player:          Player{PlayerID: g.PlayerID},
+		PlayerTeamID:    g.TeamID,
+		PlayerTeam:      Team{TeamID: g.TeamID},
 		Type:            uint(g.Type),
 		Minute:          g.Minute,
 		Period:          uint(g.Period),
