@@ -125,7 +125,7 @@ func NewMatchEvent(timeline football.MatchTimeline, e football.MatchEvent) Match
 }
 
 func (e MatchEvent) TableName() string {
-	return "match_event"
+	return "match_timeline"
 }
 
 func (e MatchEvent) ToDomain() football.MatchEvent {

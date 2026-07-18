@@ -161,7 +161,7 @@ Client Helpers" guidance).
 
 ## 9. `internal/database` persistence — done
 
-`[VERIFIED]` — `internal/database/model/details.go` (`MatchEvent`, keyed by
+`[VERIFIED]` — `../internal/database/model/timeline.go` (`MatchEvent`, keyed by
 composite `(MatchID, EventID)` — no header table, mirroring the
 `Squad`/`SquadPlayer` precedent of no `model.Squad`) and
 `Gorm.GetMatchDetailsByMatchID`/`Gorm.SaveMatchDetails` are now written.
