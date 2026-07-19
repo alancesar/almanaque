@@ -25,10 +25,11 @@ const (
 	redisAddr     = "localhost:6379"
 	consumerGroup = "fifa-dataset-match-details"
 	metricsAddr   = ":2112"
+	lokiPushURL   = "http://localhost:3100/loki/api/v1/push"
 )
 
 func main() {
-	logger := internallog.New("consumer")
+	logger := internallog.New("consumer", lokiPushURL)
 
 	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{})
 	if err != nil {

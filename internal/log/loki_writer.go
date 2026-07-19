@@ -3,12 +3,15 @@ package log
 import (
 	"bytes"
 	"encoding/json"
+	"io"
 	"net/http"
 	"strconv"
 	"time"
 )
 
-const pushTimeout = 5 * time.Second
+const (
+	pushTimeout = 5 * time.Second
+)
 
 type (
 	LokiWriter struct {
@@ -56,6 +59,7 @@ func (w *LokiWriter) Write(p []byte) (int, error) {
 
 	resp, err := w.client.Post(w.url, "application/json", bytes.NewReader(body))
 	if err == nil {
+		_, _ = io.Copy(io.Discard, resp.Body)
 		resp.Body.Close()
 	}
 

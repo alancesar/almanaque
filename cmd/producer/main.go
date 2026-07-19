@@ -17,10 +17,11 @@ import (
 const (
 	fifaWorldCupCompetitionID = 17
 	redisAddr                 = "localhost:6379"
+	lokiPushURL               = "http://localhost:3100/loki/api/v1/push"
 )
 
 func main() {
-	logger := internallog.New("fifa-dataset")
+	logger := internallog.New("fifa-dataset", lokiPushURL)
 
 	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{})
 	if err != nil {
