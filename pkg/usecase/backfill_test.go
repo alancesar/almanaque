@@ -24,6 +24,10 @@ const (
 	teamFixtureID = "1884426"
 )
 
+type fakeLogger struct{}
+
+func (fakeLogger) Info(string, map[string]any) {}
+
 // newBackfillStub serves the fixture matching each request's path. city.json
 // and team.json are single fixed-ID fixtures, so their cases also set
 // placeholder: without substituting the request's trailing path segment for
@@ -130,7 +134,7 @@ func TestBackfill_Execute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	backfill := NewBackfill(client, repository, &fakeMatchEventPublisher{})
+	backfill := NewBackfill(client, repository, &fakeMatchEventPublisher{}, fakeLogger{})
 
 	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
 		t.Fatal(err)

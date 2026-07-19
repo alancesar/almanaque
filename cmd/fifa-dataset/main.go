@@ -44,7 +44,7 @@ func main() {
 		logger.Fatal().Err(err).Msg("create redis stream publisher")
 	}
 
-	backfill := usecase.NewBackfill(client, repository, eventadapter.NewPublisher(publisher))
+	backfill := usecase.NewBackfill(client, repository, eventadapter.NewPublisher(publisher), internallog.NewUsecaseAdapter(logger))
 
 	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
 		logger.Fatal().Err(err).Msg("run backfill")
