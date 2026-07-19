@@ -24,66 +24,64 @@ const (
 	teamFixtureID = "1884426"
 )
 
-// serveFixture reads path once and writes its bytes verbatim on every
-// request.
-func serveFixture(t *testing.T, path string) http.HandlerFunc {
-	t.Helper()
-
-	body, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(body)
-	}
-}
-
-// serveFixtureWithID is serveFixture, but replaces every occurrence of
-// placeholder with the request URL's trailing path segment. city.json and
-// team.json are single fixed-ID fixtures; without this substitution, every
-// distinct city/team ID requested during backfill would decode to the same
-// row and collapse via upsert, making the resulting counts meaningless.
-func serveFixtureWithID(t *testing.T, path, placeholder string) http.HandlerFunc {
-	t.Helper()
-
-	tmpl, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	return func(w http.ResponseWriter, r *http.Request) {
-		id := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
-		body := bytes.ReplaceAll(tmpl, []byte(placeholder), []byte(id))
-
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(body)
-	}
-}
-
+// newBackfillStub serves the fixture matching each request's path. city.json
+// and team.json are single fixed-ID fixtures, so their cases also set
+// placeholder: without substituting the request's trailing path segment for
+// it, every distinct city/team ID requested during backfill would decode to
+// the same row and collapse via upsert, making the resulting counts
+// meaningless.
 func newBackfillStub(t *testing.T) *httptest.Server {
 	t.Helper()
 
-	fixture := func(name string) string {
-		return filepath.Join("testdata", name)
-	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var fixture, placeholder string
 
-	mux := http.NewServeMux()
-	mux.HandleFunc("/countries", serveFixture(t, fixture("countries.json")))
-	mux.HandleFunc("/confederations", serveFixture(t, fixture("confederations.json")))
-	mux.HandleFunc("/competitions/17", serveFixture(t, fixture("competition.json")))
-	mux.HandleFunc("/competitionstatistics/competition/17", serveFixture(t, fixture("stats.json")))
-	mux.HandleFunc("/seasons/285023", serveFixture(t, fixture("season.json")))
-	mux.HandleFunc("/stages", serveFixture(t, fixture("stages.json")))
-	mux.HandleFunc("/competitiongroups", serveFixture(t, fixture("groups.json")))
-	mux.HandleFunc("/stadiums/season/285023", serveFixture(t, fixture("stadiums.json")))
-	mux.HandleFunc("/teams/squads/all/17/285023", serveFixture(t, fixture("squads.json")))
-	mux.HandleFunc("/calendar/matches", serveFixture(t, fixture("matches.json")))
-	mux.HandleFunc("/cities/id/", serveFixtureWithID(t, fixture("city.json"), cityFixtureID))
-	mux.HandleFunc("/teams/", serveFixtureWithID(t, fixture("team.json"), teamFixtureID))
+		switch {
+		case r.URL.Path == "/countries":
+			fixture = "countries.json"
+		case r.URL.Path == "/confederations":
+			fixture = "confederations.json"
+		case r.URL.Path == "/competitions/17":
+			fixture = "competition.json"
+		case r.URL.Path == "/competitionstatistics/competition/17":
+			fixture = "stats.json"
+		case r.URL.Path == "/seasons/285023":
+			fixture = "season.json"
+		case r.URL.Path == "/stages":
+			fixture = "stages.json"
+		case r.URL.Path == "/competitiongroups":
+			fixture = "groups.json"
+		case r.URL.Path == "/stadiums/season/285023":
+			fixture = "stadiums.json"
+		case r.URL.Path == "/teams/squads/all/17/285023":
+			fixture = "squads.json"
+		case r.URL.Path == "/calendar/matches":
+			fixture = "matches.json"
+		case strings.HasPrefix(r.URL.Path, "/cities/id/"):
+			fixture, placeholder = "city.json", cityFixtureID
+		case strings.HasPrefix(r.URL.Path, "/teams/"):
+			fixture, placeholder = "team.json", teamFixtureID
+		default:
+			t.Errorf("unexpected request: %s", r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
 
-	srv := httptest.NewServer(mux)
+		body, err := os.ReadFile(filepath.Join("testdata", fixture))
+		if err != nil {
+			t.Errorf("read fixture: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		if placeholder != "" {
+			id := r.URL.Path[strings.LastIndex(r.URL.Path, "/")+1:]
+			body = bytes.ReplaceAll(body, []byte(placeholder), []byte(id))
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(body)
+	}))
 	t.Cleanup(srv.Close)
 
 	return srv
