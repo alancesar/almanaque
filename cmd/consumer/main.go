@@ -9,7 +9,6 @@ import (
 	internalmetrics "fifa-dataset/internal/metrics"
 	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/usecase"
-	stdlog "log"
 	"net/http"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
@@ -31,7 +30,7 @@ const (
 func main() {
 	logger, err := internallog.New("consumer")
 	if err != nil {
-		stdlog.Fatal(err)
+		panic(err)
 	}
 
 	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{})

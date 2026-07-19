@@ -7,7 +7,6 @@ import (
 	"fifa-dataset/internal/fifa"
 	internallog "fifa-dataset/internal/log"
 	"fifa-dataset/pkg/usecase"
-	stdlog "log"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
 	"github.com/redis/go-redis/v9"
@@ -23,7 +22,7 @@ const (
 func main() {
 	logger, err := internallog.New("fifa-dataset")
 	if err != nil {
-		stdlog.Fatal(err)
+		panic(err)
 	}
 
 	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{})
