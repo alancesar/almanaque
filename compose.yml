@@ -4,6 +4,17 @@ services:
     ports:
       - "6379:6379"
 
+  postgres:
+    image: postgres:17
+    environment:
+      - POSTGRES_USER=fifa
+      - POSTGRES_PASSWORD=fifa
+      - POSTGRES_DB=fifa
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+
   prometheus:
     image: prom/prometheus:v2.55.1
     volumes:
@@ -36,3 +47,4 @@ services:
 
 volumes:
   loki-data:
+  postgres-data:

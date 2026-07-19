@@ -13,7 +13,7 @@ import (
 
 const (
 	fifaWorldCupCompetitionID = 17
-	dbPath                    = "fifa.db"
+	postgresDSN               = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
 	redisAddr                 = "localhost:6379"
 	lokiPushURL               = "http://localhost:3100/loki/api/v1/push"
 )
@@ -21,7 +21,7 @@ const (
 func main() {
 	logger := internallog.New("fifa-dataset", lokiPushURL)
 
-	repository, redisClient, err := bootstrap.NewDependencies(dbPath, redisAddr)
+	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("initialize dependencies")
 	}
