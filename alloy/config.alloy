@@ -1,2 +1,0 @@
-// Applications log directly to stdout via zerolog ConsoleWriter.
-// No log collection needed—Alloy is present for metrics only.
