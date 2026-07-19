@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/pkg/football"
 )
 
@@ -12,6 +13,7 @@ type (
 
 	SeasonRepository interface {
 		SaveSeason(ctx context.Context, season football.Season) error
+		GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error)
 	}
 
 	FetchSeason struct {
@@ -30,6 +32,12 @@ func NewFetchSeason(c SeasonClient, r SeasonRepository) *FetchSeason {
 func (uc FetchSeason) Execute(ctx context.Context, seasonID uint) error {
 	season, err := uc.c.GetSeason(seasonID)
 	if err != nil {
+		return err
+	}
+
+	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err == nil {
+		return nil
+	} else if !errors.Is(err, football.ErrRecordNotFound) {
 		return err
 	}
 

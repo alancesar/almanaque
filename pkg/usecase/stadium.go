@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/pkg/football"
 )
 
@@ -22,6 +23,7 @@ type (
 	StadiumRepository interface {
 		CityRepository
 		SaveStadium(ctx context.Context, stadium football.Stadium) error
+		GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error)
 	}
 
 	FetchStadiums struct {
@@ -67,6 +69,13 @@ func (uc *FetchStadiums) Execute(ctx context.Context, seasonID uint) error {
 			}
 
 			uc.cc[stadium.CityID] = true
+		}
+
+		if _, err := uc.r.GetStadiumByID(ctx, stadium.StadiumID); err == nil {
+			uc.sc[stadium.StadiumID] = true
+			continue
+		} else if !errors.Is(err, football.ErrRecordNotFound) {
+			return err
 		}
 
 		if err := uc.r.SaveStadium(ctx, stadium); err != nil {

@@ -2,12 +2,14 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/pkg/football"
 )
 
 type (
 	StageRepository interface {
 		SaveStage(ctx context.Context, stage football.Stage) error
+		GetStageByID(ctx context.Context, stageID uint) (football.Stage, error)
 	}
 
 	StageClient interface {
@@ -35,6 +37,12 @@ func (uc FetchStages) Execute(ctx context.Context, seasonID uint) error {
 	}
 
 	for _, stage := range stages {
+		if _, err := uc.r.GetStageByID(ctx, stage.StageID); err == nil {
+			continue
+		} else if !errors.Is(err, football.ErrRecordNotFound) {
+			return err
+		}
+
 		if err := uc.r.SaveStage(ctx, stage); err != nil {
 			return err
 		}

@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/pkg/football"
 )
 
@@ -16,10 +17,12 @@ type (
 
 	CountryRepository interface {
 		SaveCountry(ctx context.Context, country football.Country) error
+		GetCountryByCode(ctx context.Context, code string) (football.Country, error)
 	}
 
 	ConfederationRepository interface {
 		SaveConfederation(ctx context.Context, confederation football.Confederation) error
+		GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error)
 	}
 
 	SystemClient interface {
@@ -52,6 +55,12 @@ func (uc SystemSetup) Execute(ctx context.Context) error {
 	}
 
 	for _, country := range countries {
+		if _, err := uc.r.GetCountryByCode(ctx, country.CountryCode); err == nil {
+			continue
+		} else if !errors.Is(err, football.ErrRecordNotFound) {
+			return err
+		}
+
 		if err := uc.r.SaveCountry(ctx, country); err != nil {
 			return err
 		}
@@ -63,6 +72,12 @@ func (uc SystemSetup) Execute(ctx context.Context) error {
 	}
 
 	for _, confederation := range confederations {
+		if _, err := uc.r.GetConfederationByCode(ctx, confederation.ConfederationCode); err == nil {
+			continue
+		} else if !errors.Is(err, football.ErrRecordNotFound) {
+			return err
+		}
+
 		if err := uc.r.SaveConfederation(ctx, confederation); err != nil {
 			return err
 		}

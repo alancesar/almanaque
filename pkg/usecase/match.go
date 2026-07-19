@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/pkg/football"
 )
 
@@ -12,6 +13,7 @@ type (
 
 	MatchRepository interface {
 		SaveMatch(ctx context.Context, match football.Match) error
+		GetMatchByID(ctx context.Context, matchID uint) (football.Match, error)
 	}
 
 	MatchEventPublisher interface {
@@ -40,6 +42,12 @@ func (uc FetchMatches) Execute(ctx context.Context, seasonID uint) error {
 	}
 
 	for _, m := range matches {
+		if _, err := uc.r.GetMatchByID(ctx, m.MatchID); err == nil {
+			continue
+		} else if !errors.Is(err, football.ErrRecordNotFound) {
+			return err
+		}
+
 		if err := uc.r.SaveMatch(ctx, m); err != nil {
 			return err
 		}

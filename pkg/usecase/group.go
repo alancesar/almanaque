@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/pkg/football"
 )
 
@@ -12,6 +13,7 @@ type (
 
 	GroupRepository interface {
 		SaveGroup(ctx context.Context, group football.Group) error
+		GetGroupByID(ctx context.Context, groupID uint) (football.Group, error)
 	}
 
 	FetchGroups struct {
@@ -34,6 +36,12 @@ func (uc FetchGroups) Execute(ctx context.Context, seasonID uint) error {
 	}
 
 	for _, group := range groups {
+		if _, err := uc.r.GetGroupByID(ctx, group.GroupID); err == nil {
+			continue
+		} else if !errors.Is(err, football.ErrRecordNotFound) {
+			return err
+		}
+
 		if err := uc.r.SaveGroup(ctx, group); err != nil {
 			return err
 		}

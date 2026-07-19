@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/pkg/football"
 )
 
@@ -16,6 +17,7 @@ type (
 
 	TeamRepository interface {
 		SaveTeam(ctx context.Context, team football.Team) error
+		GetTeamByID(ctx context.Context, teamID uint) (football.Team, error)
 	}
 
 	SquadClient interface {
@@ -76,6 +78,13 @@ func (uc *FetchSquads) fetchAndSaveTeam(ctx context.Context, teamID uint) error 
 
 	team, err := uc.c.GetTeam(teamID)
 	if err != nil {
+		return err
+	}
+
+	if _, err := uc.r.GetTeamByID(ctx, teamID); err == nil {
+		uc.tc[teamID] = true
+		return nil
+	} else if !errors.Is(err, football.ErrRecordNotFound) {
 		return err
 	}
 
