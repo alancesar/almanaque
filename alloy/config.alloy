@@ -1,0 +1,14 @@
+local.file_match "fifa_dataset" {
+	path_targets = [{"__path__" = "/var/log/fifa-dataset/*.log", "job" = "fifa-dataset"}]
+}
+
+loki.source.file "fifa_dataset" {
+	targets    = local.file_match.fifa_dataset.targets
+	forward_to = [loki.write.local_loki.receiver]
+}
+
+loki.write "local_loki" {
+	endpoint {
+		url = "http://loki:3100/loki/api/v1/push"
+	}
+}
