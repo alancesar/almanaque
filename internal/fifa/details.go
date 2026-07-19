@@ -199,8 +199,9 @@ func (sr StaffsResponse) ToDomain() []football.MatchStaffDetails {
 	return staffs
 }
 
-func (pdr PlayerDetailResponse) ToDomain() football.MatchPlayerDetails {
+func (pdr PlayerDetailResponse) ToDomain(order uint) football.MatchPlayerDetails {
 	return football.MatchPlayerDetails{
+		Order:       order,
 		PlayerID:    stringToUint(pdr.IdPlayer),
 		ShirtNumber: pdr.ShirtNumber,
 		Status:      football.MatchPlayerStatus(pdr.Status),
@@ -213,7 +214,7 @@ func (pdr PlayerDetailResponse) ToDomain() football.MatchPlayerDetails {
 func (pdr PlayersDetailResponse) ToDomain() []football.MatchPlayerDetails {
 	players := make([]football.MatchPlayerDetails, len(pdr))
 	for i, player := range pdr {
-		players[i] = player.ToDomain()
+		players[i] = player.ToDomain(uint(i))
 	}
 
 	return players

@@ -49,6 +49,7 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		t.Fatalf("len(HomeTeam.Players) = %d, want 2", len(homeTeam.Players))
 	}
 	assertEqual(t, homeTeam.Players[0], football.MatchPlayerDetails{
+		Order:       0,
 		PlayerID:    308300,
 		ShirtNumber: 23,
 		Status:      football.MatchPlayerStatusStart,

@@ -62,6 +62,9 @@ type (
 
 	MatchPlayerDetails struct {
 		PlayerID    uint              `json:"player_id"`
+		// Order is the player's 0-based position in FIFA's per-team Players array.
+		// It's part of the primary key because FIFA gives players no ID within a match.
+		Order       uint              `json:"order"`
 		ShirtNumber uint              `json:"shirt_number"`
 		Status      MatchPlayerStatus `json:"status"`
 		Captain     bool              `json:"captain"`

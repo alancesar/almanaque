@@ -20,6 +20,10 @@ type (
 
 	MatchPlayer struct {
 		MatchDetailsKey
+		// Order is the player's 0-based position in FIFA's per-team Players
+		// array. It's part of the primary key because FIFA gives players no ID
+		// within a match.
+		Order       uint   `gorm:"primarykey"`
 		PlayerID    uint   `gorm:"primarykey"`
 		Player      Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		ShirtNumber uint
@@ -109,6 +113,7 @@ func NewMatchDetailsKey(mk football.MatchKey, teamID uint) MatchDetailsKey {
 func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPlayer {
 	return MatchPlayer{
 		MatchDetailsKey: key,
+		Order:           p.Order,
 		PlayerID:        p.PlayerID,
 		Player:          Player{PlayerID: p.PlayerID},
 		ShirtNumber:     p.ShirtNumber,
@@ -121,6 +126,7 @@ func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPla
 
 func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
 	return football.MatchPlayerDetails{
+		Order:       mp.Order,
 		PlayerID:    mp.PlayerID,
 		ShirtNumber: mp.ShirtNumber,
 		Status:      football.MatchPlayerStatus(mp.Status),
