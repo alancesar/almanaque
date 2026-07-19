@@ -230,50 +230,7 @@ func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.Match
 		return football.MatchDetails{}, err
 	}
 
-	homeTeamDetails := model.InitMatchTeamDetails(match.HomeTeam)
-	awayTeamDetails := model.InitMatchTeamDetails(match.AwayTeam)
-
-	for _, player := range players {
-		if player.TeamID == homeTeamDetails.TeamID {
-			homeTeamDetails.Players = append(homeTeamDetails.Players, player.ToDomain())
-		}
-
-		if player.TeamID == awayTeamDetails.TeamID {
-			awayTeamDetails.Players = append(awayTeamDetails.Players, player.ToDomain())
-		}
-	}
-
-	for _, booking := range bookings {
-		if booking.TeamID == homeTeamDetails.TeamID {
-			homeTeamDetails.Bookings = append(homeTeamDetails.Bookings, booking.ToDomain())
-		}
-
-		if booking.TeamID == awayTeamDetails.TeamID {
-			awayTeamDetails.Bookings = append(awayTeamDetails.Bookings, booking.ToDomain())
-		}
-	}
-
-	for _, goal := range goals {
-		if goal.PlayerTeamID == homeTeamDetails.TeamID {
-			homeTeamDetails.Goals = append(homeTeamDetails.Goals, goal.ToDomain())
-		}
-
-		if goal.TeamID == awayTeamDetails.TeamID {
-			awayTeamDetails.Goals = append(awayTeamDetails.Goals, goal.ToDomain())
-		}
-	}
-
-	for _, substitution := range substitutions {
-		if substitution.TeamID == homeTeamDetails.TeamID {
-			homeTeamDetails.Substitutions = append(homeTeamDetails.Substitutions, substitution.ToDomain())
-		}
-
-		if substitution.TeamID == awayTeamDetails.TeamID {
-			awayTeamDetails.Substitutions = append(awayTeamDetails.Substitutions, substitution.ToDomain())
-		}
-	}
-
-	return football.MatchDetails{
+	details := football.MatchDetails{
 		MatchKey: football.MatchKey{
 			MatchID:       match.MatchID,
 			CompetitionID: match.CompetitionID,
@@ -281,9 +238,16 @@ func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.Match
 			StageID:       match.StageID,
 			GroupID:       match.GroupID,
 		},
-		HomeTeam: homeTeamDetails,
-		AwayTeam: awayTeamDetails,
-	}, nil
+		HomeTeam: model.InitMatchTeamDetails(match.HomeTeam),
+		AwayTeam: model.InitMatchTeamDetails(match.AwayTeam),
+	}
+
+	appendPlayersInMatchTeamDetails(players, &details)
+	appendBookingsInMatchTeamDetails(bookings, &details)
+	appendGoalsInMatchTeamDetails(goals, &details)
+	appendSubstitutionsInMatchTeamDetails(substitutions, &details)
+
+	return details, nil
 }
 
 func (g Gorm) SaveCity(ctx context.Context, city football.City) error {
@@ -425,4 +389,52 @@ func (g Gorm) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPla
 
 func (g Gorm) save(ctx context.Context, m any) error {
 	return g.db.WithContext(ctx).Omit(clause.Associations).Save(m).Error
+}
+
+func appendPlayersInMatchTeamDetails(players []model.MatchPlayer, details *football.MatchDetails) {
+	for _, player := range players {
+		if player.TeamID == details.HomeTeam.TeamID {
+			details.HomeTeam.Players = append(details.HomeTeam.Players, player.ToDomain())
+		}
+
+		if player.TeamID == details.AwayTeam.TeamID {
+			details.AwayTeam.Players = append(details.AwayTeam.Players, player.ToDomain())
+		}
+	}
+}
+
+func appendBookingsInMatchTeamDetails(bookings []model.MatchBooking, details *football.MatchDetails) {
+	for _, booking := range bookings {
+		if booking.TeamID == details.HomeTeam.TeamID {
+			details.HomeTeam.Bookings = append(details.HomeTeam.Bookings, booking.ToDomain())
+		}
+
+		if booking.TeamID == details.AwayTeam.TeamID {
+			details.AwayTeam.Bookings = append(details.AwayTeam.Bookings, booking.ToDomain())
+		}
+	}
+}
+
+func appendGoalsInMatchTeamDetails(goals []model.MatchGoal, details *football.MatchDetails) {
+	for _, goal := range goals {
+		if goal.PlayerTeamID == details.HomeTeam.TeamID {
+			details.HomeTeam.Goals = append(details.HomeTeam.Goals, goal.ToDomain())
+		}
+
+		if goal.PlayerTeamID == details.AwayTeam.TeamID {
+			details.AwayTeam.Goals = append(details.AwayTeam.Goals, goal.ToDomain())
+		}
+	}
+}
+
+func appendSubstitutionsInMatchTeamDetails(substitutions []model.MatchSubstitution, details *football.MatchDetails) {
+	for _, substitution := range substitutions {
+		if substitution.TeamID == details.HomeTeam.TeamID {
+			details.HomeTeam.Substitutions = append(details.HomeTeam.Substitutions, substitution.ToDomain())
+		}
+
+		if substitution.TeamID == details.AwayTeam.TeamID {
+			details.AwayTeam.Substitutions = append(details.AwayTeam.Substitutions, substitution.ToDomain())
+		}
+	}
 }
