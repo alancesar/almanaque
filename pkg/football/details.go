@@ -52,7 +52,6 @@ type (
 
 	MatchTeamDetails struct {
 		TeamID        uint                       `json:"team_id"`
-		TeamName      string                     `json:"team_name"`
 		Coaches       []MatchCoachDetails        `json:"coaches"`
 		Players       []MatchPlayerDetails       `json:"players"`
 		Staffs        []MatchStaffDetails        `json:"staffs"`
@@ -62,7 +61,7 @@ type (
 	}
 
 	MatchPlayerDetails struct {
-		Player
+		PlayerID    uint              `json:"player_id"`
 		ShirtNumber uint              `json:"shirt_number"`
 		Status      MatchPlayerStatus `json:"status"`
 		Captain     bool              `json:"captain"`

@@ -38,7 +38,7 @@ func (f *fakeMatchRepository) SaveMatch(_ context.Context, match football.Match)
 	return nil
 }
 
-func (f *fakeMatchRepository) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
+func (f *fakeMatchRepository) GetMatchByID(_ context.Context, matchID uint) (football.Match, error) {
 	for _, m := range f.saved {
 		if m.MatchID == matchID {
 			return m, nil

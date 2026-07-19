@@ -119,6 +119,17 @@ func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPla
 	}
 }
 
+func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
+	return football.MatchPlayerDetails{
+		PlayerID:    mp.PlayerID,
+		ShirtNumber: mp.ShirtNumber,
+		Status:      football.MatchPlayerStatus(mp.Status),
+		Captain:     mp.Captain,
+		Position:    football.PlayerPosition(mp.Position),
+		FieldStatus: football.PlayerFieldStatus(mp.FieldStatus),
+	}
+}
+
 func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 	goal := MatchGoal{
 		MatchDetailsKey: key,
@@ -140,6 +151,18 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 	return goal
 }
 
+func (mg MatchGoal) ToDomain() football.MatchGoalDetails {
+	return football.MatchGoalDetails{
+		TeamID:         mg.TeamID,
+		PlayerID:       mg.PlayerID,
+		Order:          mg.Order,
+		Type:           football.GoalType(mg.Type),
+		AssistPlayerID: mg.AssistPlayerID,
+		Minute:         mg.Minute,
+		Period:         football.MatchPeriod(mg.Period),
+	}
+}
+
 func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchBooking {
 	booking := MatchBooking{
 		MatchDetailsKey: key,
@@ -157,6 +180,19 @@ func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchB
 	return booking
 }
 
+func (mb MatchBooking) ToDomain() football.MatchBookingDetails {
+	return football.MatchBookingDetails{
+		TeamID:   mb.TeamID,
+		PlayerID: mb.PlayerID,
+		Order:    mb.Order,
+		CoachID:  nil,
+		StaffID:  nil,
+		Card:     football.CardType(mb.Card),
+		Minute:   mb.Minute,
+		Period:   football.MatchPeriod(mb.Period),
+	}
+}
+
 func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetails) MatchSubstitution {
 	return MatchSubstitution{
 		MatchDetailsKey:    key,
@@ -169,5 +205,30 @@ func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetai
 		Period:             uint(s.Period),
 		Reason:             uint(s.Reason),
 		SubstitutePosition: uint(s.SubstitutePosition),
+	}
+}
+
+func (ms MatchSubstitution) ToDomain() football.MatchSubstitutionDetails {
+	return football.MatchSubstitutionDetails{
+		TeamID:             ms.TeamID,
+		PlayerOffID:        ms.PlayerOffID,
+		PlayerOnID:         ms.PlayerOnID,
+		Order:              ms.Order,
+		Minute:             ms.Minute,
+		Period:             football.MatchPeriod(ms.Period),
+		Reason:             football.SubstitutionReason(ms.Reason),
+		SubstitutePosition: football.PlayerPosition(ms.SubstitutePosition),
+	}
+}
+
+func InitMatchTeamDetails(team football.MatchTeam) football.MatchTeamDetails {
+	return football.MatchTeamDetails{
+		TeamID:        team.GetTeamID(),
+		Coaches:       make([]football.MatchCoachDetails, 0),
+		Players:       make([]football.MatchPlayerDetails, 0),
+		Staffs:        make([]football.MatchStaffDetails, 0),
+		Goals:         make([]football.MatchGoalDetails, 0),
+		Bookings:      make([]football.MatchBookingDetails, 0),
+		Substitutions: make([]football.MatchSubstitutionDetails, 0),
 	}
 }

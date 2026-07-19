@@ -24,9 +24,6 @@ func TestClient_GetMatchDetails(t *testing.T) {
 	if homeTeam.TeamID != 43922 {
 		t.Errorf("HomeTeam.TeamID = %d, want 43922", homeTeam.TeamID)
 	}
-	if homeTeam.TeamName != "Argentina" {
-		t.Errorf("HomeTeam.TeamName = %q, want %q", homeTeam.TeamName, "Argentina")
-	}
 
 	// Coaches/Staffs used to be hardcoded to nil in ToDomain regardless of
 	// what FIFA sent — assert they're actually mapped now.
@@ -52,11 +49,7 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		t.Fatalf("len(HomeTeam.Players) = %d, want 2", len(homeTeam.Players))
 	}
 	assertEqual(t, homeTeam.Players[0], football.MatchPlayerDetails{
-		Player: football.Player{
-			PlayerID:  308300,
-			Name:      "Emiliano MARTINEZ",
-			ShortName: "MARTINEZ E.",
-		},
+		PlayerID:    308300,
 		ShirtNumber: 23,
 		Status:      football.MatchPlayerStatusStart,
 		Captain:     false,

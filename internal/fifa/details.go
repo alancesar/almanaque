@@ -152,7 +152,6 @@ func (d MatchDetailsResponse) ToDomain() football.MatchDetails {
 func (m MatchTeamDetailsResponse) ToDomain() football.MatchTeamDetails {
 	return football.MatchTeamDetails{
 		TeamID:        stringToUint(m.IdTeam),
-		TeamName:      m.TeamName.Value(),
 		Coaches:       m.Coaches.ToDomain(),
 		Players:       m.Players.ToDomain(),
 		Staffs:        m.Staffs.ToDomain(),
@@ -202,11 +201,7 @@ func (sr StaffsResponse) ToDomain() []football.MatchStaffDetails {
 
 func (pdr PlayerDetailResponse) ToDomain() football.MatchPlayerDetails {
 	return football.MatchPlayerDetails{
-		Player: football.Player{
-			PlayerID:  stringToUint(pdr.IdPlayer),
-			Name:      pdr.PlayerName.Value(),
-			ShortName: pdr.ShortName.Value(),
-		},
+		PlayerID:    stringToUint(pdr.IdPlayer),
 		ShirtNumber: pdr.ShirtNumber,
 		Status:      football.MatchPlayerStatus(pdr.Status),
 		Captain:     pdr.Captain,
