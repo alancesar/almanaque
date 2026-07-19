@@ -6,12 +6,17 @@ import (
 	eventadapter "fifa-dataset/internal/event"
 	"fifa-dataset/internal/fifa"
 	internallog "fifa-dataset/internal/log"
+	internalmetrics "fifa-dataset/internal/metrics"
 	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/usecase"
 	stdlog "log"
+	"net/http"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
+	"github.com/ThreeDotsLabs/watermill/components/metrics"
 	"github.com/ThreeDotsLabs/watermill/message"
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
@@ -20,6 +25,7 @@ import (
 const (
 	redisAddr     = "localhost:6379"
 	consumerGroup = "fifa-dataset-match-details"
+	metricsAddr   = ":2112"
 )
 
 func main() {
@@ -56,6 +62,19 @@ func main() {
 	if err != nil {
 		logger.Fatal().Err(err).Msg("create watermill router")
 	}
+
+	registry := prometheus.NewRegistry()
+	registry.MustRegister(internalmetrics.NewStreamCollector(redisClient, string(event.MatchSaved), consumerGroup))
+	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
+
+	go func() {
+		mux := http.NewServeMux()
+		mux.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
+
+		if err := http.ListenAndServe(metricsAddr, mux); err != nil {
+			logger.Error().Err(err).Msg("metrics server stopped")
+		}
+	}()
 
 	handler := eventadapter.NewMatchSavedHandler(fetchMatchDetails)
 	router.AddConsumerHandler(
