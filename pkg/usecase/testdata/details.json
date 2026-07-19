@@ -1,0 +1,503 @@
+{
+  "IdMatch": "400128131",
+  "IdStage": "285073",
+  "IdGroup": null,
+  "IdSeason": "255711",
+  "CoverageLevel": null,
+  "IdCompetition": "17",
+  "CompetitionName": [
+    {
+      "Locale": "en-GB",
+      "Description": "FIFA World Cup™"
+    }
+  ],
+  "SeasonName": [
+    {
+      "Locale": "en-GB",
+      "Description": "FIFA World Cup Qatar 2022™"
+    }
+  ],
+  "SeasonShortName": [],
+  "Stadium": {
+    "IdStadium": "400090320",
+    "Name": [
+      {
+        "Locale": "en-GB",
+        "Description": "Ahmad Bin Ali Stadium"
+      }
+    ],
+    "Capacity": null,
+    "WebAddress": null,
+    "Built": null,
+    "Roof": false,
+    "Turf": null,
+    "IdCity": "400243268",
+    "CityName": [
+      {
+        "Locale": "en-GB",
+        "Description": "Ar-Rayyan"
+      }
+    ],
+    "IdCountry": "QAT",
+    "PostalCode": null,
+    "Street": null,
+    "Email": null,
+    "Fax": null,
+    "Phone": null,
+    "AffiliationCountry": null,
+    "AffiliationRegion": null,
+    "Latitude": null,
+    "Longitude": null,
+    "Length": null,
+    "Width": null,
+    "Properties": {
+      "IdIFES": "5047368"
+    },
+    "IsUpdateable": null
+  },
+  "ResultType": 1,
+  "MatchDay": "1",
+  "MatchNumber": 50,
+  "HomeTeamPenaltyScore": 0,
+  "AwayTeamPenaltyScore": 0,
+  "AggregateHomeTeamScore": null,
+  "AggregateAwayTeamScore": null,
+  "Weather": {
+    "Humidity": "72",
+    "Temperature": "24",
+    "WindSpeed": "3",
+    "Type": 10,
+    "TypeLocalized": [
+      {
+        "Locale": "en-GB",
+        "Description": "Clear Night"
+      }
+    ]
+  },
+  "Attendance": "45032",
+  "Date": "2022-12-03T19:00:00Z",
+  "LocalDate": "2022-12-03T22:00:00Z",
+  "MatchTime": "0'",
+  "SecondHalfTime": null,
+  "FirstHalfTime": null,
+  "FirstHalfExtraTime": null,
+  "SecondHalfExtraTime": null,
+  "Winner": "43922",
+  "Period": 10,
+  "HomeTeam": {
+    "Score": 2,
+    "Side": null,
+    "IdTeam": "43922",
+    "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/ARG",
+    "IdCountry": "ARG",
+    "TeamType": 1,
+    "AgeType": 7,
+    "Tactics": "4-3-3",
+    "TeamName": [
+      {
+        "Locale": "en-GB",
+        "Description": "Argentina"
+      }
+    ],
+    "Abbreviation": "ARG",
+    "Coaches": [
+      {
+        "IdCoach": "153933",
+        "IdCountry": "ARG",
+        "PictureUrl": null,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Roberto AYALA"
+          }
+        ],
+        "Alias": [
+          {
+            "Locale": "en-GB",
+            "Description": "AYALA"
+          }
+        ],
+        "Role": 1,
+        "SpecialStatus": null
+      },
+      {
+        "IdCoach": "183380",
+        "IdCountry": "ARG",
+        "PictureUrl": "https://digitalhub.fifa.com/transform/1cd0729f-827e-4547-b7cb-93b186c209a5/1442739826",
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Lionel SCALONI"
+          }
+        ],
+        "Alias": [
+          {
+            "Locale": "en-GB",
+            "Description": "Lionel SCALONI"
+          }
+        ],
+        "Role": 0,
+        "SpecialStatus": null
+      }
+    ],
+    "Players": [
+      {
+        "IdPlayer": "308300",
+        "IdTeam": "43922",
+        "ShirtNumber": 23,
+        "Status": 1,
+        "SpecialStatus": 2,
+        "Captain": false,
+        "PlayerName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Emiliano MARTINEZ"
+          }
+        ],
+        "ShortName": [
+          {
+            "Locale": "en-GB",
+            "Description": "MARTINEZ E."
+          }
+        ],
+        "Position": 0,
+        "PlayerPicture": {
+          "Id": "EC57583F-85ED-4B6E-B6198EC94DE13B8F",
+          "PictureUrl": "https://digitalhub.fifa.com/transform/ec57583f-85ed-4b6e-b619-8ec94de13b8f/1442740128"
+        },
+        "FieldStatus": 1,
+        "LineupX": 10.0,
+        "LineupY": 1.0
+      },
+      {
+        "IdPlayer": "401204",
+        "IdTeam": "43922",
+        "ShirtNumber": 8,
+        "Status": 1,
+        "SpecialStatus": 6,
+        "Captain": false,
+        "PlayerName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Marcos ACUNA"
+          }
+        ],
+        "ShortName": [
+          {
+            "Locale": "en-GB",
+            "Description": "ACUÑA"
+          }
+        ],
+        "Position": 1,
+        "PlayerPicture": {
+          "Id": "B1D9EBE0-067F-4246-881DED9DAB03835E",
+          "PictureUrl": "https://digitalhub.fifa.com/transform/b1d9ebe0-067f-4246-881d-ed9dab03835e/1442742836"
+        },
+        "FieldStatus": 2,
+        "LineupX": 2.0,
+        "LineupY": 4.0
+      }
+    ],
+    "Bookings": [],
+    "Goals": [
+      {
+        "Type": 2,
+        "IdPlayer": "229397",
+        "Minute": "35'",
+        "IdAssistPlayer": "339117",
+        "Period": 3,
+        "IdGoal": null,
+        "IdTeam": "43922"
+      },
+      {
+        "Type": 2,
+        "IdPlayer": "416081",
+        "Minute": "57'",
+        "IdAssistPlayer": "339117",
+        "Period": 5,
+        "IdGoal": null,
+        "IdTeam": "43922"
+      }
+    ],
+    "Substitutions": [
+      {
+        "IdEvent": null,
+        "Period": 5,
+        "Reason": 0,
+        "SubstitutePosition": 4,
+        "IdPlayerOff": "228537",
+        "IdPlayerOn": "402921",
+        "PlayerOffName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Alejandro GOMEZ"
+          }
+        ],
+        "PlayerOnName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Lisandro MARTINEZ"
+          }
+        ],
+        "Minute": "50'",
+        "IdTeam": "43922"
+      }
+    ],
+    "Staffs": [],
+    "FootballType": 0,
+    "Gender": 1,
+    "IdAssociation": "ARG",
+    "ShortClubName": "Argentina"
+  },
+  "AwayTeam": {
+    "Score": 1,
+    "Side": null,
+    "IdTeam": "43976",
+    "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/AUS",
+    "IdCountry": "AUS",
+    "TeamType": 1,
+    "AgeType": 7,
+    "Tactics": "4-4-2",
+    "TeamName": [
+      {
+        "Locale": "en-GB",
+        "Description": "Australia"
+      }
+    ],
+    "Abbreviation": "AUS",
+    "Coaches": [
+      {
+        "IdCoach": "94505",
+        "IdCountry": "AUS",
+        "PictureUrl": null,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Tony VIDMAR"
+          }
+        ],
+        "Alias": [
+          {
+            "Locale": "en-GB",
+            "Description": "Tony VIDMAR"
+          }
+        ],
+        "Role": 1,
+        "SpecialStatus": null
+      },
+      {
+        "IdCoach": "303464",
+        "IdCountry": "NED",
+        "PictureUrl": null,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "René Meulensteen"
+          }
+        ],
+        "Alias": [
+          {
+            "Locale": "en-GB",
+            "Description": "Rene MEULENSTEEN"
+          }
+        ],
+        "Role": 1,
+        "SpecialStatus": null
+      }
+    ],
+    "Players": [
+      {
+        "IdPlayer": "339117",
+        "IdTeam": "43976",
+        "ShirtNumber": 1,
+        "Status": 1,
+        "SpecialStatus": 3,
+        "Captain": true,
+        "PlayerName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Mathew RYAN"
+          }
+        ],
+        "ShortName": [
+          {
+            "Locale": "en-GB",
+            "Description": "RYAN"
+          }
+        ],
+        "Position": 0,
+        "PlayerPicture": {
+          "Id": "AB34D096-1C72-4FB0-BC8CB2181A03AFD8",
+          "PictureUrl": "https://digitalhub.fifa.com/transform/ab34d096-1c72-4fb0-bc8c-b2181a03afd8/Australia-Portraits-FIFA-World-Cup-Qatar-2022"
+        },
+        "FieldStatus": 1,
+        "LineupX": 10.0,
+        "LineupY": 1.0
+      },
+      {
+        "IdPlayer": "331149",
+        "IdTeam": "43976",
+        "ShirtNumber": 2,
+        "Status": 1,
+        "SpecialStatus": 6,
+        "Captain": false,
+        "PlayerName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Milos DEGENEK"
+          }
+        ],
+        "ShortName": [
+          {
+            "Locale": "en-GB",
+            "Description": "DEGENEK"
+          }
+        ],
+        "Position": 1,
+        "PlayerPicture": {
+          "Id": "4DB65003-9D44-4AE3-9E999C1DECDE80EE",
+          "PictureUrl": "https://digitalhub.fifa.com/transform/4db65003-9d44-4ae3-9e99-9c1decde80ee/Australia-Portraits-FIFA-World-Cup-Qatar-2022"
+        },
+        "FieldStatus": 2,
+        "LineupX": 18.0,
+        "LineupY": 4.0
+      }
+    ],
+    "Bookings": [
+      {
+        "Card": 1,
+        "Period": 3,
+        "IdEvent": null,
+        "EventNumber": null,
+        "IdPlayer": "355775",
+        "IdCoach": null,
+        "IdStaff": null,
+        "IdTeam": "43976",
+        "Minute": "15'",
+        "Reason": null
+      },
+      {
+        "Card": 1,
+        "Period": 3,
+        "IdEvent": null,
+        "EventNumber": null,
+        "IdPlayer": "331149",
+        "IdCoach": null,
+        "IdStaff": null,
+        "IdTeam": "43976",
+        "Minute": "38'",
+        "Reason": null
+      }
+    ],
+    "Goals": [
+      {
+        "Type": 3,
+        "IdPlayer": "448252",
+        "Minute": "77'",
+        "IdAssistPlayer": "308300",
+        "Period": 5,
+        "IdGoal": null,
+        "IdTeam": "43922"
+      }
+    ],
+    "Substitutions": [
+      {
+        "IdEvent": null,
+        "Period": 5,
+        "Reason": 0,
+        "SubstitutePosition": 4,
+        "IdPlayerOff": "430446",
+        "IdPlayerOn": "404319",
+        "PlayerOffName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Keanu BACCUS"
+          }
+        ],
+        "PlayerOnName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Ajdin HRUSTIC"
+          }
+        ],
+        "Minute": "58'",
+        "IdTeam": "43976"
+      }
+    ],
+    "Staffs": [],
+    "FootballType": 0,
+    "Gender": 1,
+    "IdAssociation": "AUS",
+    "ShortClubName": "Australia"
+  },
+  "BallPossession": {
+    "Intervals": [],
+    "LastX": [],
+    "OverallHome": 60.432373,
+    "OverallAway": 39.567627
+  },
+  "TerritorialPossesion": null,
+  "TerritorialThirdPossesion": null,
+  "Officials": [
+    {
+      "IdCountry": "POL",
+      "OfficialId": "327975",
+      "NameShort": [
+        {
+          "Locale": "en-gb",
+          "Description": "S. Marciniak"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Szymon MARCINIAK"
+        }
+      ],
+      "OfficialType": 1,
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Referee"
+        }
+      ]
+    },
+    {
+      "IdCountry": "POL",
+      "OfficialId": "314292",
+      "NameShort": [
+        {
+          "Locale": "en-gb",
+          "Description": "P. Sokolnicki"
+        }
+      ],
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Pawel SOKOLNICKI"
+        }
+      ],
+      "OfficialType": 2,
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Assistant Referee 1"
+        }
+      ]
+    }
+  ],
+  "MatchStatus": 0,
+  "GroupName": [],
+  "StageName": [
+    {
+      "Locale": "en-GB",
+      "Description": "Round of 16"
+    }
+  ],
+  "OfficialityStatus": 1,
+  "TimeDefined": true,
+  "Properties": {
+    "IdIFES": "128069"
+  },
+  "IsUpdateable": null
+}

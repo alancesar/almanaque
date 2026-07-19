@@ -30,11 +30,9 @@ func NewFetchMatchDetails(c MatchDetailsClient, r MatchDetailsRepository) *Fetch
 }
 
 func (uc FetchMatchDetails) Execute(ctx context.Context, matchID uint) error {
-	if _, err := uc.r.GetMatchDetails(ctx, matchID); err != nil {
-		if errors.Is(err, football.ErrRecordNotFound) {
-			return nil
-		}
-
+	if _, err := uc.r.GetMatchDetails(ctx, matchID); err == nil {
+		return nil
+	} else if !errors.Is(err, football.ErrRecordNotFound) {
 		return err
 	}
 
