@@ -52,146 +52,135 @@ func (g Gorm) SavePlayer(ctx context.Context, player football.Player) error {
 }
 
 func (g Gorm) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
-	m, err := gorm.G[model.Player](g.db).Where("player_id = ?", playerID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Player](g.db).Where("player_id = ?", playerID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Player{}, fmt.Errorf("%w: player_id %d", football.ErrRecordNotFound, playerID)
 		}
 
 		return football.Player{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error) {
-	m, err := gorm.G[model.Competition](g.db).Where("competition_id = ?", competitionID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Competition](g.db).Where("competition_id = ?", competitionID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Competition{}, fmt.Errorf("%w: competition_id %d", football.ErrRecordNotFound, competitionID)
 		}
 
 		return football.Competition{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error) {
-	m, err := gorm.G[model.Confederation](g.db).Where("confederation_code = ?", code).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Confederation](g.db).Where("confederation_code = ?", code).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Confederation{}, fmt.Errorf("%w: confederation_code %s", football.ErrRecordNotFound, code)
 		}
 
 		return football.Confederation{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetGroupByID(ctx context.Context, groupID uint) (football.Group, error) {
-	m, err := gorm.G[model.Group](g.db).Where("group_id = ?", groupID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Group](g.db).Where("group_id = ?", groupID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Group{}, fmt.Errorf("%w: group_id %d", football.ErrRecordNotFound, groupID)
 		}
 
 		return football.Group{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetCountryByCode(ctx context.Context, code string) (football.Country, error) {
-	m, err := gorm.G[model.Country](g.db).Where("country_code = ?", code).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Country](g.db).Where("country_code = ?", code).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Country{}, fmt.Errorf("%w: country_code %s", football.ErrRecordNotFound, code)
 		}
 
 		return football.Country{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
-	m, err := gorm.G[model.Match](g.db).Where("match_id = ?", matchID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Match](g.db).Where("match_id = ?", matchID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Match{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
 		}
 
 		return football.Match{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetRefereeByID(ctx context.Context, refereeID uint) (football.Referee, error) {
-	m, err := gorm.G[model.Referee](g.db).Where("referee_id = ?", refereeID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Referee](g.db).Where("referee_id = ?", refereeID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Referee{}, fmt.Errorf("%w: referee_id %d", football.ErrRecordNotFound, refereeID)
 		}
 
 		return football.Referee{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
-	m, err := gorm.G[model.Stadium](g.db).Where("stadium_id = ?", stadiumID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Stadium](g.db).Where("stadium_id = ?", stadiumID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Stadium{}, fmt.Errorf("%w: stadium_id %d", football.ErrRecordNotFound, stadiumID)
 		}
 
 		return football.Stadium{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetStageByID(ctx context.Context, stageID uint) (football.Stage, error) {
-	m, err := gorm.G[model.Stage](g.db).Where("stage_id = ?", stageID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Stage](g.db).Where("stage_id = ?", stageID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Stage{}, fmt.Errorf("%w: stage_id %d", football.ErrRecordNotFound, stageID)
 		}
 
 		return football.Stage{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
-	m, err := gorm.G[model.Team](g.db).Where("team_id = ?", teamID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Team](g.db).Where("team_id = ?", teamID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Team{}, fmt.Errorf("%w: team_id %d", football.ErrRecordNotFound, teamID)
 		}
 
 		return football.Team{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error) {
-	m, err := gorm.G[model.Season](g.db).Where("season_id = ?", seasonID).Take(ctx)
-	if err != nil {
+	if m, err := gorm.G[model.Season](g.db).Where("season_id = ?", seasonID).Take(ctx); err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return football.Season{}, fmt.Errorf("%w: season_id %d", football.ErrRecordNotFound, seasonID)
 		}
 
 		return football.Season{}, err
+	} else {
+		return m.ToDomain(), nil
 	}
-
-	return m.ToDomain(), nil
 }
 
 func (g Gorm) SaveCity(ctx context.Context, city football.City) error {
