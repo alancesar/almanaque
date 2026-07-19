@@ -2,7 +2,7 @@ package main
 
 import (
 	"context"
-	"fifa-dataset/internal/database"
+	"fifa-dataset/internal/bootstrap"
 	eventadapter "fifa-dataset/internal/event"
 	"fifa-dataset/internal/fifa"
 	internallog "fifa-dataset/internal/log"
@@ -16,13 +16,10 @@ import (
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
-	"github.com/redis/go-redis/v9"
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
-	gormlogger "gorm.io/gorm/logger"
 )
 
 const (
+	dbPath        = "fifa.db"
 	redisAddr     = "localhost:6379"
 	consumerGroup = "fifa-dataset-match-details"
 	metricsAddr   = ":2112"
@@ -32,20 +29,14 @@ const (
 func main() {
 	logger := internallog.New("consumer", lokiPushURL)
 
-	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
+	repository, redisClient, err := bootstrap.NewDependencies(dbPath, redisAddr)
 	if err != nil {
-		logger.Fatal().Err(err).Msg("open database")
-	}
-
-	repository, err := database.NewGorm(db)
-	if err != nil {
-		logger.Fatal().Err(err).Msg("create repository")
+		logger.Fatal().Err(err).Msg("initialize dependencies")
 	}
 
 	client := fifa.NewClient("https://api.fifa.com/api/v3")
 	fetchMatchDetails := usecase.NewFetchMatchDetails(client, repository)
 
-	redisClient := redis.NewClient(&redis.Options{Addr: redisAddr})
 	watermillLogger := internallog.NewWatermillAdapter(logger)
 
 	subscriber, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
