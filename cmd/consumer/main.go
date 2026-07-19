@@ -5,11 +5,11 @@ import (
 	"fifa-dataset/internal/database"
 	eventadapter "fifa-dataset/internal/event"
 	"fifa-dataset/internal/fifa"
+	internallog "fifa-dataset/internal/log"
 	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/usecase"
-	"log"
+	stdlog "log"
 
-	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/redis/go-redis/v9"
@@ -23,33 +23,38 @@ const (
 )
 
 func main() {
+	logger, err := internallog.New("consumer")
+	if err != nil {
+		stdlog.Fatal(err)
+	}
+
 	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{})
 	if err != nil {
-		log.Fatal(err)
+		logger.Fatal().Err(err).Msg("open database")
 	}
 
 	repository, err := database.NewGorm(db)
 	if err != nil {
-		log.Fatal(err)
+		logger.Fatal().Err(err).Msg("create repository")
 	}
 
 	client := fifa.NewClient("https://api.fifa.com/api/v3")
 	fetchMatchDetails := usecase.NewFetchMatchDetails(client, repository)
 
 	redisClient := redis.NewClient(&redis.Options{Addr: redisAddr})
-	logger := watermill.NewStdLogger(false, false)
+	watermillLogger := internallog.NewWatermillAdapter(logger)
 
 	subscriber, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
 		Client:        redisClient,
 		ConsumerGroup: consumerGroup,
-	}, logger)
+	}, watermillLogger)
 	if err != nil {
-		log.Fatal(err)
+		logger.Fatal().Err(err).Msg("create redis stream subscriber")
 	}
 
-	router, err := message.NewRouter(message.RouterConfig{}, logger)
+	router, err := message.NewRouter(message.RouterConfig{}, watermillLogger)
 	if err != nil {
-		log.Fatal(err)
+		logger.Fatal().Err(err).Msg("create watermill router")
 	}
 
 	handler := eventadapter.NewMatchSavedHandler(fetchMatchDetails)
@@ -61,6 +66,6 @@ func main() {
 	)
 
 	if err := router.Run(context.Background()); err != nil {
-		log.Fatal(err)
+		logger.Fatal().Err(err).Msg("run watermill router")
 	}
 }
