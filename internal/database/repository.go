@@ -228,7 +228,7 @@ func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.Match
 	}
 
 	var players []model.MatchPlayer
-	if err := g.db.Where("match_id = ?").Order("order").Find(&players).Error; err != nil {
+	if err := g.db.Where("match_id = ?", matchID).Order("sequence").Find(&players).Error; err != nil {
 		return football.MatchDetails{}, err
 	}
 
@@ -237,17 +237,17 @@ func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.Match
 	}
 
 	var bookings []model.MatchBooking
-	if err := g.db.Where("match_id = ?").Order("order").Find(&bookings).Error; err != nil {
+	if err := g.db.Where("match_id = ?", matchID).Order("sequence").Find(&bookings).Error; err != nil {
 		return football.MatchDetails{}, err
 	}
 
 	var goals []model.MatchGoal
-	if err := g.db.Where("match_id = ?").Order("order").Find(&goals).Error; err != nil {
+	if err := g.db.Where("match_id = ?", matchID).Order("sequence").Find(&goals).Error; err != nil {
 		return football.MatchDetails{}, err
 	}
 
 	var substitutions []model.MatchSubstitution
-	if err := g.db.Where("match_id = ?").Order("order").Find(&substitutions).Error; err != nil {
+	if err := g.db.Where("match_id = ?", matchID).Order("sequence").Find(&substitutions).Error; err != nil {
 		return football.MatchDetails{}, err
 	}
 

@@ -23,7 +23,7 @@ type (
 		// Order is the player's 0-based position in FIFA's per-team Players
 		// array. It's part of the primary key because FIFA gives players no ID
 		// within a match.
-		Order       uint   `gorm:"primarykey"`
+		Order       uint   `gorm:"primarykey;column:sequence"`
 		PlayerID    uint   `gorm:"primarykey"`
 		Player      Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		ShirtNumber uint
@@ -38,7 +38,7 @@ type (
 		// Order is the goal's 0-based position in FIFA's per-team Goals
 		// array. It's part of the primary key because FIFA gives goals no ID
 		// and a player can score more than once.
-		Order    uint `gorm:"primarykey"`
+		Order    uint `gorm:"primarykey;column:sequence"`
 		PlayerID uint
 		Player   Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		// PlayerTeamID is the scoring player's own team. It matches
@@ -61,7 +61,7 @@ type (
 		// Order is the booking's 0-based position in FIFA's per-team
 		// Bookings array. It's part of the primary key because FIFA gives
 		// bookings no ID and a player can be booked more than once.
-		Order    uint `gorm:"primarykey"`
+		Order    uint `gorm:"primarykey;column:sequence"`
 		PlayerID *uint
 		Player   *Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		Card     uint
@@ -74,7 +74,7 @@ type (
 		// Order is the substitution's 0-based position in FIFA's per-team
 		// Substitutions array. It's part of the primary key because FIFA
 		// gives substitutions no ID.
-		Order              uint `gorm:"primarykey"`
+		Order              uint `gorm:"primarykey;column:sequence"`
 		PlayerOffID        uint
 		PlayerOff          Player `gorm:"foreignKey:PlayerOffID;references:PlayerID"`
 		PlayerOnID         uint
