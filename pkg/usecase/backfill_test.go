@@ -130,7 +130,7 @@ func TestBackfill_Execute(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	backfill := NewBackfill(client, repository)
+	backfill := NewBackfill(client, repository, &fakeMatchEventPublisher{})
 
 	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
 		t.Fatal(err)

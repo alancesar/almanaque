@@ -3,17 +3,21 @@ package main
 import (
 	"context"
 	"fifa-dataset/internal/database"
+	eventadapter "fifa-dataset/internal/event"
 	"fifa-dataset/internal/fifa"
 	"fifa-dataset/pkg/usecase"
 	"log"
 
+	"github.com/ThreeDotsLabs/watermill"
+	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
+	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 )
 
 const (
 	fifaWorldCupCompetitionID = 17
-	qatar2022FinalMatchID     = 400128145
+	redisAddr                 = "localhost:6379"
 )
 
 func main() {
@@ -28,14 +32,16 @@ func main() {
 	}
 
 	client := fifa.NewClient("https://api.fifa.com/api/v3")
-	backfill := usecase.NewBackfill(client, repository)
 
-	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
+	redisClient := redis.NewClient(&redis.Options{Addr: redisAddr})
+	publisher, err := redisstream.NewPublisher(redisstream.PublisherConfig{Client: redisClient}, watermill.NewStdLogger(false, false))
+	if err != nil {
 		log.Fatal(err)
 	}
 
-	fetchMatchDetails := usecase.NewFetchMatchDetails(client, repository)
-	if err := fetchMatchDetails.Execute(context.Background(), qatar2022FinalMatchID); err != nil {
+	backfill := usecase.NewBackfill(client, repository, eventadapter.NewPublisher(publisher))
+
+	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
 		log.Fatal(err)
 	}
 }

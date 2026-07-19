@@ -9,7 +9,9 @@ responses into clean domain entities.
 |--------------------------|---------------------------------------------------------------------------------------------|
 | `internal/fifa`          | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
 | `internal/database`      | Persistence. `Gorm` repository, GORM models, storing/fetching domain entities.              |
+| `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
+| `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `docs/`                  | Design docs and plans.                                                                      |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, GORM's

@@ -48,7 +48,7 @@ type (
 	}
 )
 
-func NewBackfill(c BackfillClient, r BackfillRepository) *Backfill {
+func NewBackfill(c BackfillClient, r BackfillRepository, p MatchEventPublisher) *Backfill {
 	return &Backfill{
 		statsClient:  c,
 		system:       NewSystemSetup(c, r),
@@ -58,7 +58,7 @@ func NewBackfill(c BackfillClient, r BackfillRepository) *Backfill {
 		groups:       NewFetchGroups(c, r),
 		stadiums:     NewFetchStadiums(c, r),
 		squads:       NewFetchSquads(c, r),
-		matches:      NewFetchMatches(c, r),
+		matches:      NewFetchMatches(c, r, p),
 	}
 }
 

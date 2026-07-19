@@ -14,16 +14,22 @@ type (
 		SaveMatch(ctx context.Context, match football.Match) error
 	}
 
+	MatchEventPublisher interface {
+		PublishMatchSaved(ctx context.Context, match football.Match) error
+	}
+
 	FetchMatches struct {
 		c MatchClient
 		r MatchRepository
+		p MatchEventPublisher
 	}
 )
 
-func NewFetchMatches(c MatchClient, r MatchRepository) *FetchMatches {
+func NewFetchMatches(c MatchClient, r MatchRepository, p MatchEventPublisher) *FetchMatches {
 	return &FetchMatches{
 		c: c,
 		r: r,
+		p: p,
 	}
 }
 
@@ -37,7 +43,11 @@ func (uc FetchMatches) Execute(ctx context.Context, seasonID uint) error {
 		if err := uc.r.SaveMatch(ctx, m); err != nil {
 			return err
 		}
+
+		if err := uc.p.PublishMatchSaved(ctx, m); err != nil {
+			return err
+		}
 	}
 
-	return err
+	return nil
 }
