@@ -136,6 +136,10 @@ func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
 	}
 }
 
+func (mp MatchPlayer) TableName() string {
+	return "match_player"
+}
+
 func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 	goal := MatchGoal{
 		MatchDetailsKey: key,
@@ -169,6 +173,10 @@ func (mg MatchGoal) ToDomain() football.MatchGoalDetails {
 	}
 }
 
+func (mg MatchGoal) TableName() string {
+	return "match_goal"
+}
+
 func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchBooking {
 	booking := MatchBooking{
 		MatchDetailsKey: key,
@@ -199,6 +207,10 @@ func (mb MatchBooking) ToDomain() football.MatchBookingDetails {
 	}
 }
 
+func (mb MatchBooking) TableName() string {
+	return "match_booking"
+}
+
 func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetails) MatchSubstitution {
 	return MatchSubstitution{
 		MatchDetailsKey:    key,
@@ -225,6 +237,10 @@ func (ms MatchSubstitution) ToDomain() football.MatchSubstitutionDetails {
 		Reason:             football.SubstitutionReason(ms.Reason),
 		SubstitutePosition: football.PlayerPosition(ms.SubstitutePosition),
 	}
+}
+
+func (ms MatchSubstitution) TableName() string {
+	return "match_substitution"
 }
 
 func InitMatchTeamDetails(team football.MatchTeam) football.MatchTeamDetails {
