@@ -69,23 +69,29 @@ func (g Gorm) SaveCity(ctx context.Context, city football.City) error {
 }
 
 func (g Gorm) SaveCompetition(ctx context.Context, competition football.Competition) error {
-	return g.save(ctx, new(model.NewCompetition(competition)))
+	return gorm.G[model.Competition](g.db).Create(ctx, new(model.NewCompetition(competition)))
 }
 
 func (g Gorm) SaveConfederation(ctx context.Context, confederation football.Confederation) error {
-	return g.save(ctx, new(model.NewConfederation(confederation)))
+	return gorm.G[model.Confederation](g.db).
+		Omit(clause.Associations).
+		Create(ctx, new(model.NewConfederation(confederation)))
 }
 
 func (g Gorm) SaveGroup(ctx context.Context, group football.Group) error {
-	return g.save(ctx, new(model.NewGroup(group)))
+	return gorm.G[model.Group](g.db).
+		Omit(clause.Associations).
+		Create(ctx, new(model.NewGroup(group)))
 }
 
 func (g Gorm) SaveCountry(ctx context.Context, country football.Country) error {
-	return g.save(ctx, new(model.NewCountry(country)))
+	return gorm.G[model.Country](g.db).Create(ctx, new(model.NewCountry(country)))
 }
 
 func (g Gorm) SaveMatch(ctx context.Context, match football.Match) error {
-	return g.save(ctx, new(model.NewMatch(match)))
+	return gorm.G[model.Match](g.db).
+		Omit(clause.Associations).
+		Create(ctx, new(model.NewMatch(match)))
 }
 
 func (g Gorm) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
@@ -162,27 +168,37 @@ func (g Gorm) SaveMatchTimeline(ctx context.Context, timeline football.MatchTime
 }
 
 func (g Gorm) SaveReferee(ctx context.Context, referee football.Referee) error {
-	return g.save(ctx, new(model.NewReferee(referee)))
+	return gorm.G[model.Referee](g.db).Create(ctx, new(model.NewReferee(referee)))
 }
 
 func (g Gorm) SaveStadium(ctx context.Context, stadium football.Stadium) error {
-	return g.save(ctx, new(model.NewStadium(stadium)))
+	return gorm.G[model.Stadium](g.db).
+		Omit(clause.Associations).
+		Create(ctx, new(model.NewStadium(stadium)))
 }
 
 func (g Gorm) SaveStage(ctx context.Context, stage football.Stage) error {
-	return g.save(ctx, new(model.NewStage(stage)))
+	return gorm.G[model.Stage](g.db).
+		Omit(clause.Associations).
+		Create(ctx, new(model.NewStage(stage)))
 }
 
 func (g Gorm) SaveTeam(ctx context.Context, team football.Team) error {
-	return g.save(ctx, new(model.NewTeam(team)))
+	return gorm.G[model.Team](g.db).
+		Omit(clause.Associations).
+		Create(ctx, new(model.NewTeam(team)))
 }
 
 func (g Gorm) SaveSeason(ctx context.Context, season football.Season) error {
-	return g.save(ctx, new(model.NewSeason(season)))
+	return gorm.G[model.Season](g.db).
+		Omit(clause.Associations).
+		Create(ctx, new(model.NewSeason(season)))
 }
 
 func (g Gorm) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error {
-	return g.save(ctx, new(model.NewSquadPlayer(squadPlayer)))
+	return gorm.G[model.SquadPlayer](g.db).
+		Omit(clause.Associations).
+		Create(ctx, new(model.NewSquadPlayer(squadPlayer)))
 }
 
 func (g Gorm) save(ctx context.Context, m any) error {
