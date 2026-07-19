@@ -1,0 +1,24 @@
+{
+  "IdCompetition": "17",
+  "SeasonStats": [
+    {
+      "IdSeason": "285023",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA World Cup 2026™"
+        }
+      ],
+      "StartDate": "2024-01-01T00:00:00Z",
+      "EndDate": "2024-01-19T00:00:00Z",
+      "MatchesPlayed": 104,
+      "QualifiedTeams": 48,
+      "GoalsScored": 0,
+      "AverageTotalAttempts": 0.0,
+      "YellowCardsPerMatch": 0.0,
+      "RedCardsPerMatch": 0.0,
+      "GoalsPerMatch": 0.0,
+      "AverageAttendance": 0
+    }
+  ]
+}

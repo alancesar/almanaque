@@ -1,0 +1,44 @@
+{
+  "IdTeam": "1884426",
+  "IdConfederation": "CONMEBOL",
+  "ActiveStatus": null,
+  "Type": 0,
+  "AgeType": 7,
+  "FootballType": 0,
+  "Gender": 1,
+  "Name": [
+    {
+      "Locale": "en-GB",
+      "Description": "Palmeiras"
+    }
+  ],
+  "IdAssociation": "BRA",
+  "IdCity": null,
+  "Headquarters": null,
+  "TrainingCentre": null,
+  "OfficialSite": null,
+  "City": "São Paulo, São Paulo",
+  "IdCountry": "BRA",
+  "PostalCode": "05005-030",
+  "RegionName": null,
+  "ShortClubName": "Palmeiras",
+  "Abbreviation": "PAL",
+  "Street": null,
+  "FoundationYear": 1914,
+  "Stadium": null,
+  "PictureUrl": "https://api.fifa.com/api/v3/picture/teams-{format}-{size}/1884426",
+  "ThumbnailUrl": null,
+  "DisplayName": [
+    {
+      "Locale": "en-gb",
+      "Description": "PAL"
+    }
+  ],
+  "Content": [],
+  "Properties": {
+    "IdIFES": "1884426",
+    "StatsPerformIfesId": "1884426",
+    "IdStatsPerform": "b9d2xcvxxcwplyp4le9ulnlv9"
+  },
+  "IsUpdateable": null
+}

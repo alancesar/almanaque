@@ -1,0 +1,376 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdStadium": "400098290",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Atlanta Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400256355",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Atlanta"
+        }
+      ],
+      "IdCountry": "USA",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5044204"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400248370",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "BC Place Vancouver"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400248375",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Vancouver"
+        }
+      ],
+      "IdCountry": "CAN",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5002134"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400248623",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Boston Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400221953",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Boston"
+        }
+      ],
+      "IdCountry": "USA",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5007073"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400257526",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Dallas Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400221951",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Dallas"
+        }
+      ],
+      "IdCountry": "USA",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5020989"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400252150",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Guadalajara Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400222091",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Guadalajara"
+        }
+      ],
+      "IdCountry": "MEX",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5023690"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400249385",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Houston Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400249343",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Houston"
+        }
+      ],
+      "IdCountry": "USA",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5006825"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400254717",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Kansas City Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400019415",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Kansas City"
+        }
+      ],
+      "IdCountry": "USA",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5003287"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400017978",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Los Angeles Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400021920",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Los Angeles"
+        }
+      ],
+      "IdCountry": "USA",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5048026"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400222084",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Mexico City Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400222094",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Mexico City"
+        }
+      ],
+      "IdCountry": "MEX",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5000118"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdStadium": "400257525",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Miami Stadium"
+        }
+      ],
+      "Capacity": null,
+      "WebAddress": null,
+      "Built": null,
+      "Roof": false,
+      "Turf": null,
+      "IdCity": "400254039",
+      "CityName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Miami"
+        }
+      ],
+      "IdCountry": "USA",
+      "PostalCode": null,
+      "Street": null,
+      "Email": null,
+      "Fax": null,
+      "Phone": null,
+      "AffiliationCountry": null,
+      "AffiliationRegion": null,
+      "Latitude": null,
+      "Longitude": null,
+      "Length": null,
+      "Width": null,
+      "Properties": {
+        "IdIFES": "5017990"
+      },
+      "IsUpdateable": null
+    }
+  ]
+}

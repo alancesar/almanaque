@@ -1,0 +1,18 @@
+{
+  "Name": "ATLANTA",
+  "Alias": [
+    {
+      "Locale": "en-GB",
+      "Description": "Atlanta"
+    }
+  ],
+  "IdCity": "400256355",
+  "Country": "USA",
+  "State": null,
+  "Location": null,
+  "TimeZoneId": "Eastern Standard Time",
+  "Properties": {
+    "IdIFES": "usa_atlanta"
+  },
+  "IsUpdateable": null
+}

@@ -1,0 +1,17 @@
+{
+  "ContinuationToken": null,
+  "Results": [
+    {
+      "IdCountry": "BRA",
+      "Name": "Brazil",
+      "Iso3166Alpha2": "BR",
+      "Iso3166Alpha3": "BRA",
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Brazil"
+        }
+      ]
+    }
+  ]
+}

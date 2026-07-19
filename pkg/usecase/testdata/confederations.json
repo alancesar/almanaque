@@ -1,0 +1,774 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdConfederation": "CAF",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Confédération Africaine de Football"
+        }
+      ],
+      "ConfederationAcronym": [
+        {
+          "Locale": "en-GB",
+          "Description": "CAF"
+        }
+      ],
+      "PictureUrl": "https://digitalhub.fifa.com/transform/64e1bc81-4414-470e-8ec6-fd23165c3b4a/CHAN-eng-4col",
+      "DarkPictureUrl": "https://digitalhub.fifa.com/transform/452981fc-2346-4b0e-9ea6-33afc760c2be/CAF",
+      "ThumbnailPictureUrl": null,
+      "Description": [
+        {
+          "Locale": "en-GB",
+          "Description": "CAF"
+        }
+      ],
+      "WebSite": "www.cafonline.com",
+      "Address": "3 Abdel Khalek Sarwat Street, El Hay El Motamayez, P.O. Box 23",
+      "AddressLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "3 Abdel Khalek Sarwat Street, El Hay El Motamayez, P.O. Box 23"
+        }
+      ],
+      "CityName": "6TH OCTOBER CITY",
+      "CityNameLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "12566 6TH OCTOBER CITY"
+        }
+      ],
+      "Country": "EGY",
+      "ContactBusinessPhone": "+20-2/3824 7272",
+      "ContactEmail": "info@cafonline.com",
+      "ContactFax": null,
+      "ContactMediaCommunicationsPhone": null,
+      "LocationPicture": null,
+      "OrderPosition": 1,
+      "Organisation": [
+        {
+          "IdOrganisationMember": "314967",
+          "IdConfederation": "CAF",
+          "IdAssociation": "EGY",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Samson ADAMU"
+            }
+          ],
+          "FirstName": "Samson",
+          "LastName": "ADAMU",
+          "DateOfBirth": "1984-03-04T00:00:00Z",
+          "Country": "NGA",
+          "Role": 6,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Acting General Secretary"
+            }
+          ],
+          "RoleBeginDate": "2026-03-29T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2018-05-31T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "440173",
+          "IdConfederation": "CAF",
+          "IdAssociation": "EGY",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Bestine KAZADI"
+            }
+          ],
+          "FirstName": "Ditabala Bestine",
+          "LastName": "KAZADI",
+          "DateOfBirth": "1963-02-08T00:00:00Z",
+          "Country": "COD",
+          "Role": 4,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Vice President"
+            }
+          ],
+          "RoleBeginDate": "2025-04-26T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2025-04-26T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "379155",
+          "IdConfederation": "CAF",
+          "IdAssociation": "EGY",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Fouzi LEKJAA"
+            }
+          ],
+          "FirstName": "Fouzi",
+          "LastName": "LEKJAA",
+          "DateOfBirth": "1970-07-23T00:00:00Z",
+          "Country": "MAR",
+          "Role": 4,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Vice President"
+            }
+          ],
+          "RoleBeginDate": "2025-04-26T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2017-09-15T00:00:00Z"
+        }
+      ],
+      "NumberOfAssociations": 54,
+      "Properties": {
+        "IdIFES": "23913"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdConfederation": "CONCACAF",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "The Confederation of North, Central America and Caribbean Association"
+        }
+      ],
+      "ConfederationAcronym": [
+        {
+          "Locale": "en-GB",
+          "Description": "Concacaf"
+        }
+      ],
+      "PictureUrl": "https://digitalhub.fifa.com/transform/de797299-bffc-4738-a52f-5f82f8f87b8a/Con_Prm_Full_Pos_4cp_C",
+      "DarkPictureUrl": "https://digitalhub.fifa.com/transform/2a5b7135-bbbf-4bef-9fef-9de13920cca2/CONCACAF",
+      "ThumbnailPictureUrl": null,
+      "Description": [
+        {
+          "Locale": "en-GB",
+          "Description": "CONCACAF"
+        }
+      ],
+      "WebSite": "www.concacaf.com",
+      "Address": "3 MiamiCentral building, 161 NW 6th Street",
+      "AddressLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "3 MiamiCentral building,, 161 NW 6th Street"
+        }
+      ],
+      "CityName": "FL. 33136 MIAMI, FLORIDA",
+      "CityNameLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "FL. 33136 MIAMI, FLORIDA"
+        }
+      ],
+      "Country": "USA",
+      "ContactBusinessPhone": "+1-305/704 3232",
+      "ContactEmail": "general.secretariat@concacaf.org",
+      "ContactFax": "+1-305/397 8813",
+      "ContactMediaCommunicationsPhone": "+1-305/704 3232",
+      "LocationPicture": null,
+      "OrderPosition": 2,
+      "Organisation": [
+        {
+          "IdOrganisationMember": "263198",
+          "IdConfederation": "CONCACAF",
+          "IdAssociation": "USA",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Yon DE LUISA"
+            }
+          ],
+          "FirstName": "Yon",
+          "LastName": "DE LUISA PLAZAS",
+          "DateOfBirth": "1970-04-07T00:00:00Z",
+          "Country": "MEX",
+          "Role": 4,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Vice President"
+            }
+          ],
+          "RoleBeginDate": "2025-02-06T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2025-02-06T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "197347",
+          "IdConfederation": "CONCACAF",
+          "IdAssociation": "USA",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Randy HARRIS"
+            }
+          ],
+          "FirstName": "Randolph Ashton",
+          "LastName": "HARRIS",
+          "DateOfBirth": "1955-02-27T00:00:00Z",
+          "Country": "BRB",
+          "Role": 4,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Vice President"
+            }
+          ],
+          "RoleBeginDate": "2019-05-13T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2019-05-13T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "402169",
+          "IdConfederation": "CONCACAF",
+          "IdAssociation": "USA",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Alejandro LESENDE"
+            }
+          ],
+          "FirstName": "Alejandro Daniel",
+          "LastName": "LESENDE",
+          "DateOfBirth": "1970-05-06T00:00:00Z",
+          "Country": "ARG",
+          "Role": 7,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Treasurer"
+            }
+          ],
+          "RoleBeginDate": "2016-01-01T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2016-01-01T00:00:00Z"
+        }
+      ],
+      "NumberOfAssociations": 35,
+      "Properties": {
+        "IdIFES": "23914"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdConfederation": "CONMEBOL",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Confederación Sudamericana de Fútbol"
+        }
+      ],
+      "ConfederationAcronym": [
+        {
+          "Locale": "en-GB",
+          "Description": "CONMEBOL"
+        }
+      ],
+      "PictureUrl": "https://digitalhub.fifa.com/transform/85c030e2-20aa-44b1-a77e-c29f28377f27/CONMEBOL_update-131017",
+      "DarkPictureUrl": "https://digitalhub.fifa.com/transform/d615efb5-8e51-4ce9-8c93-5b27f53f0fa3/CONMEBOL",
+      "ThumbnailPictureUrl": null,
+      "Description": [
+        {
+          "Locale": "en-GB",
+          "Description": "CONMEBOL"
+        }
+      ],
+      "WebSite": "www.conmebol.com",
+      "Address": "Avda. Sudamericana y Valois Rivarola",
+      "AddressLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Autopista Aeropuerto Internacional - Km 12, Avenida Sudamericana"
+        }
+      ],
+      "CityName": "2060 LUQUE, GRAN ASUNCIÓN",
+      "CityNameLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "2060 LUQUE, GRAN ASUNCIÓN"
+        }
+      ],
+      "Country": "PAR",
+      "ContactBusinessPhone": "+595-21/517 2000",
+      "ContactEmail": "secretaria@conmebol.com",
+      "ContactFax": "+595-21/645 791",
+      "ContactMediaCommunicationsPhone": null,
+      "LocationPicture": null,
+      "OrderPosition": 3,
+      "Organisation": [
+        {
+          "IdOrganisationMember": "400816",
+          "IdConfederation": "CONMEBOL",
+          "IdAssociation": "PAR",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Jose ASTIGARRAGA"
+            }
+          ],
+          "FirstName": "Jose Manuel",
+          "LastName": "ASTIGARRAGA CAMPOS",
+          "DateOfBirth": "1964-03-27T00:00:00Z",
+          "Country": "PAR",
+          "Role": 5,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "General Secretary"
+            }
+          ],
+          "RoleBeginDate": "2016-11-01T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2016-11-01T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "318554",
+          "IdConfederation": "CONMEBOL",
+          "IdAssociation": "PAR",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Alejandro DOMINGUEZ"
+            }
+          ],
+          "FirstName": "Alejandro Guillermo",
+          "LastName": "DOMÍNGUEZ WILSON SMITH",
+          "DateOfBirth": "1972-01-25T00:00:00Z",
+          "Country": "PAR",
+          "Role": 0,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "President"
+            }
+          ],
+          "RoleBeginDate": "2016-01-26T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2016-01-26T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "417884",
+          "IdConfederation": "CONMEBOL",
+          "IdAssociation": "PAR",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Francisco EGAS"
+            }
+          ],
+          "FirstName": "Francisco Javier",
+          "LastName": "EGAS LARREATEGUI",
+          "DateOfBirth": "1977-01-01T00:00:00Z",
+          "Country": "ECU",
+          "Role": 4,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Vice President"
+            }
+          ],
+          "RoleBeginDate": "2025-01-28T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2019-05-03T00:00:00Z"
+        }
+      ],
+      "NumberOfAssociations": 10,
+      "Properties": {
+        "IdIFES": "23915"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdConfederation": "OFC",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Oceania Football Confederation"
+        }
+      ],
+      "ConfederationAcronym": [
+        {
+          "Locale": "en-GB",
+          "Description": "OFC"
+        }
+      ],
+      "PictureUrl": "https://digitalhub.fifa.com/transform/b3b3d2e6-e3c6-4341-831c-7354937d33bb/OFC-logoFINAL_3",
+      "DarkPictureUrl": "https://digitalhub.fifa.com/transform/d23b52d9-9247-4e95-a45f-fa564c90d873/OFC",
+      "ThumbnailPictureUrl": null,
+      "Description": [
+        {
+          "Locale": "en-GB",
+          "Description": "OFC"
+        }
+      ],
+      "WebSite": "www.oceaniafootball.com",
+      "Address": "P.O. Box 62-586",
+      "AddressLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "P.O. Box 62-586"
+        }
+      ],
+      "CityName": "1546 GREENLANE, AUCKLAND",
+      "CityNameLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "1546 GREENLANE, AUCKLAND"
+        }
+      ],
+      "Country": "NZL",
+      "ContactBusinessPhone": "+64-9/531 4096",
+      "ContactEmail": "admin@oceaniafootball.com",
+      "ContactFax": "+64-9/529 5143",
+      "ContactMediaCommunicationsPhone": "+64-9/531 5958",
+      "LocationPicture": null,
+      "OrderPosition": 4,
+      "Organisation": [
+        {
+          "IdOrganisationMember": "216511",
+          "IdConfederation": "OFC",
+          "IdAssociation": "NZL",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Thierry ARIIOTIMA"
+            }
+          ],
+          "FirstName": "Henri Thierry Matuanui",
+          "LastName": "ARIIOTIMA",
+          "DateOfBirth": "1956-02-24T00:00:00Z",
+          "Country": "TAH",
+          "Role": 4,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Vice President"
+            }
+          ],
+          "RoleBeginDate": "2014-07-01T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2014-07-01T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "230532",
+          "IdConfederation": "OFC",
+          "IdAssociation": "NZL",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Frederic GUILLEMONT"
+            }
+          ],
+          "FirstName": "Frédéric René Emile",
+          "LastName": "GUILLEMONT",
+          "DateOfBirth": "1971-07-12T00:00:00Z",
+          "Country": "FRA",
+          "Role": 6,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Acting General Secretary"
+            }
+          ],
+          "RoleBeginDate": "2026-05-01T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2017-04-03T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "236408",
+          "IdConfederation": "OFC",
+          "IdAssociation": "NZL",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Patrick JACQUEMET"
+            }
+          ],
+          "FirstName": "Patrick René Nicolas",
+          "LastName": "JACQUEMET",
+          "DateOfBirth": "1965-11-10T00:00:00Z",
+          "Country": "NZL",
+          "Role": 9,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Technical Director"
+            }
+          ],
+          "RoleBeginDate": "2022-02-18T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2005-01-01T00:00:00Z"
+        }
+      ],
+      "NumberOfAssociations": 11,
+      "Properties": {
+        "IdIFES": "23916"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdConfederation": "AFC",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Asian Football Confederation"
+        }
+      ],
+      "ConfederationAcronym": [
+        {
+          "Locale": "en-GB",
+          "Description": "AFC"
+        }
+      ],
+      "PictureUrl": "https://digitalhub.fifa.com/transform/95dfc60f-cacc-449f-8b9e-0411d89213d9/AFC_blu_farb",
+      "DarkPictureUrl": "https://digitalhub.fifa.com/transform/07f91626-774d-44a7-8e51-e106e829f702/AFC",
+      "ThumbnailPictureUrl": null,
+      "Description": [
+        {
+          "Locale": "en-GB",
+          "Description": "AFC"
+        }
+      ],
+      "WebSite": "www.the-afc.com",
+      "Address": "AFC House, Jalan 1 / 155B, Bukit Jalil",
+      "AddressLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "AFC House, Jalan 1 / 155B, Bukit Jalil"
+        }
+      ],
+      "CityName": "57000 KUALA LUMPUR",
+      "CityNameLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "57000 KUALA LUMPUR"
+        }
+      ],
+      "Country": "MAS",
+      "ContactBusinessPhone": "+60-3/8994 3388",
+      "ContactEmail": "media@the-afc.com",
+      "ContactFax": "+60-3/8994 2689",
+      "ContactMediaCommunicationsPhone": null,
+      "LocationPicture": null,
+      "OrderPosition": 5,
+      "Organisation": [
+        {
+          "IdOrganisationMember": "174239",
+          "IdConfederation": "AFC",
+          "IdAssociation": "MAS",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Shaikh Salman Bin Ebrahim AL KHALIFA"
+            }
+          ],
+          "FirstName": "Sh Salman Ebrahim Hamad",
+          "LastName": "ALKHALIFA",
+          "DateOfBirth": "1965-11-02T00:00:00Z",
+          "Country": "BHR",
+          "Role": 0,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "President"
+            }
+          ],
+          "RoleBeginDate": "2013-05-02T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2013-05-02T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "378865",
+          "IdConfederation": "AFC",
+          "IdAssociation": "MAS",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Ganbaatar AMGALANBAATAR"
+            }
+          ],
+          "FirstName": "Ganbaatar",
+          "LastName": "AMGALANBAATAR",
+          "DateOfBirth": "1971-03-23T00:00:00Z",
+          "Country": "MNG",
+          "Role": 4,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Vice President"
+            }
+          ],
+          "RoleBeginDate": "2019-08-21T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2019-08-21T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "179472",
+          "IdConfederation": "AFC",
+          "IdAssociation": "MAS",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Windsor JOHN"
+            }
+          ],
+          "FirstName": "Windsor Paul",
+          "LastName": "JOHN",
+          "DateOfBirth": "1961-11-06T00:00:00Z",
+          "Country": "MAS",
+          "Role": 5,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "General Secretary"
+            }
+          ],
+          "RoleBeginDate": "2015-06-29T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2013-08-01T00:00:00Z"
+        }
+      ],
+      "NumberOfAssociations": 46,
+      "Properties": {
+        "IdIFES": "25998"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdConfederation": "UEFA",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Union des associations européennes de football"
+        }
+      ],
+      "ConfederationAcronym": [
+        {
+          "Locale": "en-GB",
+          "Description": "UEFA"
+        }
+      ],
+      "PictureUrl": "https://digitalhub.fifa.com/transform/5519c3c2-511d-43aa-a227-ecd1a6ee0736/UEFA_update-021012",
+      "DarkPictureUrl": "https://digitalhub.fifa.com/transform/d7ee9fa5-7c3b-4ab8-9d67-594f792502e0/UEFA",
+      "ThumbnailPictureUrl": null,
+      "Description": [
+        {
+          "Locale": "en-GB",
+          "Description": "UEFA"
+        }
+      ],
+      "WebSite": "www.uefa.com",
+      "Address": "Route de Genève 46",
+      "AddressLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Route de Genève 46"
+        }
+      ],
+      "CityName": "1260 NYON",
+      "CityNameLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "1260 NYON"
+        }
+      ],
+      "Country": "SUI",
+      "ContactBusinessPhone": "+41-848/00 27 27",
+      "ContactEmail": "media@uefa.ch",
+      "ContactFax": "+41-848/01 27 27",
+      "ContactMediaCommunicationsPhone": "+41-848/04 27 27",
+      "LocationPicture": null,
+      "OrderPosition": 6,
+      "Organisation": [
+        {
+          "IdOrganisationMember": "331288",
+          "IdConfederation": "UEFA",
+          "IdAssociation": "SUI",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Aleksander CEFERIN"
+            }
+          ],
+          "FirstName": "Aleksander",
+          "LastName": "ČEFERIN",
+          "DateOfBirth": "1967-10-13T00:00:00Z",
+          "Country": "SVN",
+          "Role": 0,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "President"
+            }
+          ],
+          "RoleBeginDate": "2019-02-07T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2016-09-14T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "214218",
+          "IdConfederation": "UEFA",
+          "IdAssociation": "SUI",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Jesper MOLLER"
+            }
+          ],
+          "FirstName": "Jesper Møller",
+          "LastName": "CHRISTENSEN",
+          "DateOfBirth": "1963-06-09T00:00:00Z",
+          "Country": "DEN",
+          "Role": 4,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Vice President"
+            }
+          ],
+          "RoleBeginDate": "2025-08-04T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2019-02-07T00:00:00Z"
+        },
+        {
+          "IdOrganisationMember": "325679",
+          "IdConfederation": "UEFA",
+          "IdAssociation": "SUI",
+          "DisplayName": [
+            {
+              "Locale": "en-GB",
+              "Description": "Sandor CSANYI"
+            }
+          ],
+          "FirstName": "Sándor",
+          "LastName": "CSÁNYI",
+          "DateOfBirth": "1953-03-20T00:00:00Z",
+          "Country": "HUN",
+          "Role": 7,
+          "RoleTypeDescription": [
+            {
+              "Locale": "en-GB",
+              "Description": "Treasurer"
+            }
+          ],
+          "RoleBeginDate": "2025-08-04T00:00:00Z",
+          "RoleEndDate": null,
+          "OrganisationBeginDate": "2019-02-07T00:00:00Z"
+        }
+      ],
+      "NumberOfAssociations": 55,
+      "Properties": {
+        "IdIFES": "27275"
+      },
+      "IsUpdateable": null
+    }
+  ]
+}
