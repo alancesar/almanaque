@@ -38,6 +38,16 @@ func (f *fakeMatchRepository) SaveMatch(_ context.Context, match football.Match)
 	return nil
 }
 
+func (f *fakeMatchRepository) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
+	for _, m := range f.saved {
+		if m.MatchID == matchID {
+			return m, nil
+		}
+	}
+
+	return football.Match{}, football.ErrRecordNotFound
+}
+
 func (f *fakeMatchEventPublisher) PublishMatchSaved(_ context.Context, match football.Match) error {
 	if f.failsOn != 0 && match.MatchID == f.failsOn {
 		return errors.New("publish failed")

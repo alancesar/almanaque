@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/pkg/football"
 )
 
@@ -12,6 +13,7 @@ type (
 
 	MatchDetailsRepository interface {
 		SaveMatchDetails(ctx context.Context, details football.MatchDetails) error
+		GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error)
 	}
 
 	FetchMatchDetails struct {
@@ -28,6 +30,14 @@ func NewFetchMatchDetails(c MatchDetailsClient, r MatchDetailsRepository) *Fetch
 }
 
 func (uc FetchMatchDetails) Execute(ctx context.Context, matchID uint) error {
+	if _, err := uc.r.GetMatchDetails(ctx, matchID); err != nil {
+		if errors.Is(err, football.ErrRecordNotFound) {
+			return nil
+		}
+
+		return err
+	}
+
 	details, err := uc.c.GetMatchDetails(matchID)
 	if err != nil {
 		return err

@@ -9,6 +9,7 @@ import (
 type (
 	PlayerRepository interface {
 		SavePlayer(ctx context.Context, player football.Player) error
+		GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error)
 	}
 
 	TeamClient interface {
@@ -29,6 +30,7 @@ type (
 		PlayerRepository
 		TeamRepository
 		SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error
+		GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error)
 	}
 
 	FetchSquads struct {
@@ -58,7 +60,19 @@ func (uc *FetchSquads) Execute(ctx context.Context, competitionID, seasonID uint
 		}
 
 		for _, squadPlayer := range squad.Players {
-			if err := uc.r.SavePlayer(ctx, squadPlayer.Player); err != nil {
+			if _, err := uc.r.GetPlayerByID(ctx, squadPlayer.PlayerID); err != nil {
+				if !errors.Is(err, football.ErrRecordNotFound) {
+					return err
+				}
+
+				if err := uc.r.SavePlayer(ctx, squadPlayer.Player); err != nil {
+					return err
+				}
+			}
+
+			if _, err := uc.r.GetSquadPlayer(ctx, squadPlayer.TeamID, squadPlayer.PlayerID, squadPlayer.SeasonID); err == nil {
+				continue
+			} else if !errors.Is(err, football.ErrRecordNotFound) {
 				return err
 			}
 

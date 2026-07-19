@@ -33,7 +33,6 @@ func NewGorm(db *gorm.DB) (*Gorm, error) {
 		&model.Referee{},
 		&model.Match{},
 		&model.MatchEvent{},
-		&model.MatchDetailsKey{},
 		&model.MatchPlayer{},
 		&model.MatchGoal{},
 		&model.MatchBooking{},
@@ -181,6 +180,110 @@ func (g Gorm) GetSeasonByID(ctx context.Context, seasonID uint) (football.Season
 	} else {
 		return m.ToDomain(), nil
 	}
+}
+
+func (g Gorm) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error) {
+	if m, err := gorm.G[model.SquadPlayer](g.db).
+		Where("team_id = ? AND player_id = ? AND season_id = ?", teamID, playerID, seasonID).
+		Take(ctx); err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return football.SquadPlayer{}, fmt.Errorf("%w: squad_player team_id %d player_id %d season_id %d", football.ErrRecordNotFound, teamID, playerID, seasonID)
+		}
+
+		return football.SquadPlayer{}, err
+	} else {
+		return m.ToDomain(), nil
+	}
+}
+
+func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error) {
+	match, err := g.GetMatchByID(ctx, matchID)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return football.MatchDetails{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
+		}
+
+		return football.MatchDetails{}, err
+	}
+
+	var players []model.MatchPlayer
+	if err := g.db.Where("match_id = ?").Order("order").Find(&players).Error; err != nil {
+		return football.MatchDetails{}, err
+	}
+
+	if len(players) == 0 {
+		return football.MatchDetails{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
+	}
+
+	var bookings []model.MatchBooking
+	if err := g.db.Where("match_id = ?").Order("order").Find(&bookings).Error; err != nil {
+		return football.MatchDetails{}, err
+	}
+
+	var goals []model.MatchGoal
+	if err := g.db.Where("match_id = ?").Order("order").Find(&goals).Error; err != nil {
+		return football.MatchDetails{}, err
+	}
+
+	var substitutions []model.MatchSubstitution
+	if err := g.db.Where("match_id = ?").Order("order").Find(&substitutions).Error; err != nil {
+		return football.MatchDetails{}, err
+	}
+
+	homeTeamDetails := model.InitMatchTeamDetails(match.HomeTeam)
+	awayTeamDetails := model.InitMatchTeamDetails(match.AwayTeam)
+
+	for _, player := range players {
+		if player.TeamID == homeTeamDetails.TeamID {
+			homeTeamDetails.Players = append(homeTeamDetails.Players, player.ToDomain())
+		}
+
+		if player.TeamID == awayTeamDetails.TeamID {
+			awayTeamDetails.Players = append(awayTeamDetails.Players, player.ToDomain())
+		}
+	}
+
+	for _, booking := range bookings {
+		if booking.TeamID == homeTeamDetails.TeamID {
+			homeTeamDetails.Bookings = append(homeTeamDetails.Bookings, booking.ToDomain())
+		}
+
+		if booking.TeamID == awayTeamDetails.TeamID {
+			awayTeamDetails.Bookings = append(awayTeamDetails.Bookings, booking.ToDomain())
+		}
+	}
+
+	for _, goal := range goals {
+		if goal.PlayerTeamID == homeTeamDetails.TeamID {
+			homeTeamDetails.Goals = append(homeTeamDetails.Goals, goal.ToDomain())
+		}
+
+		if goal.TeamID == awayTeamDetails.TeamID {
+			awayTeamDetails.Goals = append(awayTeamDetails.Goals, goal.ToDomain())
+		}
+	}
+
+	for _, substitution := range substitutions {
+		if substitution.TeamID == homeTeamDetails.TeamID {
+			homeTeamDetails.Substitutions = append(homeTeamDetails.Substitutions, substitution.ToDomain())
+		}
+
+		if substitution.TeamID == awayTeamDetails.TeamID {
+			awayTeamDetails.Substitutions = append(awayTeamDetails.Substitutions, substitution.ToDomain())
+		}
+	}
+
+	return football.MatchDetails{
+		MatchKey: football.MatchKey{
+			MatchID:       match.MatchID,
+			CompetitionID: match.CompetitionID,
+			SeasonID:      match.SeasonID,
+			StageID:       match.StageID,
+			GroupID:       match.GroupID,
+		},
+		HomeTeam: homeTeamDetails,
+		AwayTeam: awayTeamDetails,
+	}, nil
 }
 
 func (g Gorm) SaveCity(ctx context.Context, city football.City) error {
