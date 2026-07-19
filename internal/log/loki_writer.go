@@ -60,7 +60,7 @@ func (w *LokiWriter) Write(p []byte) (int, error) {
 	resp, err := w.client.Post(w.url, "application/json", bytes.NewReader(body))
 	if err == nil {
 		_, _ = io.Copy(io.Discard, resp.Body)
-		resp.Body.Close()
+		_ = resp.Body.Close()
 	}
 
 	return len(p), nil
