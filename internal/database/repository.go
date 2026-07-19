@@ -15,10 +15,34 @@ type (
 	}
 )
 
-func NewGorm(db *gorm.DB) *Gorm {
+func NewGorm(db *gorm.DB) (*Gorm, error) {
+	if err := db.AutoMigrate(
+		&model.Country{},
+		&model.Confederation{},
+		&model.Competition{},
+		&model.Season{},
+		&model.Stage{},
+		&model.Group{},
+		&model.City{},
+		&model.Stadium{},
+		&model.Team{},
+		&model.Player{},
+		&model.SquadPlayer{},
+		&model.Referee{},
+		&model.Match{},
+		&model.MatchEvent{},
+		&model.MatchDetailsKey{},
+		&model.MatchPlayer{},
+		&model.MatchGoal{},
+		&model.MatchBooking{},
+		&model.MatchSubstitution{},
+	); err != nil {
+		return nil, err
+	}
+
 	return &Gorm{
 		db: db,
-	}
+	}, nil
 }
 
 func (g Gorm) SavePlayer(ctx context.Context, player football.Player) error {

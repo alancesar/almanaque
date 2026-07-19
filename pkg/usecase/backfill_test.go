@@ -97,30 +97,6 @@ func newBackfillDB(t *testing.T) *gorm.DB {
 		t.Fatal(err)
 	}
 
-	if err := db.AutoMigrate(
-		&model.Country{},
-		&model.Confederation{},
-		&model.Competition{},
-		&model.Season{},
-		&model.Stage{},
-		&model.Group{},
-		&model.City{},
-		&model.Stadium{},
-		&model.Team{},
-		&model.Player{},
-		&model.SquadPlayer{},
-		&model.Referee{},
-		&model.Match{},
-		&model.MatchEvent{},
-		&model.MatchDetailsKey{},
-		&model.MatchPlayer{},
-		&model.MatchGoal{},
-		&model.MatchBooking{},
-		&model.MatchSubstitution{},
-	); err != nil {
-		t.Fatal(err)
-	}
-
 	t.Cleanup(func() {
 		sqlDB, err := db.DB()
 		if err == nil {
@@ -150,7 +126,10 @@ func TestBackfill_Execute(t *testing.T) {
 	db := newBackfillDB(t)
 
 	client := fifa.NewClient(srv.URL)
-	repository := database.NewGorm(db)
+	repository, err := database.NewGorm(db)
+	if err != nil {
+		t.Fatal(err)
+	}
 	backfill := NewBackfill(client, repository)
 
 	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
