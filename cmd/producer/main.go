@@ -12,6 +12,7 @@ import (
 	"github.com/redis/go-redis/v9"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	gormlogger "gorm.io/gorm/logger"
 )
 
 const (
@@ -23,7 +24,7 @@ const (
 func main() {
 	logger := internallog.New("fifa-dataset", lokiPushURL)
 
-	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open("fifa.db"), &gorm.Config{Logger: gormlogger.Default.LogMode(gormlogger.Silent)})
 	if err != nil {
 		logger.Fatal().Err(err).Msg("open database")
 	}
