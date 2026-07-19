@@ -70,19 +70,6 @@
           "legendFormat": "p95"
         }
       ]
-    },
-    {
-      "id": 5,
-      "title": "Logs",
-      "type": "logs",
-      "datasource": { "type": "loki", "uid": "loki" },
-      "gridPos": { "h": 10, "w": 24, "x": 0, "y": 16 },
-      "targets": [
-        {
-          "datasource": { "type": "loki", "uid": "loki" },
-          "expr": "{job=\"fifa-dataset\"}"
-        }
-      ]
     }
   ]
 }
