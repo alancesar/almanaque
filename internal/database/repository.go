@@ -37,6 +37,7 @@ func NewGorm(db *gorm.DB) (*Gorm, error) {
 		&model.MatchGoal{},
 		&model.MatchBooking{},
 		&model.MatchSubstitution{},
+		&model.FailedEvent{},
 	); err != nil {
 		return nil, err
 	}
@@ -406,6 +407,15 @@ func (g Gorm) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPla
 	return gorm.G[model.SquadPlayer](g.db).
 		Omit(clause.Associations).
 		Create(ctx, new(model.NewSquadPlayer(squadPlayer)))
+}
+
+func (g Gorm) SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error {
+	return gorm.G[model.FailedEvent](g.db).Create(ctx, &model.FailedEvent{
+		EventID:   eventID,
+		EventType: eventType,
+		Payload:   payload,
+		Reason:    reason,
+	})
 }
 
 func (g Gorm) save(ctx context.Context, m any) error {

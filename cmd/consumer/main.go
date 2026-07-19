@@ -52,6 +52,8 @@ func main() {
 		logger.Fatal().Err(err).Msg("create watermill router")
 	}
 
+	router.AddMiddleware(eventadapter.NewFailedEventMiddleware(repository).Middleware)
+
 	registry := prometheus.NewRegistry()
 	registry.MustRegister(internalmetrics.NewStreamCollector(redisClient, string(event.MatchSaved), consumerGroup))
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
