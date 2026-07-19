@@ -2,8 +2,10 @@ package database
 
 import (
 	"context"
+	"errors"
 	"fifa-dataset/internal/database/model"
 	"fifa-dataset/pkg/football"
+	"fmt"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -46,11 +48,24 @@ func NewGorm(db *gorm.DB) (*Gorm, error) {
 }
 
 func (g Gorm) SavePlayer(ctx context.Context, player football.Player) error {
-	return g.save(ctx, new(model.NewPlayer(player)))
+	return gorm.G[model.Player](g.db).Create(ctx, new(model.NewPlayer(player)))
+}
+
+func (g Gorm) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
+	m, err := gorm.G[model.Player](g.db).Where("player_id = ?", playerID).Take(ctx)
+	if err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return football.Player{}, fmt.Errorf("%w: player_id %d", football.ErrRecordNotFound, playerID)
+		}
+
+		return football.Player{}, err
+	}
+
+	return m.ToDomain(), nil
 }
 
 func (g Gorm) SaveCity(ctx context.Context, city football.City) error {
-	return g.save(ctx, new(model.NewCity(city)))
+	return gorm.G[model.City](g.db).Create(ctx, new(model.NewCity(city)))
 }
 
 func (g Gorm) SaveCompetition(ctx context.Context, competition football.Competition) error {
@@ -171,5 +186,5 @@ func (g Gorm) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPla
 }
 
 func (g Gorm) save(ctx context.Context, m any) error {
-	return g.db.WithContext(ctx).Omit("created_at", clause.Associations).Save(m).Error
+	return g.db.WithContext(ctx).Omit(clause.Associations).Save(m).Error
 }
