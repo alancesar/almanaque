@@ -196,6 +196,27 @@ func (g Gorm) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uin
 	}
 }
 
+func (g Gorm) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
+	players, err := gorm.G[[]model.SquadPlayer](g.db).
+		Where("team_id = ? AND season_id = ?", teamID, seasonID).
+		Find(ctx)
+	if err != nil {
+		return football.Squad{}, err
+	}
+
+	if len(players) == 0 {
+		return football.Squad{}, fmt.Errorf("%w: team_id %d season_id %d", football.ErrRecordNotFound, teamID, seasonID)
+	}
+
+	// TODO fix me
+	return football.Squad{
+		CompetitionID: 0,
+		SeasonID:      0,
+		TeamID:        0,
+		Players:       nil,
+	}, err
+}
+
 func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error) {
 	match, err := g.GetMatchByID(ctx, matchID)
 	if err != nil {
