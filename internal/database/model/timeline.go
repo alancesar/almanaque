@@ -29,8 +29,8 @@ type (
 		SecondaryPlayer   *Player `gorm:"foreignKey:SecondaryPlayerID;references:PlayerID"`
 		Timestamp         time.Time
 		Minute            string
-		Period            uint
-		Type              uint
+		Period            string
+		Type              string
 		ScoreHome         uint
 		ScoreAway         uint
 		PenaltyScoreHome  uint
@@ -59,8 +59,8 @@ func NewMatchEvent(timeline football.MatchTimeline, e football.MatchEvent) Match
 		Order:            e.Order,
 		Timestamp:        e.Timestamp,
 		Minute:           e.Minute,
-		Period:           uint(e.Period),
-		Type:             uint(e.Type),
+		Period:           e.Period.String(),
+		Type:             e.Type.String(),
 		ScoreHome:        e.Score.Home,
 		ScoreAway:        e.Score.Away,
 		PenaltyScoreHome: e.PenaltyScore.Home,
@@ -126,8 +126,8 @@ func (e MatchEvent) ToDomain() football.MatchEvent {
 		Order:     e.Order,
 		Timestamp: e.Timestamp,
 		Minute:    e.Minute,
-		Period:    football.MatchPeriod(e.Period),
-		Type:      football.EventType(e.Type),
+		Period:    football.ParseMatchPeriod(e.Period),
+		Type:      football.ParseEventType(e.Type),
 		Score: football.Score{
 			Home: e.ScoreHome,
 			Away: e.ScoreAway,

@@ -195,3 +195,66 @@ func (f PlayerFieldStatus) String() string {
 		return "Unknown"
 	}
 }
+
+func ParseSubstitutionReason(s string) SubstitutionReason {
+	switch s {
+	case "Injury":
+		return SubstitutionReasonInjury
+	case "Tactical":
+		return SubstitutionReasonTactical
+	default:
+		return SubstitutionReasonUnknown
+	}
+}
+
+func ParseGoalType(s string) GoalType {
+	switch s {
+	case "Penalty":
+		return GoalTypePenalty
+	case "Goal":
+		return GoalTypeGoal
+	case "Own":
+		return GoalTypeOwn
+	case "SecondPenalty":
+		return GoalTypeSecondPenalty
+	default:
+		return GoalTypeUnknown
+	}
+}
+
+func ParseCardType(s string) CardType {
+	switch s {
+	case "Yellow":
+		return CardTypeYellow
+	case "Red":
+		return CardTypeRed
+	case "DoubleYellow":
+		return CardTypeDoubleYellow
+	case "All":
+		return CardTypeAll
+	default:
+		return CardTypeUnknown
+	}
+}
+
+func ParseMatchPlayerStatus(s string) MatchPlayerStatus {
+	switch s {
+	case "Start":
+		return MatchPlayerStatusStart
+	case "Sub":
+		return MatchPlayerStatusSub
+	default:
+		return MatchPlayerStatusUnknown
+	}
+}
+
+func ParsePlayerFieldStatus(s string) PlayerFieldStatus {
+	switch s {
+	case "In":
+		return PlayerFieldStatusIn
+	case "Out":
+		return PlayerFieldStatusOut
+	default:
+		return PlayerFieldStatusUnknown
+	}
+}

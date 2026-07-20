@@ -16,8 +16,8 @@ type (
 		Name              string
 		DisplayName       string
 		ShortName         string
-		Gender            uint
-		Type              uint
+		Gender            string
+		Type              string
 		CreatedAt         time.Time
 		UpdatedAt         time.Time
 	}
@@ -34,8 +34,8 @@ func NewTeam(t football.Team) Team {
 		Name:              t.Name,
 		DisplayName:       t.DisplayName,
 		ShortName:         t.ShortName,
-		Gender:            uint(t.Gender),
-		Type:              uint(t.Type),
+		Gender:            t.Gender.String(),
+		Type:              t.Type.String(),
 	}
 }
 
@@ -52,7 +52,7 @@ func (t Team) ToDomain() football.Team {
 		Name:              t.Name,
 		DisplayName:       t.DisplayName,
 		ShortName:         t.ShortName,
-		Gender:            football.Gender(t.Gender),
-		Type:              football.TeamType(t.Type),
+		Gender:            football.ParseGender(t.Gender),
+		Type:              football.ParseTeamType(t.Type),
 	}
 }

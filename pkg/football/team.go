@@ -50,3 +50,16 @@ func (t TeamType) String() string {
 		return "Unknown"
 	}
 }
+
+func ParseTeamType(s string) TeamType {
+	switch s {
+	case "Club":
+		return Club
+	case "National":
+		return National
+	case "Other":
+		return Other
+	default:
+		return UnknownTeamType
+	}
+}

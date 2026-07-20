@@ -27,10 +27,10 @@ type (
 		PlayerID    uint   `gorm:"primarykey"`
 		Player      Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
 		ShirtNumber uint
-		Status      uint
+		Status      string
 		Captain     bool
-		Position    uint
-		FieldStatus uint
+		Position    string
+		FieldStatus string
 	}
 
 	MatchGoal struct {
@@ -49,11 +49,11 @@ type (
 		// net actually plays for.
 		PlayerTeamID   uint
 		PlayerTeam     Team `gorm:"foreignKey:PlayerTeamID;references:TeamID"`
-		Type           uint
+		Type           string
 		AssistPlayerID *uint
 		AssistPlayer   *Player
 		Minute         string
-		Period         uint
+		Period         string
 	}
 
 	MatchBooking struct {
@@ -64,9 +64,9 @@ type (
 		Order    uint `gorm:"primarykey;column:sequence"`
 		PlayerID *uint
 		Player   *Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
-		Card     uint
+		Card     string
 		Minute   string
-		Period   uint
+		Period   string
 	}
 
 	MatchSubstitution struct {
@@ -80,9 +80,9 @@ type (
 		PlayerOnID         uint
 		PlayerOn           Player `gorm:"foreignKey:PlayerOnID;references:PlayerID"`
 		Minute             string
-		Period             uint
-		Reason             uint
-		SubstitutePosition uint
+		Period             string
+		Reason             string
+		SubstitutePosition string
 	}
 )
 
@@ -117,10 +117,10 @@ func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPla
 		PlayerID:        p.PlayerID,
 		Player:          Player{PlayerID: p.PlayerID},
 		ShirtNumber:     p.ShirtNumber,
-		Status:          uint(p.Status),
+		Status:          p.Status.String(),
 		Captain:         p.Captain,
-		Position:        uint(p.Position),
-		FieldStatus:     uint(p.FieldStatus),
+		Position:        p.Position.String(),
+		FieldStatus:     p.FieldStatus.String(),
 	}
 }
 
@@ -129,10 +129,10 @@ func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
 		Order:       mp.Order,
 		PlayerID:    mp.PlayerID,
 		ShirtNumber: mp.ShirtNumber,
-		Status:      football.MatchPlayerStatus(mp.Status),
+		Status:      football.ParseMatchPlayerStatus(mp.Status),
 		Captain:     mp.Captain,
-		Position:    football.PlayerPosition(mp.Position),
-		FieldStatus: football.PlayerFieldStatus(mp.FieldStatus),
+		Position:    football.ParsePlayerPosition(mp.Position),
+		FieldStatus: football.ParsePlayerFieldStatus(mp.FieldStatus),
 	}
 }
 
@@ -148,9 +148,9 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 		Player:          Player{PlayerID: g.PlayerID},
 		PlayerTeamID:    g.TeamID,
 		PlayerTeam:      Team{TeamID: g.TeamID},
-		Type:            uint(g.Type),
+		Type:            g.Type.String(),
 		Minute:          g.Minute,
-		Period:          uint(g.Period),
+		Period:          g.Period.String(),
 	}
 
 	if g.AssistPlayerID != nil {
@@ -166,10 +166,10 @@ func (mg MatchGoal) ToDomain() football.MatchGoalDetails {
 		TeamID:         mg.TeamID,
 		PlayerID:       mg.PlayerID,
 		Order:          mg.Order,
-		Type:           football.GoalType(mg.Type),
+		Type:           football.ParseGoalType(mg.Type),
 		AssistPlayerID: mg.AssistPlayerID,
 		Minute:         mg.Minute,
-		Period:         football.MatchPeriod(mg.Period),
+		Period:         football.ParseMatchPeriod(mg.Period),
 	}
 }
 
@@ -181,9 +181,9 @@ func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchB
 	booking := MatchBooking{
 		MatchDetailsKey: key,
 		Order:           b.Order,
-		Card:            uint(b.Card),
+		Card:            b.Card.String(),
 		Minute:          b.Minute,
-		Period:          uint(b.Period),
+		Period:          b.Period.String(),
 	}
 
 	if b.PlayerID != nil {
@@ -201,9 +201,9 @@ func (mb MatchBooking) ToDomain() football.MatchBookingDetails {
 		Order:    mb.Order,
 		CoachID:  nil,
 		StaffID:  nil,
-		Card:     football.CardType(mb.Card),
+		Card:     football.ParseCardType(mb.Card),
 		Minute:   mb.Minute,
-		Period:   football.MatchPeriod(mb.Period),
+		Period:   football.ParseMatchPeriod(mb.Period),
 	}
 }
 
@@ -220,9 +220,9 @@ func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetai
 		PlayerOnID:         s.PlayerOnID,
 		PlayerOn:           Player{PlayerID: s.PlayerOnID},
 		Minute:             s.Minute,
-		Period:             uint(s.Period),
-		Reason:             uint(s.Reason),
-		SubstitutePosition: uint(s.SubstitutePosition),
+		Period:             s.Period.String(),
+		Reason:             s.Reason.String(),
+		SubstitutePosition: s.SubstitutePosition.String(),
 	}
 }
 
@@ -233,9 +233,9 @@ func (ms MatchSubstitution) ToDomain() football.MatchSubstitutionDetails {
 		PlayerOnID:         ms.PlayerOnID,
 		Order:              ms.Order,
 		Minute:             ms.Minute,
-		Period:             football.MatchPeriod(ms.Period),
-		Reason:             football.SubstitutionReason(ms.Reason),
-		SubstitutePosition: football.PlayerPosition(ms.SubstitutePosition),
+		Period:             football.ParseMatchPeriod(ms.Period),
+		Reason:             football.ParseSubstitutionReason(ms.Reason),
+		SubstitutePosition: football.ParsePlayerPosition(ms.SubstitutePosition),
 	}
 }
 

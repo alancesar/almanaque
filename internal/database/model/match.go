@@ -36,8 +36,8 @@ type (
 		WinnerTeam               *Team `gorm:"foreignKey:WinnerID;references:TeamID"`
 		PlaceHolderHome          *string
 		PlaceHolderAway          *string
-		MatchStatus              uint
-		ResultType               uint
+		MatchStatus              string
+		ResultType               string
 		MatchNumber              uint
 		CreatedAt                time.Time
 		UpdatedAt                time.Time
@@ -69,8 +69,8 @@ func NewMatch(m football.Match) Match {
 		MatchTime:        m.MatchTime,
 		PlaceHolderHome:  m.PlaceHolderHome,
 		PlaceHolderAway:  m.PlaceHolderAway,
-		MatchStatus:      uint(m.MatchStatus),
-		ResultType:       uint(m.ResultType),
+		MatchStatus:      m.MatchStatus.String(),
+		ResultType:       m.ResultType.String(),
 		MatchNumber:      m.MatchNumber,
 	}
 
@@ -137,8 +137,8 @@ func (m Match) ToDomain() football.Match {
 		WinnerID:        m.WinnerID,
 		PlaceHolderHome: m.PlaceHolderHome,
 		PlaceHolderAway: m.PlaceHolderAway,
-		MatchStatus:     football.MatchStatus(m.MatchStatus),
-		ResultType:      football.ResultType(m.ResultType),
+		MatchStatus:     football.ParseMatchStatus(m.MatchStatus),
+		ResultType:      football.ParseResultType(m.ResultType),
 		MatchNumber:     m.MatchNumber,
 	}
 

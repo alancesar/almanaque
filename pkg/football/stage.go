@@ -70,3 +70,16 @@ func (s StageType) String() string {
 		return "Unknown"
 	}
 }
+
+func ParseStageType(s string) StageType {
+	switch s {
+	case "Knockout":
+		return Knockout
+	case "GroupStage":
+		return GroupStage
+	case "League":
+		return League
+	default:
+		return UnknownStageType
+	}
+}

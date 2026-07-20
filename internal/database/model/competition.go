@@ -9,7 +9,7 @@ type (
 	Competition struct {
 		CompetitionID uint `gorm:"primarykey"`
 		Name          string
-		Gender        uint
+		Gender        string
 		CreatedAt     time.Time
 		UpdatedAt     time.Time
 	}
@@ -19,7 +19,7 @@ func NewCompetition(c football.Competition) Competition {
 	return Competition{
 		CompetitionID: c.CompetitionID,
 		Name:          c.Name,
-		Gender:        uint(c.Gender),
+		Gender:        c.Gender.String(),
 	}
 }
 
@@ -31,6 +31,6 @@ func (c Competition) ToDomain() football.Competition {
 	return football.Competition{
 		CompetitionID: c.CompetitionID,
 		Name:          c.Name,
-		Gender:        football.Gender(c.Gender),
+		Gender:        football.ParseGender(c.Gender),
 	}
 }

@@ -11,7 +11,7 @@ type (
 		SeasonID  uint   `gorm:"primarykey"`
 		Season    Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
 		JerseyNum *uint
-		Position  uint
+		Position  string
 	}
 )
 
@@ -24,7 +24,7 @@ func NewSquadPlayer(s football.SquadPlayer) SquadPlayer {
 		SeasonID:  s.SeasonID,
 		Season:    Season{SeasonID: s.SeasonID},
 		JerseyNum: s.JerseyNum,
-		Position:  uint(s.Position),
+		Position:  s.Position.String(),
 	}
 }
 
@@ -40,6 +40,6 @@ func (s SquadPlayer) ToDomain() football.SquadPlayer {
 		TeamID:    s.TeamID,
 		SeasonID:  s.SeasonID,
 		JerseyNum: s.JerseyNum,
-		Position:  football.PlayerPosition(s.Position),
+		Position:  football.ParsePlayerPosition(s.Position),
 	}
 }

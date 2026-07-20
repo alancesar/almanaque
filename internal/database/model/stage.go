@@ -15,7 +15,7 @@ type (
 		Name          string
 		StartDate     time.Time
 		EndDate       time.Time
-		Type          uint
+		Type          string
 		Order         uint
 		CreatedAt     time.Time
 		UpdatedAt     time.Time
@@ -32,7 +32,7 @@ func NewStage(s football.Stage) Stage {
 		Name:          s.Name,
 		StartDate:     s.StartDate,
 		EndDate:       s.EndDate,
-		Type:          uint(s.Type),
+		Type:          s.Type.String(),
 		Order:         s.Order,
 	}
 }
@@ -49,7 +49,7 @@ func (s Stage) ToDomain() football.Stage {
 		CompetitionID: s.CompetitionID,
 		StartDate:     s.StartDate,
 		EndDate:       s.EndDate,
-		Type:          football.StageType(s.Type),
+		Type:          football.ParseStageType(s.Type),
 		Order:         s.Order,
 	}
 }

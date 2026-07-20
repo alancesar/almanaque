@@ -49,3 +49,14 @@ func (g Gender) String() string {
 		return "Unknown"
 	}
 }
+
+func ParseGender(s string) Gender {
+	switch s {
+	case "Male":
+		return Male
+	case "Female":
+		return Female
+	default:
+		return UnknownGender
+	}
+}

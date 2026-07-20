@@ -95,3 +95,42 @@ func (r RefereeRole) String() string {
 		return "Unknown"
 	}
 }
+
+func ParseRefereeRole(s string) RefereeRole {
+	switch s {
+	case "Referee":
+		return MainReferee
+	case "AssistantReferee":
+		return AssistantReferee
+	case "VideoAssistantReferee":
+		return VideoAssistantReferee
+	case "ReserveReferee":
+		return ReserveReferee
+	case "AssistantVideoAssistantReferee":
+		return AssistantVideoAssistantReferee
+	case "OffsideVideoAssistantReferee":
+		return OffsideVideoAssistantReferee
+	case "SupportVideoAssistantReferee":
+		return SupportVideoAssistantReferee
+	case "BeachSoccerReferee":
+		return BeachSoccerReferee
+	case "SecondReferee":
+		return SecondReferee
+	case "ThirdReferee":
+		return ThirdReferee
+	case "Timekeeper":
+		return Timekeeper
+	case "FutsalReferee":
+		return FutsalReferee
+	case "FutsalWomenReferee":
+		return FutsalWomenReferee
+	case "WomenReferee":
+		return WomenReferee
+	case "WomenAssistantReferee":
+		return WomenAssistantReferee
+	case "VideoMatchOfficial":
+		return VideoMatchOfficial
+	default:
+		return UnknownRole
+	}
+}

@@ -74,3 +74,26 @@ func (p PlayerPosition) String() string {
 		return "Unknown"
 	}
 }
+
+func ParsePlayerPosition(s string) PlayerPosition {
+	switch s {
+	case "Goalkeeper":
+		return Goalkeeper
+	case "Defender":
+		return Defender
+	case "Midfielder":
+		return Midfielder
+	case "Forward":
+		return Forward
+	case "Wing":
+		return Wing
+	case "Pivot":
+		return Pivot
+	case "VAR":
+		return VAR
+	case "Substitute":
+		return Substitute
+	default:
+		return UnknownPosition
+	}
+}

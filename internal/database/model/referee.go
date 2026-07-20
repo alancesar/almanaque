@@ -12,7 +12,7 @@ type (
 		Name            string
 		CountryCode     string
 		BirthDate       time.Time
-		Role            uint
+		Role            string
 		Height          uint
 		Weight          uint
 		CreatedAt       time.Time
@@ -27,7 +27,7 @@ func NewReferee(r football.Referee) Referee {
 		Name:            r.Name,
 		CountryCode:     r.CountryCode,
 		BirthDate:       r.BirthDate,
-		Role:            uint(r.Role),
+		Role:            r.Role.String(),
 		Height:          r.Height,
 		Weight:          r.Weight,
 	}
@@ -44,7 +44,7 @@ func (r Referee) ToDomain() football.Referee {
 		Name:            r.Name,
 		CountryCode:     r.CountryCode,
 		BirthDate:       r.BirthDate,
-		Role:            football.RefereeRole(r.Role),
+		Role:            football.ParseRefereeRole(r.Role),
 		Height:          r.Height,
 		Weight:          r.Weight,
 	}

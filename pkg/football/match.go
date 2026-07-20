@@ -23,6 +23,12 @@ const (
 	MatchStatusRescheduled  MatchStatus = 13
 	MatchStatusSuspended    MatchStatus = 99
 
+	// MatchStatusUnknown is not a FIFA value — it's this package's sentinel
+	// for a string ParseMatchStatus doesn't recognize (e.g. round-tripping a
+	// database row written before some MatchStatus was added). It has no
+	// FIFA number of its own, so it sits past MatchStatusSuspended's 99.
+	MatchStatusUnknown MatchStatus = 100
+
 	// ResultType values. Numbering and names follow FIFA's swagger spec
 	// (docs/swagger_v1.json, CompetitionMatch.ResultType), except that FIFA
 	// spells 0 "Unknow" and this does not.
@@ -159,6 +165,37 @@ func (s MatchStatus) String() string {
 	}
 }
 
+func ParseMatchStatus(s string) MatchStatus {
+	switch s {
+	case "Played":
+		return MatchStatusPlayed
+	case "ToBePlayed":
+		return MatchStatusToBePlayed
+	case "Live":
+		return MatchStatusLive
+	case "Abandoned":
+		return MatchStatusAbandoned
+	case "Postponed":
+		return MatchStatusPostponed
+	case "Cancelled":
+		return MatchStatusCancelled
+	case "Forfeited":
+		return MatchStatusForfeited
+	case "Delayed":
+		return MatchStatusDelayed
+	case "Interruption":
+		return MatchStatusInterruption
+	case "LineUps":
+		return MatchStatusLineUps
+	case "Rescheduled":
+		return MatchStatusRescheduled
+	case "Suspended":
+		return MatchStatusSuspended
+	default:
+		return MatchStatusUnknown
+	}
+}
+
 func (r ResultType) String() string {
 	switch r {
 	case ResultTypeNormalResult:
@@ -187,6 +224,37 @@ func (r ResultType) String() string {
 		return "Awarded"
 	default:
 		return "Unknown"
+	}
+}
+
+func ParseResultType(s string) ResultType {
+	switch s {
+	case "NormalResult":
+		return ResultTypeNormalResult
+	case "PenaltyShootout":
+		return ResultTypePenaltyShootout
+	case "ExtraTime":
+		return ResultTypeExtraTime
+	case "Aggregated":
+		return ResultTypeAggregated
+	case "AggregatedExtraTime":
+		return ResultTypeAggregatedExtraTime
+	case "AwayGoal":
+		return ResultTypeAwayGoal
+	case "AwayGoalExtraTime":
+		return ResultTypeAwayGoalExtraTime
+	case "GoldenGoal":
+		return ResultTypeGoldenGoal
+	case "SilverGoal":
+		return ResultTypeSilverGoal
+	case "TossOfCoin":
+		return ResultTypeTossOfCoin
+	case "Forfeit":
+		return ResultTypeForfeit
+	case "Awarded":
+		return ResultTypeAwarded
+	default:
+		return ResultTypeUnknown
 	}
 }
 

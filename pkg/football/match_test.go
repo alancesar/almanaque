@@ -64,3 +64,90 @@ func TestResultType_String(t *testing.T) {
 		}
 	}
 }
+
+func TestParseMatchStatus(t *testing.T) {
+	tests := []struct {
+		s    string
+		want MatchStatus
+	}{
+		{"Played", MatchStatusPlayed},
+		{"ToBePlayed", MatchStatusToBePlayed},
+		{"Live", MatchStatusLive},
+		{"Abandoned", MatchStatusAbandoned},
+		{"Postponed", MatchStatusPostponed},
+		{"Cancelled", MatchStatusCancelled},
+		{"Forfeited", MatchStatusForfeited},
+		{"Delayed", MatchStatusDelayed},
+		{"Interruption", MatchStatusInterruption},
+		{"LineUps", MatchStatusLineUps},
+		{"Rescheduled", MatchStatusRescheduled},
+		{"Suspended", MatchStatusSuspended},
+		// An unrecognized string (e.g. a future FIFA value not yet mapped)
+		// must not resolve to MatchStatusPlayed — its zero value is real.
+		{"garbage", MatchStatusUnknown},
+	}
+
+	for _, tt := range tests {
+		if got := ParseMatchStatus(tt.s); got != tt.want {
+			t.Errorf("ParseMatchStatus(%q) = %d, want %d", tt.s, uint(got), uint(tt.want))
+		}
+	}
+}
+
+func TestMatchStatus_RoundTrip(t *testing.T) {
+	statuses := []MatchStatus{
+		MatchStatusPlayed, MatchStatusToBePlayed, MatchStatusLive,
+		MatchStatusAbandoned, MatchStatusPostponed, MatchStatusCancelled,
+		MatchStatusForfeited, MatchStatusDelayed, MatchStatusInterruption,
+		MatchStatusLineUps, MatchStatusRescheduled, MatchStatusSuspended,
+	}
+
+	for _, s := range statuses {
+		if got := ParseMatchStatus(s.String()); got != s {
+			t.Errorf("ParseMatchStatus(%q) = %d, want %d", s.String(), uint(got), uint(s))
+		}
+	}
+}
+
+func TestParseResultType(t *testing.T) {
+	tests := []struct {
+		s    string
+		want ResultType
+	}{
+		{"Unknown", ResultTypeUnknown},
+		{"NormalResult", ResultTypeNormalResult},
+		{"PenaltyShootout", ResultTypePenaltyShootout},
+		{"ExtraTime", ResultTypeExtraTime},
+		{"Aggregated", ResultTypeAggregated},
+		{"AggregatedExtraTime", ResultTypeAggregatedExtraTime},
+		{"AwayGoal", ResultTypeAwayGoal},
+		{"AwayGoalExtraTime", ResultTypeAwayGoalExtraTime},
+		{"GoldenGoal", ResultTypeGoldenGoal},
+		{"SilverGoal", ResultTypeSilverGoal},
+		{"TossOfCoin", ResultTypeTossOfCoin},
+		{"Forfeit", ResultTypeForfeit},
+		{"Awarded", ResultTypeAwarded},
+		{"garbage", ResultTypeUnknown},
+	}
+
+	for _, tt := range tests {
+		if got := ParseResultType(tt.s); got != tt.want {
+			t.Errorf("ParseResultType(%q) = %d, want %d", tt.s, uint(got), uint(tt.want))
+		}
+	}
+}
+
+func TestResultType_RoundTrip(t *testing.T) {
+	results := []ResultType{
+		ResultTypeNormalResult, ResultTypePenaltyShootout, ResultTypeExtraTime,
+		ResultTypeAggregated, ResultTypeAggregatedExtraTime, ResultTypeAwayGoal,
+		ResultTypeAwayGoalExtraTime, ResultTypeGoldenGoal, ResultTypeSilverGoal,
+		ResultTypeTossOfCoin, ResultTypeForfeit, ResultTypeAwarded,
+	}
+
+	for _, r := range results {
+		if got := ParseResultType(r.String()); got != r {
+			t.Errorf("ParseResultType(%q) = %d, want %d", r.String(), uint(got), uint(r))
+		}
+	}
+}
