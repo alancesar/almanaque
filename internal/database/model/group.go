@@ -7,19 +7,16 @@ import (
 
 type (
 	Group struct {
-		GroupID       uint `gorm:"primarykey"`
-		SeasonID      uint
-		Season        Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
-		CompetitionID uint
-		Competition   Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
-		StageID       uint
-		Stage         Stage `gorm:"foreignKey:StageID;references:StageID"`
-		Name          string
-		StartDate     time.Time
-		EndDate       time.Time
-		Order         uint
-		CreatedAt     time.Time
-		UpdatedAt     time.Time
+		GroupID       uint      `db:"group_id"`
+		SeasonID      uint      `db:"season_id"`
+		CompetitionID uint      `db:"competition_id"`
+		StageID       uint      `db:"stage_id"`
+		Name          string    `db:"name"`
+		StartDate     time.Time `db:"start_date"`
+		EndDate       time.Time `db:"end_date"`
+		Order         uint      `db:"order"`
+		CreatedAt     time.Time `db:"created_at"`
+		UpdatedAt     time.Time `db:"updated_at"`
 	}
 )
 
@@ -27,11 +24,8 @@ func NewGroup(g football.Group) Group {
 	return Group{
 		GroupID:       g.GroupID,
 		SeasonID:      g.SeasonID,
-		Season:        Season{SeasonID: g.SeasonID},
 		CompetitionID: g.CompetitionID,
-		Competition:   Competition{CompetitionID: g.CompetitionID},
 		StageID:       g.StageID,
-		Stage:         Stage{StageID: g.StageID},
 		Name:          g.Name,
 		StartDate:     g.StartDate,
 		EndDate:       g.EndDate,

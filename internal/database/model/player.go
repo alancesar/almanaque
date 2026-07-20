@@ -7,14 +7,14 @@ import (
 
 type (
 	Player struct {
-		PlayerID  uint `gorm:"primarykey"`
-		Name      string
-		ShortName string
-		BirthDate time.Time
-		Weight    float32
-		Height    float32
-		CreatedAt time.Time
-		UpdatedAt time.Time
+		PlayerID  uint      `db:"player_id"`
+		Name      string    `db:"name"`
+		ShortName string    `db:"short_name"`
+		BirthDate time.Time `db:"birth_date"`
+		Weight    float32   `db:"weight"`
+		Height    float32   `db:"height"`
+		CreatedAt time.Time `db:"created_at"`
+		UpdatedAt time.Time `db:"updated_at"`
 	}
 )
 

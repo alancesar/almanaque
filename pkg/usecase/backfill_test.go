@@ -3,9 +3,10 @@ package usecase
 import (
 	"bytes"
 	"context"
+	"fifa-dataset/internal/bootstrap"
 	"fifa-dataset/internal/database"
-	"fifa-dataset/internal/database/model"
 	"fifa-dataset/internal/fifa"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -13,8 +14,9 @@ import (
 	"strings"
 	"testing"
 
-	"gorm.io/driver/sqlite"
-	"gorm.io/gorm"
+	"github.com/jmoiron/sqlx"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
 const (
@@ -22,6 +24,9 @@ const (
 
 	cityFixtureID = "400256355"
 	teamFixtureID = "1884426"
+
+	testDSN      = "host=localhost user=fifa password=fifa dbname=fifa_test port=5432 sslmode=disable"
+	testAdminDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
 )
 
 type fakeLogger struct{}
@@ -91,37 +96,70 @@ func newBackfillStub(t *testing.T) *httptest.Server {
 	return srv
 }
 
-func newBackfillDB(t *testing.T) *gorm.DB {
+// newBackfillDB connects to a dedicated fifa_test database on the same local
+// Postgres instance compose.yml provisions, creating it on first use,
+// migrating it, and truncating every table so each test starts from a clean
+// slate regardless of what a previous run left behind. Requires
+// `docker compose up postgres` running.
+func newBackfillDB(t *testing.T) *sqlx.DB {
 	t.Helper()
 
-	dbPath := filepath.Join(t.TempDir(), "backfill.db")
-
-	db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{})
+	db, err := sqlx.Connect("pgx", testDSN)
 	if err != nil {
+		admin, adminErr := sqlx.Connect("pgx", testAdminDSN)
+		if adminErr != nil {
+			t.Fatalf("connect to fifa_test failed (%v) and admin connect to fifa failed (%v) — is `docker compose up postgres` running?", err, adminErr)
+		}
+
+		if _, err := admin.Exec("CREATE DATABASE fifa_test"); err != nil {
+			admin.Close()
+			t.Fatalf("create fifa_test database: %v", err)
+		}
+		admin.Close()
+
+		db, err = sqlx.Connect("pgx", testDSN)
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	if err := bootstrap.MigrateUp(db.DB); err != nil {
+		t.Fatal(err)
+	}
+
+	if _, err := db.Exec(`TRUNCATE TABLE
+		match_substitution, match_booking, match_goal, match_player, match_timeline, match,
+		squad_player, team, stadium, "group", stage, season, competition, confederation, country,
+		city, referee, player, failed_event
+		RESTART IDENTITY CASCADE`); err != nil {
 		t.Fatal(err)
 	}
 
 	t.Cleanup(func() {
-		sqlDB, err := db.DB()
-		if err == nil {
-			_ = sqlDB.Close()
-		}
-		_ = os.Remove(dbPath)
+		_ = db.Close()
 	})
 
 	return db
 }
 
-func assertCount(t *testing.T, db *gorm.DB, m any, want int64) {
+func mustExec(t *testing.T, db *sqlx.DB, query string, args ...any) {
 	t.Helper()
 
-	var got int64
-	if err := db.Model(m).Count(&got).Error; err != nil {
+	if _, err := db.Exec(query, args...); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertCount(t *testing.T, db *sqlx.DB, table string, want int) {
+	t.Helper()
+
+	var got int
+	if err := db.Get(&got, fmt.Sprintf("SELECT COUNT(*) FROM %q", table)); err != nil {
 		t.Fatal(err)
 	}
 
 	if got != want {
-		t.Errorf("%T count = %d, want %d", m, got, want)
+		t.Errorf("%s count = %d, want %d", table, got, want)
 	}
 }
 
@@ -130,45 +168,43 @@ func TestBackfill_Execute(t *testing.T) {
 	db := newBackfillDB(t)
 
 	client := fifa.NewClient(srv.URL)
-	repository, err := database.NewGorm(db)
-	if err != nil {
-		t.Fatal(err)
-	}
+	repository := database.NewPostgres(db)
 	backfill := NewBackfill(client, repository, &fakeMatchEventPublisher{}, fakeLogger{})
 
 	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
 		t.Fatal(err)
 	}
 
-	assertCount(t, db, &model.Country{}, 1)
-	assertCount(t, db, &model.Confederation{}, 6)
-	assertCount(t, db, &model.Competition{}, 1)
-	assertCount(t, db, &model.Season{}, 1)
-	assertCount(t, db, &model.Stage{}, 7)
-	assertCount(t, db, &model.Group{}, 10)
-	assertCount(t, db, &model.City{}, 10)
-	assertCount(t, db, &model.Stadium{}, 10)
-	assertCount(t, db, &model.Team{}, 3)
-	assertCount(t, db, &model.Player{}, 30)
-	assertCount(t, db, &model.SquadPlayer{}, 30)
-	assertCount(t, db, &model.Match{}, 10)
+	assertCount(t, db, "country", 7)
+	assertCount(t, db, "confederation", 6)
+	assertCount(t, db, "competition", 1)
+	assertCount(t, db, "season", 1)
+	assertCount(t, db, "stage", 7)
+	assertCount(t, db, "group", 10)
+	assertCount(t, db, "city", 10)
+	assertCount(t, db, "stadium", 10)
+	assertCount(t, db, "team", 3)
+	assertCount(t, db, "player", 30)
+	assertCount(t, db, "squad_player", 30)
+	assertCount(t, db, "match", 10)
 
-	var competition model.Competition
-	if err := db.First(&competition, fifaWorldCupCompetitionID).Error; err != nil {
+	var competitionName string
+	if err := db.Get(&competitionName, "SELECT name FROM competition WHERE competition_id = $1", fifaWorldCupCompetitionID); err != nil {
 		t.Fatal(err)
 	}
-	if competition.Name != "FIFA World Cup™" {
-		t.Errorf("competition.Name = %q, want %q", competition.Name, "FIFA World Cup™")
+	if competitionName != "FIFA World Cup™" {
+		t.Errorf("competition.Name = %q, want %q", competitionName, "FIFA World Cup™")
 	}
 
-	var match model.Match
-	if err := db.First(&match).Error; err != nil {
+	var seasonID, homeTeamID, awayTeamID uint
+	if err := db.QueryRow("SELECT season_id, home_team_id, away_team_id FROM match ORDER BY match_id LIMIT 1").
+		Scan(&seasonID, &homeTeamID, &awayTeamID); err != nil {
 		t.Fatal(err)
 	}
-	if match.SeasonID != 285023 {
-		t.Errorf("match.SeasonID = %d, want 285023", match.SeasonID)
+	if seasonID != 285023 {
+		t.Errorf("match.SeasonID = %d, want 285023", seasonID)
 	}
-	if match.HomeTeamID == 0 || match.AwayTeamID == 0 {
-		t.Errorf("match has zero-value team IDs: home=%d away=%d", match.HomeTeamID, match.AwayTeamID)
+	if homeTeamID == 0 || awayTeamID == 0 {
+		t.Errorf("match has zero-value team IDs: home=%d away=%d", homeTeamID, awayTeamID)
 	}
 }

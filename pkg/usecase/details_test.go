@@ -3,7 +3,6 @@ package usecase
 import (
 	"context"
 	"fifa-dataset/internal/database"
-	"fifa-dataset/internal/database/model"
 	"fifa-dataset/internal/fifa"
 	"fifa-dataset/pkg/football"
 	"net/http"
@@ -40,18 +39,39 @@ func newMatchDetailsStub(t *testing.T) *httptest.Server {
 	return srv
 }
 
+// matchDetailsFixturePlayerIDs are every player ID details.json's home/away
+// Players, Goals, Bookings, and Substitutions entries reference. Real FK
+// constraints mean each needs a row in player before the fixture's
+// match_player/match_goal/match_booking/match_substitution rows can save —
+// in production these come from FetchSquads running first; this test skips
+// straight to match details, so it seeds them directly.
+var matchDetailsFixturePlayerIDs = []uint{
+	228537, 229397, 308300, 331149, 339117, 355775, 401204, 402921, 404319, 416081, 430446, 448252,
+}
+
 func TestFetchMatchDetails_Execute(t *testing.T) {
 	srv := newMatchDetailsStub(t)
 	db := newBackfillDB(t)
 
 	client := fifa.NewClient(srv.URL)
-	repository, err := database.NewGorm(db)
-	if err != nil {
-		t.Fatal(err)
-	}
+	repository := database.NewPostgres(db)
 
 	// GetMatchDetails looks up the Match row first, so one must already
-	// exist before Execute can fetch and save its details.
+	// exist before Execute can fetch and save its details. Real FK
+	// constraints also mean the match's competition/season/stage/teams, and
+	// every player the fixture's details reference, must already exist.
+	mustExec(t, db, `INSERT INTO country (country_code, name) VALUES ('BRA', 'Brazil')`)
+	mustExec(t, db, `INSERT INTO confederation (confederation_code, name, country_code) VALUES ('CONMEBOL', 'CONMEBOL', 'BRA')`)
+	mustExec(t, db, `INSERT INTO stadium (stadium_id, name) VALUES (0, 'Test Stadium')`)
+	mustExec(t, db, `INSERT INTO competition (competition_id, name) VALUES (17, 'FIFA World Cup')`)
+	mustExec(t, db, `INSERT INTO season (season_id, competition_id, name) VALUES (255711, 17, 'Qatar 2022')`)
+	mustExec(t, db, `INSERT INTO stage (stage_id, season_id, competition_id, name) VALUES (285073, 255711, 17, 'Final')`)
+	mustExec(t, db, `INSERT INTO team (team_id, country_code, confederation_code, name) VALUES (43922, 'BRA', 'CONMEBOL', 'Team A')`)
+	mustExec(t, db, `INSERT INTO team (team_id, country_code, confederation_code, name) VALUES (43976, 'BRA', 'CONMEBOL', 'Team B')`)
+	for _, playerID := range matchDetailsFixturePlayerIDs {
+		mustExec(t, db, `INSERT INTO player (player_id, name) VALUES ($1, 'Player')`, playerID)
+	}
+
 	match := football.Match{
 		MatchKey: football.MatchKey{
 			MatchID:       matchDetailsFixtureID,
@@ -71,10 +91,10 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertCount(t, db, &model.MatchPlayer{}, 4)
-	assertCount(t, db, &model.MatchGoal{}, 3)
-	assertCount(t, db, &model.MatchBooking{}, 2)
-	assertCount(t, db, &model.MatchSubstitution{}, 2)
+	assertCount(t, db, "match_player", 4)
+	assertCount(t, db, "match_goal", 3)
+	assertCount(t, db, "match_booking", 2)
+	assertCount(t, db, "match_substitution", 2)
 
 	// Details are already saved, so a second Execute must be a no-op rather
 	// than re-fetching and re-saving (or erroring).
@@ -82,8 +102,8 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertCount(t, db, &model.MatchPlayer{}, 4)
-	assertCount(t, db, &model.MatchGoal{}, 3)
-	assertCount(t, db, &model.MatchBooking{}, 2)
-	assertCount(t, db, &model.MatchSubstitution{}, 2)
+	assertCount(t, db, "match_player", 4)
+	assertCount(t, db, "match_goal", 3)
+	assertCount(t, db, "match_booking", 2)
+	assertCount(t, db, "match_substitution", 2)
 }

@@ -7,41 +7,32 @@ import (
 
 type (
 	MatchEvent struct {
-		EventID           uint  `gorm:"primarykey"`
-		MatchID           uint  `gorm:"primarykey"`
-		Match             Match `gorm:"foreignKey:MatchID;references:MatchID"`
-		CompetitionID     uint
-		Competition       Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
-		SeasonID          uint
-		Season            Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
-		StageID           uint
-		Stage             Stage `gorm:"foreignKey:StageID;references:StageID"`
-		GroupID           *uint
-		Group             *Group `gorm:"foreignKey:GroupID;references:GroupID"`
-		Order             uint   `gorm:"column:sequence"`
-		TeamID            *uint
-		Team              *Team `gorm:"foreignKey:TeamID;references:TeamID"`
-		PlayerID          *uint
-		Player            *Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
-		SecondaryTeamID   *uint
-		SecondaryTeam     *Team `gorm:"foreignKey:SecondaryTeamID;references:TeamID"`
-		SecondaryPlayerID *uint
-		SecondaryPlayer   *Player `gorm:"foreignKey:SecondaryPlayerID;references:PlayerID"`
-		Timestamp         time.Time
-		Minute            string
-		Period            string
-		Type              string
-		ScoreHome         uint
-		ScoreAway         uint
-		PenaltyScoreHome  uint
-		PenaltyScoreAway  uint
-		Description       *string
-		PositionX         *float64
-		PositionY         *float64
-		GoalPositionY     *float64
-		GoalPositionZ     *float64
-		CreatedAt         time.Time
-		UpdatedAt         time.Time
+		EventID           uint      `db:"event_id"`
+		MatchID           uint      `db:"match_id"`
+		CompetitionID     uint      `db:"competition_id"`
+		SeasonID          uint      `db:"season_id"`
+		StageID           uint      `db:"stage_id"`
+		GroupID           *uint     `db:"group_id"`
+		Order             uint      `db:"sequence"`
+		TeamID            *uint     `db:"team_id"`
+		PlayerID          *uint     `db:"player_id"`
+		SecondaryTeamID   *uint     `db:"secondary_team_id"`
+		SecondaryPlayerID *uint     `db:"secondary_player_id"`
+		Timestamp         time.Time `db:"timestamp"`
+		Minute            string    `db:"minute"`
+		Period            string    `db:"period"`
+		Type              string    `db:"type"`
+		ScoreHome         uint      `db:"score_home"`
+		ScoreAway         uint      `db:"score_away"`
+		PenaltyScoreHome  uint      `db:"penalty_score_home"`
+		PenaltyScoreAway  uint      `db:"penalty_score_away"`
+		Description       *string   `db:"description"`
+		PositionX         *float64  `db:"position_x"`
+		PositionY         *float64  `db:"position_y"`
+		GoalPositionY     *float64  `db:"goal_position_y"`
+		GoalPositionZ     *float64  `db:"goal_position_z"`
+		CreatedAt         time.Time `db:"created_at"`
+		UpdatedAt         time.Time `db:"updated_at"`
 	}
 )
 
@@ -49,13 +40,10 @@ func NewMatchEvent(timeline football.MatchTimeline, e football.MatchEvent) Match
 	db := MatchEvent{
 		EventID:          e.EventID,
 		MatchID:          timeline.MatchID,
-		Match:            Match{MatchID: timeline.MatchID},
 		CompetitionID:    timeline.CompetitionID,
-		Competition:      Competition{CompetitionID: timeline.CompetitionID},
 		SeasonID:         timeline.SeasonID,
-		Season:           Season{SeasonID: timeline.SeasonID},
 		StageID:          timeline.StageID,
-		Stage:            Stage{StageID: timeline.StageID},
+		GroupID:          timeline.GroupID,
 		Order:            e.Order,
 		Timestamp:        e.Timestamp,
 		Minute:           e.Minute,
@@ -68,39 +56,20 @@ func NewMatchEvent(timeline football.MatchTimeline, e football.MatchEvent) Match
 		Description:      e.Description,
 	}
 
-	if timeline.GroupID != nil {
-		db.GroupID = timeline.GroupID
-		db.Group = &Group{
-			GroupID: *timeline.GroupID,
-		}
-	}
-
 	if e.Team != nil {
 		db.TeamID = &e.Team.TeamID
-		db.Team = &Team{
-			TeamID: e.Team.TeamID,
-		}
 	}
 
 	if e.Player != nil {
 		db.PlayerID = &e.Player.PlayerID
-		db.Player = &Player{
-			PlayerID: e.Player.PlayerID,
-		}
 	}
 
 	if e.SecondaryTeam != nil {
 		db.SecondaryTeamID = &e.SecondaryTeam.TeamID
-		db.SecondaryTeam = &Team{
-			TeamID: e.SecondaryTeam.TeamID,
-		}
 	}
 
 	if e.SecondaryPlayer != nil {
 		db.SecondaryPlayerID = &e.SecondaryPlayer.PlayerID
-		db.SecondaryPlayer = &Player{
-			PlayerID: e.SecondaryPlayer.PlayerID,
-		}
 	}
 
 	if e.Position != nil {
@@ -139,35 +108,19 @@ func (e MatchEvent) ToDomain() football.MatchEvent {
 		Description: e.Description,
 	}
 
-	switch {
-	case e.Team != nil:
-		team := e.Team.ToDomain()
-		d.Team = &team
-	case e.TeamID != nil:
+	if e.TeamID != nil {
 		d.Team = &football.Team{TeamID: *e.TeamID}
 	}
 
-	switch {
-	case e.Player != nil:
-		player := e.Player.ToDomain()
-		d.Player = &player
-	case e.PlayerID != nil:
+	if e.PlayerID != nil {
 		d.Player = &football.Player{PlayerID: *e.PlayerID}
 	}
 
-	switch {
-	case e.SecondaryTeam != nil:
-		team := e.SecondaryTeam.ToDomain()
-		d.SecondaryTeam = &team
-	case e.SecondaryTeamID != nil:
+	if e.SecondaryTeamID != nil {
 		d.SecondaryTeam = &football.Team{TeamID: *e.SecondaryTeamID}
 	}
 
-	switch {
-	case e.SecondaryPlayer != nil:
-		player := e.SecondaryPlayer.ToDomain()
-		d.SecondaryPlayer = &player
-	case e.SecondaryPlayerID != nil:
+	if e.SecondaryPlayerID != nil {
 		d.SecondaryPlayer = &football.Player{PlayerID: *e.SecondaryPlayerID}
 	}
 

@@ -7,19 +7,17 @@ import (
 
 type (
 	Team struct {
-		TeamID            uint `gorm:"primarykey"`
-		CountryCode       string
-		Country           Country `gorm:"foreignKey:CountryCode;references:CountryCode"`
-		AssociationCode   string
-		ConfederationCode string
-		Confederation     Confederation `gorm:"foreignKey:ConfederationCode;references:ConfederationCode"`
-		Name              string
-		DisplayName       string
-		ShortName         string
-		Gender            string
-		Type              string
-		CreatedAt         time.Time
-		UpdatedAt         time.Time
+		TeamID            uint      `db:"team_id"`
+		CountryCode       string    `db:"country_code"`
+		AssociationCode   string    `db:"association_code"`
+		ConfederationCode string    `db:"confederation_code"`
+		Name              string    `db:"name"`
+		DisplayName       string    `db:"display_name"`
+		ShortName         string    `db:"short_name"`
+		Gender            string    `db:"gender"`
+		Type              string    `db:"type"`
+		CreatedAt         time.Time `db:"created_at"`
+		UpdatedAt         time.Time `db:"updated_at"`
 	}
 )
 
@@ -27,10 +25,8 @@ func NewTeam(t football.Team) Team {
 	return Team{
 		TeamID:            t.TeamID,
 		CountryCode:       t.CountryCode,
-		Country:           Country{CountryCode: t.CountryCode},
 		AssociationCode:   t.AssociationCode,
 		ConfederationCode: t.ConfederationCode,
-		Confederation:     Confederation{ConfederationCode: t.ConfederationCode},
 		Name:              t.Name,
 		DisplayName:       t.DisplayName,
 		ShortName:         t.ShortName,

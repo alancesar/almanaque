@@ -1,33 +1,56 @@
 package bootstrap
 
 import (
+	"database/sql"
+	"errors"
 	"fifa-dataset/internal/database"
+	"fifa-dataset/migrations"
 
+	"github.com/golang-migrate/migrate/v4"
+	migratepostgres "github.com/golang-migrate/migrate/v4/database/postgres"
+	"github.com/golang-migrate/migrate/v4/source/iofs"
+	"github.com/jmoiron/sqlx"
 	"github.com/redis/go-redis/v9"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
-	"gorm.io/gorm/logger"
+
+	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-func NewDependencies(dsn, redisAddr string) (*database.Gorm, *redis.Client, error) {
-	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Silent),
-		// SQLite (used in tests) never enforced these; Postgres does, and GORM
-		// infers some FK constraints in the wrong direction from reverse
-		// "belongs to" struct fields (e.g. Confederation.Country), which
-		// breaks table creation order.
-		DisableForeignKeyConstraintWhenMigrating: true,
-	})
+func NewDependencies(dsn, redisAddr string) (*database.Postgres, *redis.Client, error) {
+	db, err := sqlx.Connect("pgx", dsn)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	repository, err := database.NewGorm(db)
-	if err != nil {
+	if err := MigrateUp(db.DB); err != nil {
 		return nil, nil, err
 	}
+
+	repository := database.NewPostgres(db)
 
 	redisClient := redis.NewClient(&redis.Options{Addr: redisAddr})
 
 	return repository, redisClient, nil
+}
+
+func MigrateUp(db *sql.DB) error {
+	driver, err := migratepostgres.WithInstance(db, &migratepostgres.Config{})
+	if err != nil {
+		return err
+	}
+
+	source, err := iofs.New(migrations.FS, ".")
+	if err != nil {
+		return err
+	}
+
+	m, err := migrate.NewWithInstance("iofs", source, "postgres", driver)
+	if err != nil {
+		return err
+	}
+
+	if err := m.Up(); err != nil && !errors.Is(err, migrate.ErrNoChange) {
+		return err
+	}
+
+	return nil
 }

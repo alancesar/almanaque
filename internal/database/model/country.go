@@ -7,13 +7,13 @@ import (
 
 type (
 	Country struct {
-		CountryCode string `gorm:"primarykey"`
-		Name        string
-		Alias       string
-		ISO2Code    string
-		ISO3Code    string
-		CreatedAt   time.Time
-		UpdatedAt   time.Time
+		CountryCode string    `db:"country_code"`
+		Name        string    `db:"name"`
+		Alias       string    `db:"alias"`
+		ISO2Code    string    `db:"iso2_code"`
+		ISO3Code    string    `db:"iso3_code"`
+		CreatedAt   time.Time `db:"created_at"`
+		UpdatedAt   time.Time `db:"updated_at"`
 	}
 )
 

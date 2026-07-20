@@ -8,19 +8,29 @@ responses into clean domain entities.
 | Path                     | Holds                                                                                       |
 |--------------------------|---------------------------------------------------------------------------------------------|
 | `internal/fifa`          | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
-| `internal/database`      | Persistence. `Gorm` repository, GORM models, storing/fetching domain entities.              |
+| `internal/database`      | Persistence. `Postgres` repository (sqlx), db models, storing/fetching domain entities.     |
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
+| `migrations/`            | Hand-written SQL schema migrations, run by `golang-migrate` from `bootstrap.go` at startup. |
 | `docs/`                  | Design docs and plans.                                                                      |
 
-The split is the point: FIFA's oddities stay in `internal/fifa`, GORM's
-oddities stay in `internal/database`, and `pkg/football` stays clean.
-Dependencies point one way — `internal/fifa` and `internal/database` import
-`pkg/football`, never the reverse.
+The split is the point: FIFA's oddities stay in `internal/fifa`, the
+database's oddities stay in `internal/database`, and `pkg/football` stays
+clean. Dependencies point one way — `internal/fifa` and `internal/database`
+import `pkg/football`, never the reverse.
 
-GORM is the one exception to zero-dependency; otherwise keep it that way
-unless there's a strong reason.
+`sqlx` is the one exception to zero-dependency (plus `golang-migrate` for
+schema migrations); otherwise keep it that way unless there's a strong
+reason. There is no ORM: `internal/database/model` structs are plain,
+schema-shaped structs scanned via `db:"..."` tags, and every query is
+hand-written SQL in `internal/database/repository.go`. This was a deliberate
+move away from GORM — its `AutoMigrate` had a real, reproduced bug where its
+relation-direction guesser gets the FK's `ALTER TABLE` backwards whenever a
+child's FK column shares its literal name with the parent's own PK column,
+which is this schema's own naming convention (`Season.CompetitionID` ==
+`Competition.CompetitionID`). Hand-written migrations sidestep it entirely,
+and for a schema this size (simple CRUD over ~19 tables), sqlx is enough.
 
 ## Structure
 
@@ -121,20 +131,23 @@ In `internal/fifa/client.go` — don't reinvent these:
 
 ### Database Models
 
-Mirrors the `internal/fifa` pattern, but the mapping runs both ways. One file
-per entity in `internal/database/model/<entity>.go`:
+Mirrors the `internal/fifa` pattern, but the mapping runs both ways, and the
+struct is schema-shaped rather than association-shaped: flat FK columns
+(`CompetitionID uint`), never an embedded parent struct (no `Competition
+Competition` field) — sqlx doesn't do relation loading, so there's nothing
+for one to do. One file per entity in `internal/database/model/<entity>.go`:
 
 ```go
 type (
 	Player struct {
-		PlayerID  uint `gorm:"primarykey"`
-		Name      string
-		ShortName string
-		BirthDate time.Time
-		Weight    float32
-		Height    float32
-		CreatedAt time.Time
-		UpdatedAt time.Time
+		PlayerID  uint      `db:"player_id"`
+		Name      string    `db:"name"`
+		ShortName string    `db:"short_name"`
+		BirthDate time.Time `db:"birth_date"`
+		Weight    float32   `db:"weight"`
+		Height    float32   `db:"height"`
+		CreatedAt time.Time `db:"created_at"`
+		UpdatedAt time.Time `db:"updated_at"`
 	}
 )
 
@@ -146,14 +159,35 @@ func NewPlayer(p football.Player) Player { ... }  // domain -> model
 func (p Player) ToDomain() football.Player { ... } // model -> domain
 ```
 
-- `TableName()` on every model — don't rely on GORM's pluralization guess.
-- `CreatedAt`/`UpdatedAt` by default — GORM manages these automatically.
+- Every field gets an explicit `db:"snake_case"` tag — sqlx's default mapper
+  only lowercases field names, it doesn't snake_case them.
+- `TableName()` on every model — repository.go methods reference it rather
+  than hardcoding table names inline (composite-key detail tables embed
+  `MatchDetailsKey` for the shared match/competition/season/stage/group/team
+  columns, same as before).
+- `CreatedAt`/`UpdatedAt` are set with a literal `now()` in the INSERT SQL,
+  not populated on the Go struct before saving — there's no ORM hook to do
+  it automatically anymore.
 - No indexes, unique constraints, or nullability tags unless a real query
   needs one. Don't add them speculatively.
-- `Gorm` in `internal/database/repository.go` is the repository — one struct
-  wrapping `*gorm.DB`, thin methods per query
-  (`GetPlayerByID`) that convert to/from `model` and return `football` types.
-  Same "no logic beyond the mapping" rule as `Client` in `internal/fifa`.
+- `Postgres` in `internal/database/repository.go` is the repository — one
+  struct wrapping `*sqlx.DB`, thin methods per query (`GetPlayerByID`) that
+  convert to/from `model` and return `football` types. Reads use
+  `GetContext`/`SelectContext` against `model` structs; writes use
+  `NamedExecContext` with `:field` placeholders bound to a `model` struct's
+  `db` tags. `sql.ErrNoRows` (not GORM's `ErrRecordNotFound`) is what maps to
+  `football.ErrRecordNotFound`. Same "no logic beyond the mapping" rule as
+  `Client` in `internal/fifa`.
+
+### Migrations
+
+`migrations/000001_schema.up.sql` is the single source of truth for the
+schema: every table, primary key, and foreign key, hand-written (no
+`AutoMigrate`). `migrations/migrations.go` embeds the directory via
+`go:embed` so `bootstrap.go` can run `golang-migrate` against it at startup
+without depending on the directory existing on disk. Add new migrations as
+`00000N_description.up.sql` (+ matching `.down.sql`) — never edit
+`000001_schema.up.sql` after it's been applied anywhere.
 
 ## Adding an Endpoint
 

@@ -7,12 +7,11 @@ import (
 
 type (
 	Stadium struct {
-		StadiumID uint `gorm:"primarykey"`
-		Name      string
-		CityID    uint
-		City      City `gorm:"foreignKey:CityID;references:CityID"`
-		CreatedAt time.Time
-		UpdatedAt time.Time
+		StadiumID uint      `db:"stadium_id"`
+		Name      string    `db:"name"`
+		CityID    uint      `db:"city_id"`
+		CreatedAt time.Time `db:"created_at"`
+		UpdatedAt time.Time `db:"updated_at"`
 	}
 )
 
@@ -21,7 +20,6 @@ func NewStadium(s football.Stadium) Stadium {
 		StadiumID: s.StadiumID,
 		Name:      s.Name,
 		CityID:    s.CityID,
-		City:      City{CityID: s.CityID},
 	}
 }
 

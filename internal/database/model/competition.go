@@ -7,11 +7,11 @@ import (
 
 type (
 	Competition struct {
-		CompetitionID uint `gorm:"primarykey"`
-		Name          string
-		Gender        string
-		CreatedAt     time.Time
-		UpdatedAt     time.Time
+		CompetitionID uint      `db:"competition_id"`
+		Name          string    `db:"name"`
+		Gender        string    `db:"gender"`
+		CreatedAt     time.Time `db:"created_at"`
+		UpdatedAt     time.Time `db:"updated_at"`
 	}
 )
 

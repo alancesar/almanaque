@@ -7,11 +7,11 @@ import (
 
 type (
 	City struct {
-		CityID      uint `gorm:"primarykey"`
-		Name        string
-		CountryCode string
-		CreatedAt   time.Time
-		UpdatedAt   time.Time
+		CityID      uint      `db:"city_id"`
+		Name        string    `db:"name"`
+		CountryCode string    `db:"country_code"`
+		CreatedAt   time.Time `db:"created_at"`
+		UpdatedAt   time.Time `db:"updated_at"`
 	}
 )
 

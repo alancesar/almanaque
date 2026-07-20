@@ -7,13 +7,12 @@ import (
 
 type (
 	Season struct {
-		SeasonID      uint `gorm:"primarykey"`
-		CompetitionID uint
-		Competition   Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
-		Name          string
-		Abbreviation  string
-		CreatedAt     time.Time
-		UpdatedAt     time.Time
+		SeasonID      uint      `db:"season_id"`
+		CompetitionID uint      `db:"competition_id"`
+		Name          string    `db:"name"`
+		Abbreviation  string    `db:"abbreviation"`
+		CreatedAt     time.Time `db:"created_at"`
+		UpdatedAt     time.Time `db:"updated_at"`
 	}
 )
 
@@ -21,7 +20,6 @@ func NewSeason(s football.Season) Season {
 	return Season{
 		SeasonID:      s.SeasonID,
 		CompetitionID: s.CompetitionID,
-		Competition:   Competition{CompetitionID: s.CompetitionID},
 		Name:          s.Name,
 		Abbreviation:  s.Abbreviation,
 	}

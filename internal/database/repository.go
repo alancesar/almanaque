@@ -2,206 +2,196 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fifa-dataset/internal/database/model"
 	"fifa-dataset/pkg/football"
 	"fmt"
 
-	"gorm.io/gorm"
-	"gorm.io/gorm/clause"
+	"github.com/jmoiron/sqlx"
 )
 
 type (
-	Gorm struct {
-		db *gorm.DB
+	Postgres struct {
+		db *sqlx.DB
 	}
 )
 
-func NewGorm(db *gorm.DB) (*Gorm, error) {
-	if err := db.AutoMigrate(
-		&model.Country{},
-		&model.Confederation{},
-		&model.Competition{},
-		&model.Season{},
-		&model.Stage{},
-		&model.Group{},
-		&model.City{},
-		&model.Stadium{},
-		&model.Team{},
-		&model.Player{},
-		&model.SquadPlayer{},
-		&model.Referee{},
-		&model.Match{},
-		&model.MatchEvent{},
-		&model.MatchPlayer{},
-		&model.MatchGoal{},
-		&model.MatchBooking{},
-		&model.MatchSubstitution{},
-		&model.FailedEvent{},
-	); err != nil {
-		return nil, err
-	}
-
-	return &Gorm{
-		db: db,
-	}, nil
+func NewPostgres(db *sqlx.DB) *Postgres {
+	return &Postgres{db: db}
 }
 
-func (g Gorm) SavePlayer(ctx context.Context, player football.Player) error {
-	return gorm.G[model.Player](g.db).Create(ctx, new(model.NewPlayer(player)))
+func (p Postgres) SavePlayer(ctx context.Context, player football.Player) error {
+	m := model.NewPlayer(player)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO player (player_id, name, short_name, birth_date, weight, height, created_at, updated_at)
+		VALUES (:player_id, :name, :short_name, :birth_date, :weight, :height, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
-	if m, err := gorm.G[model.Player](g.db).Where("player_id = ?", playerID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
+	var m model.Player
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM player WHERE player_id = $1`, playerID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Player{}, fmt.Errorf("%w: player_id %d", football.ErrRecordNotFound, playerID)
 		}
 
 		return football.Player{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error) {
-	if m, err := gorm.G[model.Competition](g.db).Where("competition_id = ?", competitionID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error) {
+	var m model.Competition
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM competition WHERE competition_id = $1`, competitionID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Competition{}, fmt.Errorf("%w: competition_id %d", football.ErrRecordNotFound, competitionID)
 		}
 
 		return football.Competition{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error) {
-	if m, err := gorm.G[model.Confederation](g.db).Where("confederation_code = ?", code).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error) {
+	var m model.Confederation
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM confederation WHERE confederation_code = $1`, code); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Confederation{}, fmt.Errorf("%w: confederation_code %s", football.ErrRecordNotFound, code)
 		}
 
 		return football.Confederation{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetGroupByID(ctx context.Context, groupID uint) (football.Group, error) {
-	if m, err := gorm.G[model.Group](g.db).Where("group_id = ?", groupID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetGroupByID(ctx context.Context, groupID uint) (football.Group, error) {
+	var m model.Group
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM "group" WHERE group_id = $1`, groupID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Group{}, fmt.Errorf("%w: group_id %d", football.ErrRecordNotFound, groupID)
 		}
 
 		return football.Group{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetCountryByCode(ctx context.Context, code string) (football.Country, error) {
-	if m, err := gorm.G[model.Country](g.db).Where("country_code = ?", code).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetCountryByCode(ctx context.Context, code string) (football.Country, error) {
+	var m model.Country
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM country WHERE country_code = $1`, code); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Country{}, fmt.Errorf("%w: country_code %s", football.ErrRecordNotFound, code)
 		}
 
 		return football.Country{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
-	if m, err := gorm.G[model.Match](g.db).Where("match_id = ?", matchID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
+	var m model.Match
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM match WHERE match_id = $1`, matchID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Match{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
 		}
 
 		return football.Match{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetRefereeByID(ctx context.Context, refereeID uint) (football.Referee, error) {
-	if m, err := gorm.G[model.Referee](g.db).Where("referee_id = ?", refereeID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.Referee, error) {
+	var m model.Referee
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM referee WHERE referee_id = $1`, refereeID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Referee{}, fmt.Errorf("%w: referee_id %d", football.ErrRecordNotFound, refereeID)
 		}
 
 		return football.Referee{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
-	if m, err := gorm.G[model.Stadium](g.db).Where("stadium_id = ?", stadiumID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
+	var m model.Stadium
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM stadium WHERE stadium_id = $1`, stadiumID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Stadium{}, fmt.Errorf("%w: stadium_id %d", football.ErrRecordNotFound, stadiumID)
 		}
 
 		return football.Stadium{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetStageByID(ctx context.Context, stageID uint) (football.Stage, error) {
-	if m, err := gorm.G[model.Stage](g.db).Where("stage_id = ?", stageID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetStageByID(ctx context.Context, stageID uint) (football.Stage, error) {
+	var m model.Stage
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM stage WHERE stage_id = $1`, stageID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Stage{}, fmt.Errorf("%w: stage_id %d", football.ErrRecordNotFound, stageID)
 		}
 
 		return football.Stage{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
-	if m, err := gorm.G[model.Team](g.db).Where("team_id = ?", teamID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
+	var m model.Team
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM team WHERE team_id = $1`, teamID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Team{}, fmt.Errorf("%w: team_id %d", football.ErrRecordNotFound, teamID)
 		}
 
 		return football.Team{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error) {
-	if m, err := gorm.G[model.Season](g.db).Where("season_id = ?", seasonID).Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error) {
+	var m model.Season
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM season WHERE season_id = $1`, seasonID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.Season{}, fmt.Errorf("%w: season_id %d", football.ErrRecordNotFound, seasonID)
 		}
 
 		return football.Season{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error) {
-	if m, err := gorm.G[model.SquadPlayer](g.db).
-		Where("team_id = ? AND player_id = ? AND season_id = ?", teamID, playerID, seasonID).
-		Take(ctx); err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error) {
+	var m model.SquadPlayer
+	err := p.db.GetContext(ctx, &m,
+		`SELECT * FROM squad_player WHERE team_id = $1 AND player_id = $2 AND season_id = $3`,
+		teamID, playerID, seasonID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
 			return football.SquadPlayer{}, fmt.Errorf("%w: squad_player team_id %d player_id %d season_id %d", football.ErrRecordNotFound, teamID, playerID, seasonID)
 		}
 
 		return football.SquadPlayer{}, err
-	} else {
-		return m.ToDomain(), nil
 	}
+
+	return m.ToDomain(), nil
 }
 
-func (g Gorm) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
-	players, err := gorm.G[[]model.SquadPlayer](g.db).
-		Where("team_id = ? AND season_id = ?", teamID, seasonID).
-		Find(ctx)
-	if err != nil {
+func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
+	var players []model.SquadPlayer
+	if err := p.db.SelectContext(ctx, &players, `SELECT * FROM squad_player WHERE team_id = $1 AND season_id = $2`, teamID, seasonID); err != nil {
 		return football.Squad{}, err
 	}
 
@@ -215,13 +205,13 @@ func (g Gorm) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID ui
 		SeasonID:      0,
 		TeamID:        0,
 		Players:       nil,
-	}, err
+	}, nil
 }
 
-func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error) {
-	match, err := g.GetMatchByID(ctx, matchID)
+func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error) {
+	match, err := p.GetMatchByID(ctx, matchID)
 	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
+		if errors.Is(err, football.ErrRecordNotFound) {
 			return football.MatchDetails{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
 		}
 
@@ -229,7 +219,7 @@ func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.Match
 	}
 
 	var players []model.MatchPlayer
-	if err := g.db.Where("match_id = ?", matchID).Order("sequence").Find(&players).Error; err != nil {
+	if err := p.db.SelectContext(ctx, &players, `SELECT * FROM match_player WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
 		return football.MatchDetails{}, err
 	}
 
@@ -238,17 +228,17 @@ func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.Match
 	}
 
 	var bookings []model.MatchBooking
-	if err := g.db.Where("match_id = ?", matchID).Order("sequence").Find(&bookings).Error; err != nil {
+	if err := p.db.SelectContext(ctx, &bookings, `SELECT * FROM match_booking WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
 		return football.MatchDetails{}, err
 	}
 
 	var goals []model.MatchGoal
-	if err := g.db.Where("match_id = ?", matchID).Order("sequence").Find(&goals).Error; err != nil {
+	if err := p.db.SelectContext(ctx, &goals, `SELECT * FROM match_goal WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
 		return football.MatchDetails{}, err
 	}
 
 	var substitutions []model.MatchSubstitution
-	if err := g.db.Where("match_id = ?", matchID).Order("sequence").Find(&substitutions).Error; err != nil {
+	if err := p.db.SelectContext(ctx, &substitutions, `SELECT * FROM match_substitution WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
 		return football.MatchDetails{}, err
 	}
 
@@ -272,89 +262,106 @@ func (g Gorm) GetMatchDetails(ctx context.Context, matchID uint) (football.Match
 	return details, nil
 }
 
-func (g Gorm) SaveCity(ctx context.Context, city football.City) error {
-	return gorm.G[model.City](g.db).Create(ctx, new(model.NewCity(city)))
+func (p Postgres) SaveCity(ctx context.Context, city football.City) error {
+	m := model.NewCity(city)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO city (city_id, name, country_code, created_at, updated_at)
+		VALUES (:city_id, :name, :country_code, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveCompetition(ctx context.Context, competition football.Competition) error {
-	return gorm.G[model.Competition](g.db).Create(ctx, new(model.NewCompetition(competition)))
+func (p Postgres) SaveCompetition(ctx context.Context, competition football.Competition) error {
+	m := model.NewCompetition(competition)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO competition (competition_id, name, gender, created_at, updated_at)
+		VALUES (:competition_id, :name, :gender, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveConfederation(ctx context.Context, confederation football.Confederation) error {
-	return gorm.G[model.Confederation](g.db).
-		Omit(clause.Associations).
-		Create(ctx, new(model.NewConfederation(confederation)))
+func (p Postgres) SaveConfederation(ctx context.Context, confederation football.Confederation) error {
+	m := model.NewConfederation(confederation)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO confederation (confederation_code, name, acronym, country_code, created_at, updated_at)
+		VALUES (:confederation_code, :name, :acronym, :country_code, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveGroup(ctx context.Context, group football.Group) error {
-	return gorm.G[model.Group](g.db).
-		Omit(clause.Associations).
-		Create(ctx, new(model.NewGroup(group)))
+func (p Postgres) SaveGroup(ctx context.Context, group football.Group) error {
+	m := model.NewGroup(group)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO "group" (group_id, season_id, competition_id, stage_id, name, start_date, end_date, "order", created_at, updated_at)
+		VALUES (:group_id, :season_id, :competition_id, :stage_id, :name, :start_date, :end_date, :order, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveCountry(ctx context.Context, country football.Country) error {
-	return gorm.G[model.Country](g.db).Create(ctx, new(model.NewCountry(country)))
+func (p Postgres) SaveCountry(ctx context.Context, country football.Country) error {
+	m := model.NewCountry(country)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO country (country_code, name, alias, iso2_code, iso3_code, created_at, updated_at)
+		VALUES (:country_code, :name, :alias, :iso2_code, :iso3_code, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveMatch(ctx context.Context, match football.Match) error {
-	return gorm.G[model.Match](g.db).
-		Omit(clause.Associations).
-		Create(ctx, new(model.NewMatch(match)))
+func (p Postgres) SaveMatch(ctx context.Context, match football.Match) error {
+	m := model.NewMatch(match)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO match (
+			match_id, competition_id, season_id, stage_id, group_id, attendance, date, local_date,
+			home_team_id, home_team_tactics, away_team_id, away_team_tactics,
+			regular_score_home, regular_score_away, penalty_shootout_score_home, penalty_shootout_score_away,
+			stadium_id, match_time, winner_id, place_holder_home, place_holder_away,
+			match_status, result_type, match_number, created_at, updated_at
+		) VALUES (
+			:match_id, :competition_id, :season_id, :stage_id, :group_id, :attendance, :date, :local_date,
+			:home_team_id, :home_team_tactics, :away_team_id, :away_team_tactics,
+			:regular_score_home, :regular_score_away, :penalty_shootout_score_home, :penalty_shootout_score_away,
+			:stadium_id, :match_time, :winner_id, :place_holder_home, :place_holder_away,
+			:match_status, :result_type, :match_number, now(), now()
+		)`, m)
+
+	return err
 }
 
-func (g Gorm) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
-	if err := g.saveMatchTeamDetails(ctx, details.MatchKey, details.HomeTeam); err != nil {
+func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
+	if err := p.saveMatchTeamDetails(ctx, details.MatchKey, details.HomeTeam); err != nil {
 		return err
 	}
 
-	return g.saveMatchTeamDetails(ctx, details.MatchKey, details.AwayTeam)
+	return p.saveMatchTeamDetails(ctx, details.MatchKey, details.AwayTeam)
 }
 
-func (g Gorm) saveMatchTeamDetails(ctx context.Context, mk football.MatchKey, team football.MatchTeamDetails) error {
+func (p Postgres) saveMatchTeamDetails(ctx context.Context, mk football.MatchKey, team football.MatchTeamDetails) error {
 	key := model.NewMatchDetailsKey(mk, team.TeamID)
 
-	var players []model.MatchPlayer
-	for _, p := range team.Players {
-		players = append(players, model.NewMatchPlayer(key, p))
-	}
-
-	if len(players) > 0 {
-		if err := g.save(ctx, &players); err != nil {
+	for _, player := range team.Players {
+		if err := p.saveMatchPlayer(ctx, model.NewMatchPlayer(key, player)); err != nil {
 			return err
 		}
 	}
 
-	var goals []model.MatchGoal
 	for _, goal := range team.Goals {
-		goals = append(goals, model.NewMatchGoal(key, goal))
-	}
-
-	if len(goals) > 0 {
-		if err := g.save(ctx, &goals); err != nil {
+		if err := p.saveMatchGoal(ctx, model.NewMatchGoal(key, goal)); err != nil {
 			return err
 		}
 	}
 
-	var bookings []model.MatchBooking
 	for _, b := range team.Bookings {
-		if b.PlayerID != nil {
-			bookings = append(bookings, model.NewMatchBooking(key, b))
+		if b.PlayerID == nil {
+			continue
 		}
-	}
 
-	if len(bookings) > 0 {
-		if err := g.save(ctx, &bookings); err != nil {
+		if err := p.saveMatchBooking(ctx, model.NewMatchBooking(key, b)); err != nil {
 			return err
 		}
 	}
 
-	var substitutions []model.MatchSubstitution
 	for _, s := range team.Substitutions {
-		substitutions = append(substitutions, model.NewMatchSubstitution(key, s))
-	}
-
-	if len(substitutions) > 0 {
-		if err := g.save(ctx, &substitutions); err != nil {
+		if err := p.saveMatchSubstitution(ctx, model.NewMatchSubstitution(key, s)); err != nil {
 			return err
 		}
 	}
@@ -362,64 +369,183 @@ func (g Gorm) saveMatchTeamDetails(ctx context.Context, mk football.MatchKey, te
 	return nil
 }
 
-func (g Gorm) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
+func (p Postgres) saveMatchPlayer(ctx context.Context, m model.MatchPlayer) error {
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO match_player (
+			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
+			player_id, shirt_number, status, captain, "position", field_status
+		) VALUES (
+			:match_id, :competition_id, :season_id, :stage_id, :group_id, :team_id, :sequence,
+			:player_id, :shirt_number, :status, :captain, :position, :field_status
+		)
+		ON CONFLICT (match_id, team_id, sequence, player_id) DO UPDATE SET
+			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
+			shirt_number = EXCLUDED.shirt_number, status = EXCLUDED.status,
+			captain = EXCLUDED.captain, "position" = EXCLUDED."position",
+			field_status = EXCLUDED.field_status`, m)
+
+	return err
+}
+
+func (p Postgres) saveMatchGoal(ctx context.Context, m model.MatchGoal) error {
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO match_goal (
+			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
+			player_id, player_team_id, type, assist_player_id, minute, period
+		) VALUES (
+			:match_id, :competition_id, :season_id, :stage_id, :group_id, :team_id, :sequence,
+			:player_id, :player_team_id, :type, :assist_player_id, :minute, :period
+		)
+		ON CONFLICT (match_id, team_id, sequence) DO UPDATE SET
+			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
+			player_id = EXCLUDED.player_id, player_team_id = EXCLUDED.player_team_id,
+			type = EXCLUDED.type, assist_player_id = EXCLUDED.assist_player_id,
+			minute = EXCLUDED.minute, period = EXCLUDED.period`, m)
+
+	return err
+}
+
+func (p Postgres) saveMatchBooking(ctx context.Context, m model.MatchBooking) error {
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO match_booking (
+			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
+			player_id, card, minute, period
+		) VALUES (
+			:match_id, :competition_id, :season_id, :stage_id, :group_id, :team_id, :sequence,
+			:player_id, :card, :minute, :period
+		)
+		ON CONFLICT (match_id, team_id, sequence) DO UPDATE SET
+			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
+			player_id = EXCLUDED.player_id, card = EXCLUDED.card,
+			minute = EXCLUDED.minute, period = EXCLUDED.period`, m)
+
+	return err
+}
+
+func (p Postgres) saveMatchSubstitution(ctx context.Context, m model.MatchSubstitution) error {
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO match_substitution (
+			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
+			player_off_id, player_on_id, minute, period, reason, substitute_position
+		) VALUES (
+			:match_id, :competition_id, :season_id, :stage_id, :group_id, :team_id, :sequence,
+			:player_off_id, :player_on_id, :minute, :period, :reason, :substitute_position
+		)
+		ON CONFLICT (match_id, team_id, sequence) DO UPDATE SET
+			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
+			player_off_id = EXCLUDED.player_off_id, player_on_id = EXCLUDED.player_on_id,
+			minute = EXCLUDED.minute, period = EXCLUDED.period, reason = EXCLUDED.reason,
+			substitute_position = EXCLUDED.substitute_position`, m)
+
+	return err
+}
+
+func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
 	if len(timeline.Events) == 0 {
 		return nil
 	}
 
-	events := make([]model.MatchEvent, len(timeline.Events))
-	for i, e := range timeline.Events {
-		events[i] = model.NewMatchEvent(timeline, e)
+	for _, e := range timeline.Events {
+		if err := p.saveMatchEvent(ctx, model.NewMatchEvent(timeline, e)); err != nil {
+			return err
+		}
 	}
 
-	return g.save(ctx, &events)
+	return nil
 }
 
-func (g Gorm) SaveReferee(ctx context.Context, referee football.Referee) error {
-	return gorm.G[model.Referee](g.db).Create(ctx, new(model.NewReferee(referee)))
+func (p Postgres) saveMatchEvent(ctx context.Context, m model.MatchEvent) error {
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO match_timeline (
+			event_id, match_id, competition_id, season_id, stage_id, group_id, sequence,
+			team_id, player_id, secondary_team_id, secondary_player_id, "timestamp", minute, period, type,
+			score_home, score_away, penalty_score_home, penalty_score_away, description,
+			position_x, position_y, goal_position_y, goal_position_z, created_at, updated_at
+		) VALUES (
+			:event_id, :match_id, :competition_id, :season_id, :stage_id, :group_id, :sequence,
+			:team_id, :player_id, :secondary_team_id, :secondary_player_id, :timestamp, :minute, :period, :type,
+			:score_home, :score_away, :penalty_score_home, :penalty_score_away, :description,
+			:position_x, :position_y, :goal_position_y, :goal_position_z, now(), now()
+		)
+		ON CONFLICT (event_id, match_id) DO UPDATE SET
+			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id, sequence = EXCLUDED.sequence,
+			team_id = EXCLUDED.team_id, player_id = EXCLUDED.player_id,
+			secondary_team_id = EXCLUDED.secondary_team_id, secondary_player_id = EXCLUDED.secondary_player_id,
+			"timestamp" = EXCLUDED."timestamp", minute = EXCLUDED.minute, period = EXCLUDED.period, type = EXCLUDED.type,
+			score_home = EXCLUDED.score_home, score_away = EXCLUDED.score_away,
+			penalty_score_home = EXCLUDED.penalty_score_home, penalty_score_away = EXCLUDED.penalty_score_away,
+			description = EXCLUDED.description, position_x = EXCLUDED.position_x, position_y = EXCLUDED.position_y,
+			goal_position_y = EXCLUDED.goal_position_y, goal_position_z = EXCLUDED.goal_position_z,
+			updated_at = now()`, m)
+
+	return err
 }
 
-func (g Gorm) SaveStadium(ctx context.Context, stadium football.Stadium) error {
-	return gorm.G[model.Stadium](g.db).
-		Omit(clause.Associations).
-		Create(ctx, new(model.NewStadium(stadium)))
+func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) error {
+	m := model.NewReferee(referee)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO referee (referee_id, association_code, name, country_code, birth_date, role, height, weight, created_at, updated_at)
+		VALUES (:referee_id, :association_code, :name, :country_code, :birth_date, :role, :height, :weight, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveStage(ctx context.Context, stage football.Stage) error {
-	return gorm.G[model.Stage](g.db).
-		Omit(clause.Associations).
-		Create(ctx, new(model.NewStage(stage)))
+func (p Postgres) SaveStadium(ctx context.Context, stadium football.Stadium) error {
+	m := model.NewStadium(stadium)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO stadium (stadium_id, name, city_id, created_at, updated_at)
+		VALUES (:stadium_id, :name, :city_id, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveTeam(ctx context.Context, team football.Team) error {
-	return gorm.G[model.Team](g.db).
-		Omit(clause.Associations).
-		Create(ctx, new(model.NewTeam(team)))
+func (p Postgres) SaveStage(ctx context.Context, stage football.Stage) error {
+	m := model.NewStage(stage)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO stage (stage_id, season_id, competition_id, name, start_date, end_date, type, "order", created_at, updated_at)
+		VALUES (:stage_id, :season_id, :competition_id, :name, :start_date, :end_date, :type, :order, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveSeason(ctx context.Context, season football.Season) error {
-	return gorm.G[model.Season](g.db).
-		Omit(clause.Associations).
-		Create(ctx, new(model.NewSeason(season)))
+func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
+	m := model.NewTeam(team)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO team (team_id, country_code, association_code, confederation_code, name, display_name, short_name, gender, type, created_at, updated_at)
+		VALUES (:team_id, :country_code, :association_code, :confederation_code, :name, :display_name, :short_name, :gender, :type, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error {
-	return gorm.G[model.SquadPlayer](g.db).
-		Omit(clause.Associations).
-		Create(ctx, new(model.NewSquadPlayer(squadPlayer)))
+func (p Postgres) SaveSeason(ctx context.Context, season football.Season) error {
+	m := model.NewSeason(season)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO season (season_id, competition_id, name, abbreviation, created_at, updated_at)
+		VALUES (:season_id, :competition_id, :name, :abbreviation, now(), now())`, m)
+
+	return err
 }
 
-func (g Gorm) SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error {
-	return gorm.G[model.FailedEvent](g.db).Create(ctx, &model.FailedEvent{
-		EventID:   eventID,
-		EventType: eventType,
-		Payload:   payload,
-		Reason:    reason,
-	})
+func (p Postgres) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error {
+	m := model.NewSquadPlayer(squadPlayer)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO squad_player (team_id, player_id, season_id, jersey_num, "position")
+		VALUES (:team_id, :player_id, :season_id, :jersey_num, :position)`, m)
+
+	return err
 }
 
-func (g Gorm) save(ctx context.Context, m any) error {
-	return g.db.WithContext(ctx).Omit(clause.Associations).Save(m).Error
+func (p Postgres) SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error {
+	_, err := p.db.ExecContext(ctx, `
+		INSERT INTO failed_event (event_id, event_type, payload, reason, created_at)
+		VALUES ($1, $2, $3, $4, now())`, eventID, eventType, payload, reason)
+
+	return err
 }
 
 func appendPlayersInMatchTeamDetails(players []model.MatchPlayer, details *football.MatchDetails) {

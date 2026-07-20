@@ -12,6 +12,78 @@
           "Description": "Brazil"
         }
       ]
+    },
+    {
+      "IdCountry": "EGY",
+      "Name": "Egypt",
+      "Iso3166Alpha2": "EG",
+      "Iso3166Alpha3": "EGY",
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Egypt"
+        }
+      ]
+    },
+    {
+      "IdCountry": "USA",
+      "Name": "USA",
+      "Iso3166Alpha2": "US",
+      "Iso3166Alpha3": "USA",
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "USA"
+        }
+      ]
+    },
+    {
+      "IdCountry": "PAR",
+      "Name": "Paraguay",
+      "Iso3166Alpha2": "PY",
+      "Iso3166Alpha3": "PRY",
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Paraguay"
+        }
+      ]
+    },
+    {
+      "IdCountry": "NZL",
+      "Name": "New Zealand",
+      "Iso3166Alpha2": "NZ",
+      "Iso3166Alpha3": "NZL",
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "New Zealand"
+        }
+      ]
+    },
+    {
+      "IdCountry": "MAS",
+      "Name": "Malaysia",
+      "Iso3166Alpha2": "MY",
+      "Iso3166Alpha3": "MYS",
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Malaysia"
+        }
+      ]
+    },
+    {
+      "IdCountry": "SUI",
+      "Name": "Switzerland",
+      "Iso3166Alpha2": "CH",
+      "Iso3166Alpha3": "CHE",
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Switzerland"
+        }
+      ]
     }
   ]
 }

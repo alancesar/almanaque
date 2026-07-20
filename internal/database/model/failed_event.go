@@ -4,11 +4,11 @@ import "time"
 
 type (
 	FailedEvent struct {
-		EventID   string `gorm:"primarykey"`
-		EventType string
-		Payload   string
-		Reason    string
-		CreatedAt time.Time
+		EventID   string    `db:"event_id"`
+		EventType string    `db:"event_type"`
+		Payload   string    `db:"payload"`
+		Reason    string    `db:"reason"`
+		CreatedAt time.Time `db:"created_at"`
 	}
 )
 

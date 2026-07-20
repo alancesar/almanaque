@@ -7,13 +7,12 @@ import (
 
 type (
 	Confederation struct {
-		ConfederationCode string `gorm:"primarykey"`
-		Name              string
-		Acronym           string
-		CountryCode       string
-		Country           Country `gorm:"foreignKey:CountryCode;references:CountryCode"`
-		CreatedAt         time.Time
-		UpdatedAt         time.Time
+		ConfederationCode string    `db:"confederation_code"`
+		Name              string    `db:"name"`
+		Acronym           string    `db:"acronym"`
+		CountryCode       string    `db:"country_code"`
+		CreatedAt         time.Time `db:"created_at"`
+		UpdatedAt         time.Time `db:"updated_at"`
 	}
 )
 
@@ -23,7 +22,6 @@ func NewConfederation(c football.Confederation) Confederation {
 		Name:              c.Name,
 		Acronym:           c.Acronym,
 		CountryCode:       c.CountryCode,
-		Country:           Country{CountryCode: c.CountryCode},
 	}
 }
 

@@ -4,25 +4,19 @@ import "fifa-dataset/pkg/football"
 
 type (
 	SquadPlayer struct {
-		TeamID    uint   `gorm:"primarykey"`
-		Team      Team   `gorm:"foreignKey:TeamID;references:TeamID"`
-		PlayerID  uint   `gorm:"primarykey"`
-		Player    Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
-		SeasonID  uint   `gorm:"primarykey"`
-		Season    Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
-		JerseyNum *uint
-		Position  string
+		TeamID    uint   `db:"team_id"`
+		PlayerID  uint   `db:"player_id"`
+		SeasonID  uint   `db:"season_id"`
+		JerseyNum *uint  `db:"jersey_num"`
+		Position  string `db:"position"`
 	}
 )
 
 func NewSquadPlayer(s football.SquadPlayer) SquadPlayer {
 	return SquadPlayer{
 		PlayerID:  s.PlayerID,
-		Player:    Player{PlayerID: s.PlayerID},
 		TeamID:    s.TeamID,
-		Team:      Team{TeamID: s.TeamID},
 		SeasonID:  s.SeasonID,
-		Season:    Season{SeasonID: s.SeasonID},
 		JerseyNum: s.JerseyNum,
 		Position:  s.Position.String(),
 	}

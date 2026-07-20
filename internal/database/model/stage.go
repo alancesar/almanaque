@@ -7,18 +7,16 @@ import (
 
 type (
 	Stage struct {
-		StageID       uint `gorm:"primarykey"`
-		SeasonID      uint
-		Season        Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
-		CompetitionID uint
-		Competition   Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
-		Name          string
-		StartDate     time.Time
-		EndDate       time.Time
-		Type          string
-		Order         uint
-		CreatedAt     time.Time
-		UpdatedAt     time.Time
+		StageID       uint      `db:"stage_id"`
+		SeasonID      uint      `db:"season_id"`
+		CompetitionID uint      `db:"competition_id"`
+		Name          string    `db:"name"`
+		StartDate     time.Time `db:"start_date"`
+		EndDate       time.Time `db:"end_date"`
+		Type          string    `db:"type"`
+		Order         uint      `db:"order"`
+		CreatedAt     time.Time `db:"created_at"`
+		UpdatedAt     time.Time `db:"updated_at"`
 	}
 )
 
@@ -26,9 +24,7 @@ func NewStage(s football.Stage) Stage {
 	return Stage{
 		StageID:       s.StageID,
 		SeasonID:      s.SeasonID,
-		Season:        Season{SeasonID: s.SeasonID},
 		CompetitionID: s.CompetitionID,
-		Competition:   Competition{CompetitionID: s.CompetitionID},
 		Name:          s.Name,
 		StartDate:     s.StartDate,
 		EndDate:       s.EndDate,

@@ -7,16 +7,16 @@ import (
 
 type (
 	Referee struct {
-		RefereeID       uint `gorm:"primarykey"`
-		AssociationCode string
-		Name            string
-		CountryCode     string
-		BirthDate       time.Time
-		Role            string
-		Height          uint
-		Weight          uint
-		CreatedAt       time.Time
-		UpdatedAt       time.Time
+		RefereeID       uint      `db:"referee_id"`
+		AssociationCode string    `db:"association_code"`
+		Name            string    `db:"name"`
+		CountryCode     string    `db:"country_code"`
+		BirthDate       time.Time `db:"birth_date"`
+		Role            string    `db:"role"`
+		Height          uint      `db:"height"`
+		Weight          uint      `db:"weight"`
+		CreatedAt       time.Time `db:"created_at"`
+		UpdatedAt       time.Time `db:"updated_at"`
 	}
 )
 

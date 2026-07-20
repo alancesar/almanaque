@@ -45,7 +45,7 @@
       "Home": {
         "Score": 2,
         "Side": null,
-        "IdTeam": "43911",
+        "IdTeam": "43899",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/MEX",
         "IdCountry": "MEX",
         "Tactics": "4-1-2-3",
@@ -66,7 +66,7 @@
       "Away": {
         "Score": 0,
         "Side": null,
-        "IdTeam": "43883",
+        "IdTeam": "43911",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/RSA",
         "IdCountry": "RSA",
         "Tactics": "5-3-2",
@@ -94,7 +94,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400222084",
+        "IdStadium": "400017978",
         "Name": [
           {
             "Locale": "en-GB",
@@ -136,7 +136,7 @@
       "FirstHalfTime": null,
       "FirstHalfExtraTime": null,
       "SecondHalfExtraTime": null,
-      "Winner": "43911",
+      "Winner": "43899",
       "MatchReportUrl": null,
       "PlaceHolderA": "A1",
       "PlaceHolderB": "A2",
@@ -245,7 +245,7 @@
       "Home": {
         "Score": 2,
         "Side": null,
-        "IdTeam": "43822",
+        "IdTeam": "43911",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/KOR",
         "IdCountry": "KOR",
         "Tactics": "3-4-3",
@@ -266,7 +266,7 @@
       "Away": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43995",
+        "IdTeam": "43921",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/CZE",
         "IdCountry": "CZE",
         "Tactics": "5-2-3",
@@ -294,7 +294,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400252150",
+        "IdStadium": "400098290",
         "Name": [
           {
             "Locale": "en-GB",
@@ -336,7 +336,7 @@
       "FirstHalfTime": null,
       "FirstHalfExtraTime": null,
       "SecondHalfExtraTime": null,
-      "Winner": "43822",
+      "Winner": "43911",
       "MatchReportUrl": null,
       "PlaceHolderA": "A3",
       "PlaceHolderB": "A4",
@@ -422,7 +422,7 @@
       "Home": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43899",
+        "IdTeam": "43921",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/CAN",
         "IdCountry": "CAN",
         "Tactics": "4-4-2",
@@ -443,7 +443,7 @@
       "Away": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "44037",
+        "IdTeam": "43899",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/BIH",
         "IdCountry": "BIH",
         "Tactics": "4-4-2",
@@ -471,7 +471,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400242032",
+        "IdStadium": "400222084",
         "Name": [
           {
             "Locale": "en-GB",
@@ -599,7 +599,7 @@
       "Home": {
         "Score": 4,
         "Side": null,
-        "IdTeam": "43921",
+        "IdTeam": "43899",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/USA",
         "IdCountry": "USA",
         "Tactics": "4-2-3-1",
@@ -620,7 +620,7 @@
       "Away": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43928",
+        "IdTeam": "43911",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/PAR",
         "IdCountry": "PAR",
         "Tactics": "4-4-2",
@@ -648,7 +648,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400017978",
+        "IdStadium": "400248370",
         "Name": [
           {
             "Locale": "en-GB",
@@ -690,7 +690,7 @@
       "FirstHalfTime": null,
       "FirstHalfExtraTime": null,
       "SecondHalfExtraTime": null,
-      "Winner": "43921",
+      "Winner": "43899",
       "MatchReportUrl": null,
       "PlaceHolderA": "D1",
       "PlaceHolderB": "D2",
@@ -776,7 +776,7 @@
       "Home": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43834",
+        "IdTeam": "43911",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/QAT",
         "IdCountry": "QAT",
         "Tactics": "4-2-3-1",
@@ -797,7 +797,7 @@
       "Away": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43971",
+        "IdTeam": "43921",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/SUI",
         "IdCountry": "SUI",
         "Tactics": "4-3-3",
@@ -825,7 +825,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400257521",
+        "IdStadium": "400248623",
         "Name": [
           {
             "Locale": "en-GB",
@@ -953,7 +953,7 @@
       "Home": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43924",
+        "IdTeam": "43921",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/BRA",
         "IdCountry": "BRA",
         "Tactics": "4-4-2",
@@ -974,7 +974,7 @@
       "Away": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43872",
+        "IdTeam": "43899",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/MAR",
         "IdCountry": "MAR",
         "Tactics": "4-2-3-1",
@@ -1002,7 +1002,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400257536",
+        "IdStadium": "400249385",
         "Name": [
           {
             "Locale": "en-GB",
@@ -1130,7 +1130,7 @@
       "Home": {
         "Score": 0,
         "Side": null,
-        "IdTeam": "43908",
+        "IdTeam": "43899",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/HAI",
         "IdCountry": "HAI",
         "Tactics": "4-4-2",
@@ -1151,7 +1151,7 @@
       "Away": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43967",
+        "IdTeam": "43911",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/SCO",
         "IdCountry": "SCO",
         "Tactics": "4-4-2",
@@ -1179,7 +1179,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400248623",
+        "IdStadium": "400252150",
         "Name": [
           {
             "Locale": "en-GB",
@@ -1221,7 +1221,7 @@
       "FirstHalfTime": null,
       "FirstHalfExtraTime": null,
       "SecondHalfExtraTime": null,
-      "Winner": "43967",
+      "Winner": "43899",
       "MatchReportUrl": null,
       "PlaceHolderA": "C3",
       "PlaceHolderB": "C4",
@@ -1325,7 +1325,7 @@
       "Home": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43948",
+        "IdTeam": "43911",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/GER",
         "IdCountry": "GER",
         "Tactics": "4-2-3-1",
@@ -1346,7 +1346,7 @@
       "Away": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43928",
+        "IdTeam": "43921",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/PAR",
         "IdCountry": "PAR",
         "Tactics": "4-4-2",
@@ -1374,7 +1374,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400248623",
+        "IdStadium": "400254717",
         "Name": [
           {
             "Locale": "en-GB",
@@ -1416,7 +1416,7 @@
       "FirstHalfTime": null,
       "FirstHalfExtraTime": null,
       "SecondHalfExtraTime": null,
-      "Winner": "43928",
+      "Winner": "43911",
       "MatchReportUrl": null,
       "PlaceHolderA": "1E",
       "PlaceHolderB": "3ABCDF",
@@ -1520,7 +1520,7 @@
       "Home": {
         "Score": 1,
         "Side": null,
-        "IdTeam": "43961",
+        "IdTeam": "43921",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/NOR",
         "IdCountry": "NOR",
         "Tactics": "4-1-2-3",
@@ -1541,7 +1541,7 @@
       "Away": {
         "Score": 2,
         "Side": null,
-        "IdTeam": "43942",
+        "IdTeam": "43899",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/ENG",
         "IdCountry": "ENG",
         "Tactics": "4-2-3-1",
@@ -1611,7 +1611,7 @@
       "FirstHalfTime": null,
       "FirstHalfExtraTime": null,
       "SecondHalfExtraTime": null,
-      "Winner": "43942",
+      "Winner": "43921",
       "MatchReportUrl": null,
       "PlaceHolderA": "W91",
       "PlaceHolderB": "W92",
@@ -1709,7 +1709,7 @@
       "Home": {
         "Score": null,
         "Side": null,
-        "IdTeam": "43942",
+        "IdTeam": "43899",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/ENG",
         "IdCountry": "ENG",
         "Tactics": null,
@@ -1730,7 +1730,7 @@
       "Away": {
         "Score": null,
         "Side": null,
-        "IdTeam": "43922",
+        "IdTeam": "43911",
         "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/ARG",
         "IdCountry": "ARG",
         "Tactics": null,
@@ -1758,7 +1758,7 @@
       "Leg": null,
       "IsHomeMatch": null,
       "Stadium": {
-        "IdStadium": "400098290",
+        "IdStadium": "400257526",
         "Name": [
           {
             "Locale": "en-GB",
