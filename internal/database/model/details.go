@@ -4,18 +4,12 @@ import "fifa-dataset/pkg/football"
 
 type (
 	MatchDetailsKey struct {
-		MatchID       uint  `gorm:"primarykey"`
-		Match         Match `gorm:"foreignKey:MatchID;references:MatchID"`
-		CompetitionID uint
-		Competition   Competition `gorm:"foreignKey:CompetitionID;references:CompetitionID"`
-		SeasonID      uint
-		Season        Season `gorm:"foreignKey:SeasonID;references:SeasonID"`
-		StageID       uint
-		Stage         Stage `gorm:"foreignKey:StageID;references:StageID"`
-		GroupID       *uint
-		Group         *Group `gorm:"foreignKey:GroupID;references:GroupID"`
-		TeamID        uint   `gorm:"primarykey"`
-		Team          Team   `gorm:"foreignKey:TeamID;references:TeamID"`
+		MatchID       uint  `db:"match_id"`
+		CompetitionID uint  `db:"competition_id"`
+		SeasonID      uint  `db:"season_id"`
+		StageID       uint  `db:"stage_id"`
+		GroupID       *uint `db:"group_id"`
+		TeamID        uint  `db:"team_id"`
 	}
 
 	MatchPlayer struct {
@@ -23,14 +17,13 @@ type (
 		// Order is the player's 0-based position in FIFA's per-team Players
 		// array. It's part of the primary key because FIFA gives players no ID
 		// within a match.
-		Order       uint   `gorm:"primarykey;column:sequence"`
-		PlayerID    uint   `gorm:"primarykey"`
-		Player      Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
-		ShirtNumber uint
-		Status      string
-		Captain     bool
-		Position    string
-		FieldStatus string
+		Order       uint   `db:"sequence"`
+		PlayerID    uint   `db:"player_id"`
+		ShirtNumber uint   `db:"shirt_number"`
+		Status      string `db:"status"`
+		Captain     bool   `db:"captain"`
+		Position    string `db:"position"`
+		FieldStatus string `db:"field_status"`
 	}
 
 	MatchGoal struct {
@@ -38,22 +31,19 @@ type (
 		// Order is the goal's 0-based position in FIFA's per-team Goals
 		// array. It's part of the primary key because FIFA gives goals no ID
 		// and a player can score more than once.
-		Order    uint `gorm:"primarykey;column:sequence"`
-		PlayerID uint
-		Player   Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
+		Order    uint `db:"sequence"`
+		PlayerID uint `db:"player_id"`
 		// PlayerTeamID is the scoring player's own team. It matches
 		// MatchDetailsKey.TeamID for a normal goal, but differs from it for
 		// an own goal (Type Own): TeamID stays the credited team (whichever
 		// team's Goals array FIFA nested the entry under), while
 		// PlayerTeamID names the team the player who put the ball in the
 		// net actually plays for.
-		PlayerTeamID   uint
-		PlayerTeam     Team `gorm:"foreignKey:PlayerTeamID;references:TeamID"`
-		Type           string
-		AssistPlayerID *uint
-		AssistPlayer   *Player
-		Minute         string
-		Period         string
+		PlayerTeamID   uint   `db:"player_team_id"`
+		Type           string `db:"type"`
+		AssistPlayerID *uint  `db:"assist_player_id"`
+		Minute         string `db:"minute"`
+		Period         string `db:"period"`
 	}
 
 	MatchBooking struct {
@@ -61,12 +51,11 @@ type (
 		// Order is the booking's 0-based position in FIFA's per-team
 		// Bookings array. It's part of the primary key because FIFA gives
 		// bookings no ID and a player can be booked more than once.
-		Order    uint `gorm:"primarykey;column:sequence"`
-		PlayerID *uint
-		Player   *Player `gorm:"foreignKey:PlayerID;references:PlayerID"`
-		Card     string
-		Minute   string
-		Period   string
+		Order    uint   `db:"sequence"`
+		PlayerID *uint  `db:"player_id"`
+		Card     string `db:"card"`
+		Minute   string `db:"minute"`
+		Period   string `db:"period"`
 	}
 
 	MatchSubstitution struct {
@@ -74,40 +63,25 @@ type (
 		// Order is the substitution's 0-based position in FIFA's per-team
 		// Substitutions array. It's part of the primary key because FIFA
 		// gives substitutions no ID.
-		Order              uint `gorm:"primarykey;column:sequence"`
-		PlayerOffID        uint
-		PlayerOff          Player `gorm:"foreignKey:PlayerOffID;references:PlayerID"`
-		PlayerOnID         uint
-		PlayerOn           Player `gorm:"foreignKey:PlayerOnID;references:PlayerID"`
-		Minute             string
-		Period             string
-		Reason             string
-		SubstitutePosition string
+		Order              uint   `db:"sequence"`
+		PlayerOffID        uint   `db:"player_off_id"`
+		PlayerOnID         *uint  `db:"player_on_id"`
+		Minute             string `db:"minute"`
+		Period             string `db:"period"`
+		Reason             string `db:"reason"`
+		SubstitutePosition string `db:"substitute_position"`
 	}
 )
 
 func NewMatchDetailsKey(mk football.MatchKey, teamID uint) MatchDetailsKey {
-	key := MatchDetailsKey{
+	return MatchDetailsKey{
 		MatchID:       mk.MatchID,
-		Match:         Match{MatchID: mk.MatchID},
 		CompetitionID: mk.CompetitionID,
-		Competition:   Competition{CompetitionID: mk.CompetitionID},
 		SeasonID:      mk.SeasonID,
-		Season:        Season{SeasonID: mk.SeasonID},
 		StageID:       mk.StageID,
-		Stage:         Stage{StageID: mk.StageID},
+		GroupID:       mk.GroupID,
 		TeamID:        teamID,
-		Team:          Team{TeamID: teamID},
 	}
-
-	if mk.GroupID != nil {
-		key.GroupID = mk.GroupID
-		key.Group = &Group{
-			GroupID: *mk.GroupID,
-		}
-	}
-
-	return key
 }
 
 func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPlayer {
@@ -115,7 +89,6 @@ func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPla
 		MatchDetailsKey: key,
 		Order:           p.Order,
 		PlayerID:        p.PlayerID,
-		Player:          Player{PlayerID: p.PlayerID},
 		ShirtNumber:     p.ShirtNumber,
 		Status:          p.Status.String(),
 		Captain:         p.Captain,
@@ -145,9 +118,7 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 		MatchDetailsKey: key,
 		Order:           g.Order,
 		PlayerID:        g.PlayerID,
-		Player:          Player{PlayerID: g.PlayerID},
 		PlayerTeamID:    g.TeamID,
-		PlayerTeam:      Team{TeamID: g.TeamID},
 		Type:            g.Type.String(),
 		Minute:          g.Minute,
 		Period:          g.Period.String(),
@@ -155,7 +126,6 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 
 	if g.AssistPlayerID != nil {
 		goal.AssistPlayerID = g.AssistPlayerID
-		goal.AssistPlayer = &Player{PlayerID: *g.AssistPlayerID}
 	}
 
 	return goal
@@ -188,7 +158,6 @@ func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchB
 
 	if b.PlayerID != nil {
 		booking.PlayerID = b.PlayerID
-		booking.Player = &Player{PlayerID: *b.PlayerID}
 	}
 
 	return booking
@@ -212,18 +181,21 @@ func (mb MatchBooking) TableName() string {
 }
 
 func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetails) MatchSubstitution {
-	return MatchSubstitution{
+	substitution := MatchSubstitution{
 		MatchDetailsKey:    key,
 		Order:              s.Order,
 		PlayerOffID:        s.PlayerOffID,
-		PlayerOff:          Player{PlayerID: s.PlayerOffID},
-		PlayerOnID:         s.PlayerOnID,
-		PlayerOn:           Player{PlayerID: s.PlayerOnID},
 		Minute:             s.Minute,
 		Period:             s.Period.String(),
 		Reason:             s.Reason.String(),
 		SubstitutePosition: s.SubstitutePosition.String(),
 	}
+
+	if s.PlayerOnID != nil {
+		substitution.PlayerOnID = s.PlayerOnID
+	}
+
+	return substitution
 }
 
 func (ms MatchSubstitution) ToDomain() football.MatchSubstitutionDetails {

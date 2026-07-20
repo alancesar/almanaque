@@ -23,7 +23,7 @@ func TestClient_GetCountry(t *testing.T) {
 }
 
 func TestClient_GetCountries(t *testing.T) {
-	c := newTestClient(t, "/countries?count=200", "countries.json")
+	c := newTestClient(t, "/countries?count=300", "countries.json")
 
 	got, err := c.GetCountries()
 	if err != nil {

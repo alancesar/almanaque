@@ -267,7 +267,7 @@ func (sr SubstitutionResponse) ToDomain(order uint) football.MatchSubstitutionDe
 	return football.MatchSubstitutionDetails{
 		TeamID:             stringToUint(sr.IdTeam),
 		PlayerOffID:        stringToUint(sr.IdPlayerOff),
-		PlayerOnID:         stringToUint(sr.IdPlayerOn),
+		PlayerOnID:         stringToUintPtr(sr.IdPlayerOn),
 		Order:              order,
 		Minute:             sr.Minute,
 		Period:             football.MatchPeriod(sr.Period),

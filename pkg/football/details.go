@@ -61,7 +61,7 @@ type (
 	}
 
 	MatchPlayerDetails struct {
-		PlayerID    uint              `json:"player_id"`
+		PlayerID uint `json:"player_id"`
 		// Order is the player's 0-based position in FIFA's per-team Players array.
 		// It's part of the primary key because FIFA gives players no ID within a match.
 		Order       uint              `json:"order"`
@@ -119,7 +119,9 @@ type (
 	MatchSubstitutionDetails struct {
 		TeamID      uint `json:"team_id"`
 		PlayerOffID uint `json:"player_off_id"`
-		PlayerOnID  uint `json:"player_on_id"`
+		// PlayerOnID is nil for a handful of old matches where FIFA never
+		// recorded who came on.
+		PlayerOnID *uint `json:"player_on_id"`
 		// Order is the substitution's 0-based position in FIFA's per-team
 		// Substitutions array. FIFA gives substitutions no ID, so this is the
 		// only reliable way to tell separate substitutions apart.

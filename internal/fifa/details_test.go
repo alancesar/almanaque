@@ -85,7 +85,7 @@ func TestClient_GetMatchDetails(t *testing.T) {
 	assertEqual(t, homeTeam.Substitutions[0], football.MatchSubstitutionDetails{
 		TeamID:             43922,
 		PlayerOffID:        228537,
-		PlayerOnID:         402921,
+		PlayerOnID:         new(uint(402921)),
 		Order:              0,
 		Minute:             "50'",
 		Period:             football.SecondHalf,

@@ -198,11 +198,13 @@ func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
 
 // GetCountries returns FIFA's country list.
 //
-// GET /countries?count=200. The count raises FIFA's default page size so the
-// list arrives in one response, since this client does not follow continuation
-// tokens (see SearchResponse).
+// GET /countries?count=300. FIFA currently has 235 countries; 300 raises the
+// default page size well past that so the list arrives in one response,
+// since this client does not follow continuation tokens (see
+// SearchResponse). A previous count=200 silently truncated the alphabetical
+// tail of the list (everything from "SUI" on).
 func (c Client) GetCountries() ([]football.Country, error) {
-	url := fmt.Sprintf("%s/countries?count=200", c.BasePath)
+	url := fmt.Sprintf("%s/countries?count=300", c.BasePath)
 
 	var response SearchResponse[CountriesResponse]
 	if err := c.doGet(url, &response); err != nil {
@@ -379,4 +381,17 @@ func stringPtrToUintPtr(value *string) *uint {
 	}
 
 	return new(stringToUint(*value))
+}
+
+// stringToUintPtr is stringToUint for a FIFA field that is always a string
+// (never JSON null) but represents an absent ID as "" — e.g. an old match's
+// unrecorded incoming substitute. "" becomes nil so it stays distinguishable
+// from ID 0, the same way stringPtrToUintPtr does for fields that are
+// genuinely nullable at the JSON level.
+func stringToUintPtr(value string) *uint {
+	if value == "" {
+		return nil
+	}
+
+	return new(stringToUint(value))
 }
