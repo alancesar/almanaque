@@ -442,10 +442,12 @@ ALTER TABLE match_substitution ADD CONSTRAINT fk_match_substitution_player_off
 ALTER TABLE match_substitution ADD CONSTRAINT fk_match_substitution_player_on
     FOREIGN KEY (player_on_id) REFERENCES player (player_id);
 
--- Player 58666 (referenced by match_player/match_goal for match 1150) is
--- permanently missing from FIFA's data for that old match — this
--- placeholder exists only to satisfy the FK constraint above, not to claim
--- real knowledge about this player.
-INSERT INTO player (player_id, name, short_name, created_at, updated_at)
-VALUES (58666, 'Unknown', 'Unknown', now(), now())
+-- Player 58666 (referenced by match_player/match_goal for match 1150,
+-- Brazil 6-5 Poland, 1938-06-05) is missing from the squad endpoint this
+-- client ingests (GET /teams/squads/all/{competition}/{season}) — Poland's
+-- 1938 squad list omits him even though FIFA's own /players/{idPlayer}
+-- endpoint has him. This inserts his real data directly so the FK is
+-- satisfied without a placeholder.
+INSERT INTO player (player_id, name, short_name, birth_date, weight, height, created_at, updated_at)
+VALUES (58666, 'Fryedryk SZERFKE', 'Fryedryk SZERFKE', '1909-09-07', 0, 0, now(), now())
 ON CONFLICT (player_id) DO NOTHING;
