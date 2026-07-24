@@ -32,15 +32,11 @@ func TestClient_GetMatches(t *testing.T) {
 		Date:       date,
 		LocalDate:  localDate,
 		HomeTeam: football.MatchTeam{
-			Team: football.Team{
-				TeamID: 43911,
-			},
+			TeamID:  43911,
 			Tactics: new("4-1-2-3"),
 		},
 		AwayTeam: football.MatchTeam{
-			Team: football.Team{
-				TeamID: 43883,
-			},
+			TeamID:  43883,
 			Tactics: new("5-3-2"),
 		},
 		RegularScore: football.Score{

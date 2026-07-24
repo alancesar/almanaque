@@ -68,7 +68,7 @@ type (
 	// calendar endpoint sends nothing else about the team, so fill the rest
 	// via fifa.Client.GetTeam if you need it.
 	MatchTeam struct {
-		Team Team `json:"team"`
+		TeamID uint `json:"team_id"`
 		// Tactics is the formation the side lined up in, e.g. "4-2-3-1". Nil
 		// until the match is played.
 		Tactics *string `json:"tactics,omitempty"`
@@ -256,8 +256,4 @@ func ParseResultType(s string) ResultType {
 	default:
 		return ResultTypeUnknown
 	}
-}
-
-func (m MatchTeam) GetTeamID() uint {
-	return m.Team.TeamID
 }

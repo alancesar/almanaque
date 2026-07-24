@@ -95,9 +95,7 @@ func (mr MatchesResponse) ToDomain() []football.Match {
 
 func (mtr MatchTeamResponse) ToDomain() football.MatchTeam {
 	return football.MatchTeam{
-		Team: football.Team{
-			TeamID: stringToUint(mtr.IdTeam),
-		},
+		TeamID:  stringToUint(mtr.IdTeam),
 		Tactics: mtr.Tactics,
 	}
 }

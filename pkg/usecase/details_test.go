@@ -79,8 +79,8 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 			SeasonID:      255711,
 			StageID:       285073,
 		},
-		HomeTeam: football.MatchTeam{Team: football.Team{TeamID: 43922}},
-		AwayTeam: football.MatchTeam{Team: football.Team{TeamID: 43976}},
+		HomeTeam: football.MatchTeam{TeamID: 43922},
+		AwayTeam: football.MatchTeam{TeamID: 43976},
 	}
 	if err := repository.SaveMatch(context.Background(), match); err != nil {
 		t.Fatal(err)

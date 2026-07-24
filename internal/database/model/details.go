@@ -217,7 +217,7 @@ func (ms MatchSubstitution) TableName() string {
 
 func InitTeamSheet(team football.MatchTeam) football.TeamSheet {
 	return football.TeamSheet{
-		TeamID:        team.GetTeamID(),
+		TeamID:        team.TeamID,
 		Coaches:       make([]football.MatchCoachDetails, 0),
 		Players:       make([]football.MatchPlayerDetails, 0),
 		Staffs:        make([]football.MatchStaffDetails, 0),

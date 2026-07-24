@@ -46,8 +46,8 @@ func NewMatch(m football.Match) Match {
 		Attendance:       m.Attendance,
 		Date:             m.Date,
 		LocalDate:        m.LocalDate,
-		HomeTeamID:       m.HomeTeam.GetTeamID(),
-		AwayTeamID:       m.AwayTeam.GetTeamID(),
+		HomeTeamID:       m.HomeTeam.TeamID,
+		AwayTeamID:       m.AwayTeam.TeamID,
 		RegularScoreHome: m.RegularScore.Home,
 		RegularScoreAway: m.RegularScore.Away,
 		StadiumID:        m.Stadium.StadiumID,
@@ -87,15 +87,11 @@ func (m Match) ToDomain() football.Match {
 		Date:       m.Date,
 		LocalDate:  m.LocalDate,
 		HomeTeam: football.MatchTeam{
-			Team: football.Team{
-				TeamID: m.HomeTeamID,
-			},
+			TeamID:  m.HomeTeamID,
 			Tactics: m.HomeTeamTactics,
 		},
 		AwayTeam: football.MatchTeam{
-			Team: football.Team{
-				TeamID: m.AwayTeamID,
-			},
+			TeamID:  m.AwayTeamID,
 			Tactics: m.AwayTeamTactics,
 		},
 		RegularScore: football.Score{
