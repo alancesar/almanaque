@@ -2,13 +2,13 @@
 
 - [ ] Find the player `58666`
 
-- [ ] Find the incoming player for these 8 substitutions (FIFA's
+- [x] Find the incoming player for these 8 substitutions (FIFA's
       `IdPlayerOn` was empty for all of them — `match_substitution
-      .player_on_id` is now `NULL` rather than the old fake `0`). Once
-      identified, write a one-off patch script (`UPDATE match_substitution
-      SET player_on_id = ... WHERE match_id = ... AND team_id = ... AND
-      sequence = 0`) rather than a migration, since this is real historical
-      research, not a schema fix.
+      .player_on_id` is now `NULL` rather than the old fake `0`). Identified
+      by cross-referencing the Fjelstul World Cup Database (`data/worldcup.db`)
+      against this project's own `match_player` rosters, then patched via
+      `migrations/historical_missing_substitution_incoming_players.sql`
+      (run manually against local dev, not a golang-migrate migration).
 
   | match_id | date       | match (home-away, score)                | team         | player off (out)              | minute | period     |
   |----------|------------|------------------------------------------|--------------|--------------------------------|--------|------------|
