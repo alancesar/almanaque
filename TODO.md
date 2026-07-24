@@ -20,3 +20,19 @@
   | 1877     | 1970-06-11 | Italy 0-0 Israel (1970 World Cup)         | Italy        | Angelo DOMENGHINI (174505)     | 46'    | SecondHalf |
   | 1948     | 1974-06-26 | Netherlands 4-0 Argentina (1974 World Cup) | Argentina    | Rene HOUSEMAN (174617)         | 45'    | HalfTime   |
   | 2394     | 1978-06-07 | Netherlands 0-0 Peru (1978 World Cup)     | Netherlands  | Rene VAN DE KERKHOF (44714)    | 46'    | SecondHalf |
+
+- [ ] Make `match_substitution.player_on_id` `NOT NULL`. Currently safe (all
+      1068 ingested World Cup matches have it populated), but FIFA's
+      `IdPlayerOn` omission is a systemic quirk of old matches, not limited
+      to the 8 found above — if the producer's scope ever expands past
+      competition `17`, or old matches get re-synced, ingestion could hit an
+      unknown incoming player again. Also tighten `player_off_id`, which is
+      still a bare `uint` mapped via `stringToUint("")` -> `0`: FIFA has
+      never actually omitted `IdPlayerOff` (all 1068 matches have it, min
+      value 2188, no zeros), but the same collapse-to-fake-`0` path exists,
+      and today it would just hard-fail the insert on the FK constraint
+      instead of falling back. Before adding either constraint, give
+      ingestion a fallback: when `IdPlayerOn`/`IdPlayerOff` is empty, write
+      the known half of the substitution (match/team/sequence/whichever
+      player ID is known) to a side table for manual research instead of
+      failing the insert, the same way the 8 above were resolved by hand.
