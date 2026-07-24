@@ -10,7 +10,7 @@
 -- GORM's relation-direction guesser gets the ALTER TABLE backwards whenever
 -- a child's FK column shares its literal name with the parent's own PK
 -- column, which is every relation in this schema (e.g. Season.CompetitionID
--- == Competition.CompetitionID). Direction and full coverage here (61
+-- == Competition.CompetitionID). Direction and full coverage here (63
 -- constraints) were verified directly against Postgres.
 
 CREATE TABLE city (
@@ -307,7 +307,13 @@ ALTER TABLE match_substitution ADD CONSTRAINT match_substitution_pkey PRIMARY KE
 
 -- Foreign keys, parent tables before their children.
 
+ALTER TABLE city ADD CONSTRAINT fk_city_country
+    FOREIGN KEY (country_code) REFERENCES country (country_code);
+
 ALTER TABLE confederation ADD CONSTRAINT fk_confederation_country
+    FOREIGN KEY (country_code) REFERENCES country (country_code);
+
+ALTER TABLE referee ADD CONSTRAINT fk_referee_country
     FOREIGN KEY (country_code) REFERENCES country (country_code);
 
 ALTER TABLE season ADD CONSTRAINT fk_season_competition
