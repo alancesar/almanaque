@@ -46,11 +46,11 @@ type (
 
 	MatchDetails struct {
 		MatchKey
-		HomeTeam MatchTeamDetails `json:"home_team"`
-		AwayTeam MatchTeamDetails `json:"away_team"`
+		HomeTeam TeamSheet `json:"home_team"`
+		AwayTeam TeamSheet `json:"away_team"`
 	}
 
-	MatchTeamDetails struct {
+	TeamSheet struct {
 		TeamID        uint                       `json:"team_id"`
 		Coaches       []MatchCoachDetails        `json:"coaches"`
 		Players       []MatchPlayerDetails       `json:"players"`

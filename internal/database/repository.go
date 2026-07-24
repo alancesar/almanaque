@@ -250,14 +250,14 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 			StageID:       match.StageID,
 			GroupID:       match.GroupID,
 		},
-		HomeTeam: model.InitMatchTeamDetails(match.HomeTeam),
-		AwayTeam: model.InitMatchTeamDetails(match.AwayTeam),
+		HomeTeam: model.InitTeamSheet(match.HomeTeam),
+		AwayTeam: model.InitTeamSheet(match.AwayTeam),
 	}
 
-	appendPlayersInMatchTeamDetails(players, &details)
-	appendBookingsInMatchTeamDetails(bookings, &details)
-	appendGoalsInMatchTeamDetails(goals, &details)
-	appendSubstitutionsInMatchTeamDetails(substitutions, &details)
+	appendPlayersInTeamSheet(players, &details)
+	appendBookingsInTeamSheet(bookings, &details)
+	appendGoalsInTeamSheet(goals, &details)
+	appendSubstitutionsInTeamSheet(substitutions, &details)
 
 	return details, nil
 }
@@ -328,14 +328,14 @@ func (p Postgres) SaveMatch(ctx context.Context, match football.Match) error {
 }
 
 func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
-	if err := p.saveMatchTeamDetails(ctx, details.MatchKey, details.HomeTeam); err != nil {
+	if err := p.saveTeamSheet(ctx, details.MatchKey, details.HomeTeam); err != nil {
 		return err
 	}
 
-	return p.saveMatchTeamDetails(ctx, details.MatchKey, details.AwayTeam)
+	return p.saveTeamSheet(ctx, details.MatchKey, details.AwayTeam)
 }
 
-func (p Postgres) saveMatchTeamDetails(ctx context.Context, mk football.MatchKey, team football.MatchTeamDetails) error {
+func (p Postgres) saveTeamSheet(ctx context.Context, mk football.MatchKey, team football.TeamSheet) error {
 	key := model.NewMatchDetailsKey(mk, team.TeamID)
 
 	for _, player := range team.Players {
@@ -548,7 +548,7 @@ func (p Postgres) SaveFailedEvent(ctx context.Context, eventID, eventType, paylo
 	return err
 }
 
-func appendPlayersInMatchTeamDetails(players []model.MatchPlayer, details *football.MatchDetails) {
+func appendPlayersInTeamSheet(players []model.MatchPlayer, details *football.MatchDetails) {
 	for _, player := range players {
 		if player.TeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Players = append(details.HomeTeam.Players, player.ToDomain())
@@ -560,7 +560,7 @@ func appendPlayersInMatchTeamDetails(players []model.MatchPlayer, details *footb
 	}
 }
 
-func appendBookingsInMatchTeamDetails(bookings []model.MatchBooking, details *football.MatchDetails) {
+func appendBookingsInTeamSheet(bookings []model.MatchBooking, details *football.MatchDetails) {
 	for _, booking := range bookings {
 		if booking.TeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Bookings = append(details.HomeTeam.Bookings, booking.ToDomain())
@@ -572,7 +572,7 @@ func appendBookingsInMatchTeamDetails(bookings []model.MatchBooking, details *fo
 	}
 }
 
-func appendGoalsInMatchTeamDetails(goals []model.MatchGoal, details *football.MatchDetails) {
+func appendGoalsInTeamSheet(goals []model.MatchGoal, details *football.MatchDetails) {
 	for _, goal := range goals {
 		if goal.PlayerTeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Goals = append(details.HomeTeam.Goals, goal.ToDomain())
@@ -584,7 +584,7 @@ func appendGoalsInMatchTeamDetails(goals []model.MatchGoal, details *football.Ma
 	}
 }
 
-func appendSubstitutionsInMatchTeamDetails(substitutions []model.MatchSubstitution, details *football.MatchDetails) {
+func appendSubstitutionsInTeamSheet(substitutions []model.MatchSubstitution, details *football.MatchDetails) {
 	for _, substitution := range substitutions {
 		if substitution.TeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Substitutions = append(details.HomeTeam.Substitutions, substitution.ToDomain())

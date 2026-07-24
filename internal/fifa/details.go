@@ -7,36 +7,36 @@ import (
 
 type (
 	MatchDetailsResponse struct {
-		IdMatch              string                   `json:"IdMatch"`
-		IdStage              string                   `json:"IdStage"`
-		IdGroup              *string                  `json:"IdGroup"`
-		IdSeason             string                   `json:"IdSeason"`
-		IdCompetition        string                   `json:"IdCompetition"`
-		CompetitionName      LocalizedString          `json:"CompetitionName"`
-		SeasonName           LocalizedString          `json:"SeasonName"`
-		StageName            LocalizedString          `json:"StageName"`
-		GroupName            LocalizedString          `json:"GroupName"`
-		Stadium              StadiumResponse          `json:"Stadium"`
-		ResultType           uint                     `json:"ResultType"`
-		MatchDay             string                   `json:"MatchDay"`
-		MatchNumber          uint                     `json:"MatchNumber"`
-		MatchStatus          uint                     `json:"MatchStatus"`
-		OfficialityStatus    *uint                    `json:"OfficialityStatus"`
-		HomeTeamPenaltyScore uint                     `json:"HomeTeamPenaltyScore"`
-		AwayTeamPenaltyScore uint                     `json:"AwayTeamPenaltyScore"`
-		Attendance           string                   `json:"Attendance"`
-		Date                 time.Time                `json:"Date"`
-		LocalDate            time.Time                `json:"LocalDate"`
-		MatchTime            *string                  `json:"MatchTime"`
-		TimeDefined          *bool                    `json:"TimeDefined"`
-		Winner               *string                  `json:"Winner"`
-		Period               uint                     `json:"Period"`
-		HomeTeam             MatchTeamDetailsResponse `json:"HomeTeam"`
-		AwayTeam             MatchTeamDetailsResponse `json:"AwayTeam"`
-		Officials            []OfficialResponse       `json:"Officials"`
+		IdMatch              string             `json:"IdMatch"`
+		IdStage              string             `json:"IdStage"`
+		IdGroup              *string            `json:"IdGroup"`
+		IdSeason             string             `json:"IdSeason"`
+		IdCompetition        string             `json:"IdCompetition"`
+		CompetitionName      LocalizedString    `json:"CompetitionName"`
+		SeasonName           LocalizedString    `json:"SeasonName"`
+		StageName            LocalizedString    `json:"StageName"`
+		GroupName            LocalizedString    `json:"GroupName"`
+		Stadium              StadiumResponse    `json:"Stadium"`
+		ResultType           uint               `json:"ResultType"`
+		MatchDay             string             `json:"MatchDay"`
+		MatchNumber          uint               `json:"MatchNumber"`
+		MatchStatus          uint               `json:"MatchStatus"`
+		OfficialityStatus    *uint              `json:"OfficialityStatus"`
+		HomeTeamPenaltyScore uint               `json:"HomeTeamPenaltyScore"`
+		AwayTeamPenaltyScore uint               `json:"AwayTeamPenaltyScore"`
+		Attendance           string             `json:"Attendance"`
+		Date                 time.Time          `json:"Date"`
+		LocalDate            time.Time          `json:"LocalDate"`
+		MatchTime            *string            `json:"MatchTime"`
+		TimeDefined          *bool              `json:"TimeDefined"`
+		Winner               *string            `json:"Winner"`
+		Period               uint               `json:"Period"`
+		HomeTeam             TeamSheetResponse  `json:"HomeTeam"`
+		AwayTeam             TeamSheetResponse  `json:"AwayTeam"`
+		Officials            []OfficialResponse `json:"Officials"`
 	}
 
-	MatchTeamDetailsResponse struct {
+	TeamSheetResponse struct {
 		Score         uint                  `json:"Score"`
 		IdTeam        string                `json:"IdTeam"`
 		IdCountry     string                `json:"IdCountry"`
@@ -149,8 +149,8 @@ func (d MatchDetailsResponse) ToDomain() football.MatchDetails {
 	}
 }
 
-func (m MatchTeamDetailsResponse) ToDomain() football.MatchTeamDetails {
-	return football.MatchTeamDetails{
+func (m TeamSheetResponse) ToDomain() football.TeamSheet {
+	return football.TeamSheet{
 		TeamID:        stringToUint(m.IdTeam),
 		Coaches:       m.Coaches.ToDomain(),
 		Players:       m.Players.ToDomain(),
