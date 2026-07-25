@@ -45,6 +45,20 @@ services:
     ports:
       - "3100:3100"
 
+  metabase:
+    image: metabase/metabase:latest
+    environment:
+      - MB_DB_TYPE=postgres
+      - MB_DB_DBNAME=metabase
+      - MB_DB_HOST=postgres
+      - MB_DB_PORT=5432
+      - MB_DB_USER=fifa
+      - MB_DB_PASS=fifa
+    ports:
+      - "3001:3000"
+    depends_on:
+      - postgres
+
 volumes:
   loki-data:
   postgres-data:
