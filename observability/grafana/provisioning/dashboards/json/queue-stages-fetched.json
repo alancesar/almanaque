@@ -1,0 +1,175 @@
+{
+  "title": "queue \u00b7 STAGES_FETCHED",
+  "uid": "queue-stages-fetched",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "title": "Stream length (cumulative published, XLEN)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "fifa_dataset_stream_length{stream=\"STAGES_FETCHED\"}",
+          "legendFormat": "published"
+        }
+      ],
+      "description": "Total entries ever added to the STAGES_FETCHED stream. Monotonically increasing \u2014 not current backlog size."
+    },
+    {
+      "id": 2,
+      "title": "Stream backlog (pending + lag)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "fifa_dataset_stream_pending{stream=\"STAGES_FETCHED\", group=\"fifa-dataset-groups\"}",
+          "legendFormat": "pending (unacked)"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "fifa_dataset_stream_lag{stream=\"STAGES_FETCHED\", group=\"fifa-dataset-groups\"}",
+          "legendFormat": "lag (undelivered)"
+        }
+      ],
+      "description": "pending = delivered but not yet acked. lag = not yet delivered to the consumer group. lag reads -1 when Redis cannot determine it (Redis <7.0) \u2014 do not read -1 as zero."
+    },
+    {
+      "id": 3,
+      "title": "Handler throughput (handled/sec, by success)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (success) (rate(fifa_dataset_consumer_handler_execution_time_seconds_count{handler_name=\"fetch_groups_on_stages_fetched\"}[1m]))",
+          "legendFormat": "{{success}}"
+        }
+      ],
+      "description": "Consumed by group fifa-dataset-groups (handler fetch_groups_on_stages_fetched). On success the handler publishes GROUPS_FETCHED."
+    },
+    {
+      "id": 4,
+      "title": "Handler latency (p95)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(fifa_dataset_consumer_handler_execution_time_seconds_bucket{handler_name=\"fetch_groups_on_stages_fetched\"}[5m])))",
+          "legendFormat": "p95"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Parked events (sent to failed_event after retries)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "increase(fifa_dataset_consumer_parked_events_total{stream=\"STAGES_FETCHED\"}[1h])",
+          "legendFormat": "parked (1h)"
+        }
+      ],
+      "description": "Events this queue gave up on: handler failed, retries exhausted, row written to failed_event, message acked. Anything non-zero needs a look at the failed_event table."
+    },
+    {
+      "id": 6,
+      "title": "Logs",
+      "type": "logs",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "{job=\"consumer\"}"
+        }
+      ]
+    }
+  ]
+}
