@@ -1,0 +1,92 @@
+package event
+
+import (
+	"context"
+	"encoding/json"
+	domainevent "fifa-dataset/pkg/event"
+	"fifa-dataset/pkg/football"
+	"reflect"
+	"testing"
+
+	"github.com/ThreeDotsLabs/watermill/message"
+)
+
+type fakeMessagePublisher struct {
+	topics   []string
+	payloads [][]byte
+}
+
+func (f *fakeMessagePublisher) Publish(topic string, messages ...*message.Message) error {
+	for _, msg := range messages {
+		f.topics = append(f.topics, topic)
+		f.payloads = append(f.payloads, msg.Payload)
+	}
+
+	return nil
+}
+
+func (f *fakeMessagePublisher) Close() error { return nil }
+
+func TestPublisher_SeasonChain(t *testing.T) {
+	season := football.Season{SeasonID: 255711, CompetitionID: 17}
+
+	tests := []struct {
+		wantType domainevent.Type
+		publish  func(p *Publisher) error
+	}{
+		{domainevent.SeasonSaved, func(p *Publisher) error { return p.PublishSeasonSaved(context.Background(), season) }},
+		{domainevent.StagesFetched, func(p *Publisher) error { return p.PublishStagesFetched(context.Background(), season) }},
+		{domainevent.GroupsFetched, func(p *Publisher) error { return p.PublishGroupsFetched(context.Background(), season) }},
+		{domainevent.StadiumsFetched, func(p *Publisher) error { return p.PublishStadiumsFetched(context.Background(), season) }},
+		{domainevent.SquadsFetched, func(p *Publisher) error { return p.PublishSquadsFetched(context.Background(), season) }},
+	}
+
+	for _, tt := range tests {
+		t.Run(string(tt.wantType), func(t *testing.T) {
+			fake := &fakeMessagePublisher{}
+
+			if err := tt.publish(NewPublisher(fake)); err != nil {
+				t.Fatal(err)
+			}
+
+			if len(fake.topics) != 1 || fake.topics[0] != string(tt.wantType) {
+				t.Fatalf("topics = %v, want [%s]", fake.topics, tt.wantType)
+			}
+
+			var evt domainevent.Season
+			if err := json.Unmarshal(fake.payloads[0], &evt); err != nil {
+				t.Fatal(err)
+			}
+			if evt.Type != tt.wantType {
+				t.Errorf("envelope type = %s, want %s", evt.Type, tt.wantType)
+			}
+			if !reflect.DeepEqual(evt.Payload, season) {
+				t.Errorf("envelope payload = %+v, want %+v", evt.Payload, season)
+			}
+		})
+	}
+}
+
+func TestPublisher_PublishMatchSaved(t *testing.T) {
+	match := football.Match{MatchKey: football.MatchKey{MatchID: 400128145}}
+	fake := &fakeMessagePublisher{}
+
+	if err := NewPublisher(fake).PublishMatchSaved(context.Background(), match); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(fake.topics) != 1 || fake.topics[0] != string(domainevent.MatchSaved) {
+		t.Fatalf("topics = %v, want [%s]", fake.topics, domainevent.MatchSaved)
+	}
+
+	var evt domainevent.Match
+	if err := json.Unmarshal(fake.payloads[0], &evt); err != nil {
+		t.Fatal(err)
+	}
+	if evt.Type != domainevent.MatchSaved {
+		t.Errorf("envelope type = %s, want %s", evt.Type, domainevent.MatchSaved)
+	}
+	if evt.Payload.MatchID != match.MatchID {
+		t.Errorf("envelope payload MatchID = %d, want %d", evt.Payload.MatchID, match.MatchID)
+	}
+}
