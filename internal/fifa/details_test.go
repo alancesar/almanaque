@@ -154,3 +154,46 @@ func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
 		Period:         football.SecondHalf,
 	})
 }
+
+// TestClient_GetMatchDetails_DoubleYellow covers another FIFA API quirk: a
+// second yellow card that sends a player off is recorded as a plain Yellow
+// booking rather than a DoubleYellow, with no accompanying Red entry. Brazil
+// vs Côte d'Ivoire at the 2010 World Cup (match 300061488) is a real instance
+// of this — Kaka's 87' booking is a second yellow, sent as Card: 1 (Yellow)
+// by FIFA same as his 84' booking.
+func TestClient_GetMatchDetails_DoubleYellow(t *testing.T) {
+	c := newTestClient(t, "/live/football/300061488", "details_double_yellow.json")
+
+	got, err := c.GetMatchDetails(300061488)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	homeTeam := got.HomeTeam
+	if len(homeTeam.Bookings) != 2 {
+		t.Fatalf("len(HomeTeam.Bookings) = %d, want 2", len(homeTeam.Bookings))
+	}
+	assertEqual(t, homeTeam.Bookings[0], football.MatchBookingDetails{
+		TeamID:   43924,
+		PlayerID: new(uint(184312)),
+		Order:    0,
+		Card:     football.CardTypeYellow,
+		Minute:   "84'",
+		Period:   football.SecondHalf,
+	})
+	assertEqual(t, homeTeam.Bookings[1], football.MatchBookingDetails{
+		TeamID:   43924,
+		PlayerID: new(uint(184312)),
+		Order:    1,
+		Card:     football.CardTypeDoubleYellow,
+		Minute:   "87'",
+		Period:   football.SecondHalf,
+	})
+
+	// A different player's first yellow in the same match must stay Yellow.
+	awayTeam := got.AwayTeam
+	if len(awayTeam.Bookings) != 1 {
+		t.Fatalf("len(AwayTeam.Bookings) = %d, want 1", len(awayTeam.Bookings))
+	}
+	assertEqual(t, awayTeam.Bookings[0].Card, football.CardTypeYellow)
+}

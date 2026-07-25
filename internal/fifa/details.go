@@ -254,10 +254,21 @@ func (br BookingResponse) ToDomain(order uint) football.MatchBookingDetails {
 	}
 }
 
+// ToDomain maps each booking in order. FIFA records a second yellow card as
+// a plain Yellow rather than the DoubleYellow that produces it, so a second
+// Yellow for a player already booked here is promoted to DoubleYellow.
 func (br BookingsResponse) ToDomain() []football.MatchBookingDetails {
 	bookings := make([]football.MatchBookingDetails, len(br))
+	yellowed := make(map[uint]bool)
 	for i, booking := range br {
-		bookings[i] = booking.ToDomain(uint(i))
+		b := booking.ToDomain(uint(i))
+		if b.PlayerID != nil && b.Card == football.CardTypeYellow {
+			if yellowed[*b.PlayerID] {
+				b.Card = football.CardTypeDoubleYellow
+			}
+			yellowed[*b.PlayerID] = true
+		}
+		bookings[i] = b
 	}
 
 	return bookings

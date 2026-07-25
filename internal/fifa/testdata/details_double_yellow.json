@@ -1,0 +1,54 @@
+{
+  "IdMatch": "300061488",
+  "IdStage": "249722",
+  "IdGroup": "249729",
+  "IdSeason": "249715",
+  "IdCompetition": "17",
+  "HomeTeam": {
+    "Score": 3,
+    "IdTeam": "43924",
+    "IdCountry": "BRA",
+    "TeamName": [
+      {
+        "Locale": "en-GB",
+        "Description": "Brazil"
+      }
+    ],
+    "Bookings": [
+      {
+        "Card": 1,
+        "Period": 5,
+        "IdPlayer": "184312",
+        "IdTeam": "43924",
+        "Minute": "84'"
+      },
+      {
+        "Card": 1,
+        "Period": 5,
+        "IdPlayer": "184312",
+        "IdTeam": "43924",
+        "Minute": "87'"
+      }
+    ]
+  },
+  "AwayTeam": {
+    "Score": 1,
+    "IdTeam": "43854",
+    "IdCountry": "CIV",
+    "TeamName": [
+      {
+        "Locale": "en-GB",
+        "Description": "Côte d'Ivoire"
+      }
+    ],
+    "Bookings": [
+      {
+        "Card": 1,
+        "Period": 1,
+        "IdPlayer": "3355",
+        "IdTeam": "43854",
+        "Minute": "30'"
+      }
+    ]
+  }
+}
