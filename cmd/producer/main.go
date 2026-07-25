@@ -16,6 +16,10 @@ const (
 	postgresDSN               = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
 	redisAddr                 = "localhost:6379"
 	lokiPushURL               = "http://localhost:3100/loki/api/v1/push"
+
+	// streamMaxLen caps every stream via approximate XADD MAXLEN trimming so
+	// always-publish re-runs don't grow Redis unboundedly.
+	streamMaxLen = 100_000
 )
 
 func main() {
@@ -28,7 +32,10 @@ func main() {
 
 	client := fifa.NewClient("https://api.fifa.com/api/v3")
 
-	publisher, err := redisstream.NewPublisher(redisstream.PublisherConfig{Client: redisClient}, internallog.NewWatermillAdapter(logger))
+	publisher, err := redisstream.NewPublisher(redisstream.PublisherConfig{
+		Client:        redisClient,
+		DefaultMaxlen: streamMaxLen,
+	}, internallog.NewWatermillAdapter(logger))
 	if err != nil {
 		logger.Fatal().Err(err).Msg("create redis stream publisher")
 	}

@@ -10,20 +10,25 @@ import (
 	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/usecase"
 	"net/http"
+	"time"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
 	"github.com/ThreeDotsLabs/watermill/components/metrics"
 	"github.com/ThreeDotsLabs/watermill/message"
+	"github.com/ThreeDotsLabs/watermill/message/router/middleware"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
 const (
-	postgresDSN   = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
-	redisAddr     = "localhost:6379"
-	consumerGroup = "fifa-dataset-match-details"
-	metricsAddr   = ":2112"
-	lokiPushURL   = "http://localhost:3100/loki/api/v1/push"
+	postgresDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
+	redisAddr   = "localhost:6379"
+	metricsAddr = ":2112"
+	lokiPushURL = "http://localhost:3100/loki/api/v1/push"
+
+	// streamMaxLen caps every stream via approximate XADD MAXLEN trimming so
+	// always-publish re-runs don't grow Redis unboundedly.
+	streamMaxLen = 100_000
 )
 
 func main() {
@@ -35,28 +40,82 @@ func main() {
 	}
 
 	client := fifa.NewClient("https://api.fifa.com/api/v3")
-	fetchMatchDetails := usecase.NewFetchMatchDetails(client, repository)
 
 	watermillLogger := internallog.NewWatermillAdapter(logger)
 
-	subscriber, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
+	publisher, err := redisstream.NewPublisher(redisstream.PublisherConfig{
 		Client:        redisClient,
-		ConsumerGroup: consumerGroup,
+		DefaultMaxlen: streamMaxLen,
 	}, watermillLogger)
 	if err != nil {
-		logger.Fatal().Err(err).Msg("create redis stream subscriber")
+		logger.Fatal().Err(err).Msg("create redis stream publisher")
 	}
+
+	eventPublisher := eventadapter.NewPublisher(publisher)
 
 	router, err := message.NewRouter(message.RouterConfig{}, watermillLogger)
 	if err != nil {
 		logger.Fatal().Err(err).Msg("create watermill router")
 	}
 
-	router.AddMiddleware(eventadapter.NewFailedEventMiddleware(repository).Middleware)
-
 	registry := prometheus.NewRegistry()
-	registry.MustRegister(internalmetrics.NewStreamCollector(redisClient, string(event.MatchSaved), consumerGroup))
+	parkedEvents := internalmetrics.NewParkedEventsCounter()
+	registry.MustRegister(parkedEvents)
+
+	// First middleware is outermost: a failing handler is retried with
+	// backoff first, and only after retries are exhausted is the event parked
+	// to failed_event and acked — a poison message can never stall its queue.
+	router.AddMiddleware(
+		eventadapter.NewFailedEventMiddleware(repository, parkedEvents).Middleware,
+		middleware.Retry{
+			MaxRetries:      5,
+			InitialInterval: time.Second,
+			MaxInterval:     30 * time.Second,
+			Multiplier:      2,
+			Logger:          watermillLogger,
+		}.Middleware,
+	)
+
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
+
+	// The pipeline: one consumer group per stream, each handler a usecase
+	// that publishes the next event in the chain. The order of the streams
+	// mirrors the schema's FK order — that is what makes orphan FKs
+	// impossible when consuming.
+	consumers := []struct {
+		handlerName string
+		stream      event.Type
+		group       string
+		handler     message.NoPublishHandlerFunc
+	}{
+		{"fetch_stages_on_season_saved", event.SeasonSaved, "fifa-dataset-stages",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchStages(client, repository, eventPublisher)).Handle},
+		{"fetch_groups_on_stages_fetched", event.StagesFetched, "fifa-dataset-groups",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchGroups(client, repository, eventPublisher)).Handle},
+		{"fetch_stadiums_on_groups_fetched", event.GroupsFetched, "fifa-dataset-stadiums",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchStadiums(client, repository, eventPublisher)).Handle},
+		{"fetch_squads_on_stadiums_fetched", event.StadiumsFetched, "fifa-dataset-squads",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchSquads(client, repository, eventPublisher)).Handle},
+		{"fetch_matches_on_squads_fetched", event.SquadsFetched, "fifa-dataset-matches",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatches(client, repository, eventPublisher)).Handle},
+		{"fetch_match_details_on_match_saved", event.MatchSaved, "fifa-dataset-match-details",
+			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(client, repository)).Handle},
+	}
+
+	streamGroups := make([]internalmetrics.StreamGroup, 0, len(consumers))
+	for _, c := range consumers {
+		subscriber, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
+			Client:        redisClient,
+			ConsumerGroup: c.group,
+		}, watermillLogger)
+		if err != nil {
+			logger.Fatal().Err(err).Str("group", c.group).Msg("create redis stream subscriber")
+		}
+
+		streamGroups = append(streamGroups, internalmetrics.StreamGroup{Stream: string(c.stream), Group: c.group})
+		router.AddConsumerHandler(c.handlerName, string(c.stream), subscriber, c.handler)
+	}
+	registry.MustRegister(internalmetrics.NewStreamCollector(redisClient, streamGroups...))
 
 	go func() {
 		mux := http.NewServeMux()
@@ -66,14 +125,6 @@ func main() {
 			logger.Error().Err(err).Msg("metrics server stopped")
 		}
 	}()
-
-	handler := eventadapter.NewMatchSavedHandler(fetchMatchDetails)
-	router.AddConsumerHandler(
-		"fetch_match_details_on_match_saved",
-		string(event.MatchSaved),
-		subscriber,
-		handler.Handle,
-	)
 
 	if err := router.Run(context.Background()); err != nil {
 		logger.Fatal().Err(err).Msg("run watermill router")

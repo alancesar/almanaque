@@ -9,7 +9,7 @@ import (
 )
 
 func TestStreamCollector_Describe(t *testing.T) {
-	collector := NewStreamCollector(&redis.Client{}, "MATCH_SAVED", "fifa-dataset-match-details")
+	collector := NewStreamCollector(&redis.Client{}, StreamGroup{Stream: "MATCH_SAVED", Group: "fifa-dataset-match-details"})
 
 	ch := make(chan *prometheus.Desc, 3)
 	collector.Describe(ch)

@@ -2,8 +2,10 @@ package event
 
 import (
 	"context"
+	"errors"
 
 	"github.com/ThreeDotsLabs/watermill/message"
+	"github.com/prometheus/client_golang/prometheus"
 )
 
 type (
@@ -12,13 +14,15 @@ type (
 	}
 
 	FailedEventMiddleware struct {
-		saver FailedEventSaver
+		saver  FailedEventSaver
+		parked *prometheus.CounterVec
 	}
 )
 
-func NewFailedEventMiddleware(saver FailedEventSaver) *FailedEventMiddleware {
+func NewFailedEventMiddleware(saver FailedEventSaver, parked *prometheus.CounterVec) *FailedEventMiddleware {
 	return &FailedEventMiddleware{
-		saver: saver,
+		saver:  saver,
+		parked: parked,
 	}
 }
 
@@ -31,8 +35,13 @@ func (m FailedEventMiddleware) Middleware(h message.HandlerFunc) message.Handler
 
 		eventType := message.SubscribeTopicFromCtx(msg.Context())
 		if saveErr := m.saver.SaveFailedEvent(msg.Context(), msg.UUID, eventType, string(msg.Payload), err.Error()); saveErr != nil {
-			return nil, saveErr
+			// Keep the original cause alongside the save failure: the message
+			// nacks and redelivers, and losing err here would make the
+			// eventual park (or the logs) blame the wrong thing.
+			return nil, errors.Join(err, saveErr)
 		}
+
+		m.parked.WithLabelValues(eventType).Inc()
 
 		return nil, nil
 	}

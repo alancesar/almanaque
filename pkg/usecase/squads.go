@@ -33,23 +33,29 @@ type (
 		GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error)
 	}
 
+	SquadEventPublisher interface {
+		PublishSquadsFetched(ctx context.Context, season football.Season) error
+	}
+
 	FetchSquads struct {
 		c  SquadClient
 		r  SquadRepository
+		p  SquadEventPublisher
 		tc map[uint]bool
 	}
 )
 
-func NewFetchSquads(c SquadClient, r SquadRepository) *FetchSquads {
+func NewFetchSquads(c SquadClient, r SquadRepository, p SquadEventPublisher) *FetchSquads {
 	return &FetchSquads{
 		c:  c,
 		r:  r,
+		p:  p,
 		tc: make(map[uint]bool),
 	}
 }
 
-func (uc *FetchSquads) Execute(ctx context.Context, competitionID, seasonID uint) error {
-	squads, err := uc.c.GetSquads(competitionID, seasonID)
+func (uc *FetchSquads) Execute(ctx context.Context, season football.Season) error {
+	squads, err := uc.c.GetSquads(season.CompetitionID, season.SeasonID)
 	if err != nil {
 		return err
 	}
@@ -82,7 +88,7 @@ func (uc *FetchSquads) Execute(ctx context.Context, competitionID, seasonID uint
 		}
 	}
 
-	return nil
+	return uc.p.PublishSquadsFetched(ctx, season)
 }
 
 func (uc *FetchSquads) fetchAndSaveTeam(ctx context.Context, teamID uint) error {

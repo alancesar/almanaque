@@ -58,6 +58,7 @@ func (f *fakeMatchEventPublisher) PublishMatchSaved(_ context.Context, match foo
 }
 
 func TestFetchMatches_Execute(t *testing.T) {
+	season := football.Season{SeasonID: 285023, CompetitionID: 17}
 	first := football.Match{MatchKey: football.MatchKey{MatchID: 1}}
 	second := football.Match{MatchKey: football.MatchKey{MatchID: 2}}
 
@@ -67,12 +68,30 @@ func TestFetchMatches_Execute(t *testing.T) {
 		p := &fakeMatchEventPublisher{}
 
 		uc := NewFetchMatches(c, r, p)
-		if err := uc.Execute(context.Background(), 285023); err != nil {
+		if err := uc.Execute(context.Background(), season); err != nil {
 			t.Fatal(err)
 		}
 
 		if !reflect.DeepEqual(r.saved, []football.Match{first, second}) {
 			t.Errorf("saved = %+v, want %+v", r.saved, []football.Match{first, second})
+		}
+		if !reflect.DeepEqual(p.published, []football.Match{first, second}) {
+			t.Errorf("published = %+v, want %+v", p.published, []football.Match{first, second})
+		}
+	})
+
+	t.Run("publishes existing matches without re-saving", func(t *testing.T) {
+		c := &fakeMatchClient{matches: []football.Match{first, second}}
+		r := &fakeMatchRepository{saved: []football.Match{first, second}}
+		p := &fakeMatchEventPublisher{}
+
+		uc := NewFetchMatches(c, r, p)
+		if err := uc.Execute(context.Background(), season); err != nil {
+			t.Fatal(err)
+		}
+
+		if !reflect.DeepEqual(r.saved, []football.Match{first, second}) {
+			t.Errorf("saved = %+v, want unchanged %+v", r.saved, []football.Match{first, second})
 		}
 		if !reflect.DeepEqual(p.published, []football.Match{first, second}) {
 			t.Errorf("published = %+v, want %+v", p.published, []football.Match{first, second})
@@ -85,7 +104,7 @@ func TestFetchMatches_Execute(t *testing.T) {
 		p := &fakeMatchEventPublisher{}
 
 		uc := NewFetchMatches(c, r, p)
-		if err := uc.Execute(context.Background(), 285023); err == nil {
+		if err := uc.Execute(context.Background(), season); err == nil {
 			t.Fatal("want error, got nil")
 		}
 
@@ -103,7 +122,7 @@ func TestFetchMatches_Execute(t *testing.T) {
 		p := &fakeMatchEventPublisher{failsOn: first.MatchID}
 
 		uc := NewFetchMatches(c, r, p)
-		if err := uc.Execute(context.Background(), 285023); err == nil {
+		if err := uc.Execute(context.Background(), season); err == nil {
 			t.Fatal("want error, got nil")
 		}
 

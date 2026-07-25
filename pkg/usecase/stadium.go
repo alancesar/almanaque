@@ -26,9 +26,14 @@ type (
 		GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error)
 	}
 
+	StadiumEventPublisher interface {
+		PublishStadiumsFetched(ctx context.Context, season football.Season) error
+	}
+
 	FetchStadiums struct {
 		c StadiumClient
 		r StadiumRepository
+		p StadiumEventPublisher
 		// Cities cache
 		cc map[uint]bool
 		// Stadiums cache
@@ -36,17 +41,18 @@ type (
 	}
 )
 
-func NewFetchStadiums(c StadiumClient, r StadiumRepository) *FetchStadiums {
+func NewFetchStadiums(c StadiumClient, r StadiumRepository, p StadiumEventPublisher) *FetchStadiums {
 	return &FetchStadiums{
 		c:  c,
 		r:  r,
+		p:  p,
 		cc: make(map[uint]bool),
 		sc: make(map[uint]bool),
 	}
 }
 
-func (uc *FetchStadiums) Execute(ctx context.Context, seasonID uint) error {
-	stadiums, err := uc.c.GetStadiumsBySeasonID(seasonID)
+func (uc *FetchStadiums) Execute(ctx context.Context, season football.Season) error {
+	stadiums, err := uc.c.GetStadiumsBySeasonID(season.SeasonID)
 	if err != nil {
 		return err
 	}
@@ -85,5 +91,5 @@ func (uc *FetchStadiums) Execute(ctx context.Context, seasonID uint) error {
 		uc.sc[stadium.StadiumID] = true
 	}
 
-	return nil
+	return uc.p.PublishStadiumsFetched(ctx, season)
 }

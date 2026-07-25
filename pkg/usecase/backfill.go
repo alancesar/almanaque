@@ -16,22 +16,12 @@ type (
 		CompetitionClient
 		StatsClient
 		SeasonClient
-		StageClient
-		GroupClient
-		StadiumClient
-		SquadClient
-		MatchClient
 	}
 
 	BackfillRepository interface {
 		SystemRepository
 		CompetitionRepository
 		SeasonRepository
-		StageRepository
-		GroupRepository
-		StadiumRepository
-		SquadRepository
-		MatchRepository
 	}
 
 	Logger interface {
@@ -44,29 +34,24 @@ type (
 		system       *SystemSetup
 		competitions *FetchCompetition
 		seasons      *FetchSeason
-		stages       *FetchStages
-		groups       *FetchGroups
-		stadiums     *FetchStadiums
-		squads       *FetchSquads
-		matches      *FetchMatches
 	}
 )
 
-func NewBackfill(c BackfillClient, r BackfillRepository, p MatchEventPublisher, l Logger) *Backfill {
+func NewBackfill(c BackfillClient, r BackfillRepository, p SeasonEventPublisher, l Logger) *Backfill {
 	return &Backfill{
 		statsClient:  c,
 		logger:       l,
 		system:       NewSystemSetup(c, r),
 		competitions: NewFetchCompetition(c, r),
-		seasons:      NewFetchSeason(c, r),
-		stages:       NewStageClient(c, r),
-		groups:       NewFetchGroups(c, r),
-		stadiums:     NewFetchStadiums(c, r),
-		squads:       NewFetchSquads(c, r),
-		matches:      NewFetchMatches(c, r, p),
+		seasons:      NewFetchSeason(c, r, p),
 	}
 }
 
+// Execute is the pipeline's entry point: it loads the system data every
+// downstream consumer's FK graph hangs off (countries, confederations), the
+// competition, and each past season — publishing SEASON_SAVED per season.
+// Everything after that (stages, groups, stadiums, squads, matches, details)
+// runs in cmd/consumer, driven by the event chain.
 func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 	uc.logger.Info("fetching system data", nil)
 	if err := uc.system.Execute(ctx); err != nil {
@@ -89,37 +74,9 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 		}
 
 		uc.logger.Info("fetching season data", map[string]any{"season": stat.Name})
-		if err := uc.fetchSeason(ctx, competitionID, stat.SeasonID); err != nil {
+		if err := uc.seasons.Execute(ctx, stat.SeasonID); err != nil {
 			return err
 		}
-	}
-
-	return nil
-}
-
-func (uc Backfill) fetchSeason(ctx context.Context, competitionID, seasonID uint) error {
-	if err := uc.seasons.Execute(ctx, seasonID); err != nil {
-		return err
-	}
-
-	if err := uc.stages.Execute(ctx, seasonID); err != nil {
-		return err
-	}
-
-	if err := uc.groups.Execute(ctx, seasonID); err != nil {
-		return err
-	}
-
-	if err := uc.stadiums.Execute(ctx, seasonID); err != nil {
-		return err
-	}
-
-	if err := uc.squads.Execute(ctx, competitionID, seasonID); err != nil {
-		return err
-	}
-
-	if err := uc.matches.Execute(ctx, seasonID); err != nil {
-		return err
 	}
 
 	return nil

@@ -35,23 +35,23 @@ func NewFetchMatches(c MatchClient, r MatchRepository, p MatchEventPublisher) *F
 	}
 }
 
-func (uc FetchMatches) Execute(ctx context.Context, seasonID uint) error {
-	matches, err := uc.c.GetMatchesBySeasonID(seasonID)
+func (uc FetchMatches) Execute(ctx context.Context, season football.Season) error {
+	matches, err := uc.c.GetMatchesBySeasonID(season.SeasonID)
 	if err != nil {
 		return err
 	}
 
 	for _, m := range matches {
-		if _, err := uc.r.GetMatchByID(ctx, m.MatchID); err == nil {
-			continue
-		} else if !errors.Is(err, football.ErrRecordNotFound) {
+		if _, err := uc.r.GetMatchByID(ctx, m.MatchID); errors.Is(err, football.ErrRecordNotFound) {
+			if err := uc.r.SaveMatch(ctx, m); err != nil {
+				return err
+			}
+		} else if err != nil {
 			return err
 		}
 
-		if err := uc.r.SaveMatch(ctx, m); err != nil {
-			return err
-		}
-
+		// Published even when the match already existed, so a pipeline re-run
+		// re-drives the details consumer (which is idempotent).
 		if err := uc.p.PublishMatchSaved(ctx, m); err != nil {
 			return err
 		}

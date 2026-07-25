@@ -16,22 +16,27 @@ type (
 		GetStagesBySeasonID(seasonID uint) ([]football.Stage, error)
 	}
 
+	StageEventPublisher interface {
+		PublishStagesFetched(ctx context.Context, season football.Season) error
+	}
+
 	FetchStages struct {
-		g *FetchGroups
 		r StageRepository
 		c StageClient
+		p StageEventPublisher
 	}
 )
 
-func NewStageClient(c StageClient, r StageRepository) *FetchStages {
+func NewFetchStages(c StageClient, r StageRepository, p StageEventPublisher) *FetchStages {
 	return &FetchStages{
 		r: r,
 		c: c,
+		p: p,
 	}
 }
 
-func (uc FetchStages) Execute(ctx context.Context, seasonID uint) error {
-	stages, err := uc.c.GetStagesBySeasonID(seasonID)
+func (uc FetchStages) Execute(ctx context.Context, season football.Season) error {
+	stages, err := uc.c.GetStagesBySeasonID(season.SeasonID)
 	if err != nil {
 		return err
 	}
@@ -48,5 +53,5 @@ func (uc FetchStages) Execute(ctx context.Context, seasonID uint) error {
 		}
 	}
 
-	return nil
+	return uc.p.PublishStagesFetched(ctx, season)
 }

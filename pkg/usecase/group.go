@@ -16,21 +16,27 @@ type (
 		GetGroupByID(ctx context.Context, groupID uint) (football.Group, error)
 	}
 
+	GroupEventPublisher interface {
+		PublishGroupsFetched(ctx context.Context, season football.Season) error
+	}
+
 	FetchGroups struct {
 		c GroupClient
 		r GroupRepository
+		p GroupEventPublisher
 	}
 )
 
-func NewFetchGroups(c GroupClient, r GroupRepository) *FetchGroups {
+func NewFetchGroups(c GroupClient, r GroupRepository, p GroupEventPublisher) *FetchGroups {
 	return &FetchGroups{
 		c: c,
 		r: r,
+		p: p,
 	}
 }
 
-func (uc FetchGroups) Execute(ctx context.Context, seasonID uint) error {
-	groups, err := uc.c.GetGroupsBySeasonID(seasonID)
+func (uc FetchGroups) Execute(ctx context.Context, season football.Season) error {
+	groups, err := uc.c.GetGroupsBySeasonID(season.SeasonID)
 	if err != nil {
 		return err
 	}
@@ -47,5 +53,5 @@ func (uc FetchGroups) Execute(ctx context.Context, seasonID uint) error {
 		}
 	}
 
-	return nil
+	return uc.p.PublishGroupsFetched(ctx, season)
 }

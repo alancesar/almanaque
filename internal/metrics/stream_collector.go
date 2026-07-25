@@ -16,10 +16,19 @@ const (
 )
 
 type (
+	// StreamGroup is one stream/consumer-group pair the collector observes.
+	StreamGroup struct {
+		Stream string
+		Group  string
+	}
+
+	// StreamCollector observes every pipeline stream through a single
+	// registered collector — the descriptors are shared across streams
+	// (distinguished by label), so registering one collector per stream would
+	// be a duplicate registration.
 	StreamCollector struct {
-		client *redis.Client
-		stream string
-		group  string
+		client  *redis.Client
+		streams []StreamGroup
 
 		lengthDesc  *prometheus.Desc
 		pendingDesc *prometheus.Desc
@@ -27,11 +36,10 @@ type (
 	}
 )
 
-func NewStreamCollector(client *redis.Client, stream, group string) *StreamCollector {
+func NewStreamCollector(client *redis.Client, streams ...StreamGroup) *StreamCollector {
 	return &StreamCollector{
-		client: client,
-		stream: stream,
-		group:  group,
+		client:  client,
+		streams: streams,
 		lengthDesc: prometheus.NewDesc(
 			prometheus.BuildFQName(namespace, collectorName, "length"),
 			"Cumulative number of entries ever added to the Redis stream (XLEN). Not current backlog size.",
@@ -60,18 +68,20 @@ func (c StreamCollector) Collect(ch chan<- prometheus.Metric) {
 	ctx, cancel := context.WithTimeout(context.Background(), collectTimeout)
 	defer cancel()
 
-	if length, err := c.client.XLen(ctx, c.stream).Result(); err == nil {
-		ch <- prometheus.MustNewConstMetric(c.lengthDesc, prometheus.CounterValue, float64(length), c.stream)
-	}
+	for _, sg := range c.streams {
+		if length, err := c.client.XLen(ctx, sg.Stream).Result(); err == nil {
+			ch <- prometheus.MustNewConstMetric(c.lengthDesc, prometheus.CounterValue, float64(length), sg.Stream)
+		}
 
-	if pending, err := c.client.XPending(ctx, c.stream, c.group).Result(); err == nil {
-		ch <- prometheus.MustNewConstMetric(c.pendingDesc, prometheus.GaugeValue, float64(pending.Count), c.stream, c.group)
-	}
+		if pending, err := c.client.XPending(ctx, sg.Stream, sg.Group).Result(); err == nil {
+			ch <- prometheus.MustNewConstMetric(c.pendingDesc, prometheus.GaugeValue, float64(pending.Count), sg.Stream, sg.Group)
+		}
 
-	if groups, err := c.client.XInfoGroups(ctx, c.stream).Result(); err == nil {
-		for _, g := range groups {
-			if g.Name == c.group {
-				ch <- prometheus.MustNewConstMetric(c.lagDesc, prometheus.GaugeValue, float64(g.Lag), c.stream, c.group)
+		if groups, err := c.client.XInfoGroups(ctx, sg.Stream).Result(); err == nil {
+			for _, g := range groups {
+				if g.Name == sg.Group {
+					ch <- prometheus.MustNewConstMetric(c.lagDesc, prometheus.GaugeValue, float64(g.Lag), sg.Stream, sg.Group)
+				}
 			}
 		}
 	}

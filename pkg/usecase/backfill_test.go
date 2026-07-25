@@ -6,6 +6,7 @@ import (
 	"fifa-dataset/internal/bootstrap"
 	"fifa-dataset/internal/database"
 	"fifa-dataset/internal/fifa"
+	"fifa-dataset/pkg/football"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -32,6 +33,36 @@ const (
 type fakeLogger struct{}
 
 func (fakeLogger) Info(string, map[string]any) {}
+
+type (
+	// fakeSeasonEventPublisher captures the SEASON_SAVED payloads the backfill
+	// emits, so the test can drive the downstream chain with them.
+	fakeSeasonEventPublisher struct {
+		published []football.Season
+	}
+
+	// fakeChainEventPublisher no-ops the season-chain events: the test invokes
+	// each stage explicitly instead of routing events through a broker.
+	fakeChainEventPublisher struct{}
+)
+
+func (f *fakeSeasonEventPublisher) PublishSeasonSaved(_ context.Context, season football.Season) error {
+	f.published = append(f.published, season)
+	return nil
+}
+
+func (fakeChainEventPublisher) PublishStagesFetched(context.Context, football.Season) error {
+	return nil
+}
+func (fakeChainEventPublisher) PublishGroupsFetched(context.Context, football.Season) error {
+	return nil
+}
+func (fakeChainEventPublisher) PublishStadiumsFetched(context.Context, football.Season) error {
+	return nil
+}
+func (fakeChainEventPublisher) PublishSquadsFetched(context.Context, football.Season) error {
+	return nil
+}
 
 // newBackfillStub serves the fixture matching each request's path. city.json
 // and team.json are single fixed-ID fixtures, so their cases also set
@@ -169,10 +200,38 @@ func TestBackfill_Execute(t *testing.T) {
 
 	client := fifa.NewClient(srv.URL)
 	repository := database.NewPostgres(db)
-	backfill := NewBackfill(client, repository, &fakeMatchEventPublisher{}, fakeLogger{})
+	seasonPublisher := &fakeSeasonEventPublisher{}
+	backfill := NewBackfill(client, repository, seasonPublisher, fakeLogger{})
 
 	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
 		t.Fatal(err)
+	}
+
+	if len(seasonPublisher.published) != 1 || seasonPublisher.published[0].SeasonID != 285023 {
+		t.Fatalf("published seasons = %+v, want one with SeasonID 285023", seasonPublisher.published)
+	}
+
+	// In production the rest of the chain runs in cmd/consumer, each stage
+	// triggered by the previous stage's event. Here the test plays the broker,
+	// executing the stages in the same order the event chain enforces.
+	ctx := context.Background()
+	chain := fakeChainEventPublisher{}
+	for _, season := range seasonPublisher.published {
+		if err := NewFetchStages(client, repository, chain).Execute(ctx, season); err != nil {
+			t.Fatal(err)
+		}
+		if err := NewFetchGroups(client, repository, chain).Execute(ctx, season); err != nil {
+			t.Fatal(err)
+		}
+		if err := NewFetchStadiums(client, repository, chain).Execute(ctx, season); err != nil {
+			t.Fatal(err)
+		}
+		if err := NewFetchSquads(client, repository, chain).Execute(ctx, season); err != nil {
+			t.Fatal(err)
+		}
+		if err := NewFetchMatches(client, repository, &fakeMatchEventPublisher{}).Execute(ctx, season); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	assertCount(t, db, "country", 7)

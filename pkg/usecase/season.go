@@ -16,16 +16,22 @@ type (
 		GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error)
 	}
 
+	SeasonEventPublisher interface {
+		PublishSeasonSaved(ctx context.Context, season football.Season) error
+	}
+
 	FetchSeason struct {
 		c SeasonClient
 		r SeasonRepository
+		p SeasonEventPublisher
 	}
 )
 
-func NewFetchSeason(c SeasonClient, r SeasonRepository) *FetchSeason {
+func NewFetchSeason(c SeasonClient, r SeasonRepository, p SeasonEventPublisher) *FetchSeason {
 	return &FetchSeason{
 		c: c,
 		r: r,
+		p: p,
 	}
 }
 
@@ -35,15 +41,15 @@ func (uc FetchSeason) Execute(ctx context.Context, seasonID uint) error {
 		return err
 	}
 
-	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err == nil {
-		return nil
-	} else if !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := uc.r.GetSeasonByID(ctx, seasonID); errors.Is(err, football.ErrRecordNotFound) {
+		if err := uc.r.SaveSeason(ctx, season); err != nil {
+			return err
+		}
+	} else if err != nil {
 		return err
 	}
 
-	if err := uc.r.SaveSeason(ctx, season); err != nil {
-		return err
-	}
-
-	return nil
+	// Published even when the season already existed, so a backfill re-run
+	// re-drives the whole downstream chain (every consumer is idempotent).
+	return uc.p.PublishSeasonSaved(ctx, season)
 }
