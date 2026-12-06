@@ -7,6 +7,8 @@ import (
 )
 
 func TestClient_GetCompetition(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/competitions/17", "competition.json")
 
 	got, err := c.GetCompetition(17)

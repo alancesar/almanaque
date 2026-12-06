@@ -7,6 +7,8 @@ import (
 )
 
 func TestClient_GetCountry(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/countries/BRA", "country.json")
 
 	got, err := c.GetCountry("BRA")
@@ -24,6 +26,8 @@ func TestClient_GetCountry(t *testing.T) {
 }
 
 func TestClient_GetCountries(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/countries?count=300", "countries.json")
 
 	got, err := c.GetCountries()

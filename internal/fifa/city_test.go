@@ -7,6 +7,8 @@ import (
 )
 
 func TestClient_GetCity(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/cities/id/400256355", "city.json")
 
 	got, err := c.GetCity(400256355)

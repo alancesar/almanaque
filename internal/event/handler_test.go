@@ -44,6 +44,8 @@ func (f *fakeMatchDetailsFetcher) Execute(_ context.Context, matchID uint) error
 }
 
 func TestSeasonEventHandler_Handle(t *testing.T) {
+	t.Parallel()
+
 	season := football.Season{SeasonID: 255711, CompetitionID: 17}
 	payload, err := json.Marshal(domainevent.Season{Type: domainevent.SeasonSaved, Payload: season})
 	if err != nil {
@@ -51,6 +53,8 @@ func TestSeasonEventHandler_Handle(t *testing.T) {
 	}
 
 	t.Run("executes with the event's season", func(t *testing.T) {
+		t.Parallel()
+
 		exec := &fakeSeasonExecutor{}
 		h := NewSeasonEventHandler(exec)
 
@@ -64,6 +68,8 @@ func TestSeasonEventHandler_Handle(t *testing.T) {
 	})
 
 	t.Run("fails on malformed payload without executing", func(t *testing.T) {
+		t.Parallel()
+
 		exec := &fakeSeasonExecutor{}
 		h := NewSeasonEventHandler(exec)
 
@@ -77,6 +83,8 @@ func TestSeasonEventHandler_Handle(t *testing.T) {
 	})
 
 	t.Run("propagates executor errors", func(t *testing.T) {
+		t.Parallel()
+
 		wantErr := errors.New("executor failed")
 		h := NewSeasonEventHandler(&fakeSeasonExecutor{err: wantErr})
 
@@ -87,6 +95,8 @@ func TestSeasonEventHandler_Handle(t *testing.T) {
 }
 
 func TestMatchSavedHandler_Handle(t *testing.T) {
+	t.Parallel()
+
 	match := football.Match{MatchKey: football.MatchKey{MatchID: 400128145}}
 	payload, err := json.Marshal(domainevent.Match{Type: domainevent.MatchSaved, Payload: match})
 	if err != nil {
@@ -94,6 +104,8 @@ func TestMatchSavedHandler_Handle(t *testing.T) {
 	}
 
 	t.Run("fetches details for the event's match", func(t *testing.T) {
+		t.Parallel()
+
 		fetcher := &fakeMatchDetailsFetcher{}
 		h := NewMatchSavedHandler(fetcher)
 
@@ -107,6 +119,8 @@ func TestMatchSavedHandler_Handle(t *testing.T) {
 	})
 
 	t.Run("fails on malformed payload without fetching", func(t *testing.T) {
+		t.Parallel()
+
 		fetcher := &fakeMatchDetailsFetcher{}
 		h := NewMatchSavedHandler(fetcher)
 
@@ -120,6 +134,8 @@ func TestMatchSavedHandler_Handle(t *testing.T) {
 	})
 
 	t.Run("propagates fetcher errors", func(t *testing.T) {
+		t.Parallel()
+
 		wantErr := errors.New("fetch failed")
 		h := NewMatchSavedHandler(&fakeMatchDetailsFetcher{err: wantErr})
 

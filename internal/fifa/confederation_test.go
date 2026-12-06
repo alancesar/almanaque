@@ -7,6 +7,8 @@ import (
 )
 
 func TestClient_GetConfederations(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/confederations", "confederations.json")
 
 	got, err := c.GetConfederations()

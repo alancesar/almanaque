@@ -3,6 +3,8 @@ package fifa
 import "testing"
 
 func TestClient_GetSeason(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/seasons/285023", "season.json")
 
 	got, err := c.GetSeason(285023)

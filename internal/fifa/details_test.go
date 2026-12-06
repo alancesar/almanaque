@@ -7,6 +7,8 @@ import (
 )
 
 func TestClient_GetMatchDetails(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/live/football/400128131", "details.json")
 
 	got, err := c.GetMatchDetails(400128131)
@@ -130,6 +132,8 @@ func TestClient_GetMatchDetails(t *testing.T) {
 // entry's IDTeam field still names Argentina — the scoring player's own
 // team, not the credited one.
 func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/live/football/400128131", "details.json")
 
 	got, err := c.GetMatchDetails(400128131)
@@ -163,6 +167,8 @@ func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
 // of this — Kaka's 87' booking is a second yellow, sent as Card: 1 (Yellow)
 // by FIFA same as his 84' booking.
 func TestClient_GetMatchDetails_DoubleYellow(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/live/football/300061488", "details_double_yellow.json")
 
 	got, err := c.GetMatchDetails(300061488)

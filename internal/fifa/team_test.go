@@ -7,6 +7,8 @@ import (
 )
 
 func TestClient_GetTeam(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/teams/1884426", "team.json")
 
 	got, err := c.GetTeam(1884426)

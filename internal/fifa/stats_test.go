@@ -8,6 +8,8 @@ import (
 )
 
 func TestClient_GetStatsByCompetitionID(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/competitionstatistics/competition/17", "stats.json")
 
 	got, err := c.GetStatsByCompetitionID(17)

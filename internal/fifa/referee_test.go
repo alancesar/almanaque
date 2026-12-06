@@ -8,6 +8,8 @@ import (
 )
 
 func TestClient_GetReferees(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/seasonreferees/season/255711", "referees.json")
 
 	got, err := c.GetReferees(255711)

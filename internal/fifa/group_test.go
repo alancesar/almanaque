@@ -8,6 +8,8 @@ import (
 )
 
 func TestClient_GetGroups(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/competitiongroups?idSeason=285023", "groups.json")
 
 	got, err := c.GetGroupsBySeasonID(285023)

@@ -31,6 +31,8 @@ func (f *fakeMessagePublisher) Publish(topic string, messages ...*message.Messag
 func (f *fakeMessagePublisher) Close() error { return nil }
 
 func TestPublisher_SeasonChain(t *testing.T) {
+	t.Parallel()
+
 	season := football.Season{SeasonID: 255711, CompetitionID: 17}
 
 	tests := []struct {
@@ -46,6 +48,8 @@ func TestPublisher_SeasonChain(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(string(tt.wantType), func(t *testing.T) {
+			t.Parallel()
+
 			fake := &fakeMessagePublisher{}
 
 			if err := tt.publish(NewPublisher(fake)); err != nil {
@@ -71,6 +75,8 @@ func TestPublisher_SeasonChain(t *testing.T) {
 }
 
 func TestPublisher_PublishMatchSaved(t *testing.T) {
+	t.Parallel()
+
 	match := football.Match{MatchKey: football.MatchKey{MatchID: 400128145}}
 	fake := &fakeMessagePublisher{}
 

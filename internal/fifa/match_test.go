@@ -8,6 +8,8 @@ import (
 )
 
 func TestClient_GetMatches(t *testing.T) {
+	t.Parallel()
+
 	c := newClientTestClient(t, "/calendar/matches?idSeason=285023&count=500", "matches.json")
 
 	got, err := c.GetMatchesBySeasonID(285023)
