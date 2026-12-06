@@ -1,0 +1,60 @@
+package entity
+
+import "fifa-dataset/pkg/football"
+
+type (
+	MatchPlayer struct {
+		MatchDetailsKey
+		// Order is the player's 0-based position in FIFA's per-team Players
+		// array. It's part of the primary key because FIFA gives players no ID
+		// within a match.
+		Order       uint   `db:"sequence"`
+		PlayerID    uint   `db:"player_id"`
+		ShirtNumber uint   `db:"shirt_number"`
+		Status      string `db:"status"`
+		Captain     bool   `db:"captain"`
+		Position    string `db:"position"`
+		FieldStatus string `db:"field_status"`
+	}
+)
+
+func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPlayer {
+	return MatchPlayer{
+		MatchDetailsKey: key,
+		Order:           p.Order,
+		PlayerID:        p.PlayerID,
+		ShirtNumber:     p.ShirtNumber,
+		Status:          p.Status.String(),
+		Captain:         p.Captain,
+		Position:        p.Position.String(),
+		FieldStatus:     p.FieldStatus.String(),
+	}
+}
+
+func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
+	return football.MatchPlayerDetails{
+		Order:       mp.Order,
+		PlayerID:    mp.PlayerID,
+		ShirtNumber: mp.ShirtNumber,
+		Status:      football.ParseMatchPlayerStatus(mp.Status),
+		Captain:     mp.Captain,
+		Position:    football.ParsePlayerPosition(mp.Position),
+		FieldStatus: football.ParsePlayerFieldStatus(mp.FieldStatus),
+	}
+}
+
+func (mp MatchPlayer) TableName() string {
+	return "match_player"
+}
+
+func InitTeamSheet(team football.MatchTeam) football.TeamSheet {
+	return football.TeamSheet{
+		TeamID:        team.TeamID,
+		Coaches:       make([]football.MatchCoachDetails, 0),
+		Players:       make([]football.MatchPlayerDetails, 0),
+		Staffs:        make([]football.MatchStaffDetails, 0),
+		Goals:         make([]football.MatchGoalDetails, 0),
+		Bookings:      make([]football.MatchBookingDetails, 0),
+		Substitutions: make([]football.MatchSubstitutionDetails, 0),
+	}
+}

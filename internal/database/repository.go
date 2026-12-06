@@ -4,7 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"fifa-dataset/internal/database/model"
+	"fifa-dataset/internal/database/entity"
 	"fifa-dataset/pkg/football"
 	"fmt"
 
@@ -22,7 +22,7 @@ func NewPostgres(db *sqlx.DB) *Postgres {
 }
 
 func (p Postgres) SavePlayer(ctx context.Context, player football.Player) error {
-	m := model.NewPlayer(player)
+	m := entity.NewPlayer(player)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO player (player_id, name, short_name, birth_date, weight, height, created_at, updated_at)
 		VALUES (:player_id, :name, :short_name, :birth_date, :weight, :height, now(), now())
@@ -32,7 +32,7 @@ func (p Postgres) SavePlayer(ctx context.Context, player football.Player) error 
 }
 
 func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
-	var m model.Player
+	var m entity.Player
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM player WHERE player_id = $1`, playerID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Player{}, fmt.Errorf("%w: player_id %d", football.ErrRecordNotFound, playerID)
@@ -45,7 +45,7 @@ func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Pl
 }
 
 func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error) {
-	var m model.Competition
+	var m entity.Competition
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM competition WHERE competition_id = $1`, competitionID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Competition{}, fmt.Errorf("%w: competition_id %d", football.ErrRecordNotFound, competitionID)
@@ -58,7 +58,7 @@ func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (f
 }
 
 func (p Postgres) GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error) {
-	var m model.Confederation
+	var m entity.Confederation
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM confederation WHERE confederation_code = $1`, code); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Confederation{}, fmt.Errorf("%w: confederation_code %s", football.ErrRecordNotFound, code)
@@ -71,7 +71,7 @@ func (p Postgres) GetConfederationByCode(ctx context.Context, code string) (foot
 }
 
 func (p Postgres) GetGroupByID(ctx context.Context, groupID uint) (football.Group, error) {
-	var m model.Group
+	var m entity.Group
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM "group" WHERE group_id = $1`, groupID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Group{}, fmt.Errorf("%w: group_id %d", football.ErrRecordNotFound, groupID)
@@ -84,7 +84,7 @@ func (p Postgres) GetGroupByID(ctx context.Context, groupID uint) (football.Grou
 }
 
 func (p Postgres) GetCountryByCode(ctx context.Context, code string) (football.Country, error) {
-	var m model.Country
+	var m entity.Country
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM country WHERE country_code = $1`, code); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Country{}, fmt.Errorf("%w: country_code %s", football.ErrRecordNotFound, code)
@@ -97,7 +97,7 @@ func (p Postgres) GetCountryByCode(ctx context.Context, code string) (football.C
 }
 
 func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
-	var m model.Match
+	var m entity.Match
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM match WHERE match_id = $1`, matchID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Match{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
@@ -110,7 +110,7 @@ func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Matc
 }
 
 func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.Referee, error) {
-	var m model.Referee
+	var m entity.Referee
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM referee WHERE referee_id = $1`, refereeID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Referee{}, fmt.Errorf("%w: referee_id %d", football.ErrRecordNotFound, refereeID)
@@ -123,7 +123,7 @@ func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.
 }
 
 func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
-	var m model.Stadium
+	var m entity.Stadium
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM stadium WHERE stadium_id = $1`, stadiumID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Stadium{}, fmt.Errorf("%w: stadium_id %d", football.ErrRecordNotFound, stadiumID)
@@ -136,7 +136,7 @@ func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.
 }
 
 func (p Postgres) GetStageByID(ctx context.Context, stageID uint) (football.Stage, error) {
-	var m model.Stage
+	var m entity.Stage
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM stage WHERE stage_id = $1`, stageID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Stage{}, fmt.Errorf("%w: stage_id %d", football.ErrRecordNotFound, stageID)
@@ -149,7 +149,7 @@ func (p Postgres) GetStageByID(ctx context.Context, stageID uint) (football.Stag
 }
 
 func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
-	var m model.Team
+	var m entity.Team
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM team WHERE team_id = $1`, teamID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Team{}, fmt.Errorf("%w: team_id %d", football.ErrRecordNotFound, teamID)
@@ -162,7 +162,7 @@ func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, 
 }
 
 func (p Postgres) GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error) {
-	var m model.Season
+	var m entity.Season
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM season WHERE season_id = $1`, seasonID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Season{}, fmt.Errorf("%w: season_id %d", football.ErrRecordNotFound, seasonID)
@@ -175,7 +175,7 @@ func (p Postgres) GetSeasonByID(ctx context.Context, seasonID uint) (football.Se
 }
 
 func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error) {
-	var m model.SquadPlayer
+	var m entity.SquadPlayer
 	err := p.db.GetContext(ctx, &m,
 		`SELECT * FROM squad_player WHERE team_id = $1 AND player_id = $2 AND season_id = $3`,
 		teamID, playerID, seasonID)
@@ -191,7 +191,7 @@ func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID
 }
 
 func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
-	var players []model.SquadPlayer
+	var players []entity.SquadPlayer
 	if err := p.db.SelectContext(ctx, &players, `SELECT * FROM squad_player WHERE team_id = $1 AND season_id = $2`, teamID, seasonID); err != nil {
 		return football.Squad{}, err
 	}
@@ -219,7 +219,7 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 		return football.MatchDetails{}, err
 	}
 
-	var players []model.MatchPlayer
+	var players []entity.MatchPlayer
 	if err := p.db.SelectContext(ctx, &players, `SELECT * FROM match_player WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
 		return football.MatchDetails{}, err
 	}
@@ -228,17 +228,17 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 		return football.MatchDetails{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
 	}
 
-	var bookings []model.MatchBooking
+	var bookings []entity.MatchBooking
 	if err := p.db.SelectContext(ctx, &bookings, `SELECT * FROM match_booking WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
 		return football.MatchDetails{}, err
 	}
 
-	var goals []model.MatchGoal
+	var goals []entity.MatchGoal
 	if err := p.db.SelectContext(ctx, &goals, `SELECT * FROM match_goal WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
 		return football.MatchDetails{}, err
 	}
 
-	var substitutions []model.MatchSubstitution
+	var substitutions []entity.MatchSubstitution
 	if err := p.db.SelectContext(ctx, &substitutions, `SELECT * FROM match_substitution WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
 		return football.MatchDetails{}, err
 	}
@@ -251,8 +251,8 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 			StageID:       match.StageID,
 			GroupID:       match.GroupID,
 		},
-		HomeTeam: model.InitTeamSheet(match.HomeTeam),
-		AwayTeam: model.InitTeamSheet(match.AwayTeam),
+		HomeTeam: entity.InitTeamSheet(match.HomeTeam),
+		AwayTeam: entity.InitTeamSheet(match.AwayTeam),
 	}
 
 	appendPlayersInTeamSheet(players, &details)
@@ -264,7 +264,7 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 }
 
 func (p Postgres) SaveCity(ctx context.Context, city football.City) error {
-	m := model.NewCity(city)
+	m := entity.NewCity(city)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO city (city_id, name, country_code, created_at, updated_at)
 		VALUES (:city_id, :name, :country_code, now(), now())
@@ -274,7 +274,7 @@ func (p Postgres) SaveCity(ctx context.Context, city football.City) error {
 }
 
 func (p Postgres) SaveCompetition(ctx context.Context, competition football.Competition) error {
-	m := model.NewCompetition(competition)
+	m := entity.NewCompetition(competition)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO competition (competition_id, name, gender, created_at, updated_at)
 		VALUES (:competition_id, :name, :gender, now(), now())
@@ -284,7 +284,7 @@ func (p Postgres) SaveCompetition(ctx context.Context, competition football.Comp
 }
 
 func (p Postgres) SaveConfederation(ctx context.Context, confederation football.Confederation) error {
-	m := model.NewConfederation(confederation)
+	m := entity.NewConfederation(confederation)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO confederation (confederation_code, name, acronym, country_code, created_at, updated_at)
 		VALUES (:confederation_code, :name, :acronym, :country_code, now(), now())
@@ -294,7 +294,7 @@ func (p Postgres) SaveConfederation(ctx context.Context, confederation football.
 }
 
 func (p Postgres) SaveGroup(ctx context.Context, group football.Group) error {
-	m := model.NewGroup(group)
+	m := entity.NewGroup(group)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO "group" (group_id, season_id, competition_id, stage_id, name, start_date, end_date, "order", created_at, updated_at)
 		VALUES (:group_id, :season_id, :competition_id, :stage_id, :name, :start_date, :end_date, :order, now(), now())
@@ -304,7 +304,7 @@ func (p Postgres) SaveGroup(ctx context.Context, group football.Group) error {
 }
 
 func (p Postgres) SaveCountry(ctx context.Context, country football.Country) error {
-	m := model.NewCountry(country)
+	m := entity.NewCountry(country)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO country (country_code, name, alias, iso2_code, iso3_code, created_at, updated_at)
 		VALUES (:country_code, :name, :alias, :iso2_code, :iso3_code, now(), now())
@@ -314,7 +314,7 @@ func (p Postgres) SaveCountry(ctx context.Context, country football.Country) err
 }
 
 func (p Postgres) SaveMatch(ctx context.Context, match football.Match) error {
-	m := model.NewMatch(match)
+	m := entity.NewMatch(match)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match (
 			match_id, competition_id, season_id, stage_id, group_id, attendance, date, local_date,
@@ -343,16 +343,16 @@ func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDe
 }
 
 func (p Postgres) saveTeamSheet(ctx context.Context, mk football.MatchKey, team football.TeamSheet) error {
-	key := model.NewMatchDetailsKey(mk, team.TeamID)
+	key := entity.NewMatchDetailsKey(mk, team.TeamID)
 
 	for _, player := range team.Players {
-		if err := p.saveMatchPlayer(ctx, model.NewMatchPlayer(key, player)); err != nil {
+		if err := p.saveMatchPlayer(ctx, entity.NewMatchPlayer(key, player)); err != nil {
 			return err
 		}
 	}
 
 	for _, goal := range team.Goals {
-		if err := p.saveMatchGoal(ctx, model.NewMatchGoal(key, goal)); err != nil {
+		if err := p.saveMatchGoal(ctx, entity.NewMatchGoal(key, goal)); err != nil {
 			return err
 		}
 	}
@@ -362,13 +362,13 @@ func (p Postgres) saveTeamSheet(ctx context.Context, mk football.MatchKey, team 
 			continue
 		}
 
-		if err := p.saveMatchBooking(ctx, model.NewMatchBooking(key, b)); err != nil {
+		if err := p.saveMatchBooking(ctx, entity.NewMatchBooking(key, b)); err != nil {
 			return err
 		}
 	}
 
 	for _, s := range team.Substitutions {
-		if err := p.saveMatchSubstitution(ctx, model.NewMatchSubstitution(key, s)); err != nil {
+		if err := p.saveMatchSubstitution(ctx, entity.NewMatchSubstitution(key, s)); err != nil {
 			return err
 		}
 	}
@@ -376,7 +376,7 @@ func (p Postgres) saveTeamSheet(ctx context.Context, mk football.MatchKey, team 
 	return nil
 }
 
-func (p Postgres) saveMatchPlayer(ctx context.Context, m model.MatchPlayer) error {
+func (p Postgres) saveMatchPlayer(ctx context.Context, m entity.MatchPlayer) error {
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match_player (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
@@ -395,7 +395,7 @@ func (p Postgres) saveMatchPlayer(ctx context.Context, m model.MatchPlayer) erro
 	return err
 }
 
-func (p Postgres) saveMatchGoal(ctx context.Context, m model.MatchGoal) error {
+func (p Postgres) saveMatchGoal(ctx context.Context, m entity.MatchGoal) error {
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match_goal (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
@@ -414,7 +414,7 @@ func (p Postgres) saveMatchGoal(ctx context.Context, m model.MatchGoal) error {
 	return err
 }
 
-func (p Postgres) saveMatchBooking(ctx context.Context, m model.MatchBooking) error {
+func (p Postgres) saveMatchBooking(ctx context.Context, m entity.MatchBooking) error {
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match_booking (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
@@ -432,7 +432,7 @@ func (p Postgres) saveMatchBooking(ctx context.Context, m model.MatchBooking) er
 	return err
 }
 
-func (p Postgres) saveMatchSubstitution(ctx context.Context, m model.MatchSubstitution) error {
+func (p Postgres) saveMatchSubstitution(ctx context.Context, m entity.MatchSubstitution) error {
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match_substitution (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
@@ -457,7 +457,7 @@ func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.Match
 	}
 
 	for _, e := range timeline.Events {
-		if err := p.saveMatchEvent(ctx, model.NewMatchEvent(timeline, e)); err != nil {
+		if err := p.saveMatchEvent(ctx, entity.NewMatchEvent(timeline, e)); err != nil {
 			return err
 		}
 	}
@@ -465,7 +465,7 @@ func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.Match
 	return nil
 }
 
-func (p Postgres) saveMatchEvent(ctx context.Context, m model.MatchEvent) error {
+func (p Postgres) saveMatchEvent(ctx context.Context, m entity.MatchEvent) error {
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match_timeline (
 			event_id, match_id, competition_id, season_id, stage_id, group_id, sequence,
@@ -494,7 +494,7 @@ func (p Postgres) saveMatchEvent(ctx context.Context, m model.MatchEvent) error 
 }
 
 func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) error {
-	m := model.NewReferee(referee)
+	m := entity.NewReferee(referee)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO referee (referee_id, association_code, name, country_code, birth_date, role, height, weight, created_at, updated_at)
 		VALUES (:referee_id, :association_code, :name, :country_code, :birth_date, :role, :height, :weight, now(), now())
@@ -504,7 +504,7 @@ func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) err
 }
 
 func (p Postgres) SaveStadium(ctx context.Context, stadium football.Stadium) error {
-	m := model.NewStadium(stadium)
+	m := entity.NewStadium(stadium)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO stadium (stadium_id, name, city_id, created_at, updated_at)
 		VALUES (:stadium_id, :name, :city_id, now(), now())
@@ -514,7 +514,7 @@ func (p Postgres) SaveStadium(ctx context.Context, stadium football.Stadium) err
 }
 
 func (p Postgres) SaveStage(ctx context.Context, stage football.Stage) error {
-	m := model.NewStage(stage)
+	m := entity.NewStage(stage)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO stage (stage_id, season_id, competition_id, name, start_date, end_date, type, "order", created_at, updated_at)
 		VALUES (:stage_id, :season_id, :competition_id, :name, :start_date, :end_date, :type, :order, now(), now())
@@ -524,7 +524,7 @@ func (p Postgres) SaveStage(ctx context.Context, stage football.Stage) error {
 }
 
 func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
-	m := model.NewTeam(team)
+	m := entity.NewTeam(team)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO team (team_id, country_code, association_code, confederation_code, name, display_name, short_name, gender, type, created_at, updated_at)
 		VALUES (:team_id, :country_code, :association_code, :confederation_code, :name, :display_name, :short_name, :gender, :type, now(), now())
@@ -534,7 +534,7 @@ func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 }
 
 func (p Postgres) SaveSeason(ctx context.Context, season football.Season) error {
-	m := model.NewSeason(season)
+	m := entity.NewSeason(season)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO season (season_id, competition_id, name, abbreviation, created_at, updated_at)
 		VALUES (:season_id, :competition_id, :name, :abbreviation, now(), now())
@@ -544,7 +544,7 @@ func (p Postgres) SaveSeason(ctx context.Context, season football.Season) error 
 }
 
 func (p Postgres) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error {
-	m := model.NewSquadPlayer(squadPlayer)
+	m := entity.NewSquadPlayer(squadPlayer)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO squad_player (team_id, player_id, season_id, jersey_num, "position")
 		VALUES (:team_id, :player_id, :season_id, :jersey_num, :position)
@@ -562,7 +562,7 @@ func (p Postgres) SaveFailedEvent(ctx context.Context, eventID, eventType, paylo
 	return err
 }
 
-func appendPlayersInTeamSheet(players []model.MatchPlayer, details *football.MatchDetails) {
+func appendPlayersInTeamSheet(players []entity.MatchPlayer, details *football.MatchDetails) {
 	for _, player := range players {
 		if player.TeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Players = append(details.HomeTeam.Players, player.ToDomain())
@@ -574,7 +574,7 @@ func appendPlayersInTeamSheet(players []model.MatchPlayer, details *football.Mat
 	}
 }
 
-func appendBookingsInTeamSheet(bookings []model.MatchBooking, details *football.MatchDetails) {
+func appendBookingsInTeamSheet(bookings []entity.MatchBooking, details *football.MatchDetails) {
 	for _, booking := range bookings {
 		if booking.TeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Bookings = append(details.HomeTeam.Bookings, booking.ToDomain())
@@ -586,7 +586,7 @@ func appendBookingsInTeamSheet(bookings []model.MatchBooking, details *football.
 	}
 }
 
-func appendGoalsInTeamSheet(goals []model.MatchGoal, details *football.MatchDetails) {
+func appendGoalsInTeamSheet(goals []entity.MatchGoal, details *football.MatchDetails) {
 	for _, goal := range goals {
 		if goal.PlayerTeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Goals = append(details.HomeTeam.Goals, goal.ToDomain())
@@ -598,7 +598,7 @@ func appendGoalsInTeamSheet(goals []model.MatchGoal, details *football.MatchDeta
 	}
 }
 
-func appendSubstitutionsInTeamSheet(substitutions []model.MatchSubstitution, details *football.MatchDetails) {
+func appendSubstitutionsInTeamSheet(substitutions []entity.MatchSubstitution, details *football.MatchDetails) {
 	for _, substitution := range substitutions {
 		if substitution.TeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Substitutions = append(details.HomeTeam.Substitutions, substitution.ToDomain())
