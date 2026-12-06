@@ -3,6 +3,8 @@ package football
 import "testing"
 
 func TestPlayerPosition_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		position PlayerPosition
 		want     string
@@ -29,6 +31,8 @@ func TestPlayerPosition_String(t *testing.T) {
 }
 
 func TestParsePlayerPosition(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want PlayerPosition
@@ -52,6 +56,8 @@ func TestParsePlayerPosition(t *testing.T) {
 }
 
 func TestPlayerPosition_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	positions := []PlayerPosition{
 		Goalkeeper, Defender, Midfielder, Forward, Wing, Pivot, VAR, Substitute,
 	}

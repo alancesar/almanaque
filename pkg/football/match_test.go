@@ -7,6 +7,8 @@ import "testing"
 // so the mapping is pinned here instead. See docs/match-open-questions.md.
 
 func TestMatchStatus_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		status MatchStatus
 		want   string
@@ -37,6 +39,8 @@ func TestMatchStatus_String(t *testing.T) {
 }
 
 func TestResultType_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		result ResultType
 		want   string
@@ -66,6 +70,8 @@ func TestResultType_String(t *testing.T) {
 }
 
 func TestParseMatchStatus(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want MatchStatus
@@ -95,6 +101,8 @@ func TestParseMatchStatus(t *testing.T) {
 }
 
 func TestMatchStatus_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	statuses := []MatchStatus{
 		MatchStatusPlayed, MatchStatusToBePlayed, MatchStatusLive,
 		MatchStatusAbandoned, MatchStatusPostponed, MatchStatusCancelled,
@@ -110,6 +118,8 @@ func TestMatchStatus_RoundTrip(t *testing.T) {
 }
 
 func TestParseResultType(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want ResultType
@@ -138,6 +148,8 @@ func TestParseResultType(t *testing.T) {
 }
 
 func TestResultType_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	results := []ResultType{
 		ResultTypeNormalResult, ResultTypePenaltyShootout, ResultTypeExtraTime,
 		ResultTypeAggregated, ResultTypeAggregatedExtraTime, ResultTypeAwayGoal,

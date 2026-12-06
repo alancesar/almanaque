@@ -3,11 +3,10 @@ package usecase
 import (
 	"bytes"
 	"context"
+	"embed"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 
@@ -31,11 +30,14 @@ const (
 	testAdminDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
 )
 
-type fakeLogger struct{}
-
-func (fakeLogger) Info(string, map[string]any) {}
+var (
+	//go:embed testdata/*.json
+	fixtures embed.FS
+)
 
 type (
+	fakeLogger struct{}
+
 	// fakeSeasonEventPublisher captures the SEASON_SAVED payloads the backfill
 	// emits, so the test can drive the downstream chain with them.
 	fakeSeasonEventPublisher struct {
@@ -46,6 +48,8 @@ type (
 	// each stage explicitly instead of routing events through a broker.
 	fakeChainEventPublisher struct{}
 )
+
+func (fakeLogger) Info(string, map[string]any) {}
 
 func (f *fakeSeasonEventPublisher) PublishSeasonSaved(_ context.Context, season football.Season) error {
 	f.published = append(f.published, season)
@@ -63,6 +67,28 @@ func (fakeChainEventPublisher) PublishStadiumsFetched(context.Context, football.
 }
 func (fakeChainEventPublisher) PublishSquadsFetched(context.Context, football.Season) error {
 	return nil
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestBackfill_Execute(t *testing.T) {
+	srv := newBackfillStub(t)
+	db := newBackfillDB(t)
+
+	client := fifa.NewClient(srv.URL)
+	repository := database.NewPostgres(db)
+	seasonPublisher := &fakeSeasonEventPublisher{}
+	backfill := NewBackfill(client, repository, seasonPublisher, fakeLogger{})
+
+	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(seasonPublisher.published) != 1 || seasonPublisher.published[0].SeasonID != 285023 {
+		t.Fatalf("published seasons = %+v, want one with SeasonID 285023", seasonPublisher.published)
+	}
+
+	runSeasonChain(t, client, repository, seasonPublisher.published)
+	assertBackfillRows(t, db)
 }
 
 // newBackfillStub serves the fixture matching each request's path. city.json
@@ -108,7 +134,7 @@ func newBackfillStub(t *testing.T) *httptest.Server {
 			return
 		}
 
-		body, err := os.ReadFile(filepath.Join("testdata", fixture))
+		body, err := fixtures.ReadFile("testdata/" + fixture)
 		if err != nil {
 			t.Errorf("read fixture: %v", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -121,7 +147,7 @@ func newBackfillStub(t *testing.T) *httptest.Server {
 		}
 
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(body)
+		_, _ = w.Write(body) //nolint:gosec // G705: body is a static fixture from testdata, not user input
 	}))
 	t.Cleanup(srv.Close)
 
@@ -144,10 +170,10 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 		}
 
 		if _, err := admin.Exec("CREATE DATABASE fifa_test"); err != nil {
-			admin.Close()
+			_ = admin.Close()
 			t.Fatalf("create fifa_test database: %v", err)
 		}
-		admin.Close()
+		_ = admin.Close()
 
 		db, err = sqlx.Connect("pgx", testDSN)
 		if err != nil {
@@ -195,29 +221,14 @@ func assertCount(t *testing.T, db *sqlx.DB, table string, want int) {
 	}
 }
 
-func TestBackfill_Execute(t *testing.T) {
-	srv := newBackfillStub(t)
-	db := newBackfillDB(t)
+// runSeasonChain executes, for each published season, the stages that follow
+// SEASON_SAVED in the order the event chain enforces.
+func runSeasonChain(t *testing.T, client *fifa.Client, repository *database.Postgres, seasons []football.Season) {
+	t.Helper()
 
-	client := fifa.NewClient(srv.URL)
-	repository := database.NewPostgres(db)
-	seasonPublisher := &fakeSeasonEventPublisher{}
-	backfill := NewBackfill(client, repository, seasonPublisher, fakeLogger{})
-
-	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
-		t.Fatal(err)
-	}
-
-	if len(seasonPublisher.published) != 1 || seasonPublisher.published[0].SeasonID != 285023 {
-		t.Fatalf("published seasons = %+v, want one with SeasonID 285023", seasonPublisher.published)
-	}
-
-	// In production the rest of the chain runs in cmd/consumer, each stage
-	// triggered by the previous stage's event. Here the test plays the broker,
-	// executing the stages in the same order the event chain enforces.
 	ctx := context.Background()
 	chain := fakeChainEventPublisher{}
-	for _, season := range seasonPublisher.published {
+	for _, season := range seasons {
 		if err := NewFetchStages(client, repository, chain).Execute(ctx, season); err != nil {
 			t.Fatal(err)
 		}
@@ -234,6 +245,11 @@ func TestBackfill_Execute(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+// assertBackfillRows checks the rows the whole chain left in the database.
+func assertBackfillRows(t *testing.T, db *sqlx.DB) {
+	t.Helper()
 
 	assertCount(t, db, "country", 7)
 	assertCount(t, db, "confederation", 6)

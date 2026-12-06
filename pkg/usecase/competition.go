@@ -8,21 +8,25 @@ import (
 )
 
 type (
+	// CompetitionClient fetches competitions from the FIFA API.
 	CompetitionClient interface {
 		GetCompetition(competitionID uint) (football.Competition, error)
 	}
 
+	// CompetitionRepository saves and looks up competitions.
 	CompetitionRepository interface {
 		SaveCompetition(ctx context.Context, competition football.Competition) error
 		GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error)
 	}
 
+	// FetchCompetition saves a competition unless it is already stored.
 	FetchCompetition struct {
 		c CompetitionClient
 		r CompetitionRepository
 	}
 )
 
+// NewFetchCompetition wires a FetchCompetition from its client and repository.
 func NewFetchCompetition(c CompetitionClient, r CompetitionRepository) *FetchCompetition {
 	return &FetchCompetition{
 		c: c,
@@ -30,6 +34,7 @@ func NewFetchCompetition(c CompetitionClient, r CompetitionRepository) *FetchCom
 	}
 }
 
+// Execute fetches the competition and saves it if it is not stored yet.
 func (uc FetchCompetition) Execute(ctx context.Context, competitionID uint) error {
 	competition, err := uc.c.GetCompetition(competitionID)
 	if err != nil {

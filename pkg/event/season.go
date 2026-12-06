@@ -2,6 +2,8 @@ package event
 
 import "fifa-dataset/pkg/football"
 
+// Type values for the season-chain events: SeasonSaved starts the chain and the
+// // *Fetched values mark each stage of it as it completes.
 const (
 	SeasonSaved     Type = "SEASON_SAVED"
 	StagesFetched   Type = "STAGES_FETCHED"

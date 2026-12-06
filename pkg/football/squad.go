@@ -1,10 +1,10 @@
 package football
 
+// PlayerPosition values. Numbering follows FIFA's swagger spec
+// (docs/swagger_v1.json, TeamPlayer.Position), which abbreviates them to
+// "GK", "D", "M", "F", "W" and "P"; the names here are FIFA's own
+// expansions, taken from the PositionLocalized field it sends alongside.
 const (
-	// PlayerPosition values. Numbering follows FIFA's swagger spec
-	// (docs/swagger_v1.json, TeamPlayer.Position), which abbreviates them to
-	// "GK", "D", "M", "F", "W" and "P"; the names here are FIFA's own
-	// expansions, taken from the PositionLocalized field it sends alongside.
 	Goalkeeper      PlayerPosition = 0
 	Defender        PlayerPosition = 1
 	Midfielder      PlayerPosition = 2
@@ -75,6 +75,8 @@ func (p PlayerPosition) String() string {
 	}
 }
 
+// ParsePlayerPosition is the inverse of PlayerPosition.String: it maps FIFA's name for a value back to the
+// PlayerPosition, returning UnknownPosition for a name it does not recognise.
 func ParsePlayerPosition(s string) PlayerPosition {
 	switch s {
 	case "Goalkeeper":

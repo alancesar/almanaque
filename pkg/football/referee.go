@@ -4,10 +4,10 @@ import (
 	"time"
 )
 
+// RefereeRole values. Numbering and names follow FIFA's swagger spec
+// exactly (docs/swagger_v1.json, Referee.Role), which covers officials for
+// futsal and beach soccer alongside the football ones.
 const (
-	// RefereeRole values. Numbering and names follow FIFA's swagger spec
-	// exactly (docs/swagger_v1.json, Referee.Role), which covers officials for
-	// futsal and beach soccer alongside the football ones.
 	UnknownRole                    RefereeRole = 0
 	MainReferee                    RefereeRole = 1
 	AssistantReferee               RefereeRole = 2
@@ -25,6 +25,28 @@ const (
 	WomenReferee                   RefereeRole = 14
 	WomenAssistantReferee          RefereeRole = 15
 	VideoMatchOfficial             RefereeRole = 16
+)
+
+var (
+	refereeRoleNames = map[RefereeRole]string{
+		MainReferee:                    "Referee",
+		AssistantReferee:               "AssistantReferee",
+		VideoAssistantReferee:          "VideoAssistantReferee",
+		ReserveReferee:                 "ReserveReferee",
+		AssistantVideoAssistantReferee: "AssistantVideoAssistantReferee",
+		OffsideVideoAssistantReferee:   "OffsideVideoAssistantReferee",
+		SupportVideoAssistantReferee:   "SupportVideoAssistantReferee",
+		BeachSoccerReferee:             "BeachSoccerReferee",
+		SecondReferee:                  "SecondReferee",
+		ThirdReferee:                   "ThirdReferee",
+		Timekeeper:                     "Timekeeper",
+		FutsalReferee:                  "FutsalReferee",
+		FutsalWomenReferee:             "FutsalWomenReferee",
+		WomenReferee:                   "WomenReferee",
+		WomenAssistantReferee:          "WomenAssistantReferee",
+		VideoMatchOfficial:             "VideoMatchOfficial",
+	}
+	refereeRoleByName = invert(refereeRoleNames)
 )
 
 type (
@@ -57,80 +79,22 @@ type (
 	}
 )
 
+// String returns FIFA's name for the role, or "Unknown" for a value it
+// does not recognise.
 func (r RefereeRole) String() string {
-	switch r {
-	case MainReferee:
-		return "Referee"
-	case AssistantReferee:
-		return "AssistantReferee"
-	case VideoAssistantReferee:
-		return "VideoAssistantReferee"
-	case ReserveReferee:
-		return "ReserveReferee"
-	case AssistantVideoAssistantReferee:
-		return "AssistantVideoAssistantReferee"
-	case OffsideVideoAssistantReferee:
-		return "OffsideVideoAssistantReferee"
-	case SupportVideoAssistantReferee:
-		return "SupportVideoAssistantReferee"
-	case BeachSoccerReferee:
-		return "BeachSoccerReferee"
-	case SecondReferee:
-		return "SecondReferee"
-	case ThirdReferee:
-		return "ThirdReferee"
-	case Timekeeper:
-		return "Timekeeper"
-	case FutsalReferee:
-		return "FutsalReferee"
-	case FutsalWomenReferee:
-		return "FutsalWomenReferee"
-	case WomenReferee:
-		return "WomenReferee"
-	case WomenAssistantReferee:
-		return "WomenAssistantReferee"
-	case VideoMatchOfficial:
-		return "VideoMatchOfficial"
-	default:
-		return "Unknown"
+	if name, ok := refereeRoleNames[r]; ok {
+		return name
 	}
+
+	return "Unknown"
 }
 
+// ParseRefereeRole is the inverse of String: it maps FIFA's name for a role back to
+// its value, returning UnknownRole for a name it does not recognise.
 func ParseRefereeRole(s string) RefereeRole {
-	switch s {
-	case "Referee":
-		return MainReferee
-	case "AssistantReferee":
-		return AssistantReferee
-	case "VideoAssistantReferee":
-		return VideoAssistantReferee
-	case "ReserveReferee":
-		return ReserveReferee
-	case "AssistantVideoAssistantReferee":
-		return AssistantVideoAssistantReferee
-	case "OffsideVideoAssistantReferee":
-		return OffsideVideoAssistantReferee
-	case "SupportVideoAssistantReferee":
-		return SupportVideoAssistantReferee
-	case "BeachSoccerReferee":
-		return BeachSoccerReferee
-	case "SecondReferee":
-		return SecondReferee
-	case "ThirdReferee":
-		return ThirdReferee
-	case "Timekeeper":
-		return Timekeeper
-	case "FutsalReferee":
-		return FutsalReferee
-	case "FutsalWomenReferee":
-		return FutsalWomenReferee
-	case "WomenReferee":
-		return WomenReferee
-	case "WomenAssistantReferee":
-		return WomenAssistantReferee
-	case "VideoMatchOfficial":
-		return VideoMatchOfficial
-	default:
-		return UnknownRole
+	if v, ok := refereeRoleByName[s]; ok {
+		return v
 	}
+
+	return UnknownRole
 }

@@ -2,6 +2,7 @@ package football
 
 import "time"
 
+// Values of the MatchStatus and ResultType enums.
 const (
 	// MatchStatus values. Numbering and names follow FIFA's swagger spec
 	// exactly (docs/swagger_v1.json, CompetitionMatch.MatchStatus). They are
@@ -80,6 +81,8 @@ type (
 		Away uint `json:"away"`
 	}
 
+	// MatchKey identifies a match within its competition, season, stage and optional
+	// group. Match-scoped entities embed it.
 	MatchKey struct {
 		MatchID       uint `json:"match_id"`
 		CompetitionID uint `json:"competition_id"`
@@ -165,37 +168,6 @@ func (s MatchStatus) String() string {
 	}
 }
 
-func ParseMatchStatus(s string) MatchStatus {
-	switch s {
-	case "Played":
-		return MatchStatusPlayed
-	case "ToBePlayed":
-		return MatchStatusToBePlayed
-	case "Live":
-		return MatchStatusLive
-	case "Abandoned":
-		return MatchStatusAbandoned
-	case "Postponed":
-		return MatchStatusPostponed
-	case "Cancelled":
-		return MatchStatusCancelled
-	case "Forfeited":
-		return MatchStatusForfeited
-	case "Delayed":
-		return MatchStatusDelayed
-	case "Interruption":
-		return MatchStatusInterruption
-	case "LineUps":
-		return MatchStatusLineUps
-	case "Rescheduled":
-		return MatchStatusRescheduled
-	case "Suspended":
-		return MatchStatusSuspended
-	default:
-		return MatchStatusUnknown
-	}
-}
-
 func (r ResultType) String() string {
 	switch r {
 	case ResultTypeNormalResult:
@@ -227,6 +199,41 @@ func (r ResultType) String() string {
 	}
 }
 
+// ParseMatchStatus is the inverse of MatchStatus.String: it maps FIFA's name for a value back to the
+// MatchStatus, returning MatchStatusUnknown for a name it does not recognise.
+func ParseMatchStatus(s string) MatchStatus {
+	switch s {
+	case "Played":
+		return MatchStatusPlayed
+	case "ToBePlayed":
+		return MatchStatusToBePlayed
+	case "Live":
+		return MatchStatusLive
+	case "Abandoned":
+		return MatchStatusAbandoned
+	case "Postponed":
+		return MatchStatusPostponed
+	case "Cancelled":
+		return MatchStatusCancelled
+	case "Forfeited":
+		return MatchStatusForfeited
+	case "Delayed":
+		return MatchStatusDelayed
+	case "Interruption":
+		return MatchStatusInterruption
+	case "LineUps":
+		return MatchStatusLineUps
+	case "Rescheduled":
+		return MatchStatusRescheduled
+	case "Suspended":
+		return MatchStatusSuspended
+	default:
+		return MatchStatusUnknown
+	}
+}
+
+// ParseResultType is the inverse of ResultType.String: it maps FIFA's name for a value back to the
+// ResultType, returning ResultTypeUnknown for a name it does not recognise.
 func ParseResultType(s string) ResultType {
 	switch s {
 	case "NormalResult":

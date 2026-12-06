@@ -3,6 +3,8 @@ package football
 import "testing"
 
 func TestRefereeRole_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		role RefereeRole
 		want string
@@ -36,6 +38,8 @@ func TestRefereeRole_String(t *testing.T) {
 }
 
 func TestParseRefereeRole(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want RefereeRole
@@ -69,6 +73,8 @@ func TestParseRefereeRole(t *testing.T) {
 }
 
 func TestRefereeRole_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	roles := []RefereeRole{
 		MainReferee, AssistantReferee, VideoAssistantReferee, ReserveReferee,
 		AssistantVideoAssistantReferee, OffsideVideoAssistantReferee,

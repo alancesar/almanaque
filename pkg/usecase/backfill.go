@@ -8,10 +8,12 @@ import (
 )
 
 type (
+	// StatsClient fetches a competition's per-season statistics.
 	StatsClient interface {
 		GetStatsByCompetitionID(competitionID uint) (football.CompetitionStats, error)
 	}
 
+	// BackfillClient is everything Backfill needs from the FIFA API.
 	BackfillClient interface {
 		SystemClient
 		CompetitionClient
@@ -19,16 +21,20 @@ type (
 		SeasonClient
 	}
 
+	// BackfillRepository is everything Backfill needs to persist.
 	BackfillRepository interface {
 		SystemRepository
 		CompetitionRepository
 		SeasonRepository
 	}
 
+	// Logger reports pipeline progress.
 	Logger interface {
 		Info(msg string, fields map[string]any)
 	}
 
+	// Backfill is the pipeline's entry point: it loads the system data, the competition
+	// and each past season of a competition.
 	Backfill struct {
 		statsClient  StatsClient
 		logger       Logger
@@ -38,6 +44,8 @@ type (
 	}
 )
 
+// NewBackfill wires a Backfill from the client, repository, season publisher and
+// logger it needs.
 func NewBackfill(c BackfillClient, r BackfillRepository, p SeasonEventPublisher, l Logger) *Backfill {
 	return &Backfill{
 		statsClient:  c,

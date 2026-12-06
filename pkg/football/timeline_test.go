@@ -2,7 +2,42 @@ package football
 
 import "testing"
 
+var (
+	// allEventTypes lists every defined EventType constant, in the same order as
+	// eventTypeNames. Used to check ParseEventType against
+	// String() for every value the package knows about, rather than a handful
+	// of samples — EventType has 90 constants and gaps in its numbering (73-74
+	// are unassigned between FoulCausingPenalty and RefereeSubstitution).
+	allEventTypes = []EventType{
+		Goal, Assist, YellowCard, RedCard, Red2Yellow, Substitution, Penalty,
+		StartTime, EndTime, PauseTime, ResumeTime, Suspension, Shot, BigChance,
+		FreeKick, Offside, Corner, Save, Foul, TossCoin, Dribbling, Skill,
+		Tackle, DroppedBall, ThrowIn, Clearance, EndMatch, AerialDuel, BallOut,
+		Punch, Claim, TimeOut, HitBar, HitPost, OwnGoal, PenaltyShootOut,
+		SecondPenalty, HandBall, Simulation, GoalFromFreeKick,
+		GoalFromIndirectKick, GoalFromPenalty, GoalFromSecondPenalty,
+		GoalOverhead, HitBarFromFreeKick, HitBarFromIndirectKick,
+		HitBarFromPenalty, HitBarFromSecondPenalty, HitBarOverhead,
+		HitPostFromFreeKick, HitPostFromIndirectKick, HitPostFromPenalty,
+		HitPostFromSecondPenalty, HitPostOverhead, ShotFromIndirectKick,
+		ShotFromPenalty, ShotOverhead, SaveByGoalKeeper, SaveFromFreeKick,
+		SaveFromIndirectKick, SaveFromPenalty, SaveFromSecondPenalty,
+		SaveOverhead, BallOutFromFreeKick, BallOutFromIndirectKick,
+		BallOutFromPenalty, BallOutFromSecondPenalty, BallOutOverhead,
+		EndTimeWithExtra, EndTimeWithPSO, StartMatch, VarNotification,
+		FoulCausingPenalty, RefereeSubstitution, VideoSupport, Delay, Resume,
+		TossCoinBall, TossCoinSide, TossCoinFirst, TossCoinSecond,
+		DelayByCooling, DelayByFuelling, DelayByWeather, DelayByMedical,
+		DelayBySupport, Card, PlayerOn, PlayerOff, Miss, AttemptSaved,
+		PlayerChangedJerseyNumber, TempGoal, TempAttempt, Postponed,
+		RescindedCard, TempSave, ResumedAfterAbandon, InjuryTimeAnnouncement,
+		DelayedStart, EarlyEnd, DeletedAfterReview, CoachSetup,
+	}
+)
+
 func TestMatchPeriod_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		period MatchPeriod
 		want   string
@@ -36,6 +71,8 @@ func TestMatchPeriod_String(t *testing.T) {
 }
 
 func TestParseMatchPeriod(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want MatchPeriod
@@ -69,6 +106,8 @@ func TestParseMatchPeriod(t *testing.T) {
 }
 
 func TestMatchPeriod_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	periods := []MatchPeriod{
 		Scheduled, PreMatch, FirstHalf, HalfTime, SecondHalf, ExtraTime,
 		ExtraFirstHalf, ExtraHalfTime, ExtraSecondHalf, FullTime,
@@ -83,38 +122,9 @@ func TestMatchPeriod_RoundTrip(t *testing.T) {
 	}
 }
 
-// allEventTypes lists every defined EventType constant, in the same order as
-// EventType.String()'s switch. Used to check ParseEventType against
-// String() for every value the package knows about, rather than a handful
-// of samples — EventType has 90 constants and gaps in its numbering (73-74
-// are unassigned between FoulCausingPenalty and RefereeSubstitution).
-var allEventTypes = []EventType{
-	Goal, Assist, YellowCard, RedCard, Red2Yellow, Substitution, Penalty,
-	StartTime, EndTime, PauseTime, ResumeTime, Suspension, Shot, BigChance,
-	FreeKick, Offside, Corner, Save, Foul, TossCoin, Dribbling, Skill,
-	Tackle, DroppedBall, ThrowIn, Clearance, EndMatch, AerialDuel, BallOut,
-	Punch, Claim, TimeOut, HitBar, HitPost, OwnGoal, PenaltyShootOut,
-	SecondPenalty, HandBall, Simulation, GoalFromFreeKick,
-	GoalFromIndirectKick, GoalFromPenalty, GoalFromSecondPenalty,
-	GoalOverhead, HitBarFromFreeKick, HitBarFromIndirectKick,
-	HitBarFromPenalty, HitBarFromSecondPenalty, HitBarOverhead,
-	HitPostFromFreeKick, HitPostFromIndirectKick, HitPostFromPenalty,
-	HitPostFromSecondPenalty, HitPostOverhead, ShotFromIndirectKick,
-	ShotFromPenalty, ShotOverhead, SaveByGoalKeeper, SaveFromFreeKick,
-	SaveFromIndirectKick, SaveFromPenalty, SaveFromSecondPenalty,
-	SaveOverhead, BallOutFromFreeKick, BallOutFromIndirectKick,
-	BallOutFromPenalty, BallOutFromSecondPenalty, BallOutOverhead,
-	EndTimeWithExtra, EndTimeWithPSO, StartMatch, VarNotification,
-	FoulCausingPenalty, RefereeSubstitution, VideoSupport, Delay, Resume,
-	TossCoinBall, TossCoinSide, TossCoinFirst, TossCoinSecond,
-	DelayByCooling, DelayByFuelling, DelayByWeather, DelayByMedical,
-	DelayBySupport, Card, PlayerOn, PlayerOff, Miss, AttemptSaved,
-	PlayerChangedJerseyNumber, TempGoal, TempAttempt, Postponed,
-	RescindedCard, TempSave, ResumedAfterAbandon, InjuryTimeAnnouncement,
-	DelayedStart, EarlyEnd, DeletedAfterReview, CoachSetup,
-}
-
 func TestEventType_String(t *testing.T) {
+	t.Parallel()
+
 	for _, e := range allEventTypes {
 		if got := e.String(); got == "Unknown" {
 			t.Errorf("EventType(%d).String() = %q, want a named value", uint(e), got)
@@ -131,6 +141,8 @@ func TestEventType_String(t *testing.T) {
 }
 
 func TestParseEventType(t *testing.T) {
+	t.Parallel()
+
 	if got := ParseEventType("Goal"); got != Goal {
 		t.Errorf("ParseEventType(%q) = %d, want %d", "Goal", uint(got), uint(Goal))
 	}
@@ -141,6 +153,8 @@ func TestParseEventType(t *testing.T) {
 }
 
 func TestEventType_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, e := range allEventTypes {
 		if got := ParseEventType(e.String()); got != e {
 			t.Errorf("ParseEventType(%q) = %d, want %d", e.String(), uint(got), uint(e))

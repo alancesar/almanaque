@@ -59,11 +59,15 @@ func (f *fakeMatchEventPublisher) PublishMatchSaved(_ context.Context, match foo
 }
 
 func TestFetchMatches_Execute(t *testing.T) {
+	t.Parallel()
+
 	season := football.Season{SeasonID: 285023, CompetitionID: 17}
 	first := football.Match{MatchKey: football.MatchKey{MatchID: 1}}
 	second := football.Match{MatchKey: football.MatchKey{MatchID: 2}}
 
 	t.Run("saves and publishes every match in order", func(t *testing.T) {
+		t.Parallel()
+
 		c := &fakeMatchClient{matches: []football.Match{first, second}}
 		r := &fakeMatchRepository{}
 		p := &fakeMatchEventPublisher{}
@@ -82,6 +86,8 @@ func TestFetchMatches_Execute(t *testing.T) {
 	})
 
 	t.Run("publishes existing matches without re-saving", func(t *testing.T) {
+		t.Parallel()
+
 		c := &fakeMatchClient{matches: []football.Match{first, second}}
 		r := &fakeMatchRepository{saved: []football.Match{first, second}}
 		p := &fakeMatchEventPublisher{}
@@ -100,6 +106,8 @@ func TestFetchMatches_Execute(t *testing.T) {
 	})
 
 	t.Run("stops and never publishes when save fails", func(t *testing.T) {
+		t.Parallel()
+
 		c := &fakeMatchClient{matches: []football.Match{first, second}}
 		r := &fakeMatchRepository{failsOn: first.MatchID}
 		p := &fakeMatchEventPublisher{}
@@ -118,6 +126,8 @@ func TestFetchMatches_Execute(t *testing.T) {
 	})
 
 	t.Run("saves before publishing, and stops the loop when publish fails", func(t *testing.T) {
+		t.Parallel()
+
 		c := &fakeMatchClient{matches: []football.Match{first, second}}
 		r := &fakeMatchRepository{}
 		p := &fakeMatchEventPublisher{failsOn: first.MatchID}

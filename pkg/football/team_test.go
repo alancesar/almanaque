@@ -3,6 +3,8 @@ package football
 import "testing"
 
 func TestTeamType_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		teamType TeamType
 		want     string
@@ -22,6 +24,8 @@ func TestTeamType_String(t *testing.T) {
 }
 
 func TestParseTeamType(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want TeamType
@@ -40,6 +44,8 @@ func TestParseTeamType(t *testing.T) {
 }
 
 func TestTeamType_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, tt := range []TeamType{Club, National, Other} {
 		if got := ParseTeamType(tt.String()); got != tt {
 			t.Errorf("ParseTeamType(%q) = %d, want %d", tt.String(), uint(got), uint(tt))
