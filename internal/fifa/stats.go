@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// SeasonStatsResponse is FIFA's season stats payload.
 	SeasonStatsResponse struct {
 		AverageAttendance    uint            `json:"AverageAttendance"`
 		AverageTotalAttempts float64         `json:"AverageTotalAttempts"`
@@ -23,12 +24,14 @@ type (
 		YellowCardsPerMatch  float64         `json:"YellowCardsPerMatch"`
 	}
 
+	// CompetitionStatsResponse is FIFA's competition stats payload.
 	CompetitionStatsResponse struct {
 		IDCompetition string                `json:"IdCompetition"`
 		SeasonStats   []SeasonStatsResponse `json:"SeasonStats"`
 	}
 )
 
+// ToDomain maps the response to its domain entity.
 func (s SeasonStatsResponse) ToDomain() football.SeasonStats {
 	return football.SeasonStats{
 		SeasonID:            stringToUint(s.IDSeason),
@@ -46,6 +49,7 @@ func (s SeasonStatsResponse) ToDomain() football.SeasonStats {
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (c CompetitionStatsResponse) ToDomain() football.CompetitionStats {
 	stats := make([]football.SeasonStats, len(c.SeasonStats))
 	for i, stat := range c.SeasonStats {

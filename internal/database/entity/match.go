@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// Match is the database row of the match table.
 	Match struct {
 		MatchID                  uint      `db:"match_id"`
 		CompetitionID            uint      `db:"competition_id"`
@@ -37,6 +38,7 @@ type (
 	}
 )
 
+// NewMatch maps the domain match to its database row.
 func NewMatch(m football.Match) Match {
 	db := Match{
 		MatchID:          m.MatchID,
@@ -71,10 +73,12 @@ func NewMatch(m football.Match) Match {
 	return db
 }
 
+// TableName returns the name of the table the row is stored in.
 func (m Match) TableName() string {
 	return "match"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (m Match) ToDomain() football.Match {
 	d := football.Match{
 		MatchKey: football.MatchKey{

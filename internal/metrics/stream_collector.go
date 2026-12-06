@@ -36,6 +36,8 @@ type (
 	}
 )
 
+// NewStreamCollector returns a collector exporting length, pending and lag
+// gauges for each stream and consumer group.
 func NewStreamCollector(client *redis.Client, streams ...StreamGroup) *StreamCollector {
 	return &StreamCollector{
 		client:  client,
@@ -58,12 +60,15 @@ func NewStreamCollector(client *redis.Client, streams ...StreamGroup) *StreamCol
 	}
 }
 
+// Describe sends the descriptors of the collected metrics.
 func (c StreamCollector) Describe(ch chan<- *prometheus.Desc) {
 	ch <- c.lengthDesc
 	ch <- c.pendingDesc
 	ch <- c.lagDesc
 }
 
+// Collect queries Redis and sends the current stream metrics; a failed query
+// skips just that metric.
 func (c StreamCollector) Collect(ch chan<- prometheus.Metric) {
 	ctx, cancel := context.WithTimeout(context.Background(), collectTimeout)
 	defer cancel()

@@ -3,6 +3,8 @@ package entity
 import "fifa-dataset/pkg/football"
 
 type (
+	// MatchDetailsKey holds the match, competition, season, stage, group and
+	// team columns shared by every per-team match detail table.
 	MatchDetailsKey struct {
 		MatchID       uint  `db:"match_id"`
 		CompetitionID uint  `db:"competition_id"`
@@ -13,6 +15,7 @@ type (
 	}
 )
 
+// NewMatchDetailsKey builds the key columns for one team's details of a match.
 func NewMatchDetailsKey(mk football.MatchKey, teamID uint) MatchDetailsKey {
 	return MatchDetailsKey{
 		MatchID:       mk.MatchID,

@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// SeasonResponse is FIFA's season payload.
 	SeasonResponse struct {
 		Abbreviation string    `json:"Abbreviation"`
 		EndDate      time.Time `json:"EndDate"`
@@ -22,6 +23,7 @@ type (
 	}
 )
 
+// ToDomain maps the response to its domain entity.
 func (sr SeasonResponse) ToDomain() football.Season {
 	hostTeams := make([]uint, len(sr.HostTeams))
 	for i, team := range sr.HostTeams {

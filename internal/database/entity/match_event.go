@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// MatchEvent is the database row of the match event table.
 	MatchEvent struct {
 		EventID           uint      `db:"event_id"`
 		MatchID           uint      `db:"match_id"`
@@ -37,6 +38,7 @@ type (
 	}
 )
 
+// NewMatchEvent maps the domain match event to its database row.
 func NewMatchEvent(timeline football.MatchTimeline, e football.MatchEvent) MatchEvent {
 	db := MatchEvent{
 		EventID:          e.EventID,
@@ -86,10 +88,12 @@ func NewMatchEvent(timeline football.MatchTimeline, e football.MatchEvent) Match
 	return db
 }
 
+// TableName returns the name of the table the row is stored in.
 func (e MatchEvent) TableName() string {
 	return "match_timeline"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (e MatchEvent) ToDomain() football.MatchEvent {
 	d := football.MatchEvent{
 		EventID:   e.EventID,

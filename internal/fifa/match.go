@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// MatchResponse is FIFA's match payload.
 	MatchResponse struct {
 		IDCompetition        string            `json:"IdCompetition"`
 		IDSeason             string            `json:"IdSeason"`
@@ -32,8 +33,10 @@ type (
 		MatchNumber          uint              `json:"MatchNumber"`
 	}
 
+	// MatchesResponse is a list of MatchResponse.
 	MatchesResponse []MatchResponse
 
+	// MatchTeamResponse is FIFA's match team payload.
 	MatchTeamResponse struct {
 		Score        uint            `json:"Score"`
 		IDTeam       string          `json:"IdTeam"`
@@ -47,6 +50,7 @@ type (
 	}
 )
 
+// ToDomain maps the response to its domain entity.
 func (mr MatchResponse) ToDomain() football.Match {
 	m := football.Match{
 		MatchKey: football.MatchKey{
@@ -85,6 +89,7 @@ func (mr MatchResponse) ToDomain() football.Match {
 	return m
 }
 
+// ToDomain maps the response to its domain entity.
 func (mr MatchesResponse) ToDomain() []football.Match {
 	matches := make([]football.Match, len(mr))
 	for i, m := range mr {
@@ -94,6 +99,7 @@ func (mr MatchesResponse) ToDomain() []football.Match {
 	return matches
 }
 
+// ToDomain maps the response to its domain entity.
 func (mtr MatchTeamResponse) ToDomain() football.MatchTeam {
 	return football.MatchTeam{
 		TeamID:  stringToUint(mtr.IDTeam),

@@ -3,6 +3,7 @@ package entity
 import "fifa-dataset/pkg/football"
 
 type (
+	// MatchGoal is the database row of the match goal table.
 	MatchGoal struct {
 		MatchDetailsKey
 		// Order is the goal's 0-based position in FIFA's per-team Goals
@@ -24,6 +25,7 @@ type (
 	}
 )
 
+// NewMatchGoal maps the domain match goal to its database row.
 func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 	goal := MatchGoal{
 		MatchDetailsKey: key,
@@ -42,6 +44,7 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 	return goal
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (mg MatchGoal) ToDomain() football.MatchGoalDetails {
 	return football.MatchGoalDetails{
 		TeamID:         mg.TeamID,
@@ -54,6 +57,7 @@ func (mg MatchGoal) ToDomain() football.MatchGoalDetails {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (mg MatchGoal) TableName() string {
 	return "match_goal"
 }

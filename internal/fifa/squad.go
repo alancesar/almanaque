@@ -3,6 +3,7 @@ package fifa
 import "fifa-dataset/pkg/football"
 
 type (
+	// SquadResponse is FIFA's squad payload.
 	SquadResponse struct {
 		IDCompetition string                `json:"IdCompetition"`
 		IDSeason      string                `json:"IdSeason"`
@@ -11,9 +12,11 @@ type (
 		Players       []PlayerSquadResponse `json:"Players"`
 	}
 
+	// SquadsResponse is a list of SquadResponse.
 	SquadsResponse []SquadResponse
 )
 
+// ToDomain maps the response to its domain entity.
 func (sr SquadResponse) ToDomain(players []football.SquadPlayer) football.Squad {
 	return football.Squad{
 		CompetitionID: stringToUint(sr.IDCompetition),
@@ -23,6 +26,7 @@ func (sr SquadResponse) ToDomain(players []football.SquadPlayer) football.Squad 
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (sr SquadsResponse) ToDomain() []football.Squad {
 	squads := make([]football.Squad, len(sr))
 	for i, squad := range sr {

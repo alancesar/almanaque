@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// Competition is the database row of the competition table.
 	Competition struct {
 		CompetitionID uint      `db:"competition_id"`
 		Name          string    `db:"name"`
@@ -16,6 +17,7 @@ type (
 	}
 )
 
+// NewCompetition maps the domain competition to its database row.
 func NewCompetition(c football.Competition) Competition {
 	return Competition{
 		CompetitionID: c.CompetitionID,
@@ -24,10 +26,12 @@ func NewCompetition(c football.Competition) Competition {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (c Competition) TableName() string {
 	return "competition"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (c Competition) ToDomain() football.Competition {
 	return football.Competition{
 		CompetitionID: c.CompetitionID,

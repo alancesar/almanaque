@@ -3,6 +3,7 @@ package fifa
 import "fifa-dataset/pkg/football"
 
 type (
+	// CountryResponse is FIFA's country payload.
 	CountryResponse struct {
 		IDCountry     string          `json:"IdCountry"`
 		Name          string          `json:"Name"`
@@ -11,9 +12,11 @@ type (
 		Iso3166Alpha3 string          `json:"Iso3166Alpha3"`
 	}
 
+	// CountriesResponse is a list of CountryResponse.
 	CountriesResponse []CountryResponse
 )
 
+// ToDomain maps the response to its domain entity.
 func (cr CountryResponse) ToDomain() football.Country {
 	return football.Country{
 		CountryCode: cr.IDCountry,
@@ -24,6 +27,7 @@ func (cr CountryResponse) ToDomain() football.Country {
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (cr CountriesResponse) ToDomain() []football.Country {
 	countries := make([]football.Country, len(cr))
 	for i, r := range cr {

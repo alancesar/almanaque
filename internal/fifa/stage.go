@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// StageResponse is FIFA's stage payload.
 	StageResponse struct {
 		IDStage       string          `json:"IdStage"`
 		Name          LocalizedString `json:"Name"`
@@ -18,9 +19,11 @@ type (
 		SequenceOrder uint            `json:"SequenceOrder"`
 	}
 
+	// StagesResponse is a list of StageResponse.
 	StagesResponse []StageResponse
 )
 
+// ToDomain maps the response to its domain entity.
 func (sr StageResponse) ToDomain() football.Stage {
 	return football.Stage{
 		StageID:       stringToUint(sr.IDStage),
@@ -34,6 +37,7 @@ func (sr StageResponse) ToDomain() football.Stage {
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (sr StagesResponse) ToDomain() []football.Stage {
 	stages := make([]football.Stage, len(sr))
 	for i, s := range sr {

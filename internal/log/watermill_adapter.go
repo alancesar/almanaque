@@ -7,8 +7,10 @@ import (
 	"github.com/ThreeDotsLabs/watermill"
 )
 
-// levelTrace is below slog.LevelDebug, matching watermill's Trace level.
-const levelTrace = slog.Level(-8)
+const (
+	// levelTrace is below slog.LevelDebug, matching watermill's Trace level.
+	levelTrace = slog.Level(-8)
+)
 
 type (
 	// WatermillAdapter adapts a slog logger to watermill.LoggerAdapter.

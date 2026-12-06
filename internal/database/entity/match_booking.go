@@ -3,6 +3,7 @@ package entity
 import "fifa-dataset/pkg/football"
 
 type (
+	// MatchBooking is the database row of the match booking table.
 	MatchBooking struct {
 		MatchDetailsKey
 		// Order is the booking's 0-based position in FIFA's per-team
@@ -16,6 +17,7 @@ type (
 	}
 )
 
+// NewMatchBooking maps the domain match booking to its database row.
 func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchBooking {
 	booking := MatchBooking{
 		MatchDetailsKey: key,
@@ -32,6 +34,7 @@ func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchB
 	return booking
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (mb MatchBooking) ToDomain() football.MatchBookingDetails {
 	return football.MatchBookingDetails{
 		TeamID:   mb.TeamID,
@@ -45,6 +48,7 @@ func (mb MatchBooking) ToDomain() football.MatchBookingDetails {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (mb MatchBooking) TableName() string {
 	return "match_booking"
 }

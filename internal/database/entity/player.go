@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// Player is the database row of the player table.
 	Player struct {
 		PlayerID  uint      `db:"player_id"`
 		Name      string    `db:"name"`
@@ -19,6 +20,7 @@ type (
 	}
 )
 
+// NewPlayer maps the domain player to its database row.
 func NewPlayer(p football.Player) Player {
 	return Player{
 		PlayerID:  p.PlayerID,
@@ -30,10 +32,12 @@ func NewPlayer(p football.Player) Player {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (p Player) TableName() string {
 	return "player"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (p Player) ToDomain() football.Player {
 	return football.Player{
 		PlayerID:  p.PlayerID,

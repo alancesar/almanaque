@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// MatchTimelineResponse is FIFA's match timeline payload.
 	MatchTimelineResponse struct {
 		IDCompetition string                       `json:"IdCompetition"`
 		IDSeason      string                       `json:"IdSeason"`
@@ -16,6 +17,7 @@ type (
 		Event         []MatchTimelineEventResponse `json:"Event"`
 	}
 
+	// MatchTimelineEventResponse is FIFA's match timeline event payload.
 	MatchTimelineEventResponse struct {
 		EventID           string          `json:"EventId"`
 		IDTeam            *string         `json:"IdTeam"`
@@ -38,6 +40,7 @@ type (
 	}
 )
 
+// ToDomain maps the response to its domain entity.
 func (tr MatchTimelineResponse) ToDomain() football.MatchTimeline {
 	events := make([]football.MatchEvent, len(tr.Event))
 	for i, e := range tr.Event {
@@ -56,6 +59,7 @@ func (tr MatchTimelineResponse) ToDomain() football.MatchTimeline {
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (er MatchTimelineEventResponse) ToDomain(order uint) football.MatchEvent {
 	e := football.MatchEvent{
 		EventID:   stringToUint(er.EventID),

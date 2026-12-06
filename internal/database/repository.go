@@ -13,15 +13,18 @@ import (
 )
 
 type (
+	// Postgres is the repository backed by PostgreSQL through sqlx.
 	Postgres struct {
 		db *sqlx.DB
 	}
 )
 
+// NewPostgres returns a repository that runs its queries on db.
 func NewPostgres(db *sqlx.DB) *Postgres {
 	return &Postgres{db: db}
 }
 
+// SavePlayer stores the player; a row that already exists is left untouched.
 func (p Postgres) SavePlayer(ctx context.Context, player football.Player) error {
 	m := entity.NewPlayer(player)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -32,6 +35,8 @@ func (p Postgres) SavePlayer(ctx context.Context, player football.Player) error 
 	return err
 }
 
+// GetPlayerByID returns the player with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
 func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
 	var m entity.Player
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM player WHERE player_id = $1`, playerID); err != nil {
@@ -45,6 +50,8 @@ func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Pl
 	return m.ToDomain(), nil
 }
 
+// GetCompetitionByID returns the competition with the given ID, or an error
+// wrapping football.ErrRecordNotFound when there is none.
 func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error) {
 	var m entity.Competition
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM competition WHERE competition_id = $1`, competitionID); err != nil {
@@ -58,6 +65,8 @@ func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (f
 	return m.ToDomain(), nil
 }
 
+// GetConfederationByCode returns the confederation with the given code, or an
+// error wrapping football.ErrRecordNotFound when there is none.
 func (p Postgres) GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error) {
 	var m entity.Confederation
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM confederation WHERE confederation_code = $1`, code); err != nil {
@@ -71,6 +80,8 @@ func (p Postgres) GetConfederationByCode(ctx context.Context, code string) (foot
 	return m.ToDomain(), nil
 }
 
+// GetGroupByID returns the group with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
 func (p Postgres) GetGroupByID(ctx context.Context, groupID uint) (football.Group, error) {
 	var m entity.Group
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM "group" WHERE group_id = $1`, groupID); err != nil {
@@ -84,6 +95,8 @@ func (p Postgres) GetGroupByID(ctx context.Context, groupID uint) (football.Grou
 	return m.ToDomain(), nil
 }
 
+// GetCountryByCode returns the country with the given code, or an error
+// wrapping football.ErrRecordNotFound when there is none.
 func (p Postgres) GetCountryByCode(ctx context.Context, code string) (football.Country, error) {
 	var m entity.Country
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM country WHERE country_code = $1`, code); err != nil {
@@ -97,6 +110,8 @@ func (p Postgres) GetCountryByCode(ctx context.Context, code string) (football.C
 	return m.ToDomain(), nil
 }
 
+// GetMatchByID returns the match with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
 func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
 	var m entity.Match
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM match WHERE match_id = $1`, matchID); err != nil {
@@ -110,6 +125,8 @@ func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Matc
 	return m.ToDomain(), nil
 }
 
+// GetRefereeByID returns the referee with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
 func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.Referee, error) {
 	var m entity.Referee
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM referee WHERE referee_id = $1`, refereeID); err != nil {
@@ -123,6 +140,8 @@ func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.
 	return m.ToDomain(), nil
 }
 
+// GetStadiumByID returns the stadium with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
 func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
 	var m entity.Stadium
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM stadium WHERE stadium_id = $1`, stadiumID); err != nil {
@@ -136,6 +155,8 @@ func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.
 	return m.ToDomain(), nil
 }
 
+// GetStageByID returns the stage with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
 func (p Postgres) GetStageByID(ctx context.Context, stageID uint) (football.Stage, error) {
 	var m entity.Stage
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM stage WHERE stage_id = $1`, stageID); err != nil {
@@ -149,6 +170,8 @@ func (p Postgres) GetStageByID(ctx context.Context, stageID uint) (football.Stag
 	return m.ToDomain(), nil
 }
 
+// GetTeamByID returns the team with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
 func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
 	var m entity.Team
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM team WHERE team_id = $1`, teamID); err != nil {
@@ -162,6 +185,8 @@ func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, 
 	return m.ToDomain(), nil
 }
 
+// GetSeasonByID returns the season with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
 func (p Postgres) GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error) {
 	var m entity.Season
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM season WHERE season_id = $1`, seasonID); err != nil {
@@ -175,6 +200,8 @@ func (p Postgres) GetSeasonByID(ctx context.Context, seasonID uint) (football.Se
 	return m.ToDomain(), nil
 }
 
+// GetSquadPlayer returns a team's squad entry for a player in a season, or an
+// error wrapping football.ErrRecordNotFound when there is none.
 func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error) {
 	var m entity.SquadPlayer
 	err := p.db.GetContext(ctx, &m,
@@ -191,6 +218,8 @@ func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID
 	return m.ToDomain(), nil
 }
 
+// GetSquadByTeamAndSeasonID returns every player a team registered for a
+// season.
 func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
 	var players []entity.SquadPlayer
 	if err := p.db.SelectContext(ctx, &players, `SELECT * FROM squad_player WHERE team_id = $1 AND season_id = $2`, teamID, seasonID); err != nil {
@@ -210,6 +239,8 @@ func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonI
 	}, nil
 }
 
+// GetMatchDetails returns both team sheets of a match, or an error wrapping
+// football.ErrRecordNotFound when the match is unknown.
 func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error) {
 	match, err := p.GetMatchByID(ctx, matchID)
 	if err != nil {
@@ -264,6 +295,7 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 	return details, nil
 }
 
+// SaveCity stores the city; a row that already exists is left untouched.
 func (p Postgres) SaveCity(ctx context.Context, city football.City) error {
 	m := entity.NewCity(city)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -274,6 +306,8 @@ func (p Postgres) SaveCity(ctx context.Context, city football.City) error {
 	return err
 }
 
+// SaveCompetition stores the competition; a row that already exists is left
+// untouched.
 func (p Postgres) SaveCompetition(ctx context.Context, competition football.Competition) error {
 	m := entity.NewCompetition(competition)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -284,6 +318,8 @@ func (p Postgres) SaveCompetition(ctx context.Context, competition football.Comp
 	return err
 }
 
+// SaveConfederation stores the confederation; a row that already exists is left
+// untouched.
 func (p Postgres) SaveConfederation(ctx context.Context, confederation football.Confederation) error {
 	m := entity.NewConfederation(confederation)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -294,6 +330,7 @@ func (p Postgres) SaveConfederation(ctx context.Context, confederation football.
 	return err
 }
 
+// SaveGroup stores the group; a row that already exists is left untouched.
 func (p Postgres) SaveGroup(ctx context.Context, group football.Group) error {
 	m := entity.NewGroup(group)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -304,6 +341,7 @@ func (p Postgres) SaveGroup(ctx context.Context, group football.Group) error {
 	return err
 }
 
+// SaveCountry stores the country; a row that already exists is left untouched.
 func (p Postgres) SaveCountry(ctx context.Context, country football.Country) error {
 	m := entity.NewCountry(country)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -314,6 +352,7 @@ func (p Postgres) SaveCountry(ctx context.Context, country football.Country) err
 	return err
 }
 
+// SaveMatch stores the match; a row that already exists is left untouched.
 func (p Postgres) SaveMatch(ctx context.Context, match football.Match) error {
 	m := entity.NewMatch(match)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -335,6 +374,7 @@ func (p Postgres) SaveMatch(ctx context.Context, match football.Match) error {
 	return err
 }
 
+// SaveMatchDetails stores the team sheets of both teams of a match.
 func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
 	if err := p.saveTeamSheet(ctx, details.MatchKey, details.HomeTeam); err != nil {
 		return err
@@ -343,6 +383,8 @@ func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDe
 	return p.saveTeamSheet(ctx, details.MatchKey, details.AwayTeam)
 }
 
+// SaveMatchTimeline stores every event of a match timeline; events already
+// stored are updated.
 func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
 	if len(timeline.Events) == 0 {
 		return nil
@@ -357,6 +399,7 @@ func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.Match
 	return nil
 }
 
+// SaveReferee stores the referee; a row that already exists is left untouched.
 func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) error {
 	m := entity.NewReferee(referee)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -367,6 +410,7 @@ func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) err
 	return err
 }
 
+// SaveStadium stores the stadium; a row that already exists is left untouched.
 func (p Postgres) SaveStadium(ctx context.Context, stadium football.Stadium) error {
 	m := entity.NewStadium(stadium)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -377,6 +421,7 @@ func (p Postgres) SaveStadium(ctx context.Context, stadium football.Stadium) err
 	return err
 }
 
+// SaveStage stores the stage; a row that already exists is left untouched.
 func (p Postgres) SaveStage(ctx context.Context, stage football.Stage) error {
 	m := entity.NewStage(stage)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -387,6 +432,7 @@ func (p Postgres) SaveStage(ctx context.Context, stage football.Stage) error {
 	return err
 }
 
+// SaveTeam stores the team; a row that already exists is left untouched.
 func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 	m := entity.NewTeam(team)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -397,6 +443,7 @@ func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 	return err
 }
 
+// SaveSeason stores the season; a row that already exists is left untouched.
 func (p Postgres) SaveSeason(ctx context.Context, season football.Season) error {
 	m := entity.NewSeason(season)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -407,6 +454,8 @@ func (p Postgres) SaveSeason(ctx context.Context, season football.Season) error 
 	return err
 }
 
+// SaveSquadPlayer stores the squad player; a row that already exists is left
+// untouched.
 func (p Postgres) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error {
 	m := entity.NewSquadPlayer(squadPlayer)
 	_, err := p.db.NamedExecContext(ctx, `
@@ -417,6 +466,8 @@ func (p Postgres) SaveSquadPlayer(ctx context.Context, squadPlayer football.Squa
 	return err
 }
 
+// SaveFailedEvent parks an event whose handler exhausted its retries; a
+// repeated eventID is ignored.
 func (p Postgres) SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error {
 	_, err := p.db.ExecContext(ctx, `
 		INSERT INTO failed_event (event_id, event_type, payload, reason, created_at)

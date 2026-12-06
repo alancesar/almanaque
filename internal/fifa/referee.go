@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// RefereeResponse is FIFA's referee payload.
 	RefereeResponse struct {
 		IDReferee     string          `json:"IdReferee"`
 		IDAssociation string          `json:"IdAssociation"`
@@ -18,9 +19,11 @@ type (
 		Weight        uint            `json:"Weight"`
 	}
 
+	// RefereesResponse is a list of RefereeResponse.
 	RefereesResponse []RefereeResponse
 )
 
+// ToDomain maps the response to its domain entity.
 func (rr RefereeResponse) ToDomain() football.Referee {
 	return football.Referee{
 		RefereeID:       stringToUint(rr.IDReferee),
@@ -34,6 +37,7 @@ func (rr RefereeResponse) ToDomain() football.Referee {
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (rr RefereesResponse) ToDomain() []football.Referee {
 	referees := make([]football.Referee, len(rr))
 	for i, r := range rr {

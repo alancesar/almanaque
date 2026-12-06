@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// GroupResponse is FIFA's group payload.
 	GroupResponse struct {
 		IDGroup       string          `json:"IdGroup"`
 		IDSeason      string          `json:"IdSeason"`
@@ -18,9 +19,11 @@ type (
 		SequenceOrder uint            `json:"SequenceOrder"`
 	}
 
+	// GroupsResponse is a list of GroupResponse.
 	GroupsResponse []GroupResponse
 )
 
+// ToDomain maps the response to its domain entity.
 func (gr GroupResponse) ToDomain() football.Group {
 	return football.Group{
 		GroupID:       stringToUint(gr.IDGroup),
@@ -34,6 +37,7 @@ func (gr GroupResponse) ToDomain() football.Group {
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (gr GroupsResponse) ToDomain() []football.Group {
 	groups := make([]football.Group, len(gr))
 	for i, g := range gr {

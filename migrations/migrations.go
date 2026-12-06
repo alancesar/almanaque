@@ -5,5 +5,9 @@ package migrations
 
 import "embed"
 
-//go:embed *.sql
-var FS embed.FS
+var (
+	// FS holds the embedded SQL migration files.
+	//
+	//go:embed *.sql
+	FS embed.FS
+)

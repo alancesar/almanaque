@@ -10,8 +10,10 @@ import (
 	"testing"
 )
 
-//go:embed testdata
-var fixtures embed.FS
+var (
+	//go:embed testdata
+	fixtures embed.FS
+)
 
 // Serves the fixture, and asserts the client built the URL we expect.
 func newClientTestClient(t *testing.T, wantURI, fixture string) *Client {

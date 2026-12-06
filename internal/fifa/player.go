@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// PlayerSquadResponse is FIFA's player squad payload.
 	PlayerSquadResponse struct {
 		IDTeam     string          `json:"IdTeam"`
 		IDPlayer   string          `json:"IdPlayer"`
@@ -21,6 +22,7 @@ type (
 	}
 )
 
+// ToDomain maps the response to its domain entity.
 func (pr PlayerSquadResponse) ToDomain(seasonID uint) football.SquadPlayer {
 	sp := football.SquadPlayer{
 		Player: football.Player{

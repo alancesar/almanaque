@@ -9,16 +9,21 @@ import (
 )
 
 type (
+	// FailedEventSaver persists events whose handler exhausted its retries.
 	FailedEventSaver interface {
 		SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error
 	}
 
+	// FailedEventMiddleware parks events whose handler failed, so a poison
+	// message is acked instead of stalling its queue.
 	FailedEventMiddleware struct {
 		saver  FailedEventSaver
 		parked *prometheus.CounterVec
 	}
 )
 
+// NewFailedEventMiddleware returns a middleware that parks failed events
+// through saver and counts them in parked.
 func NewFailedEventMiddleware(saver FailedEventSaver, parked *prometheus.CounterVec) *FailedEventMiddleware {
 	return &FailedEventMiddleware{
 		saver:  saver,
@@ -26,6 +31,8 @@ func NewFailedEventMiddleware(saver FailedEventSaver, parked *prometheus.Counter
 	}
 }
 
+// Middleware wraps h: when h fails, the event is saved as failed and acked; if
+// saving fails too, both errors are returned so the message is nacked.
 func (m FailedEventMiddleware) Middleware(h message.HandlerFunc) message.HandlerFunc {
 	return func(msg *message.Message) ([]*message.Message, error) {
 		producedMessages, err := h(msg)

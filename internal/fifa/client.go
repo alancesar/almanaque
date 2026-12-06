@@ -11,6 +11,7 @@
 package fifa
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -349,7 +350,12 @@ func (l LocalizedString) Value() string {
 // straight to the decoder. An error response typically decodes into a
 // zero-valued entity and a nil error, leaving the caller unaware.
 func (c Client) doGet(url string, output any) error {
-	resp, err := http.Get(url) //nolint:gosec // URL is built internally from the configured base path
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
+	if err != nil {
+		return err
+	}
+
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return err
 	}

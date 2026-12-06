@@ -3,6 +3,7 @@ package fifa
 import "fifa-dataset/pkg/football"
 
 type (
+	// TeamResponse is FIFA's team payload.
 	TeamResponse struct {
 		Abbreviation    string          `json:"Abbreviation"`
 		DisplayName     LocalizedString `json:"DisplayName"`
@@ -17,6 +18,7 @@ type (
 	}
 )
 
+// ToDomain maps the response to its domain entity.
 func (tr TeamResponse) ToDomain() football.Team {
 	return football.Team{
 		TeamID:            stringToUint(tr.IDTeam),
