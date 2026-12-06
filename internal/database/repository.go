@@ -4,9 +4,10 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
+
 	"fifa-dataset/internal/database/entity"
 	"fifa-dataset/pkg/football"
-	"fmt"
 
 	"github.com/jmoiron/sqlx"
 )

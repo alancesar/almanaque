@@ -3,10 +3,6 @@ package usecase
 import (
 	"bytes"
 	"context"
-	"fifa-dataset/internal/bootstrap"
-	"fifa-dataset/internal/database"
-	"fifa-dataset/internal/fifa"
-	"fifa-dataset/pkg/football"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -14,6 +10,11 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"fifa-dataset/internal/bootstrap"
+	"fifa-dataset/internal/database"
+	"fifa-dataset/internal/fifa"
+	"fifa-dataset/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 

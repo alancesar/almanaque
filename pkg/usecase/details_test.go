@@ -2,14 +2,15 @@ package usecase
 
 import (
 	"context"
-	"fifa-dataset/internal/database"
-	"fifa-dataset/internal/fifa"
-	"fifa-dataset/pkg/football"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"fifa-dataset/internal/database"
+	"fifa-dataset/internal/fifa"
+	"fifa-dataset/pkg/football"
 )
 
 const matchDetailsFixtureID = 400128131

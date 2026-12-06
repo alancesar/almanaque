@@ -1,9 +1,10 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/football"
 	"testing"
 	"time"
+
+	"fifa-dataset/pkg/football"
 )
 
 func TestClient_GetMatchTimeline(t *testing.T) {

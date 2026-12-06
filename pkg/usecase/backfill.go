@@ -2,8 +2,9 @@ package usecase
 
 import (
 	"context"
-	"fifa-dataset/pkg/football"
 	"time"
+
+	"fifa-dataset/pkg/football"
 )
 
 type (

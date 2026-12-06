@@ -1,8 +1,9 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/football"
 	"time"
+
+	"fifa-dataset/pkg/football"
 )
 
 type (

@@ -1,9 +1,10 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/football"
 	"testing"
 	"time"
+
+	"fifa-dataset/pkg/football"
 )
 
 func TestClient_GetReferees(t *testing.T) {

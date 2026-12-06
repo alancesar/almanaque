@@ -1,8 +1,9 @@
 package entity
 
 import (
-	"fifa-dataset/pkg/football"
 	"time"
+
+	"fifa-dataset/pkg/football"
 )
 
 type (

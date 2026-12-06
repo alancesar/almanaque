@@ -1,8 +1,9 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/football"
 	"testing"
+
+	"fifa-dataset/pkg/football"
 )
 
 func TestClient_GetCity(t *testing.T) {
