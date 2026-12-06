@@ -1,5 +1,4 @@
 .idea
-fifa.db
 .DS_Store
-backups/
-scripts/
+.agents/
+.claude/skills
