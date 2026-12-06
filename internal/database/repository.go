@@ -383,6 +383,24 @@ func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDe
 	return p.saveTeamSheet(ctx, details.MatchKey, details.AwayTeam)
 }
 
+// SaveMatchTimeline stores the penalties and assists of a match timeline;
+// rows already stored are updated.
+func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
+	for _, penalty := range timeline.Penalties {
+		if err := p.saveMatchPenalty(ctx, entity.NewMatchPenalty(timeline.MatchKey, penalty)); err != nil {
+			return err
+		}
+	}
+
+	for _, assist := range timeline.Assists {
+		if err := p.saveMatchAssist(ctx, entity.NewMatchAssist(timeline.MatchKey, assist)); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
 // SaveReferee stores the referee; a row that already exists is left untouched.
 func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) error {
 	m := entity.NewReferee(referee)
@@ -566,6 +584,45 @@ func (p Postgres) saveMatchSubstitution(ctx context.Context, m entity.MatchSubst
 			player_off_id = EXCLUDED.player_off_id, player_on_id = EXCLUDED.player_on_id,
 			minute = EXCLUDED.minute, period = EXCLUDED.period, reason = EXCLUDED.reason,
 			substitute_position = EXCLUDED.substitute_position`, m)
+
+	return err
+}
+
+func (p Postgres) saveMatchPenalty(ctx context.Context, m entity.MatchPenalty) error {
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO match_penalty (
+			match_id, competition_id, season_id, stage_id, group_id, team_id, event_id, sequence,
+			player_id, goalkeeper_id, outcome, minute, period, shootout_score_home, shootout_score_away
+		) VALUES (
+			:match_id, :competition_id, :season_id, :stage_id, :group_id, :team_id, :event_id, :sequence,
+			:player_id, :goalkeeper_id, :outcome, :minute, :period, :shootout_score_home, :shootout_score_away
+		)
+		ON CONFLICT (match_id, event_id) DO UPDATE SET
+			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id, team_id = EXCLUDED.team_id,
+			sequence = EXCLUDED.sequence, player_id = EXCLUDED.player_id,
+			goalkeeper_id = EXCLUDED.goalkeeper_id, outcome = EXCLUDED.outcome,
+			minute = EXCLUDED.minute, period = EXCLUDED.period,
+			shootout_score_home = EXCLUDED.shootout_score_home,
+			shootout_score_away = EXCLUDED.shootout_score_away`, m)
+
+	return err
+}
+
+func (p Postgres) saveMatchAssist(ctx context.Context, m entity.MatchAssist) error {
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO match_assist (
+			match_id, competition_id, season_id, stage_id, group_id, team_id, event_id,
+			scorer_id, assist_player_id, minute, period
+		) VALUES (
+			:match_id, :competition_id, :season_id, :stage_id, :group_id, :team_id, :event_id,
+			:scorer_id, :assist_player_id, :minute, :period
+		)
+		ON CONFLICT (match_id, event_id) DO UPDATE SET
+			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id, team_id = EXCLUDED.team_id,
+			scorer_id = EXCLUDED.scorer_id, assist_player_id = EXCLUDED.assist_player_id,
+			minute = EXCLUDED.minute, period = EXCLUDED.period`, m)
 
 	return err
 }
