@@ -1,6 +1,9 @@
 package football
 
+// Values of the enums used by match details: SubstitutionReason, GoalType, CardType,
+// MatchPlayerStatus and PlayerFieldStatus.
 const (
+	// SubstitutionReason values. A zero value is SubstitutionReasonUnknown.
 	SubstitutionReasonUnknown  SubstitutionReason = 0
 	SubstitutionReasonInjury   SubstitutionReason = 1
 	SubstitutionReasonTactical SubstitutionReason = 2
@@ -37,19 +40,28 @@ const (
 )
 
 type (
+	// GoalType is how a goal was scored: open play, penalty, own goal and so on.
 	GoalType uint
+	// CardType is the kind of card a booking carries.
 	CardType uint
 
-	PlayerFieldStatus  uint
-	MatchPlayerStatus  uint
+	// PlayerFieldStatus says whether a player is in the game or out of it.
+	PlayerFieldStatus uint
+	// MatchPlayerStatus says whether a player started the match or came on as a substitute.
+	MatchPlayerStatus uint
+	// SubstitutionReason is why a substitution was made.
 	SubstitutionReason uint
 
+	// MatchDetails is what FIFA reports about a match beyond its fixture: both team
+	// sheets, with their lineups, goals, bookings and substitutions.
 	MatchDetails struct {
 		MatchKey
 		HomeTeam TeamSheet `json:"home_team"`
 		AwayTeam TeamSheet `json:"away_team"`
 	}
 
+	// TeamSheet is one team's side of a match: its coaches, players and staff, plus
+	// the goals, bookings and substitutions that happened for it.
 	TeamSheet struct {
 		TeamID        uint                       `json:"team_id"`
 		Coaches       []MatchCoachDetails        `json:"coaches"`
@@ -60,6 +72,8 @@ type (
 		Substitutions []MatchSubstitutionDetails `json:"substitutions"`
 	}
 
+	// MatchPlayerDetails is a player's appearance in a match: shirt number, position
+	// and whether they started.
 	MatchPlayerDetails struct {
 		PlayerID uint `json:"player_id"`
 		// Order is the player's 0-based position in FIFA's per-team Players array.
@@ -72,6 +86,7 @@ type (
 		FieldStatus PlayerFieldStatus `json:"field_status"`
 	}
 
+	// MatchCoachDetails is a coach listed for a team in a match.
 	MatchCoachDetails struct {
 		CoachID     string `json:"coach_id"`
 		CountryCode string `json:"country_code"`
@@ -80,6 +95,7 @@ type (
 		Role        uint   `json:"role"`
 	}
 
+	// MatchStaffDetails is a member of a team's staff listed for a match.
 	MatchStaffDetails struct {
 		StaffID     string `json:"staff_id"`
 		CountryCode string `json:"country_code"`
@@ -88,6 +104,8 @@ type (
 		Alias       string `json:"alias"`
 	}
 
+	// MatchGoalDetails is a goal scored in a match: who scored it, who assisted and
+	// when.
 	MatchGoalDetails struct {
 		TeamID   uint `json:"team_id"`
 		PlayerID uint `json:"player_id"`
@@ -101,6 +119,8 @@ type (
 		Period         MatchPeriod `json:"period"`
 	}
 
+	// MatchBookingDetails is a card shown during a match, to a player, a coach or a
+	// member of staff.
 	MatchBookingDetails struct {
 		TeamID   uint  `json:"team_id"`
 		PlayerID *uint `json:"player_id"`
@@ -116,6 +136,7 @@ type (
 		Period  MatchPeriod `json:"period"`
 	}
 
+	// MatchSubstitutionDetails is a substitution made during a match.
 	MatchSubstitutionDetails struct {
 		TeamID      uint `json:"team_id"`
 		PlayerOffID uint `json:"player_off_id"`
@@ -198,6 +219,8 @@ func (f PlayerFieldStatus) String() string {
 	}
 }
 
+// ParseSubstitutionReason is the inverse of SubstitutionReason.String: it maps FIFA's name for a value back to the
+// SubstitutionReason, returning SubstitutionReasonUnknown for a name it does not recognise.
 func ParseSubstitutionReason(s string) SubstitutionReason {
 	switch s {
 	case "Injury":
@@ -209,6 +232,8 @@ func ParseSubstitutionReason(s string) SubstitutionReason {
 	}
 }
 
+// ParseGoalType is the inverse of GoalType.String: it maps FIFA's name for a value back to the
+// GoalType, returning GoalTypeUnknown for a name it does not recognise.
 func ParseGoalType(s string) GoalType {
 	switch s {
 	case "Penalty":
@@ -224,6 +249,8 @@ func ParseGoalType(s string) GoalType {
 	}
 }
 
+// ParseCardType is the inverse of CardType.String: it maps FIFA's name for a value back to the
+// CardType, returning CardTypeUnknown for a name it does not recognise.
 func ParseCardType(s string) CardType {
 	switch s {
 	case "Yellow":
@@ -239,6 +266,8 @@ func ParseCardType(s string) CardType {
 	}
 }
 
+// ParseMatchPlayerStatus is the inverse of MatchPlayerStatus.String: it maps FIFA's name for a value back to the
+// MatchPlayerStatus, returning MatchPlayerStatusUnknown for a name it does not recognise.
 func ParseMatchPlayerStatus(s string) MatchPlayerStatus {
 	switch s {
 	case "Start":
@@ -250,6 +279,8 @@ func ParseMatchPlayerStatus(s string) MatchPlayerStatus {
 	}
 }
 
+// ParsePlayerFieldStatus is the inverse of PlayerFieldStatus.String: it maps FIFA's name for a value back to the
+// PlayerFieldStatus, returning PlayerFieldStatusUnknown for a name it does not recognise.
 func ParsePlayerFieldStatus(s string) PlayerFieldStatus {
 	switch s {
 	case "In":

@@ -1,8 +1,8 @@
 package football
 
+// TeamType values. Numbering and names follow FIFA's swagger spec exactly
+// (docs/swagger_v1.json, Team.Type).
 const (
-	// TeamType values. Numbering and names follow FIFA's swagger spec exactly
-	// (docs/swagger_v1.json, Team.Type).
 	Club            TeamType = 0
 	National        TeamType = 1
 	UnknownTeamType TeamType = 2
@@ -51,6 +51,8 @@ func (t TeamType) String() string {
 	}
 }
 
+// ParseTeamType is the inverse of TeamType.String: it maps FIFA's name for a value back to the
+// TeamType, returning UnknownTeamType for a name it does not recognise.
 func ParseTeamType(s string) TeamType {
 	switch s {
 	case "Club":

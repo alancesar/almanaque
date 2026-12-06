@@ -4,9 +4,9 @@ import (
 	"time"
 )
 
+// StageType values. Numbering and names follow FIFA's swagger spec exactly
+// (docs/swagger_v1.json, Stage.Type).
 const (
-	// StageType values. Numbering and names follow FIFA's swagger spec exactly
-	// (docs/swagger_v1.json, Stage.Type).
 	Knockout         StageType = 0
 	GroupStage       StageType = 1
 	League           StageType = 2
@@ -71,6 +71,8 @@ func (s StageType) String() string {
 	}
 }
 
+// ParseStageType is the inverse of StageType.String: it maps FIFA's name for a value back to the
+// StageType, returning UnknownStageType for a name it does not recognise.
 func ParseStageType(s string) StageType {
 	switch s {
 	case "Knockout":

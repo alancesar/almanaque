@@ -8,19 +8,23 @@ import (
 )
 
 type (
+	// MatchClient fetches a season's matches from the FIFA API.
 	MatchClient interface {
 		GetMatchesBySeasonID(seasonID uint) ([]football.Match, error)
 	}
 
+	// MatchRepository saves and looks up matches.
 	MatchRepository interface {
 		SaveMatch(ctx context.Context, match football.Match) error
 		GetMatchByID(ctx context.Context, matchID uint) (football.Match, error)
 	}
 
+	// MatchEventPublisher announces that a match has been saved.
 	MatchEventPublisher interface {
 		PublishMatchSaved(ctx context.Context, match football.Match) error
 	}
 
+	// FetchMatches saves the matches of a season and announces each one.
 	FetchMatches struct {
 		c MatchClient
 		r MatchRepository
@@ -28,6 +32,7 @@ type (
 	}
 )
 
+// NewFetchMatches wires a FetchMatches from its client, repository and publisher.
 func NewFetchMatches(c MatchClient, r MatchRepository, p MatchEventPublisher) *FetchMatches {
 	return &FetchMatches{
 		c: c,
@@ -36,6 +41,8 @@ func NewFetchMatches(c MatchClient, r MatchRepository, p MatchEventPublisher) *F
 	}
 }
 
+// Execute saves the matches of the season that are not stored yet and publishes a
+// match-saved event for every one of them.
 func (uc FetchMatches) Execute(ctx context.Context, season football.Season) error {
 	matches, err := uc.c.GetMatchesBySeasonID(season.SeasonID)
 	if err != nil {

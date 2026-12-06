@@ -8,25 +8,32 @@ import (
 )
 
 type (
+	// PlayerRepository saves and looks up players.
 	PlayerRepository interface {
 		SavePlayer(ctx context.Context, player football.Player) error
 		GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error)
 	}
 
+	// TeamClient fetches teams from the FIFA API.
 	TeamClient interface {
 		GetTeam(teamID uint) (football.Team, error)
 	}
 
+	// TeamRepository saves and looks up teams.
 	TeamRepository interface {
 		SaveTeam(ctx context.Context, team football.Team) error
 		GetTeamByID(ctx context.Context, teamID uint) (football.Team, error)
 	}
 
+	// SquadClient fetches the squads of a season, and the teams they belong to, from
+	// the FIFA API.
 	SquadClient interface {
 		TeamClient
 		GetSquads(competitionID, seasonID uint) ([]football.Squad, error)
 	}
 
+	// SquadRepository saves and looks up squad players and the players and teams they
+	// reference.
 	SquadRepository interface {
 		PlayerRepository
 		TeamRepository
@@ -34,10 +41,13 @@ type (
 		GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error)
 	}
 
+	// SquadEventPublisher announces that a season's squads have been fetched.
 	SquadEventPublisher interface {
 		PublishSquadsFetched(ctx context.Context, season football.Season) error
 	}
 
+	// FetchSquads saves the squads of a season, with their teams and players, and
+	// announces that it is done.
 	FetchSquads struct {
 		c  SquadClient
 		r  SquadRepository
@@ -46,6 +56,7 @@ type (
 	}
 )
 
+// NewFetchSquads wires a FetchSquads from its client, repository and publisher.
 func NewFetchSquads(c SquadClient, r SquadRepository, p SquadEventPublisher) *FetchSquads {
 	return &FetchSquads{
 		c:  c,
@@ -55,6 +66,8 @@ func NewFetchSquads(c SquadClient, r SquadRepository, p SquadEventPublisher) *Fe
 	}
 }
 
+// Execute saves the teams, players and squad entries of the season that are not
+// stored yet, then publishes the squads-fetched event.
 func (uc *FetchSquads) Execute(ctx context.Context, season football.Season) error {
 	squads, err := uc.c.GetSquads(season.CompetitionID, season.SeasonID)
 	if err != nil {

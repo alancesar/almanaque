@@ -1,9 +1,9 @@
 package football
 
+// Gender values. Numbering and names follow FIFA's swagger spec exactly
+// (docs/swagger_v1.json, Competition.Gender). FIFA's unknown sits at 9999
+// rather than 0.
 const (
-	// Gender values. Numbering and names follow FIFA's swagger spec exactly
-	// (docs/swagger_v1.json, Competition.Gender). FIFA's unknown sits at 9999
-	// rather than 0.
 	Male          Gender = 1
 	Female        Gender = 2
 	UnknownGender Gender = 9999
@@ -50,6 +50,8 @@ func (g Gender) String() string {
 	}
 }
 
+// ParseGender is the inverse of Gender.String: it maps FIFA's name for a value back to the
+// Gender, returning UnknownGender for a name it does not recognise.
 func ParseGender(s string) Gender {
 	switch s {
 	case "Male":

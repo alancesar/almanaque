@@ -2,6 +2,7 @@ package football
 
 import "time"
 
+// Values of the MatchPeriod and EventType enums.
 const (
 	// MatchPeriod values. Numbering and names follow FIFA's swagger spec exactly
 	// (docs/swagger_v1.json, LiveMatchTimelineEvent.Period).
@@ -132,6 +133,136 @@ const (
 	UnknownEventType          EventType = 9999
 )
 
+var (
+	matchPeriodNames = map[MatchPeriod]string{
+		Scheduled:          "Scheduled",
+		PreMatch:           "PreMatch",
+		FirstHalf:          "FirstHalf",
+		HalfTime:           "HalfTime",
+		SecondHalf:         "SecondHalf",
+		ExtraTime:          "ExtraTime",
+		ExtraFirstHalf:     "ExtraFirstHalf",
+		ExtraHalfTime:      "ExtraHalfTime",
+		ExtraSecondHalf:    "ExtraSecondHalf",
+		FullTime:           "FullTime",
+		PenaltyShootout:    "PenaltyShootout",
+		PostMatch:          "PostMatch",
+		Abandoned:          "Abandoned",
+		ThirdHalf:          "ThirdHalf",
+		BreakSecondHalf:    "BreakSecondHalf",
+		PrePenaltyShootout: "PrePenaltyShootout",
+		PreExtraTime:       "PreExtraTime",
+	}
+	matchPeriodByName = invert(matchPeriodNames)
+
+	eventTypeNames = map[EventType]string{
+		Goal:                      "Goal",
+		Assist:                    "Assist",
+		YellowCard:                "YellowCard",
+		RedCard:                   "RedCard",
+		Red2Yellow:                "Red2Yellow",
+		Substitution:              "Substitution",
+		Penalty:                   "Penalty",
+		StartTime:                 "StartTime",
+		EndTime:                   "EndTime",
+		PauseTime:                 "PauseTime",
+		ResumeTime:                "ResumeTime",
+		Suspension:                "Suspension",
+		Shot:                      "Shot",
+		BigChance:                 "BigChance",
+		FreeKick:                  "FreeKick",
+		Offside:                   "Offside",
+		Corner:                    "Corner",
+		Save:                      "Save",
+		Foul:                      "Foul",
+		TossCoin:                  "TossCoin",
+		Dribbling:                 "Dribbling",
+		Skill:                     "Skill",
+		Tackle:                    "Tackle",
+		DroppedBall:               "DroppedBall",
+		ThrowIn:                   "ThrowIn",
+		Clearance:                 "Clearance",
+		EndMatch:                  "EndMatch",
+		AerialDuel:                "AerialDuel",
+		BallOut:                   "BallOut",
+		Punch:                     "Punch",
+		Claim:                     "Claim",
+		TimeOut:                   "TimeOut",
+		HitBar:                    "HitBar",
+		HitPost:                   "HitPost",
+		OwnGoal:                   "OwnGoal",
+		PenaltyShootOut:           "PenaltyShootOut",
+		SecondPenalty:             "SecondPenalty",
+		HandBall:                  "HandBall",
+		Simulation:                "Simulation",
+		GoalFromFreeKick:          "GoalFromFreeKick",
+		GoalFromIndirectKick:      "GoalFromIndirectKick",
+		GoalFromPenalty:           "GoalFromPenalty",
+		GoalFromSecondPenalty:     "GoalFromSecondPenalty",
+		GoalOverhead:              "GoalOverhead",
+		HitBarFromFreeKick:        "HitBarFromFreeKick",
+		HitBarFromIndirectKick:    "HitBarFromIndirectKick",
+		HitBarFromPenalty:         "HitBarFromPenalty",
+		HitBarFromSecondPenalty:   "HitBarFromSecondPenalty",
+		HitBarOverhead:            "HitBarOverhead",
+		HitPostFromFreeKick:       "HitPostFromFreeKick",
+		HitPostFromIndirectKick:   "HitPostFromIndirectKick",
+		HitPostFromPenalty:        "HitPostFromPenalty",
+		HitPostFromSecondPenalty:  "HitPostFromSecondPenalty",
+		HitPostOverhead:           "HitPostOverhead",
+		ShotFromIndirectKick:      "ShotFromIndirectKick",
+		ShotFromPenalty:           "ShotFromPenalty",
+		ShotOverhead:              "ShotOverhead",
+		SaveByGoalKeeper:          "SaveByGoalKeeper",
+		SaveFromFreeKick:          "SaveFromFreeKick",
+		SaveFromIndirectKick:      "SaveFromIndirectKick",
+		SaveFromPenalty:           "SaveFromPenalty",
+		SaveFromSecondPenalty:     "SaveFromSecondPenalty",
+		SaveOverhead:              "SaveOverhead",
+		BallOutFromFreeKick:       "BallOutFromFreeKick",
+		BallOutFromIndirectKick:   "BallOutFromIndirectKick",
+		BallOutFromPenalty:        "BallOutFromPenalty",
+		BallOutFromSecondPenalty:  "BallOutFromSecondPenalty",
+		BallOutOverhead:           "BallOutOverhead",
+		EndTimeWithExtra:          "EndTimeWithExtra",
+		EndTimeWithPSO:            "EndTimeWithPSO",
+		StartMatch:                "StartMatch",
+		VarNotification:           "VarNotification",
+		FoulCausingPenalty:        "FoulCausingPenalty",
+		RefereeSubstitution:       "RefereeSubstitution",
+		VideoSupport:              "VideoSupport",
+		Delay:                     "Delay",
+		Resume:                    "Resume",
+		TossCoinBall:              "TossCoinBall",
+		TossCoinSide:              "TossCoinSide",
+		TossCoinFirst:             "TossCoinFirst",
+		TossCoinSecond:            "TossCoinSecond",
+		DelayByCooling:            "DelayByCooling",
+		DelayByFuelling:           "DelayByFuelling",
+		DelayByWeather:            "DelayByWeather",
+		DelayByMedical:            "DelayByMedical",
+		DelayBySupport:            "DelayBySupport",
+		Card:                      "Card",
+		PlayerOn:                  "PlayerOn",
+		PlayerOff:                 "PlayerOff",
+		Miss:                      "Miss",
+		AttemptSaved:              "AttemptSaved",
+		PlayerChangedJerseyNumber: "PlayerChangedJerseyNumber",
+		TempGoal:                  "TempGoal",
+		TempAttempt:               "TempAttempt",
+		Postponed:                 "Postponed",
+		RescindedCard:             "RescindedCard",
+		TempSave:                  "TempSave",
+		ResumedAfterAbandon:       "ResumedAfterAbandon",
+		InjuryTimeAnnouncement:    "InjuryTimeAnnouncement",
+		DelayedStart:              "DelayedStart",
+		EarlyEnd:                  "EarlyEnd",
+		DeletedAfterReview:        "DeletedAfterReview",
+		CoachSetup:                "CoachSetup",
+	}
+	eventTypeByName = invert(eventTypeNames)
+)
+
 type (
 	// MatchPeriod is the phase of play an event happened in. FIFA's 0 is
 	// UnknownPeriod, so a zero value is honestly unknown rather than a real
@@ -223,510 +354,42 @@ type (
 	}
 )
 
+// String returns FIFA's name for the period, or "Unknown" for a value it
+// does not recognise.
 func (p MatchPeriod) String() string {
-	switch p {
-	case Scheduled:
-		return "Scheduled"
-	case PreMatch:
-		return "PreMatch"
-	case FirstHalf:
-		return "FirstHalf"
-	case HalfTime:
-		return "HalfTime"
-	case SecondHalf:
-		return "SecondHalf"
-	case ExtraTime:
-		return "ExtraTime"
-	case ExtraFirstHalf:
-		return "ExtraFirstHalf"
-	case ExtraHalfTime:
-		return "ExtraHalfTime"
-	case ExtraSecondHalf:
-		return "ExtraSecondHalf"
-	case FullTime:
-		return "FullTime"
-	case PenaltyShootout:
-		return "PenaltyShootout"
-	case PostMatch:
-		return "PostMatch"
-	case Abandoned:
-		return "Abandoned"
-	case ThirdHalf:
-		return "ThirdHalf"
-	case BreakSecondHalf:
-		return "BreakSecondHalf"
-	case PrePenaltyShootout:
-		return "PrePenaltyShootout"
-	case PreExtraTime:
-		return "PreExtraTime"
-	default:
-		return "Unknown"
+	if name, ok := matchPeriodNames[p]; ok {
+		return name
 	}
+
+	return "Unknown"
 }
 
-func ParseMatchPeriod(s string) MatchPeriod {
-	switch s {
-	case "Scheduled":
-		return Scheduled
-	case "PreMatch":
-		return PreMatch
-	case "FirstHalf":
-		return FirstHalf
-	case "HalfTime":
-		return HalfTime
-	case "SecondHalf":
-		return SecondHalf
-	case "ExtraTime":
-		return ExtraTime
-	case "ExtraFirstHalf":
-		return ExtraFirstHalf
-	case "ExtraHalfTime":
-		return ExtraHalfTime
-	case "ExtraSecondHalf":
-		return ExtraSecondHalf
-	case "FullTime":
-		return FullTime
-	case "PenaltyShootout":
-		return PenaltyShootout
-	case "PostMatch":
-		return PostMatch
-	case "Abandoned":
-		return Abandoned
-	case "ThirdHalf":
-		return ThirdHalf
-	case "BreakSecondHalf":
-		return BreakSecondHalf
-	case "PrePenaltyShootout":
-		return PrePenaltyShootout
-	case "PreExtraTime":
-		return PreExtraTime
-	default:
-		return UnknownPeriod
-	}
-}
-
+// String returns FIFA's name for the event type, or "Unknown" for a value it
+// does not recognise.
 func (t EventType) String() string {
-	switch t {
-	case Goal:
-		return "Goal"
-	case Assist:
-		return "Assist"
-	case YellowCard:
-		return "YellowCard"
-	case RedCard:
-		return "RedCard"
-	case Red2Yellow:
-		return "Red2Yellow"
-	case Substitution:
-		return "Substitution"
-	case Penalty:
-		return "Penalty"
-	case StartTime:
-		return "StartTime"
-	case EndTime:
-		return "EndTime"
-	case PauseTime:
-		return "PauseTime"
-	case ResumeTime:
-		return "ResumeTime"
-	case Suspension:
-		return "Suspension"
-	case Shot:
-		return "Shot"
-	case BigChance:
-		return "BigChance"
-	case FreeKick:
-		return "FreeKick"
-	case Offside:
-		return "Offside"
-	case Corner:
-		return "Corner"
-	case Save:
-		return "Save"
-	case Foul:
-		return "Foul"
-	case TossCoin:
-		return "TossCoin"
-	case Dribbling:
-		return "Dribbling"
-	case Skill:
-		return "Skill"
-	case Tackle:
-		return "Tackle"
-	case DroppedBall:
-		return "DroppedBall"
-	case ThrowIn:
-		return "ThrowIn"
-	case Clearance:
-		return "Clearance"
-	case EndMatch:
-		return "EndMatch"
-	case AerialDuel:
-		return "AerialDuel"
-	case BallOut:
-		return "BallOut"
-	case Punch:
-		return "Punch"
-	case Claim:
-		return "Claim"
-	case TimeOut:
-		return "TimeOut"
-	case HitBar:
-		return "HitBar"
-	case HitPost:
-		return "HitPost"
-	case OwnGoal:
-		return "OwnGoal"
-	case PenaltyShootOut:
-		return "PenaltyShootOut"
-	case SecondPenalty:
-		return "SecondPenalty"
-	case HandBall:
-		return "HandBall"
-	case Simulation:
-		return "Simulation"
-	case GoalFromFreeKick:
-		return "GoalFromFreeKick"
-	case GoalFromIndirectKick:
-		return "GoalFromIndirectKick"
-	case GoalFromPenalty:
-		return "GoalFromPenalty"
-	case GoalFromSecondPenalty:
-		return "GoalFromSecondPenalty"
-	case GoalOverhead:
-		return "GoalOverhead"
-	case HitBarFromFreeKick:
-		return "HitBarFromFreeKick"
-	case HitBarFromIndirectKick:
-		return "HitBarFromIndirectKick"
-	case HitBarFromPenalty:
-		return "HitBarFromPenalty"
-	case HitBarFromSecondPenalty:
-		return "HitBarFromSecondPenalty"
-	case HitBarOverhead:
-		return "HitBarOverhead"
-	case HitPostFromFreeKick:
-		return "HitPostFromFreeKick"
-	case HitPostFromIndirectKick:
-		return "HitPostFromIndirectKick"
-	case HitPostFromPenalty:
-		return "HitPostFromPenalty"
-	case HitPostFromSecondPenalty:
-		return "HitPostFromSecondPenalty"
-	case HitPostOverhead:
-		return "HitPostOverhead"
-	case ShotFromIndirectKick:
-		return "ShotFromIndirectKick"
-	case ShotFromPenalty:
-		return "ShotFromPenalty"
-	case ShotOverhead:
-		return "ShotOverhead"
-	case SaveByGoalKeeper:
-		return "SaveByGoalKeeper"
-	case SaveFromFreeKick:
-		return "SaveFromFreeKick"
-	case SaveFromIndirectKick:
-		return "SaveFromIndirectKick"
-	case SaveFromPenalty:
-		return "SaveFromPenalty"
-	case SaveFromSecondPenalty:
-		return "SaveFromSecondPenalty"
-	case SaveOverhead:
-		return "SaveOverhead"
-	case BallOutFromFreeKick:
-		return "BallOutFromFreeKick"
-	case BallOutFromIndirectKick:
-		return "BallOutFromIndirectKick"
-	case BallOutFromPenalty:
-		return "BallOutFromPenalty"
-	case BallOutFromSecondPenalty:
-		return "BallOutFromSecondPenalty"
-	case BallOutOverhead:
-		return "BallOutOverhead"
-	case EndTimeWithExtra:
-		return "EndTimeWithExtra"
-	case EndTimeWithPSO:
-		return "EndTimeWithPSO"
-	case StartMatch:
-		return "StartMatch"
-	case VarNotification:
-		return "VarNotification"
-	case FoulCausingPenalty:
-		return "FoulCausingPenalty"
-	case RefereeSubstitution:
-		return "RefereeSubstitution"
-	case VideoSupport:
-		return "VideoSupport"
-	case Delay:
-		return "Delay"
-	case Resume:
-		return "Resume"
-	case TossCoinBall:
-		return "TossCoinBall"
-	case TossCoinSide:
-		return "TossCoinSide"
-	case TossCoinFirst:
-		return "TossCoinFirst"
-	case TossCoinSecond:
-		return "TossCoinSecond"
-	case DelayByCooling:
-		return "DelayByCooling"
-	case DelayByFuelling:
-		return "DelayByFuelling"
-	case DelayByWeather:
-		return "DelayByWeather"
-	case DelayByMedical:
-		return "DelayByMedical"
-	case DelayBySupport:
-		return "DelayBySupport"
-	case Card:
-		return "Card"
-	case PlayerOn:
-		return "PlayerOn"
-	case PlayerOff:
-		return "PlayerOff"
-	case Miss:
-		return "Miss"
-	case AttemptSaved:
-		return "AttemptSaved"
-	case PlayerChangedJerseyNumber:
-		return "PlayerChangedJerseyNumber"
-	case TempGoal:
-		return "TempGoal"
-	case TempAttempt:
-		return "TempAttempt"
-	case Postponed:
-		return "Postponed"
-	case RescindedCard:
-		return "RescindedCard"
-	case TempSave:
-		return "TempSave"
-	case ResumedAfterAbandon:
-		return "ResumedAfterAbandon"
-	case InjuryTimeAnnouncement:
-		return "InjuryTimeAnnouncement"
-	case DelayedStart:
-		return "DelayedStart"
-	case EarlyEnd:
-		return "EarlyEnd"
-	case DeletedAfterReview:
-		return "DeletedAfterReview"
-	case CoachSetup:
-		return "CoachSetup"
-	default:
-		return "Unknown"
+	if name, ok := eventTypeNames[t]; ok {
+		return name
 	}
+
+	return "Unknown"
 }
 
-func ParseEventType(s string) EventType {
-	switch s {
-	case "Goal":
-		return Goal
-	case "Assist":
-		return Assist
-	case "YellowCard":
-		return YellowCard
-	case "RedCard":
-		return RedCard
-	case "Red2Yellow":
-		return Red2Yellow
-	case "Substitution":
-		return Substitution
-	case "Penalty":
-		return Penalty
-	case "StartTime":
-		return StartTime
-	case "EndTime":
-		return EndTime
-	case "PauseTime":
-		return PauseTime
-	case "ResumeTime":
-		return ResumeTime
-	case "Suspension":
-		return Suspension
-	case "Shot":
-		return Shot
-	case "BigChance":
-		return BigChance
-	case "FreeKick":
-		return FreeKick
-	case "Offside":
-		return Offside
-	case "Corner":
-		return Corner
-	case "Save":
-		return Save
-	case "Foul":
-		return Foul
-	case "TossCoin":
-		return TossCoin
-	case "Dribbling":
-		return Dribbling
-	case "Skill":
-		return Skill
-	case "Tackle":
-		return Tackle
-	case "DroppedBall":
-		return DroppedBall
-	case "ThrowIn":
-		return ThrowIn
-	case "Clearance":
-		return Clearance
-	case "EndMatch":
-		return EndMatch
-	case "AerialDuel":
-		return AerialDuel
-	case "BallOut":
-		return BallOut
-	case "Punch":
-		return Punch
-	case "Claim":
-		return Claim
-	case "TimeOut":
-		return TimeOut
-	case "HitBar":
-		return HitBar
-	case "HitPost":
-		return HitPost
-	case "OwnGoal":
-		return OwnGoal
-	case "PenaltyShootOut":
-		return PenaltyShootOut
-	case "SecondPenalty":
-		return SecondPenalty
-	case "HandBall":
-		return HandBall
-	case "Simulation":
-		return Simulation
-	case "GoalFromFreeKick":
-		return GoalFromFreeKick
-	case "GoalFromIndirectKick":
-		return GoalFromIndirectKick
-	case "GoalFromPenalty":
-		return GoalFromPenalty
-	case "GoalFromSecondPenalty":
-		return GoalFromSecondPenalty
-	case "GoalOverhead":
-		return GoalOverhead
-	case "HitBarFromFreeKick":
-		return HitBarFromFreeKick
-	case "HitBarFromIndirectKick":
-		return HitBarFromIndirectKick
-	case "HitBarFromPenalty":
-		return HitBarFromPenalty
-	case "HitBarFromSecondPenalty":
-		return HitBarFromSecondPenalty
-	case "HitBarOverhead":
-		return HitBarOverhead
-	case "HitPostFromFreeKick":
-		return HitPostFromFreeKick
-	case "HitPostFromIndirectKick":
-		return HitPostFromIndirectKick
-	case "HitPostFromPenalty":
-		return HitPostFromPenalty
-	case "HitPostFromSecondPenalty":
-		return HitPostFromSecondPenalty
-	case "HitPostOverhead":
-		return HitPostOverhead
-	case "ShotFromIndirectKick":
-		return ShotFromIndirectKick
-	case "ShotFromPenalty":
-		return ShotFromPenalty
-	case "ShotOverhead":
-		return ShotOverhead
-	case "SaveByGoalKeeper":
-		return SaveByGoalKeeper
-	case "SaveFromFreeKick":
-		return SaveFromFreeKick
-	case "SaveFromIndirectKick":
-		return SaveFromIndirectKick
-	case "SaveFromPenalty":
-		return SaveFromPenalty
-	case "SaveFromSecondPenalty":
-		return SaveFromSecondPenalty
-	case "SaveOverhead":
-		return SaveOverhead
-	case "BallOutFromFreeKick":
-		return BallOutFromFreeKick
-	case "BallOutFromIndirectKick":
-		return BallOutFromIndirectKick
-	case "BallOutFromPenalty":
-		return BallOutFromPenalty
-	case "BallOutFromSecondPenalty":
-		return BallOutFromSecondPenalty
-	case "BallOutOverhead":
-		return BallOutOverhead
-	case "EndTimeWithExtra":
-		return EndTimeWithExtra
-	case "EndTimeWithPSO":
-		return EndTimeWithPSO
-	case "StartMatch":
-		return StartMatch
-	case "VarNotification":
-		return VarNotification
-	case "FoulCausingPenalty":
-		return FoulCausingPenalty
-	case "RefereeSubstitution":
-		return RefereeSubstitution
-	case "VideoSupport":
-		return VideoSupport
-	case "Delay":
-		return Delay
-	case "Resume":
-		return Resume
-	case "TossCoinBall":
-		return TossCoinBall
-	case "TossCoinSide":
-		return TossCoinSide
-	case "TossCoinFirst":
-		return TossCoinFirst
-	case "TossCoinSecond":
-		return TossCoinSecond
-	case "DelayByCooling":
-		return DelayByCooling
-	case "DelayByFuelling":
-		return DelayByFuelling
-	case "DelayByWeather":
-		return DelayByWeather
-	case "DelayByMedical":
-		return DelayByMedical
-	case "DelayBySupport":
-		return DelayBySupport
-	case "Card":
-		return Card
-	case "PlayerOn":
-		return PlayerOn
-	case "PlayerOff":
-		return PlayerOff
-	case "Miss":
-		return Miss
-	case "AttemptSaved":
-		return AttemptSaved
-	case "PlayerChangedJerseyNumber":
-		return PlayerChangedJerseyNumber
-	case "TempGoal":
-		return TempGoal
-	case "TempAttempt":
-		return TempAttempt
-	case "Postponed":
-		return Postponed
-	case "RescindedCard":
-		return RescindedCard
-	case "TempSave":
-		return TempSave
-	case "ResumedAfterAbandon":
-		return ResumedAfterAbandon
-	case "InjuryTimeAnnouncement":
-		return InjuryTimeAnnouncement
-	case "DelayedStart":
-		return DelayedStart
-	case "EarlyEnd":
-		return EarlyEnd
-	case "DeletedAfterReview":
-		return DeletedAfterReview
-	case "CoachSetup":
-		return CoachSetup
-	default:
-		return UnknownEventType
+// ParseMatchPeriod is the inverse of String: it maps FIFA's name for a period back to
+// its value, returning UnknownPeriod for a name it does not recognise.
+func ParseMatchPeriod(s string) MatchPeriod {
+	if v, ok := matchPeriodByName[s]; ok {
+		return v
 	}
+
+	return UnknownPeriod
+}
+
+// ParseEventType is the inverse of String: it maps FIFA's name for an event type back to
+// its value, returning UnknownEventType for a name it does not recognise.
+func ParseEventType(s string) EventType {
+	if v, ok := eventTypeByName[s]; ok {
+		return v
+	}
+
+	return UnknownEventType
 }
