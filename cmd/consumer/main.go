@@ -2,6 +2,9 @@ package main
 
 import (
 	"context"
+	"net/http"
+	"time"
+
 	"fifa-dataset/internal/bootstrap"
 	eventadapter "fifa-dataset/internal/event"
 	"fifa-dataset/internal/fifa"
@@ -9,8 +12,6 @@ import (
 	internalmetrics "fifa-dataset/internal/metrics"
 	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/usecase"
-	"net/http"
-	"time"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
 	"github.com/ThreeDotsLabs/watermill/components/metrics"

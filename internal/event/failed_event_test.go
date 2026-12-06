@@ -3,9 +3,10 @@ package event
 import (
 	"context"
 	"errors"
-	internalmetrics "fifa-dataset/internal/metrics"
 	"strings"
 	"testing"
+
+	internalmetrics "fifa-dataset/internal/metrics"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/prometheus/client_golang/prometheus/testutil"

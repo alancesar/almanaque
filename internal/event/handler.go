@@ -3,6 +3,7 @@ package event
 import (
 	"context"
 	"encoding/json"
+
 	domainevent "fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/football"
 

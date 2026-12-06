@@ -12,10 +12,11 @@ package fifa
 
 import (
 	"encoding/json"
-	"fifa-dataset/pkg/football"
 	"fmt"
 	"net/http"
 	"strconv"
+
+	"fifa-dataset/pkg/football"
 )
 
 type (

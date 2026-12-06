@@ -3,9 +3,10 @@ package usecase
 import (
 	"context"
 	"errors"
-	"fifa-dataset/pkg/football"
 	"reflect"
 	"testing"
+
+	"fifa-dataset/pkg/football"
 )
 
 type (

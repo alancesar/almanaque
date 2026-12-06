@@ -1,7 +1,10 @@
 package fifa
 
-import "time"
-import "fifa-dataset/pkg/football"
+import (
+	"time"
+
+	"fifa-dataset/pkg/football"
+)
 
 type (
 	SeasonStatsResponse struct {

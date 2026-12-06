@@ -3,10 +3,11 @@ package event
 import (
 	"context"
 	"encoding/json"
-	domainevent "fifa-dataset/pkg/event"
-	"fifa-dataset/pkg/football"
 	"reflect"
 	"testing"
+
+	domainevent "fifa-dataset/pkg/event"
+	"fifa-dataset/pkg/football"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 )

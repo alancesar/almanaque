@@ -3,6 +3,7 @@ package bootstrap
 import (
 	"database/sql"
 	"errors"
+
 	"fifa-dataset/internal/database"
 	"fifa-dataset/migrations"
 

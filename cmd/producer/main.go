@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+
 	"fifa-dataset/internal/bootstrap"
 	eventadapter "fifa-dataset/internal/event"
 	"fifa-dataset/internal/fifa"
