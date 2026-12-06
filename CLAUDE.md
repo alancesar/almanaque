@@ -8,12 +8,13 @@ responses into clean domain entities.
 | Path                     | Holds                                                                                       |
 |--------------------------|---------------------------------------------------------------------------------------------|
 | `internal/fifa`          | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
-| `internal/database`      | Persistence. `Postgres` repository (sqlx), db models, storing/fetching domain entities.     |
+| `internal/database`      | Persistence. `Postgres` repository (sqlx); db entities in `internal/database/entity`.       |
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL schema migrations, run by `golang-migrate` from `bootstrap.go` at startup. |
 | `docs/`                  | Design docs and plans.                                                                      |
+| `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the
 database's oddities stay in `internal/database`, and `pkg/football` stays
@@ -22,7 +23,7 @@ import `pkg/football`, never the reverse.
 
 `sqlx` is the one exception to zero-dependency (plus `golang-migrate` for
 schema migrations); otherwise keep it that way unless there's a strong
-reason. There is no ORM: `internal/database/model` structs are plain,
+reason. There is no ORM: `internal/database/entity` structs are plain,
 schema-shaped structs scanned via `db:"..."` tags, and every query is
 hand-written SQL in `internal/database/repository.go`. This was a deliberate
 move away from GORM — its `AutoMigrate` had a real, reproduced bug where its
@@ -32,36 +33,22 @@ which is this schema's own naming convention (`Season.CompetitionID` ==
 `Competition.CompetitionID`). Hand-written migrations sidestep it entirely,
 and for a schema this size (simple CRUD over ~19 tables), sqlx is enough.
 
+## Lint Is the Source of Truth
+
+`golangci-lint run ./...` (`.golangci.yml`) and `go run ./cmd/layout ./...`
+enforce formatting, import grouping, declaration grouping (`type ( )`,
+`const ( )`) and order, function order, constructor naming, and where
+db entities live. Those rules are not repeated here: deterministic checks win
+over this file. If a rule below contradicts the linters, the linters are right
+and this file is stale.
+
 ## Structure
 
-One file per entity in both packages, named after the entity: `stadium.go`,
-`referee.go`, `city.go`. Its enum, its `String()`, and its response types all
-live in that file.
+One file per entity in `pkg/football` and `internal/fifa`, named after the
+entity: `stadium.go`, `referee.go`, `city.go`. Its enum, its `String()`, and
+its response types all live in that file.
 
 ## Code Standards
-
-### Group Declarations in `type ( )` and `const ( )` Blocks
-
-Always. Even for a single type — never a bare `type Foo struct{}`.
-Order: `const ( )` first, then `type ( )`, then methods.
-
-```go
-const (
-	Artificial Turf = 0
-	Grass      Turf = 1
-)
-
-type (
-	Turf uint
-
-	Stadium struct {
-		StadiumID uint  `json:"stadium_id"`
-		Turf      *Turf `json:"turf"`
-	}
-)
-
-func (t Turf) String() string { ... }
-```
 
 ### Identifiers: `ID` For Numbers, `Code` for Strings
 
@@ -129,13 +116,13 @@ In `internal/fifa/client.go` — don't reinvent these:
   that are optional string IDs (e.g. `Winner`, `IdTeam` on a timeline event).
 - `SearchResponse[T]` — the `{ContinuationToken, Results}` paged envelope.
 
-### Database Models
+### Database Entities
 
 Mirrors the `internal/fifa` pattern, but the mapping runs both ways, and the
 struct is schema-shaped rather than association-shaped: flat FK columns
 (`CompetitionID uint`), never an embedded parent struct (no `Competition
 Competition` field) — sqlx doesn't do relation loading, so there's nothing
-for one to do. One file per entity in `internal/database/model/<entity>.go`:
+for one to do. Where an entity's file lives is enforced by `layout`:
 
 ```go
 type (
@@ -151,17 +138,18 @@ type (
 	}
 )
 
+func NewPlayer(p football.Player) Player { ... }  // domain -> entity
+
 func (p Player) TableName() string {
 	return "player"
 }
 
-func NewPlayer(p football.Player) Player { ... }  // domain -> model
-func (p Player) ToDomain() football.Player { ... } // model -> domain
+func (p Player) ToDomain() football.Player { ... } // entity -> domain
 ```
 
 - Every field gets an explicit `db:"snake_case"` tag — sqlx's default mapper
   only lowercases field names, it doesn't snake_case them.
-- `TableName()` on every model — repository.go methods reference it rather
+- `TableName()` on every entity — repository.go methods reference it rather
   than hardcoding table names inline (composite-key detail tables embed
   `MatchDetailsKey` for the shared match/competition/season/stage/group/team
   columns, same as before).
@@ -172,9 +160,9 @@ func (p Player) ToDomain() football.Player { ... } // model -> domain
   needs one. Don't add them speculatively.
 - `Postgres` in `internal/database/repository.go` is the repository — one
   struct wrapping `*sqlx.DB`, thin methods per query (`GetPlayerByID`) that
-  convert to/from `model` and return `football` types. Reads use
-  `GetContext`/`SelectContext` against `model` structs; writes use
-  `NamedExecContext` with `:field` placeholders bound to a `model` struct's
+  convert to/from `entity` and return `football` types. Reads use
+  `GetContext`/`SelectContext` against `entity` structs; writes use
+  `NamedExecContext` with `:field` placeholders bound to an `entity` struct's
   `db` tags. `sql.ErrNoRows` (not GORM's `ErrRecordNotFound`) is what maps to
   `football.ErrRecordNotFound`. Same "no logic beyond the mapping" rule as
   `Client` in `internal/fifa`.
