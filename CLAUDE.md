@@ -205,3 +205,8 @@ match never does).
 
 Conventional commits (`feat:`, `refactor:`, `docs:`, `fix:`). Explain *why* in
 the body. Keep commits narrow — one endpoint or one concern each.
+
+## Pull Requests
+
+The remote is Gitea (`gitea.alancesar.org`), not GitHub, so `gh` does not work.
+Use the `gt` CLI (`gt pr create`, `gt pr view`, ...), not `tea`.
