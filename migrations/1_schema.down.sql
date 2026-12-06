@@ -1,3 +1,5 @@
+DROP TABLE IF EXISTS match_assist;
+DROP TABLE IF EXISTS match_penalty;
 DROP TABLE IF EXISTS match_substitution;
 DROP TABLE IF EXISTS match_booking;
 DROP TABLE IF EXISTS match_goal;

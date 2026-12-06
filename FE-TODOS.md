@@ -68,7 +68,7 @@ final, mostly passes and throw-ins) stays out. Ingest only:
   the same team in array order; own goals (`34`) and penalties (`41`) never
   carry one. Matches from 1990 have no assist events at all.
 
-Stored in `match_penalty` and `match_assist` (migration 2), filled by
+Stored in `match_penalty` and `match_assist` (in `1_schema`), filled by
 `FetchMatchTimeline` on its own consumer group of `MATCH_SAVED`, in parallel
 with match details. Neither table references `match_goal`; join an assist to
 its goal on `(match_id, player_id = scorer_id, period, minute)` (the timeline's
