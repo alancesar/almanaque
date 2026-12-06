@@ -113,7 +113,7 @@ In `internal/fifa/client.go` — don't reinvent these:
   plain strings while their `Alias` is localized. Check the payload.
 - `stringToUint` — string ID → `uint`.
 - `stringPtrToUintPtr` — `*string` ID → `*uint`, nil-safe. For FIFA fields
-  that are optional string IDs (e.g. `Winner`, `IdTeam` on a timeline event).
+  that are optional string IDs (e.g. `Winner`, `IDPlayer` on a booking).
 - `SearchResponse[T]` — the `{ContinuationToken, Results}` paged envelope.
 
 ### Database Entities
@@ -169,13 +169,15 @@ func (p Player) ToDomain() football.Player { ... } // entity -> domain
 
 ### Migrations
 
-`migrations/000001_schema.up.sql` is the single source of truth for the
+`migrations/1_schema.up.sql` is the single source of truth for the
 schema: every table, primary key, and foreign key, hand-written (no
 `AutoMigrate`). `migrations/migrations.go` embeds the directory via
 `go:embed` so `bootstrap.go` can run `golang-migrate` against it at startup
 without depending on the directory existing on disk. Add new migrations as
-`00000N_description.up.sql` (+ matching `.down.sql`) — never edit
-`000001_schema.up.sql` after it's been applied anywhere.
+`N_description.up.sql` (+ matching `.down.sql`), numbered sequentially. Prefer
+a new migration over editing `1_schema.up.sql` once it has been applied
+anywhere; the last in-place edit (dropping the unused `match_timeline` table)
+requires recreating any database that already ran version 1.
 
 ## Adding an Endpoint
 
@@ -189,9 +191,8 @@ without depending on the directory existing on disk. Add new migrations as
 Reference IDs for manual checks: competition `17` (FIFA World Cup), season
 `285023` (2026), season `255711` (Qatar 2022 — use this for referees; 2026 has
 no officials assigned yet), team `1903518` (América), match `400128145`
-(Qatar 2022 Final — use this for match timelines; goes to extra time and
-penalties, so it exercises `MatchPeriod`/`EventType` values a regular-time
-match never does).
+(Qatar 2022 Final — goes to extra time and penalties, so it exercises
+`MatchPeriod` values a regular-time match never does).
 
 ## Known Gaps
 

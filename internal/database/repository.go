@@ -383,22 +383,6 @@ func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDe
 	return p.saveTeamSheet(ctx, details.MatchKey, details.AwayTeam)
 }
 
-// SaveMatchTimeline stores every event of a match timeline; events already
-// stored are updated.
-func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
-	if len(timeline.Events) == 0 {
-		return nil
-	}
-
-	for _, e := range timeline.Events {
-		if err := p.saveMatchEvent(ctx, entity.NewMatchEvent(timeline, e)); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 // SaveReferee stores the referee; a row that already exists is left untouched.
 func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) error {
 	m := entity.NewReferee(referee)
@@ -582,34 +566,6 @@ func (p Postgres) saveMatchSubstitution(ctx context.Context, m entity.MatchSubst
 			player_off_id = EXCLUDED.player_off_id, player_on_id = EXCLUDED.player_on_id,
 			minute = EXCLUDED.minute, period = EXCLUDED.period, reason = EXCLUDED.reason,
 			substitute_position = EXCLUDED.substitute_position`, m)
-
-	return err
-}
-
-func (p Postgres) saveMatchEvent(ctx context.Context, m entity.MatchEvent) error {
-	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO match_timeline (
-			event_id, match_id, competition_id, season_id, stage_id, group_id, sequence,
-			team_id, player_id, secondary_team_id, secondary_player_id, "timestamp", minute, period, type,
-			score_home, score_away, penalty_score_home, penalty_score_away, description,
-			position_x, position_y, goal_position_y, goal_position_z, created_at, updated_at
-		) VALUES (
-			:event_id, :match_id, :competition_id, :season_id, :stage_id, :group_id, :sequence,
-			:team_id, :player_id, :secondary_team_id, :secondary_player_id, :timestamp, :minute, :period, :type,
-			:score_home, :score_away, :penalty_score_home, :penalty_score_away, :description,
-			:position_x, :position_y, :goal_position_y, :goal_position_z, now(), now()
-		)
-		ON CONFLICT (event_id, match_id) DO UPDATE SET
-			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
-			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id, sequence = EXCLUDED.sequence,
-			team_id = EXCLUDED.team_id, player_id = EXCLUDED.player_id,
-			secondary_team_id = EXCLUDED.secondary_team_id, secondary_player_id = EXCLUDED.secondary_player_id,
-			"timestamp" = EXCLUDED."timestamp", minute = EXCLUDED.minute, period = EXCLUDED.period, type = EXCLUDED.type,
-			score_home = EXCLUDED.score_home, score_away = EXCLUDED.score_away,
-			penalty_score_home = EXCLUDED.penalty_score_home, penalty_score_away = EXCLUDED.penalty_score_away,
-			description = EXCLUDED.description, position_x = EXCLUDED.position_x, position_y = EXCLUDED.position_y,
-			goal_position_y = EXCLUDED.goal_position_y, goal_position_z = EXCLUDED.goal_position_z,
-			updated_at = now()`, m)
 
 	return err
 }

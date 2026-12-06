@@ -300,24 +300,6 @@ func (c Client) GetStatsByCompetitionID(competitionID uint) (football.Competitio
 	return response.ToDomain(), nil
 }
 
-// GetMatchTimeline returns a match's event-by-event timeline: goals, cards,
-// substitutions, VAR checks and the period markers between them.
-//
-// GET /timelines/{idMatch}. Answers with a bare object, not the paged envelope.
-// Match 400128145 (the Qatar 2022 final) goes to extra time and penalties, so
-// it exercises MatchPeriod and EventType values a regular-time match never
-// produces.
-func (c Client) GetMatchTimeline(matchID uint) (football.MatchTimeline, error) {
-	url := fmt.Sprintf("%s/timelines/%d", c.BasePath, matchID)
-
-	var response MatchTimelineResponse
-	if err := c.doGet(url, &response); err != nil {
-		return football.MatchTimeline{}, err
-	}
-
-	return response.ToDomain(), nil
-}
-
 // GetMatchDetails returns comprehensive details about a match including teams,
 // coaches, players, officials, stadium, weather, and possession stats.
 //
@@ -380,7 +362,7 @@ func stringToUint(value string) uint {
 }
 
 // stringPtrToUintPtr is stringToUint for FIFA's optional string IDs, such as a
-// match's Winner or a timeline event's IDTeam. nil survives as nil, so an
+// match's Winner or a booking's IDPlayer. nil survives as nil, so an
 // absent ID stays distinguishable from ID 0.
 func stringPtrToUintPtr(value *string) *uint {
 	if value == nil {

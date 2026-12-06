@@ -129,7 +129,9 @@ already keeps FIFA's raw display string rather than a structured type.
 for the `NN'[+MM']` format — not attempted here since nothing currently
 consumes it that way.
 
-## 8. `internal/fifa` response type and `Client` method — done
+## 8. `internal/fifa` response type and `Client` method — removed
+
+**Removed:** `GetMatchTimeline`, `MatchTimelineResponse`, the `match_timeline` table, the `EventType` enum and the `timelines.json` fixture were deleted as dead code: no flow ever called them. What follows is kept as history; `git log` has the code.
 
 `[VERIFIED]` — `internal/fifa/details.go` (`MatchTimelineResponse` +
 `MatchTimelineEventResponse`, both with `ToDomain()`) and
