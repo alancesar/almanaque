@@ -12,17 +12,20 @@ import (
 )
 
 type (
+	// Publisher publishes domain events to the message broker.
 	Publisher struct {
 		p message.Publisher
 	}
 )
 
+// NewPublisher returns a Publisher that sends events through p.
 func NewPublisher(p message.Publisher) *Publisher {
 	return &Publisher{
 		p: p,
 	}
 }
 
+// PublishMatchSaved publishes the match-saved event for match.
 func (p Publisher) PublishMatchSaved(_ context.Context, match football.Match) error {
 	return p.publish(domainevent.MatchSaved, domainevent.Match{
 		Type:    domainevent.MatchSaved,
@@ -30,22 +33,27 @@ func (p Publisher) PublishMatchSaved(_ context.Context, match football.Match) er
 	})
 }
 
+// PublishSeasonSaved publishes the season saved event for season.
 func (p Publisher) PublishSeasonSaved(_ context.Context, season football.Season) error {
 	return p.publishSeason(domainevent.SeasonSaved, season)
 }
 
+// PublishStagesFetched publishes the stages fetched event for season.
 func (p Publisher) PublishStagesFetched(_ context.Context, season football.Season) error {
 	return p.publishSeason(domainevent.StagesFetched, season)
 }
 
+// PublishGroupsFetched publishes the groups fetched event for season.
 func (p Publisher) PublishGroupsFetched(_ context.Context, season football.Season) error {
 	return p.publishSeason(domainevent.GroupsFetched, season)
 }
 
+// PublishStadiumsFetched publishes the stadiums fetched event for season.
 func (p Publisher) PublishStadiumsFetched(_ context.Context, season football.Season) error {
 	return p.publishSeason(domainevent.StadiumsFetched, season)
 }
 
+// PublishSquadsFetched publishes the squads fetched event for season.
 func (p Publisher) PublishSquadsFetched(_ context.Context, season football.Season) error {
 	return p.publishSeason(domainevent.SquadsFetched, season)
 }

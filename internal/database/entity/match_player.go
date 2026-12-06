@@ -3,6 +3,7 @@ package entity
 import "fifa-dataset/pkg/football"
 
 type (
+	// MatchPlayer is the database row of the match player table.
 	MatchPlayer struct {
 		MatchDetailsKey
 		// Order is the player's 0-based position in FIFA's per-team Players
@@ -18,6 +19,7 @@ type (
 	}
 )
 
+// NewMatchPlayer maps the domain match player to its database row.
 func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPlayer {
 	return MatchPlayer{
 		MatchDetailsKey: key,
@@ -31,6 +33,7 @@ func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPla
 	}
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
 	return football.MatchPlayerDetails{
 		Order:       mp.Order,
@@ -43,10 +46,13 @@ func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (mp MatchPlayer) TableName() string {
 	return "match_player"
 }
 
+// InitTeamSheet returns an empty team sheet for team, with every list allocated
+// so it marshals as [] rather than null.
 func InitTeamSheet(team football.MatchTeam) football.TeamSheet {
 	return football.TeamSheet{
 		TeamID:        team.TeamID,

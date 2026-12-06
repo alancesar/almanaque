@@ -27,6 +27,8 @@ const (
 	metricsAddr = ":2112"
 	lokiPushURL = "http://localhost:3100/loki/api/v1/push"
 
+	metricsReadHeaderTimeout = 5 * time.Second
+
 	// streamMaxLen caps every stream via approximate XADD MAXLEN trimming so
 	// always-publish re-runs don't grow Redis unboundedly.
 	streamMaxLen = 100_000
@@ -37,7 +39,7 @@ func main() {
 
 	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
 	if err != nil {
-		logger.Fatal().Err(err).Msg("initialize dependencies")
+		internallog.Fatal(logger, "initialize dependencies", err)
 	}
 
 	client := fifa.NewClient("https://api.fifa.com/api/v3")
@@ -49,14 +51,14 @@ func main() {
 		DefaultMaxlen: streamMaxLen,
 	}, watermillLogger)
 	if err != nil {
-		logger.Fatal().Err(err).Msg("create redis stream publisher")
+		internallog.Fatal(logger, "create redis stream publisher", err)
 	}
 
 	eventPublisher := eventadapter.NewPublisher(publisher)
 
 	router, err := message.NewRouter(message.RouterConfig{}, watermillLogger)
 	if err != nil {
-		logger.Fatal().Err(err).Msg("create watermill router")
+		internallog.Fatal(logger, "create watermill router", err)
 	}
 
 	registry := prometheus.NewRegistry()
@@ -110,7 +112,7 @@ func main() {
 			ConsumerGroup: c.group,
 		}, watermillLogger)
 		if err != nil {
-			logger.Fatal().Err(err).Str("group", c.group).Msg("create redis stream subscriber")
+			internallog.Fatal(logger, "create redis stream subscriber", err, "group", c.group)
 		}
 
 		streamGroups = append(streamGroups, internalmetrics.StreamGroup{Stream: string(c.stream), Group: c.group})
@@ -122,12 +124,18 @@ func main() {
 		mux := http.NewServeMux()
 		mux.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
 
-		if err := http.ListenAndServe(metricsAddr, mux); err != nil {
-			logger.Error().Err(err).Msg("metrics server stopped")
+		server := &http.Server{
+			Addr:              metricsAddr,
+			Handler:           mux,
+			ReadHeaderTimeout: metricsReadHeaderTimeout,
+		}
+
+		if err := server.ListenAndServe(); err != nil {
+			logger.Error("metrics server stopped", "error", err)
 		}
 	}()
 
 	if err := router.Run(context.Background()); err != nil {
-		logger.Fatal().Err(err).Msg("run watermill router")
+		internallog.Fatal(logger, "run watermill router", err)
 	}
 }

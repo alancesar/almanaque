@@ -1,18 +1,22 @@
 package fifa
 
 import (
+	"embed"
 	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
-	"path/filepath"
 	"reflect"
 	"testing"
 )
 
+var (
+	//go:embed testdata
+	fixtures embed.FS
+)
+
 // Serves the fixture, and asserts the client built the URL we expect.
-func newTestClient(t *testing.T, wantURI, fixture string) *Client {
+func newClientTestClient(t *testing.T, wantURI, fixture string) *Client {
 	t.Helper()
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -22,7 +26,7 @@ func newTestClient(t *testing.T, wantURI, fixture string) *Client {
 			return
 		}
 
-		body, err := os.ReadFile(filepath.Join("testdata", fixture))
+		body, err := fixtures.ReadFile("testdata/" + fixture)
 		if err != nil {
 			t.Errorf("read fixture: %v", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)

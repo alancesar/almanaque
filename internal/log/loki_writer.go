@@ -2,6 +2,7 @@ package log
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -14,6 +15,7 @@ const (
 )
 
 type (
+	// LokiWriter is an io.Writer that ships each written log line to Loki.
 	LokiWriter struct {
 		url    string
 		labels map[string]string
@@ -30,6 +32,8 @@ type (
 	}
 )
 
+// NewLokiWriter returns a writer that pushes to the Loki endpoint at url,
+// tagging every stream with labels.
 func NewLokiWriter(url string, labels map[string]string) *LokiWriter {
 	return &LokiWriter{
 		url:    url,
@@ -57,7 +61,17 @@ func (w *LokiWriter) Write(p []byte) (int, error) {
 		return 0, err
 	}
 
-	resp, err := w.client.Post(w.url, "application/json", bytes.NewReader(body))
+	ctx, cancel := context.WithTimeout(context.Background(), pushTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.url, bytes.NewReader(body))
+	if err != nil {
+		return len(p), nil
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := w.client.Do(req)
 	if err == nil {
 		_, _ = io.Copy(io.Discard, resp.Body)
 		_ = resp.Body.Close()

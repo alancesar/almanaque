@@ -10,6 +10,8 @@ import (
 )
 
 func TestLokiWriter_Write(t *testing.T) {
+	t.Parallel()
+
 	var got lokiPushRequest
 
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -61,7 +63,9 @@ func TestLokiWriter_Write(t *testing.T) {
 }
 
 func TestLokiWriter_Write_NonOKResponse(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "boom", http.StatusInternalServerError)
 	}))
 	t.Cleanup(srv.Close)

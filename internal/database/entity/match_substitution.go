@@ -3,6 +3,7 @@ package entity
 import "fifa-dataset/pkg/football"
 
 type (
+	// MatchSubstitution is the database row of the match substitution table.
 	MatchSubstitution struct {
 		MatchDetailsKey
 		// Order is the substitution's 0-based position in FIFA's per-team
@@ -18,6 +19,7 @@ type (
 	}
 )
 
+// NewMatchSubstitution maps the domain match substitution to its database row.
 func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetails) MatchSubstitution {
 	substitution := MatchSubstitution{
 		MatchDetailsKey:    key,
@@ -36,6 +38,7 @@ func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetai
 	return substitution
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (ms MatchSubstitution) ToDomain() football.MatchSubstitutionDetails {
 	return football.MatchSubstitutionDetails{
 		TeamID:             ms.TeamID,
@@ -49,6 +52,7 @@ func (ms MatchSubstitution) ToDomain() football.MatchSubstitutionDetails {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (ms MatchSubstitution) TableName() string {
 	return "match_substitution"
 }

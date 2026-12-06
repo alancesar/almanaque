@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// Country is the database row of the country table.
 	Country struct {
 		CountryCode string    `db:"country_code"`
 		Name        string    `db:"name"`
@@ -18,6 +19,7 @@ type (
 	}
 )
 
+// NewCountry maps the domain country to its database row.
 func NewCountry(c football.Country) Country {
 	return Country{
 		CountryCode: c.CountryCode,
@@ -28,10 +30,12 @@ func NewCountry(c football.Country) Country {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (c Country) TableName() string {
 	return "country"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (c Country) ToDomain() football.Country {
 	return football.Country{
 		CountryCode: c.CountryCode,

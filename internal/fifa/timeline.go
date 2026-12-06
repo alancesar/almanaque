@@ -7,21 +7,23 @@ import (
 )
 
 type (
+	// MatchTimelineResponse is FIFA's match timeline payload.
 	MatchTimelineResponse struct {
-		IdCompetition string                       `json:"IdCompetition"`
-		IdSeason      string                       `json:"IdSeason"`
-		IdStage       string                       `json:"IdStage"`
-		IdGroup       *string                      `json:"IdGroup"`
-		IdMatch       string                       `json:"IdMatch"`
+		IDCompetition string                       `json:"IdCompetition"`
+		IDSeason      string                       `json:"IdSeason"`
+		IDStage       string                       `json:"IdStage"`
+		IDGroup       *string                      `json:"IdGroup"`
+		IDMatch       string                       `json:"IdMatch"`
 		Event         []MatchTimelineEventResponse `json:"Event"`
 	}
 
+	// MatchTimelineEventResponse is FIFA's match timeline event payload.
 	MatchTimelineEventResponse struct {
-		EventId           string          `json:"EventId"`
-		IdTeam            *string         `json:"IdTeam"`
-		IdPlayer          *string         `json:"IdPlayer"`
-		IdSubTeam         *string         `json:"IdSubTeam"`
-		IdSubPlayer       *string         `json:"IdSubPlayer"`
+		EventID           string          `json:"EventId"`
+		IDTeam            *string         `json:"IdTeam"`
+		IDPlayer          *string         `json:"IdPlayer"`
+		IDSubTeam         *string         `json:"IdSubTeam"`
+		IDSubPlayer       *string         `json:"IdSubPlayer"`
 		Timestamp         time.Time       `json:"Timestamp"`
 		MatchMinute       string          `json:"MatchMinute"`
 		Period            uint            `json:"Period"`
@@ -38,6 +40,7 @@ type (
 	}
 )
 
+// ToDomain maps the response to its domain entity.
 func (tr MatchTimelineResponse) ToDomain() football.MatchTimeline {
 	events := make([]football.MatchEvent, len(tr.Event))
 	for i, e := range tr.Event {
@@ -46,19 +49,20 @@ func (tr MatchTimelineResponse) ToDomain() football.MatchTimeline {
 
 	return football.MatchTimeline{
 		MatchKey: football.MatchKey{
-			MatchID:       stringToUint(tr.IdMatch),
-			CompetitionID: stringToUint(tr.IdCompetition),
-			SeasonID:      stringToUint(tr.IdSeason),
-			StageID:       stringToUint(tr.IdStage),
-			GroupID:       stringPtrToUintPtr(tr.IdGroup),
+			MatchID:       stringToUint(tr.IDMatch),
+			CompetitionID: stringToUint(tr.IDCompetition),
+			SeasonID:      stringToUint(tr.IDSeason),
+			StageID:       stringToUint(tr.IDStage),
+			GroupID:       stringPtrToUintPtr(tr.IDGroup),
 		},
 		Events: events,
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (er MatchTimelineEventResponse) ToDomain(order uint) football.MatchEvent {
 	e := football.MatchEvent{
-		EventID:   stringToUint(er.EventId),
+		EventID:   stringToUint(er.EventID),
 		Order:     order,
 		Timestamp: er.Timestamp,
 		Minute:    er.MatchMinute,
@@ -74,19 +78,19 @@ func (er MatchTimelineEventResponse) ToDomain(order uint) football.MatchEvent {
 		},
 	}
 
-	if teamID := stringPtrToUintPtr(er.IdTeam); teamID != nil {
+	if teamID := stringPtrToUintPtr(er.IDTeam); teamID != nil {
 		e.Team = &football.Team{TeamID: *teamID}
 	}
 
-	if playerID := stringPtrToUintPtr(er.IdPlayer); playerID != nil {
+	if playerID := stringPtrToUintPtr(er.IDPlayer); playerID != nil {
 		e.Player = &football.Player{PlayerID: *playerID}
 	}
 
-	if secondaryTeamID := stringPtrToUintPtr(er.IdSubTeam); secondaryTeamID != nil {
+	if secondaryTeamID := stringPtrToUintPtr(er.IDSubTeam); secondaryTeamID != nil {
 		e.SecondaryTeam = &football.Team{TeamID: *secondaryTeamID}
 	}
 
-	if secondaryPlayerID := stringPtrToUintPtr(er.IdSubPlayer); secondaryPlayerID != nil {
+	if secondaryPlayerID := stringPtrToUintPtr(er.IDSubPlayer); secondaryPlayerID != nil {
 		e.SecondaryPlayer = &football.Player{PlayerID: *secondaryPlayerID}
 	}
 

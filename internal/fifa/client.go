@@ -11,6 +11,7 @@
 package fifa
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -205,7 +206,7 @@ func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
 // SearchResponse). A previous count=200 silently truncated the alphabetical
 // tail of the list (everything from "SUI" on).
 func (c Client) GetCountries() ([]football.Country, error) {
-	url := fmt.Sprintf("%s/countries?count=300", c.BasePath)
+	url := c.BasePath + "/countries?count=300"
 
 	var response SearchResponse[CountriesResponse]
 	if err := c.doGet(url, &response); err != nil {
@@ -219,7 +220,7 @@ func (c Client) GetCountries() ([]football.Country, error) {
 // Country.CountryCode, e.g. "BRA".
 //
 // GET /countries/{countryCode}. The swagger calls this an ISO code, but it is
-// FIFA's own IdCountry; Country exposes the real ISO 3166 codes separately as
+// FIFA's own IDCountry; Country exposes the real ISO 3166 codes separately as
 // ISO2Code and ISO3Code.
 func (c Client) GetCountry(countryCode string) (football.Country, error) {
 	url := fmt.Sprintf("%s/countries/%s", c.BasePath, countryCode)
@@ -273,7 +274,7 @@ func (c Client) GetMatchesBySeasonID(seasonID uint) ([]football.Match, error) {
 // GET /confederations. The endpoint takes no count parameter; the six fit in
 // one page.
 func (c Client) GetConfederations() ([]football.Confederation, error) {
-	url := fmt.Sprintf("%s/confederations", c.BasePath)
+	url := c.BasePath + "/confederations"
 
 	var response SearchResponse[ConfederationsResponse]
 	if err := c.doGet(url, &response); err != nil {
@@ -332,13 +333,29 @@ func (c Client) GetMatchDetails(matchID uint) (football.MatchDetails, error) {
 	return response.ToDomain(), nil
 }
 
+// Value returns the first translation's text, or "" when FIFA sent none.
+// Requests go out without a language parameter, which FIFA answers with English
+// only, so the first entry is the English one.
+func (l LocalizedString) Value() string {
+	if len(l) == 0 {
+		return ""
+	}
+
+	return l[0].Description
+}
+
 // doGet fetches url and decodes the JSON body into output.
 //
 // Known gap: the response status is never checked, so a 404 or 500 body goes
 // straight to the decoder. An error response typically decodes into a
 // zero-valued entity and a nil error, leaving the caller unaware.
 func (c Client) doGet(url string, output any) error {
-	resp, err := http.Get(url)
+	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
+	if err != nil {
+		return err
+	}
+
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return err
 	}
@@ -354,17 +371,6 @@ func (c Client) doGet(url string, output any) error {
 	return nil
 }
 
-// Value returns the first translation's text, or "" when FIFA sent none.
-// Requests go out without a language parameter, which FIFA answers with English
-// only, so the first entry is the English one.
-func (l LocalizedString) Value() string {
-	if len(l) == 0 {
-		return ""
-	}
-
-	return l[0].Description
-}
-
 // stringToUint converts one of FIFA's stringly-typed numeric IDs ("400098290")
 // into the uint the domain expects. Anything that does not parse — including
 // FIFA's empty string for an absent ID — becomes 0.
@@ -374,7 +380,7 @@ func stringToUint(value string) uint {
 }
 
 // stringPtrToUintPtr is stringToUint for FIFA's optional string IDs, such as a
-// match's Winner or a timeline event's IdTeam. nil survives as nil, so an
+// match's Winner or a timeline event's IDTeam. nil survives as nil, so an
 // absent ID stays distinguishable from ID 0.
 func stringPtrToUintPtr(value *string) *uint {
 	if value == nil {

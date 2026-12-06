@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// Group is the database row of the group table.
 	Group struct {
 		GroupID       uint      `db:"group_id"`
 		SeasonID      uint      `db:"season_id"`
@@ -21,6 +22,7 @@ type (
 	}
 )
 
+// NewGroup maps the domain group to its database row.
 func NewGroup(g football.Group) Group {
 	return Group{
 		GroupID:       g.GroupID,
@@ -34,10 +36,12 @@ func NewGroup(g football.Group) Group {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (g Group) TableName() string {
 	return "group"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (g Group) ToDomain() football.Group {
 	return football.Group{
 		GroupID:       g.GroupID,

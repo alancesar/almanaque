@@ -5,23 +5,27 @@ import (
 )
 
 type (
+	// StadiumResponse is FIFA's stadium payload.
 	StadiumResponse struct {
-		IdStadium string          `json:"IdStadium"`
+		IDStadium string          `json:"IdStadium"`
 		Name      LocalizedString `json:"Name"`
-		IdCity    string          `json:"IdCity"`
+		IDCity    string          `json:"IdCity"`
 	}
 
+	// StadiumsResponse is a list of StadiumResponse.
 	StadiumsResponse []StadiumResponse
 )
 
+// ToDomain maps the response to its domain entity.
 func (sr StadiumResponse) ToDomain() football.Stadium {
 	return football.Stadium{
-		StadiumID: stringToUint(sr.IdStadium),
+		StadiumID: stringToUint(sr.IDStadium),
 		Name:      sr.Name.Value(),
-		CityID:    stringToUint(sr.IdCity),
+		CityID:    stringToUint(sr.IDCity),
 	}
 }
 
+// ToDomain maps the response to its domain entity.
 func (sr StadiumsResponse) ToDomain() []football.Stadium {
 	stadiums := make([]football.Stadium, len(sr))
 	for i, s := range sr {

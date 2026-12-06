@@ -12,10 +12,12 @@ import (
 	"github.com/prometheus/client_golang/prometheus/testutil"
 )
 
-type fakeFailedEventSaver struct {
-	saved []struct{ eventID, eventType, payload, reason string }
-	err   error
-}
+type (
+	fakeFailedEventSaver struct {
+		saved []struct{ eventID, eventType, payload, reason string }
+		err   error
+	}
+)
 
 func (f *fakeFailedEventSaver) SaveFailedEvent(_ context.Context, eventID, eventType, payload, reason string) error {
 	if f.err != nil {
@@ -26,79 +28,87 @@ func (f *fakeFailedEventSaver) SaveFailedEvent(_ context.Context, eventID, event
 	return nil
 }
 
-func TestFailedEventMiddleware(t *testing.T) {
+func TestFailedEventMiddleware_PassesSuccessThrough(t *testing.T) {
+	t.Parallel()
+
 	msg := message.NewMessage("uuid-1", []byte(`{"type":"SEASON_SAVED"}`))
 
-	t.Run("passes successful results through untouched", func(t *testing.T) {
-		saver := &fakeFailedEventSaver{}
-		counter := internalmetrics.NewParkedEventsCounter()
-		produced := []*message.Message{message.NewMessage("out", nil)}
+	saver := &fakeFailedEventSaver{}
+	counter := internalmetrics.NewParkedEventsCounter()
+	produced := []*message.Message{message.NewMessage("out", nil)}
 
-		h := NewFailedEventMiddleware(saver, counter).Middleware(func(*message.Message) ([]*message.Message, error) {
-			return produced, nil
-		})
-
-		got, err := h(msg)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(got) != 1 || got[0] != produced[0] {
-			t.Errorf("produced = %v, want %v", got, produced)
-		}
-		if len(saver.saved) != 0 {
-			t.Errorf("saved = %+v, want none", saver.saved)
-		}
-		if n := testutil.CollectAndCount(counter); n != 0 {
-			t.Errorf("counter series = %d, want 0", n)
-		}
+	h := NewFailedEventMiddleware(saver, counter).Middleware(func(*message.Message) ([]*message.Message, error) {
+		return produced, nil
 	})
 
-	t.Run("parks the event, counts it, and acks when the handler fails", func(t *testing.T) {
-		saver := &fakeFailedEventSaver{}
-		counter := internalmetrics.NewParkedEventsCounter()
+	got, err := h(msg)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0] != produced[0] {
+		t.Errorf("produced = %v, want %v", got, produced)
+	}
+	if len(saver.saved) != 0 {
+		t.Errorf("saved = %+v, want none", saver.saved)
+	}
+	if n := testutil.CollectAndCount(counter); n != 0 {
+		t.Errorf("counter series = %d, want 0", n)
+	}
+}
 
-		h := NewFailedEventMiddleware(saver, counter).Middleware(func(*message.Message) ([]*message.Message, error) {
-			return nil, errors.New("handler failed")
-		})
+func TestFailedEventMiddleware_ParksFailedEvent(t *testing.T) {
+	t.Parallel()
 
-		got, err := h(msg)
-		if err != nil {
-			t.Fatalf("want nil error (ack), got %v", err)
-		}
-		if got != nil {
-			t.Errorf("produced = %v, want none", got)
-		}
+	msg := message.NewMessage("uuid-1", []byte(`{"type":"SEASON_SAVED"}`))
 
-		if len(saver.saved) != 1 {
-			t.Fatalf("saved = %+v, want one record", saver.saved)
-		}
-		if saver.saved[0].eventID != "uuid-1" || saver.saved[0].reason != "handler failed" {
-			t.Errorf("saved record = %+v", saver.saved[0])
-		}
+	saver := &fakeFailedEventSaver{}
+	counter := internalmetrics.NewParkedEventsCounter()
 
-		if v := testutil.ToFloat64(counter.WithLabelValues("")); v != 1 {
-			t.Errorf("parked counter = %v, want 1", v)
-		}
+	h := NewFailedEventMiddleware(saver, counter).Middleware(func(*message.Message) ([]*message.Message, error) {
+		return nil, errors.New("handler failed")
 	})
 
-	t.Run("nacks with both errors when parking itself fails", func(t *testing.T) {
-		saver := &fakeFailedEventSaver{err: errors.New("db down")}
-		counter := internalmetrics.NewParkedEventsCounter()
+	got, err := h(msg)
+	if err != nil {
+		t.Fatalf("want nil error (ack), got %v", err)
+	}
+	if got != nil {
+		t.Errorf("produced = %v, want none", got)
+	}
 
-		h := NewFailedEventMiddleware(saver, counter).Middleware(func(*message.Message) ([]*message.Message, error) {
-			return nil, errors.New("handler failed")
-		})
+	if len(saver.saved) != 1 {
+		t.Fatalf("saved = %+v, want one record", saver.saved)
+	}
+	if saver.saved[0].eventID != "uuid-1" || saver.saved[0].reason != "handler failed" {
+		t.Errorf("saved record = %+v", saver.saved[0])
+	}
 
-		_, err := h(msg)
-		if err == nil {
-			t.Fatal("want error, got nil")
-		}
-		if !strings.Contains(err.Error(), "handler failed") || !strings.Contains(err.Error(), "db down") {
-			t.Errorf("err = %v, want both the handler and save errors", err)
-		}
+	if v := testutil.ToFloat64(counter.WithLabelValues("")); v != 1 {
+		t.Errorf("parked counter = %v, want 1", v)
+	}
+}
 
-		if n := testutil.CollectAndCount(counter); n != 0 {
-			t.Errorf("counter series = %d, want 0", n)
-		}
+func TestFailedEventMiddleware_NacksWhenParkingFails(t *testing.T) {
+	t.Parallel()
+
+	msg := message.NewMessage("uuid-1", []byte(`{"type":"SEASON_SAVED"}`))
+
+	saver := &fakeFailedEventSaver{err: errors.New("db down")}
+	counter := internalmetrics.NewParkedEventsCounter()
+
+	h := NewFailedEventMiddleware(saver, counter).Middleware(func(*message.Message) ([]*message.Message, error) {
+		return nil, errors.New("handler failed")
 	})
+
+	_, err := h(msg)
+	if err == nil {
+		t.Fatal("want error, got nil")
+	}
+	if !strings.Contains(err.Error(), "handler failed") || !strings.Contains(err.Error(), "db down") {
+		t.Errorf("err = %v, want both the handler and save errors", err)
+	}
+
+	if n := testutil.CollectAndCount(counter); n != 0 {
+		t.Errorf("counter series = %d, want 0", n)
+	}
 }

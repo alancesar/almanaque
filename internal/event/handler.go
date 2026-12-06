@@ -11,14 +11,18 @@ import (
 )
 
 type (
+	// MatchDetailsFetcher fetches and stores the details of one match.
 	MatchDetailsFetcher interface {
 		Execute(ctx context.Context, matchID uint) error
 	}
 
+	// MatchSavedHandler fetches a match's details when it receives a
+	// match-saved event.
 	MatchSavedHandler struct {
 		fetchDetails MatchDetailsFetcher
 	}
 
+	// SeasonExecutor is one season-chain usecase step.
 	SeasonExecutor interface {
 		Execute(ctx context.Context, season football.Season) error
 	}
@@ -31,12 +35,23 @@ type (
 	}
 )
 
+// NewMatchSavedHandler returns a handler that runs fetchDetails for each
+// match-saved event.
 func NewMatchSavedHandler(fetchDetails MatchDetailsFetcher) *MatchSavedHandler {
 	return &MatchSavedHandler{
 		fetchDetails: fetchDetails,
 	}
 }
 
+// NewSeasonEventHandler returns a handler that runs exec for each season-chain
+// event.
+func NewSeasonEventHandler(exec SeasonExecutor) *SeasonEventHandler {
+	return &SeasonEventHandler{
+		exec: exec,
+	}
+}
+
+// Handle decodes a match-saved event and fetches the details of its match.
 func (h MatchSavedHandler) Handle(msg *message.Message) error {
 	var evt domainevent.Match
 	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
@@ -46,12 +61,7 @@ func (h MatchSavedHandler) Handle(msg *message.Message) error {
 	return h.fetchDetails.Execute(msg.Context(), evt.Payload.MatchID)
 }
 
-func NewSeasonEventHandler(exec SeasonExecutor) *SeasonEventHandler {
-	return &SeasonEventHandler{
-		exec: exec,
-	}
-}
-
+// Handle decodes a season-chain event and runs the usecase step for its season.
 func (h SeasonEventHandler) Handle(msg *message.Message) error {
 	var evt domainevent.Season
 	if err := json.Unmarshal(msg.Payload, &evt); err != nil {

@@ -8,7 +8,9 @@ import (
 )
 
 func TestClient_GetMatchTimeline(t *testing.T) {
-	c := newTestClient(t, "/timelines/400128145", "timelines.json")
+	t.Parallel()
+
+	c := newClientTestClient(t, "/timelines/400128145", "timelines.json")
 
 	got, err := c.GetMatchTimeline(400128145)
 	if err != nil {

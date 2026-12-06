@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// Stage is the database row of the stage table.
 	Stage struct {
 		StageID       uint      `db:"stage_id"`
 		SeasonID      uint      `db:"season_id"`
@@ -21,6 +22,7 @@ type (
 	}
 )
 
+// NewStage maps the domain stage to its database row.
 func NewStage(s football.Stage) Stage {
 	return Stage{
 		StageID:       s.StageID,
@@ -34,10 +36,12 @@ func NewStage(s football.Stage) Stage {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (s Stage) TableName() string {
 	return "stage"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (s Stage) ToDomain() football.Stage {
 	return football.Stage{
 		StageID:       s.StageID,

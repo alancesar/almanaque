@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// Referee is the database row of the referee table.
 	Referee struct {
 		RefereeID       uint      `db:"referee_id"`
 		AssociationCode string    `db:"association_code"`
@@ -21,6 +22,7 @@ type (
 	}
 )
 
+// NewReferee maps the domain referee to its database row.
 func NewReferee(r football.Referee) Referee {
 	return Referee{
 		RefereeID:       r.RefereeID,
@@ -34,10 +36,12 @@ func NewReferee(r football.Referee) Referee {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (r Referee) TableName() string {
 	return "referee"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (r Referee) ToDomain() football.Referee {
 	return football.Referee{
 		RefereeID:       r.RefereeID,

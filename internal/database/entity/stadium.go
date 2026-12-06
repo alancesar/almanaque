@@ -7,6 +7,7 @@ import (
 )
 
 type (
+	// Stadium is the database row of the stadium table.
 	Stadium struct {
 		StadiumID uint      `db:"stadium_id"`
 		Name      string    `db:"name"`
@@ -16,6 +17,7 @@ type (
 	}
 )
 
+// NewStadium maps the domain stadium to its database row.
 func NewStadium(s football.Stadium) Stadium {
 	return Stadium{
 		StadiumID: s.StadiumID,
@@ -24,10 +26,12 @@ func NewStadium(s football.Stadium) Stadium {
 	}
 }
 
+// TableName returns the name of the table the row is stored in.
 func (s Stadium) TableName() string {
 	return "stadium"
 }
 
+// ToDomain maps the database row back to its domain entity.
 func (s Stadium) ToDomain() football.Stadium {
 	return football.Stadium{
 		StadiumID: s.StadiumID,

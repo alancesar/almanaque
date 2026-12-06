@@ -13,9 +13,12 @@ import (
 	"github.com/jmoiron/sqlx"
 	"github.com/redis/go-redis/v9"
 
+	// Registers the "pgx" database/sql driver used by sqlx.Connect.
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
+// NewDependencies connects to Postgres, applies pending migrations, and
+// connects to Redis.
 func NewDependencies(dsn, redisAddr string) (*database.Postgres, *redis.Client, error) {
 	db, err := sqlx.Connect("pgx", dsn)
 	if err != nil {
@@ -37,6 +40,7 @@ func NewDependencies(dsn, redisAddr string) (*database.Postgres, *redis.Client, 
 	return repository, redisClient, nil
 }
 
+// MigrateUp applies every pending embedded migration to db.
 func MigrateUp(db *sql.DB) error {
 	driver, err := migratepostgres.WithInstance(db, &migratepostgres.Config{})
 	if err != nil {

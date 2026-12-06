@@ -28,7 +28,7 @@ func main() {
 
 	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
 	if err != nil {
-		logger.Fatal().Err(err).Msg("initialize dependencies")
+		internallog.Fatal(logger, "initialize dependencies", err)
 	}
 
 	client := fifa.NewClient("https://api.fifa.com/api/v3")
@@ -38,12 +38,12 @@ func main() {
 		DefaultMaxlen: streamMaxLen,
 	}, internallog.NewWatermillAdapter(logger))
 	if err != nil {
-		logger.Fatal().Err(err).Msg("create redis stream publisher")
+		internallog.Fatal(logger, "create redis stream publisher", err)
 	}
 
 	backfill := usecase.NewBackfill(client, repository, eventadapter.NewPublisher(publisher), internallog.NewAdapter(logger))
 
 	if err := backfill.Execute(context.Background(), fifaWorldCupCompetitionID); err != nil {
-		logger.Fatal().Err(err).Msg("run backfill")
+		internallog.Fatal(logger, "run backfill", err)
 	}
 }

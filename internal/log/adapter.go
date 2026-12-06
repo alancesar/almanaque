@@ -1,22 +1,25 @@
 package log
 
-import "github.com/rs/zerolog"
+import "log/slog"
 
 type (
+	// Adapter adapts a slog logger to the usecase logger interface.
 	Adapter struct {
-		logger zerolog.Logger
+		logger *slog.Logger
 	}
 )
 
-func NewAdapter(logger zerolog.Logger) *Adapter {
+// NewAdapter returns an Adapter writing to logger.
+func NewAdapter(logger *slog.Logger) *Adapter {
 	return &Adapter{logger: logger}
 }
 
+// Info logs msg at info level with fields as structured attributes.
 func (a Adapter) Info(msg string, fields map[string]any) {
-	event := a.logger.Info()
+	args := make([]any, 0, len(fields)*2)
 	for k, v := range fields {
-		event = event.Interface(k, v)
+		args = append(args, k, v)
 	}
 
-	event.Msg(msg)
+	a.logger.Info(msg, args...)
 }

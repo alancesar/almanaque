@@ -7,33 +7,35 @@ import (
 )
 
 type (
+	// SeasonResponse is FIFA's season payload.
 	SeasonResponse struct {
 		Abbreviation string    `json:"Abbreviation"`
 		EndDate      time.Time `json:"EndDate"`
 		HostTeams    []struct {
-			IdTeam string `json:"IdTeam"`
+			IDTeam string `json:"IdTeam"`
 		} `json:"HostTeams"`
-		IdCompetition       string          `json:"IdCompetition"`
-		IdConfederation     []string        `json:"IdConfederation"`
-		IdMemberAssociation []string        `json:"IdMemberAssociation"`
-		IdSeason            string          `json:"IdSeason"`
+		IDCompetition       string          `json:"IdCompetition"`
+		IDConfederation     []string        `json:"IdConfederation"`
+		IDMemberAssociation []string        `json:"IdMemberAssociation"`
+		IDSeason            string          `json:"IdSeason"`
 		Name                LocalizedString `json:"Name"`
 		StartDate           time.Time       `json:"StartDate"`
 	}
 )
 
+// ToDomain maps the response to its domain entity.
 func (sr SeasonResponse) ToDomain() football.Season {
 	hostTeams := make([]uint, len(sr.HostTeams))
 	for i, team := range sr.HostTeams {
-		hostTeams[i] = stringToUint(team.IdTeam)
+		hostTeams[i] = stringToUint(team.IDTeam)
 	}
 
 	return football.Season{
-		SeasonID:      stringToUint(sr.IdSeason),
-		CompetitionID: stringToUint(sr.IdCompetition),
+		SeasonID:      stringToUint(sr.IDSeason),
+		CompetitionID: stringToUint(sr.IDCompetition),
 		Name:          sr.Name.Value(),
 		Abbreviation:  sr.Abbreviation,
 		HostTeams:     hostTeams,
-		Members:       sr.IdMemberAssociation,
+		Members:       sr.IDMemberAssociation,
 	}
 }

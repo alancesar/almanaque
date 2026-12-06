@@ -1,49 +1,59 @@
 package log
 
 import (
+	"context"
+	"log/slog"
+
 	"github.com/ThreeDotsLabs/watermill"
-	"github.com/rs/zerolog"
+)
+
+const (
+	// levelTrace is below slog.LevelDebug, matching watermill's Trace level.
+	levelTrace = slog.Level(-8)
 )
 
 type (
+	// WatermillAdapter adapts a slog logger to watermill.LoggerAdapter.
 	WatermillAdapter struct {
-		logger zerolog.Logger
+		logger *slog.Logger
 	}
 )
 
-func NewWatermillAdapter(logger zerolog.Logger) *WatermillAdapter {
+// NewWatermillAdapter returns a WatermillAdapter writing to logger.
+func NewWatermillAdapter(logger *slog.Logger) *WatermillAdapter {
 	return &WatermillAdapter{logger: logger}
 }
 
+// Error logs msg and err at error level.
 func (a WatermillAdapter) Error(msg string, err error, fields watermill.LogFields) {
-	a.withFields(a.logger.Error().Err(err), fields).Msg(msg)
+	a.logger.Error(msg, append(attrs(fields), "error", err)...)
 }
 
+// Info logs msg at info level.
 func (a WatermillAdapter) Info(msg string, fields watermill.LogFields) {
-	a.withFields(a.logger.Info(), fields).Msg(msg)
+	a.logger.Info(msg, attrs(fields)...)
 }
 
+// Debug logs msg at debug level.
 func (a WatermillAdapter) Debug(msg string, fields watermill.LogFields) {
-	a.withFields(a.logger.Debug(), fields).Msg(msg)
+	a.logger.Debug(msg, attrs(fields)...)
 }
 
+// Trace logs msg below debug level.
 func (a WatermillAdapter) Trace(msg string, fields watermill.LogFields) {
-	a.withFields(a.logger.Trace(), fields).Msg(msg)
+	a.logger.Log(context.Background(), levelTrace, msg, attrs(fields)...)
 }
 
+// With returns an adapter whose records always carry fields.
 func (a WatermillAdapter) With(fields watermill.LogFields) watermill.LoggerAdapter {
-	ctx := a.logger.With()
-	for k, v := range fields {
-		ctx = ctx.Interface(k, v)
-	}
-
-	return &WatermillAdapter{logger: ctx.Logger()}
+	return &WatermillAdapter{logger: a.logger.With(attrs(fields)...)}
 }
 
-func (a WatermillAdapter) withFields(e *zerolog.Event, fields watermill.LogFields) *zerolog.Event {
+func attrs(fields watermill.LogFields) []any {
+	args := make([]any, 0, len(fields)*2+2)
 	for k, v := range fields {
-		e = e.Interface(k, v)
+		args = append(args, k, v)
 	}
 
-	return e
+	return args
 }
