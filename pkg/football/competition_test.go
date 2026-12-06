@@ -3,6 +3,8 @@ package football
 import "testing"
 
 func TestGender_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		gender Gender
 		want   string
@@ -21,6 +23,8 @@ func TestGender_String(t *testing.T) {
 }
 
 func TestParseGender(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want Gender
@@ -39,6 +43,8 @@ func TestParseGender(t *testing.T) {
 }
 
 func TestGender_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, g := range []Gender{Male, Female} {
 		if got := ParseGender(g.String()); got != g {
 			t.Errorf("ParseGender(%q) = %d, want %d", g.String(), uint(got), uint(g))

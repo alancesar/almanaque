@@ -13,43 +13,23 @@ import (
 	"fifa-dataset/pkg/football"
 )
 
-const matchDetailsFixtureID = 400128131
+const (
+	matchDetailsFixtureID = 400128131
+)
 
-func newMatchDetailsStub(t *testing.T) *httptest.Server {
-	t.Helper()
+var (
+	// matchDetailsFixturePlayerIDs are every player ID details.json's home/away
+	// Players, Goals, Bookings, and Substitutions entries reference. Real FK
+	// constraints mean each needs a row in player before the fixture's
+	// match_player/match_goal/match_booking/match_substitution rows can save —
+	// in production these come from FetchSquads running first; this test skips
+	// straight to match details, so it seeds them directly.
+	matchDetailsFixturePlayerIDs = []uint{
+		228537, 229397, 308300, 331149, 339117, 355775, 401204, 402921, 404319, 416081, 430446, 448252,
+	}
+)
 
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.URL.Path != "/live/football/400128131" {
-			t.Errorf("unexpected request: %s", r.URL.Path)
-			http.NotFound(w, r)
-			return
-		}
-
-		body, err := os.ReadFile(filepath.Join("testdata", "details.json"))
-		if err != nil {
-			t.Errorf("read fixture: %v", err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write(body)
-	}))
-	t.Cleanup(srv.Close)
-
-	return srv
-}
-
-// matchDetailsFixturePlayerIDs are every player ID details.json's home/away
-// Players, Goals, Bookings, and Substitutions entries reference. Real FK
-// constraints mean each needs a row in player before the fixture's
-// match_player/match_goal/match_booking/match_substitution rows can save —
-// in production these come from FetchSquads running first; this test skips
-// straight to match details, so it seeds them directly.
-var matchDetailsFixturePlayerIDs = []uint{
-	228537, 229397, 308300, 331149, 339117, 355775, 401204, 402921, 404319, 416081, 430446, 448252,
-}
-
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
 func TestFetchMatchDetails_Execute(t *testing.T) {
 	srv := newMatchDetailsStub(t)
 	db := newBackfillDB(t)
@@ -107,4 +87,29 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 	assertCount(t, db, "match_goal", 3)
 	assertCount(t, db, "match_booking", 2)
 	assertCount(t, db, "match_substitution", 2)
+}
+
+func newMatchDetailsStub(t *testing.T) *httptest.Server {
+	t.Helper()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/live/football/400128131" {
+			t.Errorf("unexpected request: %s", r.URL.Path)
+			http.NotFound(w, r)
+			return
+		}
+
+		body, err := os.ReadFile(filepath.Join("testdata", "details.json"))
+		if err != nil {
+			t.Errorf("read fixture: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write(body)
+	}))
+	t.Cleanup(srv.Close)
+
+	return srv
 }

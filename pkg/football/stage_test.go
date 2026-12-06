@@ -3,6 +3,8 @@ package football
 import "testing"
 
 func TestStageType_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		stageType StageType
 		want      string
@@ -22,6 +24,8 @@ func TestStageType_String(t *testing.T) {
 }
 
 func TestParseStageType(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want StageType
@@ -40,6 +44,8 @@ func TestParseStageType(t *testing.T) {
 }
 
 func TestStageType_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, st := range []StageType{Knockout, GroupStage, League} {
 		if got := ParseStageType(st.String()); got != st {
 			t.Errorf("ParseStageType(%q) = %d, want %d", st.String(), uint(got), uint(st))

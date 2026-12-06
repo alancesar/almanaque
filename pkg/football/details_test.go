@@ -3,6 +3,8 @@ package football
 import "testing"
 
 func TestSubstitutionReason_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		reason SubstitutionReason
 		want   string
@@ -21,6 +23,8 @@ func TestSubstitutionReason_String(t *testing.T) {
 }
 
 func TestParseSubstitutionReason(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want SubstitutionReason
@@ -39,6 +43,8 @@ func TestParseSubstitutionReason(t *testing.T) {
 }
 
 func TestSubstitutionReason_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, r := range []SubstitutionReason{SubstitutionReasonInjury, SubstitutionReasonTactical} {
 		if got := ParseSubstitutionReason(r.String()); got != r {
 			t.Errorf("ParseSubstitutionReason(%q) = %d, want %d", r.String(), uint(got), uint(r))
@@ -47,6 +53,8 @@ func TestSubstitutionReason_RoundTrip(t *testing.T) {
 }
 
 func TestGoalType_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		goalType GoalType
 		want     string
@@ -67,6 +75,8 @@ func TestGoalType_String(t *testing.T) {
 }
 
 func TestParseGoalType(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want GoalType
@@ -87,6 +97,8 @@ func TestParseGoalType(t *testing.T) {
 }
 
 func TestGoalType_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	types := []GoalType{GoalTypePenalty, GoalTypeGoal, GoalTypeOwn, GoalTypeSecondPenalty}
 	for _, gt := range types {
 		if got := ParseGoalType(gt.String()); got != gt {
@@ -96,6 +108,8 @@ func TestGoalType_RoundTrip(t *testing.T) {
 }
 
 func TestCardType_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		cardType CardType
 		want     string
@@ -116,6 +130,8 @@ func TestCardType_String(t *testing.T) {
 }
 
 func TestParseCardType(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want CardType
@@ -136,6 +152,8 @@ func TestParseCardType(t *testing.T) {
 }
 
 func TestCardType_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	types := []CardType{CardTypeYellow, CardTypeRed, CardTypeDoubleYellow, CardTypeAll}
 	for _, ct := range types {
 		if got := ParseCardType(ct.String()); got != ct {
@@ -145,6 +163,8 @@ func TestCardType_RoundTrip(t *testing.T) {
 }
 
 func TestMatchPlayerStatus_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		status MatchPlayerStatus
 		want   string
@@ -163,6 +183,8 @@ func TestMatchPlayerStatus_String(t *testing.T) {
 }
 
 func TestParseMatchPlayerStatus(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want MatchPlayerStatus
@@ -181,6 +203,8 @@ func TestParseMatchPlayerStatus(t *testing.T) {
 }
 
 func TestMatchPlayerStatus_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, s := range []MatchPlayerStatus{MatchPlayerStatusStart, MatchPlayerStatusSub} {
 		if got := ParseMatchPlayerStatus(s.String()); got != s {
 			t.Errorf("ParseMatchPlayerStatus(%q) = %d, want %d", s.String(), uint(got), uint(s))
@@ -189,6 +213,8 @@ func TestMatchPlayerStatus_RoundTrip(t *testing.T) {
 }
 
 func TestPlayerFieldStatus_String(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		status PlayerFieldStatus
 		want   string
@@ -207,6 +233,8 @@ func TestPlayerFieldStatus_String(t *testing.T) {
 }
 
 func TestParsePlayerFieldStatus(t *testing.T) {
+	t.Parallel()
+
 	tests := []struct {
 		s    string
 		want PlayerFieldStatus
@@ -225,6 +253,8 @@ func TestParsePlayerFieldStatus(t *testing.T) {
 }
 
 func TestPlayerFieldStatus_RoundTrip(t *testing.T) {
+	t.Parallel()
+
 	for _, s := range []PlayerFieldStatus{PlayerFieldStatusIn, PlayerFieldStatusOut} {
 		if got := ParsePlayerFieldStatus(s.String()); got != s {
 			t.Errorf("ParsePlayerFieldStatus(%q) = %d, want %d", s.String(), uint(got), uint(s))
