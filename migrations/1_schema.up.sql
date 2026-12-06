@@ -202,37 +202,6 @@ CREATE TABLE match (
 
 ALTER TABLE match ADD CONSTRAINT match_pkey PRIMARY KEY (match_id);
 
-CREATE TABLE match_timeline (
-    event_id bigint NOT NULL,
-    match_id bigint NOT NULL,
-    competition_id bigint,
-    season_id bigint,
-    stage_id bigint,
-    group_id bigint,
-    sequence bigint,
-    team_id bigint,
-    player_id bigint,
-    secondary_team_id bigint,
-    secondary_player_id bigint,
-    "timestamp" timestamp with time zone,
-    minute text,
-    period text,
-    type text,
-    score_home bigint,
-    score_away bigint,
-    penalty_score_home bigint,
-    penalty_score_away bigint,
-    description text,
-    position_x numeric,
-    position_y numeric,
-    goal_position_y numeric,
-    goal_position_z numeric,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
-);
-
-ALTER TABLE match_timeline ADD CONSTRAINT match_timeline_pkey PRIMARY KEY (event_id, match_id);
-
 CREATE TABLE match_player (
     match_id bigint NOT NULL,
     competition_id bigint,
@@ -363,24 +332,6 @@ ALTER TABLE match ADD CONSTRAINT fk_match_stadium
 ALTER TABLE match ADD CONSTRAINT fk_match_winner_team
     FOREIGN KEY (winner_id) REFERENCES team (team_id);
 
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_match
-    FOREIGN KEY (match_id) REFERENCES match (match_id);
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_competition
-    FOREIGN KEY (competition_id) REFERENCES competition (competition_id);
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_season
-    FOREIGN KEY (season_id) REFERENCES season (season_id);
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_stage
-    FOREIGN KEY (stage_id) REFERENCES stage (stage_id);
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_group
-    FOREIGN KEY (group_id) REFERENCES "group" (group_id);
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_team
-    FOREIGN KEY (team_id) REFERENCES team (team_id);
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_player
-    FOREIGN KEY (player_id) REFERENCES player (player_id);
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_secondary_team
-    FOREIGN KEY (secondary_team_id) REFERENCES team (team_id);
-ALTER TABLE match_timeline ADD CONSTRAINT fk_match_timeline_secondary_player
-    FOREIGN KEY (secondary_player_id) REFERENCES player (player_id);
 
 ALTER TABLE match_player ADD CONSTRAINT fk_match_player_match
     FOREIGN KEY (match_id) REFERENCES match (match_id);

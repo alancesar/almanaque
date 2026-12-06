@@ -2,7 +2,6 @@ DROP TABLE IF EXISTS match_substitution;
 DROP TABLE IF EXISTS match_booking;
 DROP TABLE IF EXISTS match_goal;
 DROP TABLE IF EXISTS match_player;
-DROP TABLE IF EXISTS match_timeline;
 DROP TABLE IF EXISTS match;
 DROP TABLE IF EXISTS squad_player;
 DROP TABLE IF EXISTS team;
