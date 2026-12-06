@@ -14,7 +14,7 @@ Nothing currently guards any of it. The mapping layer is exactly the kind of cod
 
 The plan is integration tests that drive each method end-to-end against an `httptest` server serving **real, unedited FIFA JSON** checked into `testdata/`. Two payoffs: a regression suite, and a committed set of real samples to consult when implementing new endpoints.
 
-All figures below were measured against the live API (`https://api.fifa.com/api/v3`) during planning, using the reference IDs: competition 17, season 285023, season 255711 (referees), team 1903518, match 400128145 (timelines — see item 14, added when `GetMatchTimeline` was built).
+All figures below were measured against the live API (`https://api.fifa.com/api/v3`) during planning, using the reference IDs: competition 17, season 285023, season 255711 (referees), team 1903518.
 
 ## Reference
 
@@ -60,19 +60,6 @@ Fetch from `https://api.fifa.com/api/v3` and trim with `jq`. One file per endpoi
 | `squads.json`         | `/teams/squads/all/17/285023`        | `Results[:3]`, `Players[:10]`                                  | 65.8 KB |
 | `matches.json`        | `/calendar/matches?idSeason=285023`  | First 7 group-stage `Results` + 3 hand-picked knockout results | 45.5 KB |
 | `stats.json`          | `/competitionstatistics/competition/17` | `SeasonStats[:10]`                                           | 6.1 KB  |
-| `timelines.json`      | `/timelines/400128145` (Qatar 2022 Final) | 19 hand-picked `Event` entries out of 322 — see below       | 15.7 KB |
-
-`timelines.json` breaks the "everything else byte-for-byte" rule above: a
-full match timeline is ~100-125 KB and mostly repetitive (throw-ins,
-clearances, aerial duels), so it's a curated slice rather than a `jq[:N]`
-prefix. Entries are hand-picked — one of each of `StartTime`, `Shot` (has
-`PositionX/Y` + `GoalGatePositionY/Z`), `Penalty` (award), `GoalFromPenalty`,
-`Assist`, `Goal`, `Substitution`, `YellowCard` — plus the *entire* penalty
-shootout sequence (`Period 11`) through the closing `EndMatch`, so both the
-extra-time and shootout paths get real coverage. All field values (IDs,
-timestamps, descriptions) are real, just filtered down from the full match;
-see `docs/match-details-open-questions.md` for the source analysis and
-`docs/samples/timelines/qatar2022_400128145.json` for the untrimmed capture.
 
 Trim recipes:
 
@@ -223,7 +210,6 @@ Captured live during planning — use these directly rather than re-deriving:
 | `GetMatches(285023)[7]`  | Round of 32, `400021513`, GER (`43948`) 1(3) x 1(4) PAR (`43928`), **`GroupID` nil**, `ResultType PenaltyShootout`, `PenaltyShootoutScore {3,4}`, `Winner 43928` |
 | `GetMatches(285023)[8]`  | Quarter-final, `400021539`, NOR 1 x 2 ENG after extra time, `ResultType ExtraTime`, **`PenaltyShootoutScore` nil**                        |
 | `GetMatches(285023)[9]`  | Semi-final, `400021540`, ENG vs ARG, **`MatchStatus ToBePlayed`**, `RegularScore {0,0}`, `Attendance 0`, `Winner` nil — not yet played     |
-| `GetMatchTimeline(400128145)` | Qatar 2022 Final, `MatchID 400128145`, 19 events; `[0]` `StartTime` with **`TeamID`/`PlayerID` nil**; `[1]` `Shot` with `Position`/`GoalPosition` both non-nil; `[3]` `GoalFromPenalty` — Messi (`229397`) for team `43922`, `SecondaryTeamID 43946`, timestamp `2022-12-18T15:22:29.083Z`; last event `EndMatch`, `Period FullTime`, `Score {3,3}`, `PenaltyScore {4,2}` |
 
 The two null-pointer assertions carry real weight (`Stadium.Turf`, `City.Location`). They are the reason those fields are pointers, and a passing build proves nothing about them.
 
