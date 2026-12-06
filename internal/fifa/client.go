@@ -309,6 +309,25 @@ func (c Client) GetStatsByCompetitionID(competitionID uint) (football.Competitio
 	return response.ToDomain(), nil
 }
 
+// GetMatchTimeline returns the penalties and real assists of a match, taken
+// from its event-by-event timeline. The rest of the timeline (passes,
+// throw-ins, cards, substitutions) is dropped: cards and substitutions already
+// come from GetMatchDetails.
+//
+// GET /timelines/{idMatch}. Answers with a bare object, not the paged envelope.
+// Match 400128145 (the Qatar 2022 final) has penalties in play and a shootout
+// with saved and off-target kicks.
+func (c Client) GetMatchTimeline(matchID uint) (football.MatchTimeline, error) {
+	url := fmt.Sprintf("%s/timelines/%d", c.BasePath, matchID)
+
+	var response MatchTimelineResponse
+	if err := c.doGet(url, &response); err != nil {
+		return football.MatchTimeline{}, err
+	}
+
+	return response.ToDomain(), nil
+}
+
 // GetMatchDetails returns comprehensive details about a match including teams,
 // coaches, players, officials, stadium, weather, and possession stats.
 //
@@ -385,6 +404,17 @@ func stringPtrToUintPtr(value *string) *uint {
 	}
 
 	return new(stringToUint(*value))
+}
+
+// stringPtrToUint is stringToUint for an optional ID where nil can only mean
+// absent, such as a timeline event's IDTeam on an event that always has a
+// team. nil becomes 0, the same as an empty string does.
+func stringPtrToUint(value *string) uint {
+	if value == nil {
+		return 0
+	}
+
+	return stringToUint(*value)
 }
 
 // stringToUintPtr is stringToUint for a FIFA field that is always a string

@@ -1,0 +1,352 @@
+{
+  "IdStage": "751",
+  "IdMatch": "103",
+  "IdCompetition": "17",
+  "IdSeason": "76",
+  "IdGroup": null,
+  "Event": [
+    {
+      "EventId": "100001731",
+      "IdTeam": "43942",
+      "IdPlayer": "174867",
+      "Timestamp": "2022-11-14T09:13:23.6300164Z",
+      "MatchMinute": "25'",
+      "Period": 3,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 0,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Goal!"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "David PLATT (England) scores!!"
+        }
+      ]
+    },
+    {
+      "EventId": "100005355",
+      "IdTeam": "43849",
+      "IdPlayer": "174740",
+      "Timestamp": "2022-11-14T09:16:23.6300164Z",
+      "MatchMinute": "28'",
+      "Period": 3,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 2,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Yellow card"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Benjamin MASSING (Cameroon) is booked by the referee."
+        }
+      ]
+    },
+    {
+      "EventId": "29190",
+      "IdTeam": "43942",
+      "IdPlayer": "174378",
+      "IdSubPlayer": "174384",
+      "Timestamp": "2022-11-14T09:33:23.6900164Z",
+      "MatchMinute": "45'+1'",
+      "Period": 4,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 5,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Substitution"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Before the second half begins John BARNES (in) comes off the bench to replace Peter BEARDSLEY (out) (England)"
+        }
+      ]
+    },
+    {
+      "EventId": "33678",
+      "IdTeam": "43849",
+      "IdPlayer": "168120",
+      "Timestamp": "2022-11-14T09:34:23.6300164Z",
+      "MatchMinute": "46'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 5,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Substitution"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Cameroon substitute a player"
+        }
+      ]
+    },
+    {
+      "EventId": "100001732",
+      "IdTeam": "43849",
+      "IdPlayer": "174684",
+      "Timestamp": "2022-11-14T09:49:23.6300164Z",
+      "MatchMinute": "61'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Emmanuel KUNDE (Cameroon) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "29320",
+      "IdTeam": "43849",
+      "IdPlayer": "135592",
+      "IdSubPlayer": "174518",
+      "Timestamp": "2022-11-14T09:50:23.6300164Z",
+      "MatchMinute": "62'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 5,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Substitution"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Louis MFEDE (in) comes off the bench to replace Eugene EKEKE (out) (Cameroon)"
+        }
+      ]
+    },
+    {
+      "EventId": "100001733",
+      "IdTeam": "43849",
+      "IdPlayer": "174518",
+      "Timestamp": "2022-11-14T09:53:23.6300164Z",
+      "MatchMinute": "65'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 2,
+      "Type": 0,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Goal!"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Eugene EKEKE (Cameroon) scores!!"
+        }
+      ]
+    },
+    {
+      "EventId": "100005356",
+      "IdTeam": "43942",
+      "IdPlayer": "174842",
+      "Timestamp": "2022-11-14T09:58:23.6300164Z",
+      "MatchMinute": "70'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 2,
+      "Type": 2,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Yellow card"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Stuart PEARCE (England) is booked by the referee."
+        }
+      ]
+    },
+    {
+      "EventId": "29662",
+      "IdTeam": "43942",
+      "IdPlayer": "174441",
+      "IdSubPlayer": "44662",
+      "Timestamp": "2022-11-14T10:02:23.6300164Z",
+      "MatchMinute": "74'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 2,
+      "Type": 5,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Substitution"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Terry BUTCHER (in) comes off the bench to replace Trevor STEVEN (out) (England)"
+        }
+      ]
+    },
+    {
+      "EventId": "100001734",
+      "IdTeam": "43942",
+      "IdPlayer": "174708",
+      "Timestamp": "2022-11-14T10:11:23.6300164Z",
+      "MatchMinute": "83'",
+      "Period": 5,
+      "HomeGoals": 2,
+      "AwayGoals": 2,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Gary LINEKER (England) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "100001730",
+      "IdTeam": "43942",
+      "IdPlayer": "174708",
+      "Timestamp": "2022-11-14T10:33:23.6300164Z",
+      "MatchMinute": "105'",
+      "Period": 7,
+      "HomeGoals": 3,
+      "AwayGoals": 2,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Gary LINEKER (England) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "100005357",
+      "IdTeam": "43849",
+      "IdPlayer": "174794",
+      "Timestamp": "2022-11-14T10:33:23.6300164Z",
+      "MatchMinute": "105'",
+      "Period": 7,
+      "HomeGoals": 3,
+      "AwayGoals": 2,
+      "Type": 2,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Yellow card"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Thomas NKONO (Cameroon) is booked by the referee."
+        }
+      ]
+    },
+    {
+      "EventId": "100005358",
+      "IdTeam": "43849",
+      "IdPlayer": "79318",
+      "Timestamp": "2022-11-14T10:47:23.6300164Z",
+      "MatchMinute": "119'",
+      "Period": 9,
+      "HomeGoals": 3,
+      "AwayGoals": 2,
+      "Type": 2,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Yellow card"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Roger MILLA (Cameroon) is booked by the referee."
+        }
+      ]
+    }
+  ],
+  "Properties": {},
+  "IsUpdateable": null
+}

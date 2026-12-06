@@ -1,0 +1,679 @@
+{
+  "IdStage": "285073",
+  "IdMatch": "400128132",
+  "IdCompetition": "17",
+  "IdSeason": "255711",
+  "IdGroup": null,
+  "Event": [
+    {
+      "EventId": "18190400000014",
+      "Timestamp": "2022-12-05T15:00:07.815Z",
+      "MatchMinute": "1'",
+      "Period": 3,
+      "HomeGoals": 0,
+      "AwayGoals": 0,
+      "Type": 7,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Start Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee signals the start of the first period."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400200770",
+      "IdTeam": "43819",
+      "IdPlayer": "271253",
+      "IdSubPlayer": "430407",
+      "IdSubTeam": "43819",
+      "Timestamp": "2022-12-05T15:43:06.28Z",
+      "MatchMinute": "43'",
+      "Period": 3,
+      "HomeGoals": 0,
+      "AwayGoals": 0,
+      "Type": 1,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Assist"
+        }
+      ],
+      "PositionX": 0.8801142,
+      "PositionY": -0.11894273,
+      "GoalGatePositionY": 0.025147058,
+      "GoalGatePositionZ": 0.111,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Assisted by YOSHIDA."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400000770",
+      "IdTeam": "43819",
+      "IdPlayer": "430407",
+      "IdSubPlayer": "369029",
+      "IdSubTeam": "43938",
+      "Timestamp": "2022-12-05T15:43:06.28Z",
+      "MatchMinute": "43'",
+      "Period": 3,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 0,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Goal!"
+        }
+      ],
+      "PositionX": 0.8801142,
+      "PositionY": -0.11894273,
+      "GoalGatePositionY": 0.025147058,
+      "GoalGatePositionZ": 0.111,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MAEDA (Japan) scores!!"
+        }
+      ]
+    },
+    {
+      "EventId": "18190400000788",
+      "IdTeam": "43819",
+      "IdPlayer": "390541",
+      "Timestamp": "2022-12-05T15:45:07.247Z",
+      "MatchMinute": "45'",
+      "Period": 3,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 25,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Clearance"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": []
+    },
+    {
+      "EventId": "18190400000834",
+      "Timestamp": "2022-12-05T15:47:50.455Z",
+      "MatchMinute": "45'+3'",
+      "Period": 3,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 8,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "End Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee brings the first period to an end."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400000836",
+      "Timestamp": "2022-12-05T16:02:52.598Z",
+      "MatchMinute": "46'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 7,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Start Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee signals the start of the second period."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400201030",
+      "IdTeam": "43938",
+      "IdPlayer": "312432",
+      "IdSubPlayer": "359381",
+      "IdSubTeam": "43938",
+      "Timestamp": "2022-12-05T16:12:50.36Z",
+      "MatchMinute": "55'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 0,
+      "Type": 1,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Assist"
+        }
+      ],
+      "PositionX": 0.7811608,
+      "PositionY": 0.16593245,
+      "GoalGatePositionY": 0.10279412,
+      "GoalGatePositionZ": 0.06,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Assisted by LOVREN."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400001030",
+      "IdTeam": "43938",
+      "IdPlayer": "359381",
+      "IdSubPlayer": "321734",
+      "IdSubTeam": "43819",
+      "Timestamp": "2022-12-05T16:12:50.36Z",
+      "MatchMinute": "55'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 0,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Goal!"
+        }
+      ],
+      "PositionX": 0.7811608,
+      "PositionY": 0.16593245,
+      "GoalGatePositionY": 0.10279412,
+      "GoalGatePositionZ": 0.06,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "PERIŠIĆ (Croatia) scores!!"
+        }
+      ]
+    },
+    {
+      "EventId": "18190400001033",
+      "IdTeam": "43938",
+      "IdPlayer": "448180",
+      "IdSubPlayer": "430407",
+      "IdSubTeam": "43819",
+      "Timestamp": "2022-12-05T16:14:00.793Z",
+      "MatchMinute": "57'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 27,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Aerial Duel"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": []
+    },
+    {
+      "EventId": "18190400001544",
+      "Timestamp": "2022-12-05T16:51:58.937Z",
+      "MatchMinute": "90'+5'",
+      "Period": 5,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 8,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "End Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee brings the second period to an end."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400001547",
+      "Timestamp": "2022-12-05T16:57:20.703Z",
+      "MatchMinute": "91'",
+      "Period": 7,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 7,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Start Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee signals the start of the first period of extra time."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400001796",
+      "Timestamp": "2022-12-05T17:14:20.641Z",
+      "MatchMinute": "105'+2'",
+      "Period": 7,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 8,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "End Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee blows for the end of the first period of extra time."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400001800",
+      "Timestamp": "2022-12-05T17:16:59.052Z",
+      "MatchMinute": "106'",
+      "Period": 9,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 7,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Start Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee signals the start of the second period of extra time."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400002057",
+      "Timestamp": "2022-12-05T17:32:54.984Z",
+      "MatchMinute": "120'+1'",
+      "Period": 9,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 8,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "End Time"
+        }
+      ],
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The referee blows for the end of the second period of extra time."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400602063",
+      "IdTeam": "43819",
+      "IdPlayer": "331170",
+      "IdSubPlayer": "369029",
+      "IdSubTeam": "43938",
+      "Timestamp": "2022-12-05T17:38:08.379Z",
+      "MatchMinute": "122'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 60,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty missed"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": 0.053382352,
+      "GoalGatePositionZ": 0.015,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 0,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MINAMINO (Japan) sees his penalty saved by the goalkeeper."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400002066",
+      "IdTeam": "43938",
+      "IdPlayer": "409191",
+      "IdSubPlayer": "321734",
+      "IdSubTeam": "43819",
+      "Timestamp": "2022-12-05T17:38:47.275Z",
+      "MatchMinute": "122'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.081617646,
+      "GoalGatePositionZ": 0.11,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "VLAŠIĆ (Croatia) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18190400602068",
+      "IdTeam": "43819",
+      "IdPlayer": "430414",
+      "IdSubPlayer": "369029",
+      "IdSubTeam": "43938",
+      "Timestamp": "2022-12-05T17:39:16.682Z",
+      "MatchMinute": "123'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 60,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty missed"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.0825,
+      "GoalGatePositionZ": 0.016,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 1,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "MITOMA (Japan) sees his penalty saved by the goalkeeper."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400002071",
+      "IdTeam": "43938",
+      "IdPlayer": "380000",
+      "IdSubPlayer": "321734",
+      "IdSubTeam": "43819",
+      "Timestamp": "2022-12-05T17:39:56.767Z",
+      "MatchMinute": "123'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.0054411762,
+      "GoalGatePositionZ": 0.151,
+      "HomePenaltyGoals": 0,
+      "AwayPenaltyGoals": 2,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "BROZOVIĆ (Croatia) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18190400002073",
+      "IdTeam": "43819",
+      "IdPlayer": "391705",
+      "IdSubPlayer": "369029",
+      "IdSubTeam": "43938",
+      "Timestamp": "2022-12-05T17:40:38.278Z",
+      "MatchMinute": "124'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": 0.053088237,
+      "GoalGatePositionZ": 0.102,
+      "HomePenaltyGoals": 1,
+      "AwayPenaltyGoals": 2,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "Asano (Japan) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18190400602075",
+      "IdTeam": "43938",
+      "IdPlayer": "369042",
+      "IdSubPlayer": "321734",
+      "IdSubTeam": "43819",
+      "Timestamp": "2022-12-05T17:41:18.313Z",
+      "MatchMinute": "125'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 51,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty missed"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.10926471,
+      "GoalGatePositionZ": 0.064,
+      "HomePenaltyGoals": 1,
+      "AwayPenaltyGoals": 2,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "LIVAJA (Croatia) hits the post from the spot!"
+        }
+      ]
+    },
+    {
+      "EventId": "18190400602077",
+      "IdTeam": "43819",
+      "IdPlayer": "271253",
+      "IdSubPlayer": "369029",
+      "IdSubTeam": "43938",
+      "Timestamp": "2022-12-05T17:41:54.016Z",
+      "MatchMinute": "125'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 60,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty missed"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.098382354,
+      "GoalGatePositionZ": 0.016,
+      "HomePenaltyGoals": 1,
+      "AwayPenaltyGoals": 2,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "YOSHIDA (Japan) sees his penalty saved by the goalkeeper."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400002080",
+      "IdTeam": "43938",
+      "IdPlayer": "380005",
+      "IdSubPlayer": "321734",
+      "IdSubTeam": "43819",
+      "Timestamp": "2022-12-05T17:42:32.726Z",
+      "MatchMinute": "126'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 41,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Penalty Goal"
+        }
+      ],
+      "PositionX": -0.7904762,
+      "PositionY": 0.0,
+      "GoalGatePositionY": -0.0692647,
+      "GoalGatePositionZ": 0.029,
+      "HomePenaltyGoals": 1,
+      "AwayPenaltyGoals": 3,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "PAŠALIĆ (Croatia) successfully converts the penalty!"
+        }
+      ]
+    },
+    {
+      "EventId": "18190400002082",
+      "Timestamp": "2022-12-05T17:42:46.965Z",
+      "MatchMinute": "126'",
+      "Period": 11,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 8,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "End Time"
+        }
+      ],
+      "HomePenaltyGoals": 1,
+      "AwayPenaltyGoals": 3,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The penalty shoot-out is over."
+        }
+      ]
+    },
+    {
+      "EventId": "18190400002083",
+      "Timestamp": "2022-12-05T17:42:50.338Z",
+      "MatchMinute": "126'",
+      "Period": 10,
+      "HomeGoals": 1,
+      "AwayGoals": 1,
+      "Type": 26,
+      "Qualifiers": [],
+      "TypeLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Match end"
+        }
+      ],
+      "HomePenaltyGoals": 1,
+      "AwayPenaltyGoals": 3,
+      "EventDescription": [
+        {
+          "Locale": "en-GB",
+          "Description": "The final whistle sounds."
+        }
+      ]
+    }
+  ],
+  "Properties": {},
+  "IsUpdateable": null
+}
