@@ -3,6 +3,7 @@ package fifa
 import (
 	"embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -39,6 +40,56 @@ func newClientTestClient(t *testing.T, wantURI, fixture string) *Client {
 	t.Cleanup(srv.Close)
 
 	return NewClient(srv.URL)
+}
+
+func TestClient_doGet_Status(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name       string
+		status     int
+		wantStatus int
+	}{
+		{name: "not found", status: http.StatusNotFound, wantStatus: http.StatusNotFound},
+		{name: "server error", status: http.StatusInternalServerError, wantStatus: http.StatusInternalServerError},
+		{name: "ok", status: http.StatusOK},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+				w.WriteHeader(tt.status)
+				_, _ = w.Write([]byte(`{"Name":"x"}`))
+			}))
+			t.Cleanup(srv.Close)
+
+			var out struct{ Name string }
+			err := NewClient(srv.URL).doGet(srv.URL, &out)
+
+			if tt.wantStatus == 0 {
+				if err != nil {
+					t.Fatalf("doGet() error = %v, want nil", err)
+				}
+				if out.Name != "x" {
+					t.Errorf("Name = %q, want %q", out.Name, "x")
+				}
+				return
+			}
+
+			var se *StatusError
+			if !errors.As(err, &se) {
+				t.Fatalf("doGet() error = %v, want *StatusError", err)
+			}
+			if se.StatusCode != tt.wantStatus {
+				t.Errorf("StatusCode = %d, want %d", se.StatusCode, tt.wantStatus)
+			}
+			if out.Name != "" {
+				t.Errorf("output was decoded on error: %q", out.Name)
+			}
+		})
+	}
 }
 
 // reflect.DeepEqual, but failures render through JSON so pointer fields

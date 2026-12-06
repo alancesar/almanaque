@@ -196,9 +196,6 @@ no officials assigned yet), team `1903518` (América), match `400128145`
 
 ## Known Gaps
 
-- `doGet` never checks `resp.StatusCode`. A 404/500 body is fed to the JSON
-  decoder, so an error response decodes into a zero-valued entity with a `nil`
-  error.
 - Stale JSON tags in `pkg/football`: `Squad.TeamID` is tagged `squad_id`,
   `Player.Weight` is tagged `width`, `Competition.Gender` has no tag.
 

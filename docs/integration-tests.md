@@ -226,8 +226,6 @@ Then confirm the tests actually bite, rather than passing vacuously:
 
 Step 2 also double-checks that the stdlib-only diff output is genuinely readable — if it isn't, that's the moment to reconsider `go-cmp`.
 
-## Known gap — `doGet` ignores HTTP status
+## Resolved gap — `doGet` and HTTP status
 
-`doGet` in `internal/fifa/client.go` never checks `resp.StatusCode`. A 404 or 500 is treated as success and whatever body comes back is fed to the JSON decoder — so a FIFA error response decodes into a zero-valued entity and returns a `nil` error. A bad season ID currently yields an empty struct rather than an error.
-
-Worth fixing, and this test harness is the natural place to cover it (the `httptest` server can return any status on demand). Deliberately **out of scope** for this plan: it is a behavior change, not a test.
+`doGet` in `internal/fifa/client.go` returns a `*StatusError` for any status outside 2xx instead of decoding the error body into a zero-valued entity. Covered by `TestClient_doGet_Status`.
