@@ -31,6 +31,10 @@ var (
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
 func TestFetchMatchDetails_Execute(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
 	srv := newMatchDetailsStub(t)
 	db := newBackfillDB(t)
 
