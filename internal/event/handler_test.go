@@ -19,7 +19,7 @@ type (
 		err     error
 	}
 
-	fakeMatchDetailsFetcher struct {
+	fakeMatchExecutor struct {
 		matchIDs []uint
 		err      error
 	}
@@ -34,7 +34,7 @@ func (f *fakeSeasonExecutor) Execute(_ context.Context, season football.Season) 
 	return nil
 }
 
-func (f *fakeMatchDetailsFetcher) Execute(_ context.Context, matchID uint) error {
+func (f *fakeMatchExecutor) Execute(_ context.Context, matchID uint) error {
 	if f.err != nil {
 		return f.err
 	}
@@ -106,7 +106,7 @@ func TestMatchSavedHandler_Handle(t *testing.T) {
 	t.Run("fetches details for the event's match", func(t *testing.T) {
 		t.Parallel()
 
-		fetcher := &fakeMatchDetailsFetcher{}
+		fetcher := &fakeMatchExecutor{}
 		h := NewMatchSavedHandler(fetcher)
 
 		if err := h.Handle(message.NewMessage("id", payload)); err != nil {
@@ -121,7 +121,7 @@ func TestMatchSavedHandler_Handle(t *testing.T) {
 	t.Run("fails on malformed payload without fetching", func(t *testing.T) {
 		t.Parallel()
 
-		fetcher := &fakeMatchDetailsFetcher{}
+		fetcher := &fakeMatchExecutor{}
 		h := NewMatchSavedHandler(fetcher)
 
 		if err := h.Handle(message.NewMessage("id", []byte("not json"))); err == nil {
@@ -137,7 +137,7 @@ func TestMatchSavedHandler_Handle(t *testing.T) {
 		t.Parallel()
 
 		wantErr := errors.New("fetch failed")
-		h := NewMatchSavedHandler(&fakeMatchDetailsFetcher{err: wantErr})
+		h := NewMatchSavedHandler(&fakeMatchExecutor{err: wantErr})
 
 		if err := h.Handle(message.NewMessage("id", payload)); !errors.Is(err, wantErr) {
 			t.Errorf("err = %v, want %v", err, wantErr)

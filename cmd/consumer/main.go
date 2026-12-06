@@ -84,7 +84,9 @@ func main() {
 	// The pipeline: one consumer group per stream, each handler a usecase
 	// that publishes the next event in the chain. The order of the streams
 	// mirrors the schema's FK order — that is what makes orphan FKs
-	// impossible when consuming.
+	// impossible when consuming. Match details and the match timeline are two
+	// consumer groups on the same match-saved stream, so they run in
+	// parallel: neither table references the other.
 	consumers := []struct {
 		handlerName string
 		stream      event.Type
@@ -103,6 +105,8 @@ func main() {
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatches(client, repository, eventPublisher)).Handle},
 		{"fetch_match_details_on_match_saved", event.MatchSaved, "fifa-dataset-match-details",
 			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(client, repository)).Handle},
+		{"fetch_match_timeline_on_match_saved", event.MatchSaved, "fifa-dataset-match-timeline",
+			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchTimeline(client, repository)).Handle},
 	}
 
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(consumers))
