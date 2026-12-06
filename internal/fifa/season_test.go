@@ -3,7 +3,7 @@ package fifa
 import "testing"
 
 func TestClient_GetSeason(t *testing.T) {
-	c := newTestClient(t, "/seasons/285023", "season.json")
+	c := newClientTestClient(t, "/seasons/285023", "season.json")
 
 	got, err := c.GetSeason(285023)
 	if err != nil {

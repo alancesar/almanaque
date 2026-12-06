@@ -2,6 +2,7 @@ package log
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -57,7 +58,17 @@ func (w *LokiWriter) Write(p []byte) (int, error) {
 		return 0, err
 	}
 
-	resp, err := w.client.Post(w.url, "application/json", bytes.NewReader(body))
+	ctx, cancel := context.WithTimeout(context.Background(), pushTimeout)
+	defer cancel()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, w.url, bytes.NewReader(body))
+	if err != nil {
+		return len(p), nil //nolint:nilerr // best-effort delivery: a bad URL must not fail the caller
+	}
+
+	req.Header.Set("Content-Type", "application/json")
+
+	resp, err := w.client.Do(req)
 	if err == nil {
 		_, _ = io.Copy(io.Discard, resp.Body)
 		_ = resp.Body.Close()

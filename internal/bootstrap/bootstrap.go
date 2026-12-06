@@ -13,6 +13,7 @@ import (
 	"github.com/jmoiron/sqlx"
 	"github.com/redis/go-redis/v9"
 
+	// Registers the "pgx" database/sql driver used by sqlx.Connect.
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 

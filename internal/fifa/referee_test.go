@@ -8,7 +8,7 @@ import (
 )
 
 func TestClient_GetReferees(t *testing.T) {
-	c := newTestClient(t, "/seasonreferees/season/255711", "referees.json")
+	c := newClientTestClient(t, "/seasonreferees/season/255711", "referees.json")
 
 	got, err := c.GetReferees(255711)
 	if err != nil {

@@ -27,6 +27,8 @@ const (
 	metricsAddr = ":2112"
 	lokiPushURL = "http://localhost:3100/loki/api/v1/push"
 
+	metricsReadHeaderTimeout = 5 * time.Second
+
 	// streamMaxLen caps every stream via approximate XADD MAXLEN trimming so
 	// always-publish re-runs don't grow Redis unboundedly.
 	streamMaxLen = 100_000
@@ -122,7 +124,13 @@ func main() {
 		mux := http.NewServeMux()
 		mux.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
 
-		if err := http.ListenAndServe(metricsAddr, mux); err != nil {
+		server := &http.Server{
+			Addr:              metricsAddr,
+			Handler:           mux,
+			ReadHeaderTimeout: metricsReadHeaderTimeout,
+		}
+
+		if err := server.ListenAndServe(); err != nil {
 			logger.Error("metrics server stopped", "error", err)
 		}
 	}()

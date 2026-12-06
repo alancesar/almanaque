@@ -8,7 +8,7 @@ import (
 )
 
 func TestClient_GetSquads(t *testing.T) {
-	c := newTestClient(t, "/teams/squads/all/17/285023", "squads.json")
+	c := newClientTestClient(t, "/teams/squads/all/17/285023", "squads.json")
 
 	got, err := c.GetSquads(17, 285023)
 	if err != nil {

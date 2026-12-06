@@ -8,7 +8,7 @@ import (
 )
 
 func TestClient_GetStages(t *testing.T) {
-	c := newTestClient(t, "/stages?idSeason=285023", "stages.json")
+	c := newClientTestClient(t, "/stages?idSeason=285023", "stages.json")
 
 	got, err := c.GetStagesBySeasonID(285023)
 	if err != nil {
