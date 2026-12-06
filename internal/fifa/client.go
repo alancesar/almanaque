@@ -57,6 +57,15 @@ type (
 		// Results holds this page's elements.
 		Results T `json:"Results"`
 	}
+
+	// StatusError is the error a Client method returns when FIFA answers with
+	// a status outside 2xx. Use errors.As to tell a 404 from a 5xx.
+	StatusError struct {
+		// StatusCode is the HTTP status FIFA responded with.
+		StatusCode int
+		// URL is the request URL that produced it.
+		URL string
+	}
 )
 
 // NewClient returns a Client rooted at basePath, which should be an API root
@@ -326,11 +335,13 @@ func (l LocalizedString) Value() string {
 	return l[0].Description
 }
 
-// doGet fetches url and decodes the JSON body into output.
-//
-// Known gap: the response status is never checked, so a 404 or 500 body goes
-// straight to the decoder. An error response typically decodes into a
-// zero-valued entity and a nil error, leaving the caller unaware.
+// Error implements the error interface.
+func (e *StatusError) Error() string {
+	return fmt.Sprintf("fifa: GET %s: unexpected status %d", e.URL, e.StatusCode)
+}
+
+// doGet fetches url and decodes the JSON body into output. A status outside
+// 2xx returns a *StatusError without touching output.
 func (c Client) doGet(url string, output any) error {
 	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
 	if err != nil {
@@ -345,6 +356,10 @@ func (c Client) doGet(url string, output any) error {
 	defer func() {
 		_ = resp.Body.Close()
 	}()
+
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
+		return &StatusError{StatusCode: resp.StatusCode, URL: url}
+	}
 
 	if err := json.NewDecoder(resp.Body).Decode(output); err != nil {
 		return err
