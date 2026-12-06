@@ -6,9 +6,9 @@ import (
 
 type (
 	StadiumResponse struct {
-		IdStadium string          `json:"IdStadium"`
+		IDStadium string          `json:"IdStadium"`
 		Name      LocalizedString `json:"Name"`
-		IdCity    string          `json:"IdCity"`
+		IDCity    string          `json:"IdCity"`
 	}
 
 	StadiumsResponse []StadiumResponse
@@ -16,9 +16,9 @@ type (
 
 func (sr StadiumResponse) ToDomain() football.Stadium {
 	return football.Stadium{
-		StadiumID: stringToUint(sr.IdStadium),
+		StadiumID: stringToUint(sr.IDStadium),
 		Name:      sr.Name.Value(),
-		CityID:    stringToUint(sr.IdCity),
+		CityID:    stringToUint(sr.IDCity),
 	}
 }
 

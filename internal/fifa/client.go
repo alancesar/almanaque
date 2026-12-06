@@ -219,7 +219,7 @@ func (c Client) GetCountries() ([]football.Country, error) {
 // Country.CountryCode, e.g. "BRA".
 //
 // GET /countries/{countryCode}. The swagger calls this an ISO code, but it is
-// FIFA's own IdCountry; Country exposes the real ISO 3166 codes separately as
+// FIFA's own IDCountry; Country exposes the real ISO 3166 codes separately as
 // ISO2Code and ISO3Code.
 func (c Client) GetCountry(countryCode string) (football.Country, error) {
 	url := fmt.Sprintf("%s/countries/%s", c.BasePath, countryCode)
@@ -374,7 +374,7 @@ func stringToUint(value string) uint {
 }
 
 // stringPtrToUintPtr is stringToUint for FIFA's optional string IDs, such as a
-// match's Winner or a timeline event's IdTeam. nil survives as nil, so an
+// match's Winner or a timeline event's IDTeam. nil survives as nil, so an
 // absent ID stays distinguishable from ID 0.
 func stringPtrToUintPtr(value *string) *uint {
 	if value == nil {

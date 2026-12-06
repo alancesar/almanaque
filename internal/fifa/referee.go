@@ -8,8 +8,8 @@ import (
 
 type (
 	RefereeResponse struct {
-		IdReferee     string          `json:"IdReferee"`
-		IdAssociation string          `json:"IdAssociation"`
+		IDReferee     string          `json:"IdReferee"`
+		IDAssociation string          `json:"IdAssociation"`
 		Name          LocalizedString `json:"Name"`
 		Country       string          `json:"Country"`
 		BirthDate     time.Time       `json:"BirthDate"`
@@ -23,8 +23,8 @@ type (
 
 func (rr RefereeResponse) ToDomain() football.Referee {
 	return football.Referee{
-		RefereeID:       stringToUint(rr.IdReferee),
-		AssociationCode: rr.IdAssociation,
+		RefereeID:       stringToUint(rr.IDReferee),
+		AssociationCode: rr.IDAssociation,
 		Name:            rr.Name.Value(),
 		CountryCode:     rr.Country,
 		BirthDate:       rr.BirthDate,

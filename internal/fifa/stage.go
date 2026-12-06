@@ -8,10 +8,10 @@ import (
 
 type (
 	StageResponse struct {
-		IdStage       string          `json:"IdStage"`
+		IDStage       string          `json:"IdStage"`
 		Name          LocalizedString `json:"Name"`
-		IdSeason      string          `json:"IdSeason"`
-		IdCompetition string          `json:"IdCompetition"`
+		IDSeason      string          `json:"IdSeason"`
+		IDCompetition string          `json:"IdCompetition"`
 		StartDate     time.Time       `json:"StartDate"`
 		EndDate       time.Time       `json:"EndDate"`
 		Type          uint            `json:"Type"`
@@ -23,10 +23,10 @@ type (
 
 func (sr StageResponse) ToDomain() football.Stage {
 	return football.Stage{
-		StageID:       stringToUint(sr.IdStage),
-		SeasonID:      stringToUint(sr.IdSeason),
+		StageID:       stringToUint(sr.IDStage),
+		SeasonID:      stringToUint(sr.IDSeason),
 		Name:          sr.Name.Value(),
-		CompetitionID: stringToUint(sr.IdCompetition),
+		CompetitionID: stringToUint(sr.IDCompetition),
 		StartDate:     sr.StartDate,
 		EndDate:       sr.EndDate,
 		Type:          football.StageType(sr.Type),

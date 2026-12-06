@@ -4,7 +4,7 @@ import "fifa-dataset/pkg/football"
 
 type (
 	ConfederationResponse struct {
-		IdConfederation      string          `json:"IdConfederation"`
+		IDConfederation      string          `json:"IdConfederation"`
 		Name                 LocalizedString `json:"Name"`
 		ConfederationAcronym LocalizedString `json:"ConfederationAcronym"`
 		Country              string          `json:"Country"`
@@ -15,7 +15,7 @@ type (
 
 func (cr ConfederationResponse) ToDomain() football.Confederation {
 	return football.Confederation{
-		ConfederationCode: cr.IdConfederation,
+		ConfederationCode: cr.IDConfederation,
 		Name:              cr.Name.Value(),
 		Acronym:           cr.ConfederationAcronym.Value(),
 		CountryCode:       cr.Country,

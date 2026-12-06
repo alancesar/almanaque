@@ -4,7 +4,7 @@ import "fifa-dataset/pkg/football"
 
 type (
 	CityResponse struct {
-		IdCity  string `json:"IdCity"`
+		IDCity  string `json:"IdCity"`
 		Name    string `json:"Name"`
 		Country string `json:"Country"`
 	}
@@ -12,7 +12,7 @@ type (
 
 func (cr CityResponse) ToDomain() football.City {
 	return football.City{
-		CityID:      stringToUint(cr.IdCity),
+		CityID:      stringToUint(cr.IDCity),
 		Name:        cr.Name,
 		CountryCode: cr.Country,
 	}

@@ -4,7 +4,7 @@ import "fifa-dataset/pkg/football"
 
 type (
 	CountryResponse struct {
-		IdCountry     string          `json:"IdCountry"`
+		IDCountry     string          `json:"IdCountry"`
 		Name          string          `json:"Name"`
 		Alias         LocalizedString `json:"Alias"`
 		Iso3166Alpha2 string          `json:"Iso3166Alpha2"`
@@ -16,7 +16,7 @@ type (
 
 func (cr CountryResponse) ToDomain() football.Country {
 	return football.Country{
-		CountryCode: cr.IdCountry,
+		CountryCode: cr.IDCountry,
 		Name:        cr.Name,
 		Alias:       cr.Alias.Value(),
 		ISO2Code:    cr.Iso3166Alpha2,

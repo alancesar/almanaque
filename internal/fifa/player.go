@@ -8,8 +8,8 @@ import (
 
 type (
 	PlayerSquadResponse struct {
-		IdTeam     string          `json:"IdTeam"`
-		IdPlayer   string          `json:"IdPlayer"`
+		IDTeam     string          `json:"IdTeam"`
+		IDPlayer   string          `json:"IdPlayer"`
 		PlayerName LocalizedString `json:"PlayerName"`
 		ShortName  LocalizedString `json:"ShortName"`
 		JerseyNum  *uint           `json:"JerseyNum"`
@@ -17,21 +17,21 @@ type (
 		BirthDate  time.Time       `json:"BirthDate"`
 		Weight     float32         `json:"Weight"`
 		Height     float32         `json:"Height"`
-		IdCountry  string          `json:"IdCountry"`
+		IDCountry  string          `json:"IdCountry"`
 	}
 )
 
 func (pr PlayerSquadResponse) ToDomain(seasonID uint) football.SquadPlayer {
 	sp := football.SquadPlayer{
 		Player: football.Player{
-			PlayerID:  stringToUint(pr.IdPlayer),
+			PlayerID:  stringToUint(pr.IDPlayer),
 			Name:      pr.PlayerName.Value(),
 			ShortName: pr.ShortName.Value(),
 			BirthDate: pr.BirthDate,
 			Weight:    pr.Weight,
 			Height:    pr.Height,
 		},
-		TeamID:   stringToUint(pr.IdTeam),
+		TeamID:   stringToUint(pr.IDTeam),
 		SeasonID: seasonID,
 		Position: football.PlayerPosition(pr.Position),
 	}

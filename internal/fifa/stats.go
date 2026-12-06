@@ -13,10 +13,10 @@ type (
 		EndDate              time.Time       `json:"EndDate"`
 		GoalsPerMatch        float64         `json:"GoalsPerMatch"`
 		GoalsScored          uint            `json:"GoalsScored"`
-		IdSeason             string          `json:"IdSeason"`
+		IDSeason             string          `json:"IdSeason"`
 		MatchesPlayed        uint            `json:"MatchesPlayed"`
 		Name                 LocalizedString `json:"Name"`
-		PictureUrl           string          `json:"PictureUrl"`
+		PictureURL           string          `json:"PictureUrl"`
 		QualifiedTeams       uint            `json:"QualifiedTeams"`
 		RedCardsPerMatch     float64         `json:"RedCardsPerMatch"`
 		StartDate            time.Time       `json:"StartDate"`
@@ -24,14 +24,14 @@ type (
 	}
 
 	CompetitionStatsResponse struct {
-		IdCompetition string                `json:"IdCompetition"`
+		IDCompetition string                `json:"IdCompetition"`
 		SeasonStats   []SeasonStatsResponse `json:"SeasonStats"`
 	}
 )
 
 func (s SeasonStatsResponse) ToDomain() football.SeasonStats {
 	return football.SeasonStats{
-		SeasonID:            stringToUint(s.IdSeason),
+		SeasonID:            stringToUint(s.IDSeason),
 		Name:                s.Name.Value(),
 		AvgAttendance:       s.AverageAttendance,
 		AvgTotalAttempts:    s.AverageTotalAttempts,
@@ -53,7 +53,7 @@ func (c CompetitionStatsResponse) ToDomain() football.CompetitionStats {
 	}
 
 	return football.CompetitionStats{
-		CompetitionID: stringToUint(c.IdCompetition),
+		CompetitionID: stringToUint(c.IDCompetition),
 		SeasonStats:   stats,
 	}
 }

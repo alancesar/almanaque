@@ -8,10 +8,10 @@ import (
 
 type (
 	GroupResponse struct {
-		IdGroup       string          `json:"IdGroup"`
-		IdSeason      string          `json:"IdSeason"`
-		IdCompetition string          `json:"IdCompetition"`
-		IdStage       string          `json:"IdStage"`
+		IDGroup       string          `json:"IdGroup"`
+		IDSeason      string          `json:"IdSeason"`
+		IDCompetition string          `json:"IdCompetition"`
+		IDStage       string          `json:"IdStage"`
 		Name          LocalizedString `json:"Name"`
 		StartDate     time.Time       `json:"StartDate"`
 		EndDate       time.Time       `json:"EndDate"`
@@ -23,10 +23,10 @@ type (
 
 func (gr GroupResponse) ToDomain() football.Group {
 	return football.Group{
-		GroupID:       stringToUint(gr.IdGroup),
-		SeasonID:      stringToUint(gr.IdSeason),
-		CompetitionID: stringToUint(gr.IdCompetition),
-		StageID:       stringToUint(gr.IdStage),
+		GroupID:       stringToUint(gr.IDGroup),
+		SeasonID:      stringToUint(gr.IDSeason),
+		CompetitionID: stringToUint(gr.IDCompetition),
+		StageID:       stringToUint(gr.IDStage),
 		Name:          gr.Name.Value(),
 		StartDate:     gr.StartDate,
 		EndDate:       gr.EndDate,

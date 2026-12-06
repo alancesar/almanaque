@@ -4,7 +4,7 @@ import "fifa-dataset/pkg/football"
 
 type (
 	CompetitionResponse struct {
-		IdCompetition string          `json:"IdCompetition"`
+		IDCompetition string          `json:"IdCompetition"`
 		Name          LocalizedString `json:"Name"`
 		Gender        int             `json:"Gender"`
 	}
@@ -12,7 +12,7 @@ type (
 
 func (cr CompetitionResponse) ToDomain() football.Competition {
 	return football.Competition{
-		CompetitionID: stringToUint(cr.IdCompetition),
+		CompetitionID: stringToUint(cr.IDCompetition),
 		Name:          cr.Name.Value(),
 		Gender:        football.Gender(cr.Gender),
 	}
