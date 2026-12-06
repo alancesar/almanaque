@@ -186,7 +186,7 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 	}
 
 	if _, err := db.Exec(`TRUNCATE TABLE
-		match_substitution, match_booking, match_goal, match_player, match_timeline, match,
+		match_substitution, match_booking, match_goal, match_player, match,
 		squad_player, team, stadium, "group", stage, season, competition, confederation, country,
 		city, referee, player, failed_event
 		RESTART IDENTITY CASCADE`); err != nil {

@@ -7,7 +7,7 @@ const (
 	// MatchStatus values. Numbering and names follow FIFA's swagger spec
 	// exactly (docs/swagger_v1.json, CompetitionMatch.MatchStatus). They are
 	// prefixed with the type because FIFA's bare names collide across enums —
-	// Abandoned is also a MatchPeriod, Postponed also an EventType.
+	// Abandoned is also a MatchPeriod.
 	//
 	// 2, 5 and 6 are unassigned, and 99 sits outside the run, so a value of 2
 	// is as unrecognized as a value of 50.
