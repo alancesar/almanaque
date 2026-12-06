@@ -71,6 +71,10 @@ func (fakeChainEventPublisher) PublishSquadsFetched(context.Context, football.Se
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
 func TestBackfill_Execute(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
 	srv := newBackfillStub(t)
 	db := newBackfillDB(t)
 
