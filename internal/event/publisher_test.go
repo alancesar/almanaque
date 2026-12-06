@@ -12,10 +12,12 @@ import (
 	"github.com/ThreeDotsLabs/watermill/message"
 )
 
-type fakeMessagePublisher struct {
-	topics   []string
-	payloads [][]byte
-}
+type (
+	fakeMessagePublisher struct {
+		topics   []string
+		payloads [][]byte
+	}
+)
 
 func (f *fakeMessagePublisher) Publish(topic string, messages ...*message.Message) error {
 	for _, msg := range messages {

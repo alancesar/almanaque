@@ -343,6 +343,89 @@ func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDe
 	return p.saveTeamSheet(ctx, details.MatchKey, details.AwayTeam)
 }
 
+func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
+	if len(timeline.Events) == 0 {
+		return nil
+	}
+
+	for _, e := range timeline.Events {
+		if err := p.saveMatchEvent(ctx, entity.NewMatchEvent(timeline, e)); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) error {
+	m := entity.NewReferee(referee)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO referee (referee_id, association_code, name, country_code, birth_date, role, height, weight, created_at, updated_at)
+		VALUES (:referee_id, :association_code, :name, :country_code, :birth_date, :role, :height, :weight, now(), now())
+		ON CONFLICT (referee_id) DO NOTHING`, m)
+
+	return err
+}
+
+func (p Postgres) SaveStadium(ctx context.Context, stadium football.Stadium) error {
+	m := entity.NewStadium(stadium)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO stadium (stadium_id, name, city_id, created_at, updated_at)
+		VALUES (:stadium_id, :name, :city_id, now(), now())
+		ON CONFLICT (stadium_id) DO NOTHING`, m)
+
+	return err
+}
+
+func (p Postgres) SaveStage(ctx context.Context, stage football.Stage) error {
+	m := entity.NewStage(stage)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO stage (stage_id, season_id, competition_id, name, start_date, end_date, type, "order", created_at, updated_at)
+		VALUES (:stage_id, :season_id, :competition_id, :name, :start_date, :end_date, :type, :order, now(), now())
+		ON CONFLICT (stage_id) DO NOTHING`, m)
+
+	return err
+}
+
+func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
+	m := entity.NewTeam(team)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO team (team_id, country_code, association_code, confederation_code, name, display_name, short_name, gender, type, created_at, updated_at)
+		VALUES (:team_id, :country_code, :association_code, :confederation_code, :name, :display_name, :short_name, :gender, :type, now(), now())
+		ON CONFLICT (team_id) DO NOTHING`, m)
+
+	return err
+}
+
+func (p Postgres) SaveSeason(ctx context.Context, season football.Season) error {
+	m := entity.NewSeason(season)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO season (season_id, competition_id, name, abbreviation, created_at, updated_at)
+		VALUES (:season_id, :competition_id, :name, :abbreviation, now(), now())
+		ON CONFLICT (season_id) DO NOTHING`, m)
+
+	return err
+}
+
+func (p Postgres) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error {
+	m := entity.NewSquadPlayer(squadPlayer)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO squad_player (team_id, player_id, season_id, jersey_num, "position")
+		VALUES (:team_id, :player_id, :season_id, :jersey_num, :position)
+		ON CONFLICT (team_id, player_id, season_id) DO NOTHING`, m)
+
+	return err
+}
+
+func (p Postgres) SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error {
+	_, err := p.db.ExecContext(ctx, `
+		INSERT INTO failed_event (event_id, event_type, payload, reason, created_at)
+		VALUES ($1, $2, $3, $4, now())
+		ON CONFLICT (event_id) DO NOTHING`, eventID, eventType, payload, reason)
+
+	return err
+}
+
 func (p Postgres) saveTeamSheet(ctx context.Context, mk football.MatchKey, team football.TeamSheet) error {
 	key := entity.NewMatchDetailsKey(mk, team.TeamID)
 
@@ -452,20 +535,6 @@ func (p Postgres) saveMatchSubstitution(ctx context.Context, m entity.MatchSubst
 	return err
 }
 
-func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
-	if len(timeline.Events) == 0 {
-		return nil
-	}
-
-	for _, e := range timeline.Events {
-		if err := p.saveMatchEvent(ctx, entity.NewMatchEvent(timeline, e)); err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
 func (p Postgres) saveMatchEvent(ctx context.Context, m entity.MatchEvent) error {
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match_timeline (
@@ -490,75 +559,6 @@ func (p Postgres) saveMatchEvent(ctx context.Context, m entity.MatchEvent) error
 			description = EXCLUDED.description, position_x = EXCLUDED.position_x, position_y = EXCLUDED.position_y,
 			goal_position_y = EXCLUDED.goal_position_y, goal_position_z = EXCLUDED.goal_position_z,
 			updated_at = now()`, m)
-
-	return err
-}
-
-func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) error {
-	m := entity.NewReferee(referee)
-	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO referee (referee_id, association_code, name, country_code, birth_date, role, height, weight, created_at, updated_at)
-		VALUES (:referee_id, :association_code, :name, :country_code, :birth_date, :role, :height, :weight, now(), now())
-		ON CONFLICT (referee_id) DO NOTHING`, m)
-
-	return err
-}
-
-func (p Postgres) SaveStadium(ctx context.Context, stadium football.Stadium) error {
-	m := entity.NewStadium(stadium)
-	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO stadium (stadium_id, name, city_id, created_at, updated_at)
-		VALUES (:stadium_id, :name, :city_id, now(), now())
-		ON CONFLICT (stadium_id) DO NOTHING`, m)
-
-	return err
-}
-
-func (p Postgres) SaveStage(ctx context.Context, stage football.Stage) error {
-	m := entity.NewStage(stage)
-	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO stage (stage_id, season_id, competition_id, name, start_date, end_date, type, "order", created_at, updated_at)
-		VALUES (:stage_id, :season_id, :competition_id, :name, :start_date, :end_date, :type, :order, now(), now())
-		ON CONFLICT (stage_id) DO NOTHING`, m)
-
-	return err
-}
-
-func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
-	m := entity.NewTeam(team)
-	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO team (team_id, country_code, association_code, confederation_code, name, display_name, short_name, gender, type, created_at, updated_at)
-		VALUES (:team_id, :country_code, :association_code, :confederation_code, :name, :display_name, :short_name, :gender, :type, now(), now())
-		ON CONFLICT (team_id) DO NOTHING`, m)
-
-	return err
-}
-
-func (p Postgres) SaveSeason(ctx context.Context, season football.Season) error {
-	m := entity.NewSeason(season)
-	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO season (season_id, competition_id, name, abbreviation, created_at, updated_at)
-		VALUES (:season_id, :competition_id, :name, :abbreviation, now(), now())
-		ON CONFLICT (season_id) DO NOTHING`, m)
-
-	return err
-}
-
-func (p Postgres) SaveSquadPlayer(ctx context.Context, squadPlayer football.SquadPlayer) error {
-	m := entity.NewSquadPlayer(squadPlayer)
-	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO squad_player (team_id, player_id, season_id, jersey_num, "position")
-		VALUES (:team_id, :player_id, :season_id, :jersey_num, :position)
-		ON CONFLICT (team_id, player_id, season_id) DO NOTHING`, m)
-
-	return err
-}
-
-func (p Postgres) SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error {
-	_, err := p.db.ExecContext(ctx, `
-		INSERT INTO failed_event (event_id, event_type, payload, reason, created_at)
-		VALUES ($1, $2, $3, $4, now())
-		ON CONFLICT (event_id) DO NOTHING`, eventID, eventType, payload, reason)
 
 	return err
 }

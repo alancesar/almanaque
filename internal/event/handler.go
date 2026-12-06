@@ -37,6 +37,12 @@ func NewMatchSavedHandler(fetchDetails MatchDetailsFetcher) *MatchSavedHandler {
 	}
 }
 
+func NewSeasonEventHandler(exec SeasonExecutor) *SeasonEventHandler {
+	return &SeasonEventHandler{
+		exec: exec,
+	}
+}
+
 func (h MatchSavedHandler) Handle(msg *message.Message) error {
 	var evt domainevent.Match
 	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
@@ -44,12 +50,6 @@ func (h MatchSavedHandler) Handle(msg *message.Message) error {
 	}
 
 	return h.fetchDetails.Execute(msg.Context(), evt.Payload.MatchID)
-}
-
-func NewSeasonEventHandler(exec SeasonExecutor) *SeasonEventHandler {
-	return &SeasonEventHandler{
-		exec: exec,
-	}
 }
 
 func (h SeasonEventHandler) Handle(msg *message.Message) error {

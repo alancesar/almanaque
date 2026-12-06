@@ -14,17 +14,6 @@ func newWatermillAdapterTestAdapter(buf *bytes.Buffer) *WatermillAdapter {
 	return NewWatermillAdapter(slog.New(slog.NewJSONHandler(buf, &slog.HandlerOptions{Level: levelTrace})))
 }
 
-func decodeLine(t *testing.T, buf *bytes.Buffer) map[string]any {
-	t.Helper()
-
-	var record map[string]any
-	if err := json.Unmarshal(buf.Bytes(), &record); err != nil {
-		t.Fatalf("decode log line %q: %v", buf.String(), err)
-	}
-
-	return record
-}
-
 func TestWatermillAdapter_Error(t *testing.T) {
 	t.Parallel()
 
@@ -58,4 +47,15 @@ func TestWatermillAdapter_With(t *testing.T) {
 	if record["handler"] != "h" || record["msg"] != "hello" {
 		t.Errorf("unexpected record: %v", record)
 	}
+}
+
+func decodeLine(t *testing.T, buf *bytes.Buffer) map[string]any {
+	t.Helper()
+
+	var record map[string]any
+	if err := json.Unmarshal(buf.Bytes(), &record); err != nil {
+		t.Fatalf("decode log line %q: %v", buf.String(), err)
+	}
+
+	return record
 }
