@@ -1,0 +1,94 @@
+// Package match serves the endpoints of a single match: its record, its
+// lineups and events, and its timeline.
+package match
+
+import (
+	"context"
+	"net/http"
+
+	"fifa-dataset/internal/handler"
+	"fifa-dataset/pkg/football"
+
+	"github.com/go-chi/chi/v5"
+)
+
+type (
+	// Getter is the usecase behind a match record.
+	Getter interface {
+		Execute(ctx context.Context, matchID uint) (football.Match, error)
+	}
+
+	// DetailsGetter is the usecase behind a match's lineups and events.
+	DetailsGetter interface {
+		Execute(ctx context.Context, matchID uint) (football.MatchDetails, error)
+	}
+
+	// TimelineGetter is the usecase behind a match's penalties and assists.
+	TimelineGetter interface {
+		Execute(ctx context.Context, matchID uint) (football.MatchTimeline, error)
+	}
+
+	// Handler serves the match endpoints.
+	Handler struct {
+		responder *handler.Responder
+		match     Getter
+		details   DetailsGetter
+		timeline  TimelineGetter
+	}
+)
+
+// NewHandler returns a Handler backed by the given usecases.
+func NewHandler(responder *handler.Responder, match Getter, details DetailsGetter, timeline TimelineGetter) *Handler {
+	return &Handler{
+		responder: responder,
+		match:     match,
+		details:   details,
+		timeline:  timeline,
+	}
+}
+
+// Routes returns the match routes, to be mounted at /matches.
+func (h Handler) Routes() chi.Router {
+	r := chi.NewRouter()
+	r.Get("/{matchID}", h.Get)
+	r.Get("/{matchID}/details", h.Details)
+	r.Get("/{matchID}/timeline", h.Timeline)
+
+	return r
+}
+
+// Get serves a match record.
+func (h Handler) Get(w http.ResponseWriter, r *http.Request) {
+	matchID, err := handler.URLUint(r, "matchID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	m, err := h.match.Execute(r.Context(), matchID)
+	h.responder.Respond(w, r, m, err)
+}
+
+// Details serves a match's lineups, goals, bookings and substitutions.
+func (h Handler) Details(w http.ResponseWriter, r *http.Request) {
+	matchID, err := handler.URLUint(r, "matchID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	details, err := h.details.Execute(r.Context(), matchID)
+	h.responder.Respond(w, r, details, err)
+}
+
+// Timeline serves a match's penalties and assists.
+func (h Handler) Timeline(w http.ResponseWriter, r *http.Request) {
+	matchID, err := handler.URLUint(r, "matchID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	timeline, err := h.timeline.Execute(r.Context(), matchID)
+	h.responder.Respond(w, r, timeline, err)
+}
