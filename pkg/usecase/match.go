@@ -26,11 +26,22 @@ type (
 		PublishMatchesFetched(ctx context.Context, season football.Season) error
 	}
 
+	// MatchLister lists a season's stored matches.
+	MatchLister interface {
+		ListMatches(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error)
+	}
+
 	// FetchMatches saves the matches of a season and announces each one.
 	FetchMatches struct {
 		c MatchClient
 		r MatchRepository
 		p MatchEventPublisher
+	}
+
+	// ListMatches lists a season's matches in kickoff order, each with its
+	// teams, stadium, stage and group.
+	ListMatches struct {
+		r MatchLister
 	}
 )
 
@@ -41,6 +52,19 @@ func NewFetchMatches(c MatchClient, r MatchRepository, p MatchEventPublisher) *F
 		r: r,
 		p: p,
 	}
+}
+
+// NewListMatches wires a ListMatches from its repository.
+func NewListMatches(r MatchLister) *ListMatches {
+	return &ListMatches{
+		r: r,
+	}
+}
+
+// Execute returns the season's matches narrowed by the filter, or an error
+// wrapping football.ErrRecordNotFound when the season is unknown.
+func (uc ListMatches) Execute(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error) {
+	return uc.r.ListMatches(ctx, filter)
 }
 
 // Execute saves the matches of the season that are not stored yet and publishes a

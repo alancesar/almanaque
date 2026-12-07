@@ -25,11 +25,11 @@ new.
 | 01 Início               | `ListCompetitions()`                                                                              | `competition` + counts of `season`, `match`, `match_goal` (excluding shootout kicks)                                                                                         |
 | 02 Competição › Edições | `ListSeasons(competitionID)`                                                                      | `season`; champion = `winner_id` of the last Knockout-stage match; host = stadium → city → country                                                                           |
 | 03 Edição › Visão geral | `GetSeasonOverview(seasonID)`, `ListTopScorers(seasonID)`                                         | reuses `GetSeasonByID`; `stage` + `match` aggregates (goals, matches, attendance); `match_goal` minus own goals and minus `period = PenaltyShootout` + `player` + `team`      |
-| 04 Edição › Jogos       | `ListMatches(seasonID, stageID?, groupID?, teamID?)`                                              | `match` + `team` + `stadium` + `stage`; `local_date` groups by day                                                                                                           |
+| 04 Edição › Jogos       | `ListMatches(MatchFilter)`                                                                         | `match` + `team` + `stadium` + `stage`; `local_date` groups by day                                                                                                           |
 | 05 Edição › Grupos      | `GetGroupStandings(seasonID)`                                                                     | `"group"` + `match.regular_score_*` per `group_id` → P, W, D, L, GF, GA, GD, Pts (computed, not stored)                                                                      |
 | 06 Edição › Mata-mata   | `GetKnockoutBracket(seasonID)`                                                                    | `stage` (type = Knockout, ordered by `"order"`) + `match`, including `penalty_shootout_score_*` (only trustworthy once the 0–0 bug below is fixed)                            |
 | 07 Jogo (súmula)        | `GetMatchByID` (existing), `GetMatchDetails` (existing), `GetMatchTimeline(matchID)`              | `match`, `match_player` (lineup, captain, position, lineup x/y), `match_goal`, `match_booking`, `match_substitution`, `player` (names); `match_penalty`, `match_assist`      |
-| 08 Time na edição       | `GetTeamByID` (existing), `GetSquadByTeamAndSeasonID` (existing), `ListMatches(seasonID, teamID)` | `team`, `squad_player` (number, position), `player`; goals per player via `match_goal` (excluding shootout kicks)                                                            |
+| 08 Time na edição       | `GetTeamByID` (existing), `GetSquadByTeamAndSeasonID` (existing), `ListMatches(MatchFilter)`             | `team`, `squad_player` (number, position), `player`; goals per player via `match_goal` (excluding shootout kicks)                                                            |
 
 ## Findings From the Live API
 
@@ -161,11 +161,12 @@ The design works around these; revisit if the screens need more.
 - [x] `ListSeasons(competitionID)` (champion + host derivation)
 - [x] `GetSeasonOverview(seasonID)`
 - [x] `ListTopScorers(seasonID)` (no own goals, no shootout kicks)
-- [ ] `ListMatches(seasonID, stageID?, groupID?, teamID?)`
+- [x] `ListMatches(MatchFilter)` (`SeasonID` + optional `StageID`, `GroupID`, `TeamID`)
 - [x] `GetGroupStandings(seasonID)`
 - [x] `GetKnockoutBracket(seasonID)`
-- [ ] Read use cases in `pkg/usecase` composing the queries above, joining
-      `player` for names
+- [ ] Thin use cases over the existing repository reads the screens still call
+      directly: `GetMatchByID`, `GetMatchDetails`, `GetTeamByID`,
+      `GetSquadByTeamAndSeasonID`
 
 ### API
 
