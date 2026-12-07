@@ -2,13 +2,14 @@
 
 The planned frontend (browse competitions → editions → matches) is designed
 in Paper: [FIFA Dataset — Frontend](https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E).
-Desktop screens are implemented in `frontend/`; mobile and dark are pending.
+Desktop screens 01–08 are implemented in `frontend/`; 09–11 (Times, Estádios,
+Artilharia) are designed but not built; mobile and dark are pending.
 Stack: React + shadcn/ui + Tailwind v4, UI in PT-BR, light theme first.
 
 | Page          | Holds                                                                                                        |
 |---------------|--------------------------------------------------------------------------------------------------------------|
 | Fundamentos   | Tokens (Tailwind v4 names, shadcn semantics, dark values included) and the shadcn component sheet.           |
-| Desktop       | 8 screens at 1440: Início, Competição, Edição (Visão geral, Jogos, Grupos, Mata-mata), Jogo, Time na edição. |
+| Desktop       | 11 screens at 1440: Início, Competição, Edição (Visão geral, Jogos, Grupos, Mata-mata, Times, Estádios, Artilharia), Jogo, Time na edição. |
 | Mobile        | 3 screens at 390: Visão geral, Grupos, Jogo.                                                                 |
 | Mapa de dados | Screen → use case → tables. Mirrored below.                                                                  |
 
@@ -30,6 +31,9 @@ new.
 | 06 Edição › Mata-mata   | `GetKnockoutBracket(seasonID)`                                                                    | `stage` (type = Knockout, ordered by `"order"`) + `match`, including `penalty_shootout_score_*` (only trustworthy once the 0–0 bug below is fixed)                            |
 | 07 Jogo (súmula)        | `GetMatchByID` (existing), `GetMatchDetails` (existing), `GetMatchTimeline(matchID)`              | `match`, `match_player` (lineup, captain, position, lineup x/y), `match_goal`, `match_booking`, `match_substitution`, `player` (names); `match_penalty`, `match_assist`      |
 | 08 Time na edição       | `GetTeamByID` (existing), `GetSquadByTeamAndSeasonID` (existing), `ListMatches(MatchFilter)`             | `team`, `squad_player` (number, position), `player`; goals per player via `match_goal` (excluding shootout kicks)                                                            |
+| 09 Edição › Times       | `ListTeams(seasonID)`                                                                             | distinct teams of the season (FIFA `/competitions/teams/{idSeason}`, or `match`/`standing`) + `standing` for the campaign; coach: secondary source                           |
+| 10 Edição › Estádios    | `ListStadiums(seasonID)`                                                                          | `stadium` + `city` + `country`; matches and attendance (total, average) aggregated from `match.stadium_id`; capacity, opening year, photo, lat/long: secondary source        |
+| 11 Edição › Artilharia  | `ListTopScorers(seasonID)` (existing)                                                             | `season_top_scorer` + `player` + `team`; rank exactly as FIFA returns it; photo, position, age: secondary source                                                             |
 
 ## Findings From the Live API
 
@@ -128,6 +132,52 @@ The design works around these; revisit if the screens need more.
 - Coaches are sent (`Coaches`) but dropped on save, as are coach bookings
   (`PlayerID == nil` is skipped in `saveTeamSheet`).
 
+## Missing Edition Tabs
+
+The edition header (Paper › Desktop) lists **Times**, **Estádios** and
+**Artilharia**. They are designed as screens 09–11 (wireframes, Qatar 2022
+data; fields FIFA does not provide are dashed with a "2ª fonte" chip) but not
+implemented. Illustrative, not from the API: capacities, opening years,
+occupancy, coach names and ages. What the current data supports:
+
+| Tab        | Backend new                                        | Data new                                              |
+|------------|----------------------------------------------------|-------------------------------------------------------|
+| Artilharia | none                                               | none (more rankings optional, see below)              |
+| Times      | `ListTeams(seasonID)` (+ route)                    | optional: team goals ranking, per-team season stats   |
+| Estádios   | `ListStadiums(seasonID)` with aggregates (+ route) | capacity/photo: not available from FIFA, external only |
+
+Checked against `backend/docs/swagger_v1.json` and the live API (Qatar 2022,
+season `255711`):
+
+- **Artilharia**: `ListTopScorers(seasonID)` and `/seasons/{id}/top-scorers`
+  already return the full table (rank, player, team, matches, minutes, goals,
+  assists, penalty goals, attempts, attempts on target). The Visão geral screen
+  only shows the top 5; this tab is the full table, optionally filtered by
+  team. FIFA also has per-player rankings under
+  `/topseasonplayerstatistics/season/{id}/` (`topattempts`, `topcards`,
+  `toppasses`, `topsaver`, `topdefending`, `topdistancecovered`, `topattacks`)
+  for extra criteria; not ingested, not probed.
+- **Times**: group tables (`GetGroupStandings`), squad (`GetSquad`) and the
+  "Time na edição" screen (08) exist. Missing is the list of a season's teams.
+  FIFA has `/competitions/teams/{idSeason}` (32 teams, with confederation,
+  abbreviation, city), so it can replace deriving them from `match`/`standing`.
+  Also available, probed live:
+  - `/topseasonteamstatistics/season/{id}/topscorers`: goals ranking per team
+    (France 16, Argentina 15), with goals scored/conceded and on penalty.
+    `GoalsScoredInOpenPlay` and `GoalsOnSetPieces` come back `null`.
+  - `/seasonstatistics/season/{id}/team/{idTeam}`: ~100 statistics per team
+    (`Type` number, `Value`, `Rank`). No labels: the `Type` meanings are not in
+    the swagger and would have to be mapped by hand.
+- **Estádios**: only `stadium(name, city_id)` + city/country exist, and
+  `GetStadiumByID` has no HTTP route. FIFA's `/stadiums/season/{id}` and
+  `/stadiums/{id}` declare `Capacity`, `Latitude`, `Longitude`, `Built`,
+  `Turf`, `Street`, but **the live API returns them `null`** for all 8 Qatar
+  2022 stadiums; only name, city and `Roof` (`false`) come back. So the tab is
+  limited to what we have: name, city, country and aggregates over
+  `match.stadium_id` (matches, total/average attendance). Capacity and photo
+  would need an external source; `Properties.IdIFES` (e.g. `5047372`) could be
+  its key.
+
 ## TODO
 
 ### Bugs (ingestion)
@@ -190,6 +240,24 @@ The design works around these; revisit if the screens need more.
       page names; dev server proxies `/api` to `:8080`)
 - [x] Screens 01–08 (desktop). Match lineup already falls back to one row per
       line when `lineup_x/y` is absent
+- [x] Edition tabs Artilharia, Times, Estádios designed in Paper (screens
+      09–11, plus rows in Mapa de dados)
+- [x] Edition tabs Artilharia, Times, Estádios (screens 09–11): `ListTeams` /
+      `ListStadiums` use cases and `/seasons/{id}/teams` and `/stadiums`
+      routes, plus the three pages. Estádios has no capacity/photo (FIFA
+      returns them `null`; marked "2ª fonte")
+- [ ] Pick and integrate the secondary source for what FIFA does not return:
+      stadium capacity, opening year, photo and lat/long (key candidate:
+      `Properties.IdIFES`), player photo/position/age, team coach
+- [ ] Top scorer rank: FIFA's `Rank` is the rule and the tie-break differs per
+      edition (Qatar 2022 gives distinct ranks to players level on goals), so
+      show it as returned. Fix the comment on `TopScorer.Rank` in
+      `backend/pkg/football/top_scorer.go` ("players level on goals share a
+      rank") and check the `ORDER BY rank, goals DESC, player_id` in
+      `ListTopScorers` against other editions
+- [ ] Artilharia screen 11 lists ranks 4–10 only (the podium repeats the top
+      3); keep it that way. Other criteria tabs (Assistências, Finalizações,
+      Cartões, Defesas) are placeholders: only Gols has ingested data
 - [ ] Mobile: Visão geral, Grupos, Jogo
 - [ ] Dark theme (tokens already defined)
 - [ ] Match screen: fix France's formation in the Paper design (fallback

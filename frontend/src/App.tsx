@@ -8,6 +8,9 @@ import SeasonOverview from '@/pages/SeasonOverview'
 import SeasonMatches from '@/pages/SeasonMatches'
 import SeasonGroups from '@/pages/SeasonGroups'
 import SeasonKnockout from '@/pages/SeasonKnockout'
+import SeasonTeams from '@/pages/SeasonTeams'
+import SeasonStadiums from '@/pages/SeasonStadiums'
+import SeasonTopScorers from '@/pages/SeasonTopScorers'
 import MatchPage from '@/pages/Match'
 import TeamSeason from '@/pages/TeamSeason'
 
@@ -28,6 +31,9 @@ export default function App() {
               <Route path="seasons/:seasonId/matches" element={<SeasonMatches />} />
               <Route path="seasons/:seasonId/groups" element={<SeasonGroups />} />
               <Route path="seasons/:seasonId/knockout" element={<SeasonKnockout />} />
+              <Route path="seasons/:seasonId/teams" element={<SeasonTeams />} />
+              <Route path="seasons/:seasonId/stadiums" element={<SeasonStadiums />} />
+              <Route path="seasons/:seasonId/top-scorers" element={<SeasonTopScorers />} />
               <Route path="seasons/:seasonId/teams/:teamId" element={<TeamSeason />} />
               <Route path="matches/:matchId" element={<MatchPage />} />
             </Route>

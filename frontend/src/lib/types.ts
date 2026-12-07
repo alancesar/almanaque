@@ -86,9 +86,12 @@ export type TopScorerEntry = {
   team_id: number
   rank: number
   matches_played: number
+  minutes_played: number
   goals: number
   assists: number
   penalty_goals: number
+  attempts: number
+  attempts_on_target: number
   player: Player
   team: Team
 }
@@ -224,4 +227,29 @@ export type MatchAssist = {
 export type MatchTimeline = {
   penalties: MatchPenalty[] | null
   assists: MatchAssist[] | null
+}
+
+export type SeasonTeam = Team & {
+  group_id?: number
+  position: number
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  goals_for: number
+  goals_against: number
+  points: number
+  champion: boolean
+}
+
+export type StadiumSummary = {
+  stadium_id: number
+  name: string
+  city_id: number
+  city_name: string
+  country_code: string
+  country_name: string
+  matches: number
+  total_attendance: number
+  average_attendance: number
 }
