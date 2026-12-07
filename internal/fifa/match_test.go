@@ -65,6 +65,12 @@ func TestClient_GetMatches(t *testing.T) {
 		t.Errorf("PenaltyShootoutScore = %v, want nil", got[0].PenaltyShootoutScore)
 	}
 
+	// The 2022 calendar sends 0/0 instead of null without a shootout; got[1]
+	// mirrors that and must still read back as nil.
+	if got[1].PenaltyShootoutScore != nil {
+		t.Errorf("PenaltyShootoutScore = %v, want nil", got[1].PenaltyShootoutScore)
+	}
+
 	// Group A3 vs A4 (got[2]) ended in a draw: Winner is null.
 	if got[2].WinnerID != nil {
 		t.Errorf("Winner = %v, want nil", *got[2].WinnerID)

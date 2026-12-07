@@ -112,11 +112,15 @@ type (
 		// Order is the goal's 0-based position in FIFA's per-team Goals array.
 		// FIFA gives goals no ID, and a player can score more than once, so
 		// this is the only reliable way to tell two of a player's goals apart.
-		Order          uint        `json:"order"`
-		Type           GoalType    `json:"type"`
-		AssistPlayerID *uint       `json:"assist_player_id"`
-		Minute         string      `json:"minute"`
-		Period         MatchPeriod `json:"period"`
+		Order uint     `json:"order"`
+		Type  GoalType `json:"type"`
+		// ConcededGoalkeeperID is the goalkeeper who conceded the goal. It
+		// comes from FIFA's IdAssistPlayer, which in 2022 holds the beaten
+		// goalkeeper (not an assister) and in 2026 is null. Real assists are
+		// MatchAssist.
+		ConcededGoalkeeperID *uint       `json:"conceded_goalkeeper_id"`
+		Minute               string      `json:"minute"`
+		Period               MatchPeriod `json:"period"`
 	}
 
 	// MatchBookingDetails is a card shown during a match, to a player, a coach or a

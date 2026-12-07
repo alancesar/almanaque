@@ -248,13 +248,13 @@ func (pdr PlayersDetailResponse) ToDomain() []football.MatchPlayerDetails {
 // ToDomain maps the response to its domain entity.
 func (gr GoalResponse) ToDomain(order uint) football.MatchGoalDetails {
 	return football.MatchGoalDetails{
-		TeamID:         stringToUint(gr.IDTeam),
-		PlayerID:       stringToUint(gr.IDPlayer),
-		Order:          order,
-		Type:           football.GoalType(gr.Type),
-		AssistPlayerID: stringPtrToUintPtr(gr.IDAssistPlayer),
-		Minute:         gr.Minute,
-		Period:         football.MatchPeriod(gr.Period),
+		TeamID:               stringToUint(gr.IDTeam),
+		PlayerID:             stringToUint(gr.IDPlayer),
+		Order:                order,
+		Type:                 football.GoalType(gr.Type),
+		ConcededGoalkeeperID: stringPtrToUintPtr(gr.IDAssistPlayer),
+		Minute:               gr.Minute,
+		Period:               football.MatchPeriod(gr.Period),
 	}
 }
 

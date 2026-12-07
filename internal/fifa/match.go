@@ -79,7 +79,10 @@ func (mr MatchResponse) ToDomain() football.Match {
 		MatchNumber:     mr.MatchNumber,
 	}
 
-	if mr.HomeTeamPenaltyScore != nil && mr.AwayTeamPenaltyScore != nil {
+	// The 2022 calendar sends 0/0 instead of null for matches that never
+	// reached a shootout, so only the result type tells the two apart.
+	if football.ResultType(mr.ResultType) == football.ResultTypePenaltyShootout &&
+		mr.HomeTeamPenaltyScore != nil && mr.AwayTeamPenaltyScore != nil {
 		m.PenaltyShootoutScore = &football.Score{
 			Home: *mr.HomeTeamPenaltyScore,
 			Away: *mr.AwayTeamPenaltyScore,

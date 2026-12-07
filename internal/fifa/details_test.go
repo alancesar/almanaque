@@ -65,13 +65,13 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		t.Fatalf("len(HomeTeam.Goals) = %d, want 2", len(homeTeam.Goals))
 	}
 	assertEqual(t, homeTeam.Goals[0], football.MatchGoalDetails{
-		TeamID:         43922,
-		PlayerID:       229397,
-		Order:          0,
-		Type:           football.GoalTypeGoal,
-		AssistPlayerID: new(uint(339117)),
-		Minute:         "35'",
-		Period:         football.FirstHalf,
+		TeamID:               43922,
+		PlayerID:             229397,
+		Order:                0,
+		Type:                 football.GoalTypeGoal,
+		ConcededGoalkeeperID: new(uint(339117)),
+		Minute:               "35'",
+		Period:               football.FirstHalf,
 	})
 	assertEqual(t, homeTeam.Goals[1].Order, uint(1))
 
@@ -150,13 +150,13 @@ func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
 		t.Fatalf("len(AwayTeam.Goals) = %d, want 1", len(awayTeam.Goals))
 	}
 	assertEqual(t, awayTeam.Goals[0], football.MatchGoalDetails{
-		TeamID:         43922,
-		PlayerID:       448252,
-		Order:          0,
-		Type:           football.GoalTypeOwn,
-		AssistPlayerID: new(uint(308300)),
-		Minute:         "77'",
-		Period:         football.SecondHalf,
+		TeamID:               43922,
+		PlayerID:             448252,
+		Order:                0,
+		Type:                 football.GoalTypeOwn,
+		ConcededGoalkeeperID: new(uint(308300)),
+		Minute:               "77'",
+		Period:               football.SecondHalf,
 	})
 }
 

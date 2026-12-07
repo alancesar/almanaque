@@ -45,9 +45,9 @@ goal) and `400021543` (2026 final, ESP–ARG, extra time, `ResultType 3`).
   nowhere, and shootout kick order is only approximate (minutes repeat).
 - **Real assists.** In 2022, `IdAssistPlayer` is the *conceding goalkeeper*
   on every goal (Di María 36' → Lloris; Mbappé 81' → E. Martínez); in 2026
-  it is `null`. `MatchGoalDetails.AssistPlayerID` /
-  `match_goal.assist_player_id` therefore mean "beaten goalkeeper", not
-  assist.
+  it is `null`. `MatchGoalDetails.ConcededGoalkeeperID` /
+  `match_goal.conceded_goalkeeper_id` (renamed from `AssistPlayerID` /
+  `assist_player_id`) therefore mean "beaten goalkeeper", not assist.
 
 ### Decision: ingest a slice of the timeline
 
@@ -114,16 +114,16 @@ The design works around these; revisit if the screens need more.
 
 ### Bugs (ingestion)
 
-- [ ] `PenaltyShootoutScore` is `&{0,0}` on matches without a shootout: the
+- [x] `PenaltyShootoutScore` is `&{0,0}` on matches without a shootout: the
       2022 calendar sends `0`/`0` instead of `null` (59 of 64 matches; 2026
       sends `null`). Set it only when `ResultType == PenaltyShootout`
       (`internal/fifa/match.go:82`).
-- [ ] Own goals round-trip to the wrong team sheet: FIFA nests an own goal
+- [x] Own goals round-trip to the wrong team sheet: FIFA nests an own goal
       under the credited team with `IdTeam` = scorer's team; save keeps that,
       but `appendGoalsInTeamSheet` groups by `PlayerTeamID`, so CAN–MAR
       (`400235479`) reads back 0–3 instead of 1–2. Add a DB round-trip test.
-- [ ] Rename/document `AssistPlayerID` as the beaten goalkeeper (or drop it):
-      real assists now live in `match_assist`.
+- [x] Rename `AssistPlayerID` to `ConcededGoalkeeperID` (migration 2): real
+      assists live in `match_assist`.
 
 ### Ingestion (new)
 
