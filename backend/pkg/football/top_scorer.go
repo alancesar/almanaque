@@ -7,8 +7,10 @@ type (
 		SeasonID uint `json:"season_id"`
 		PlayerID uint `json:"player_id"`
 		TeamID   uint `json:"team_id"`
-		// Rank is FIFA's position in the table; players level on goals share
-		// a rank.
+		// Rank is FIFA's position in the table, stored as returned. Its
+		// tie-break between players level on goals is FIFA's and differs per
+		// edition (Qatar 2022 gives them distinct ranks), so don't derive it
+		// from Goals.
 		Rank             uint `json:"rank"`
 		MatchesPlayed    uint `json:"matches_played"`
 		MinutesPlayed    uint `json:"minutes_played"`
