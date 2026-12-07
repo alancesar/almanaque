@@ -1,0 +1,70 @@
+package match_test
+
+import (
+	"context"
+	"io"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+
+	"fifa-dataset/internal/handler"
+	"fifa-dataset/internal/handler/match"
+	"fifa-dataset/pkg/football"
+)
+
+type (
+	fakeGetter struct{}
+
+	fakeDetails struct{}
+
+	fakeTimeline struct{}
+)
+
+func (fakeGetter) Execute(_ context.Context, matchID uint) (football.Match, error) {
+	if matchID == 1 {
+		return football.Match{}, football.ErrRecordNotFound
+	}
+
+	return football.Match{}, nil
+}
+
+func (fakeDetails) Execute(context.Context, uint) (football.MatchDetails, error) {
+	return football.MatchDetails{}, nil
+}
+
+func (fakeTimeline) Execute(context.Context, uint) (football.MatchTimeline, error) {
+	return football.MatchTimeline{}, nil
+}
+
+func TestHandler_Routes(t *testing.T) {
+	t.Parallel()
+
+	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := match.NewHandler(responder, fakeGetter{}, fakeDetails{}, fakeTimeline{}).Routes()
+
+	tests := []struct {
+		target string
+		status int
+	}{
+		{"/400128145", http.StatusOK},
+		{"/400128145/details", http.StatusOK},
+		{"/400128145/timeline", http.StatusOK},
+		{"/1", http.StatusNotFound},
+		{"/abc", http.StatusBadRequest},
+		{"/abc/timeline", http.StatusBadRequest},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.target, func(t *testing.T) {
+			t.Parallel()
+
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.target, nil))
+
+			if rec.Code != tt.status {
+				t.Errorf("status = %d, want %d", rec.Code, tt.status)
+			}
+		})
+	}
+}

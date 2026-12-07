@@ -10,6 +10,8 @@ responses into clean domain entities.
 | `internal/fifa`          | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
 | `internal/database`      | Persistence. `Postgres` repository (sqlx); db entities in `internal/database/entity`.       |
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
+| `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
+| `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL schema migrations, run by `golang-migrate` from `bootstrap.go` at startup. |

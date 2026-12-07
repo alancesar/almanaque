@@ -172,8 +172,15 @@ The design works around these; revisit if the screens need more.
 
 ### API
 
-- [ ] `cmd/api`: thin HTTP/JSON over the read use cases (same "no logic"
-      rule as `Client`)
+- [x] `cmd/api`: thin HTTP/JSON over the read use cases (same "no logic"
+      rule as `Client`). chi + chi/render; handlers in
+      `internal/handler/{competition,season,match,team}`, wiring in
+      `internal/router`. Routes: `/competitions`,
+      `/competitions/{id}/seasons`, `/seasons/{id}/{overview,top-scorers,standings,bracket,matches}`
+      (`matches` takes `stage_id`, `group_id`, `team_id`), `/matches/{id}`
+      (+ `/details`, `/timeline`), `/teams/{id}`,
+      `/teams/{id}/seasons/{id}/squad`, `/healthz`. No CORS yet: add
+      `go-chi/cors` or a Vite proxy when the frontend scaffold starts
 
 ### Frontend
 
