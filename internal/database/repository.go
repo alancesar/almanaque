@@ -536,16 +536,16 @@ func (p Postgres) saveMatchGoal(ctx context.Context, m entity.MatchGoal) error {
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match_goal (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
-			player_id, player_team_id, type, assist_player_id, minute, period
+			player_id, player_team_id, type, conceded_goalkeeper_id, minute, period
 		) VALUES (
 			:match_id, :competition_id, :season_id, :stage_id, :group_id, :team_id, :sequence,
-			:player_id, :player_team_id, :type, :assist_player_id, :minute, :period
+			:player_id, :player_team_id, :type, :conceded_goalkeeper_id, :minute, :period
 		)
 		ON CONFLICT (match_id, team_id, sequence) DO UPDATE SET
 			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
 			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
 			player_id = EXCLUDED.player_id, player_team_id = EXCLUDED.player_team_id,
-			type = EXCLUDED.type, assist_player_id = EXCLUDED.assist_player_id,
+			type = EXCLUDED.type, conceded_goalkeeper_id = EXCLUDED.conceded_goalkeeper_id,
 			minute = EXCLUDED.minute, period = EXCLUDED.period`, m)
 
 	return err

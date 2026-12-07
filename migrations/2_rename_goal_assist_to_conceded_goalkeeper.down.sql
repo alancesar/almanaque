@@ -1,0 +1,2 @@
+ALTER TABLE match_goal RENAME CONSTRAINT fk_match_goal_conceded_goalkeeper TO fk_match_goal_assist_player;
+ALTER TABLE match_goal RENAME COLUMN conceded_goalkeeper_id TO assist_player_id;

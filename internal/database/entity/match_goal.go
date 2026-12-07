@@ -17,11 +17,11 @@ type (
 		// team's Goals array FIFA nested the entry under), while
 		// PlayerTeamID names the team the player who put the ball in the
 		// net actually plays for.
-		PlayerTeamID   uint   `db:"player_team_id"`
-		Type           string `db:"type"`
-		AssistPlayerID *uint  `db:"assist_player_id"`
-		Minute         string `db:"minute"`
-		Period         string `db:"period"`
+		PlayerTeamID         uint   `db:"player_team_id"`
+		Type                 string `db:"type"`
+		ConcededGoalkeeperID *uint  `db:"conceded_goalkeeper_id"`
+		Minute               string `db:"minute"`
+		Period               string `db:"period"`
 	}
 )
 
@@ -37,8 +37,8 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 		Period:          g.Period.String(),
 	}
 
-	if g.AssistPlayerID != nil {
-		goal.AssistPlayerID = g.AssistPlayerID
+	if g.ConcededGoalkeeperID != nil {
+		goal.ConcededGoalkeeperID = g.ConcededGoalkeeperID
 	}
 
 	return goal
@@ -47,13 +47,13 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 // ToDomain maps the database row back to its domain entity.
 func (mg MatchGoal) ToDomain() football.MatchGoalDetails {
 	return football.MatchGoalDetails{
-		TeamID:         mg.PlayerTeamID,
-		PlayerID:       mg.PlayerID,
-		Order:          mg.Order,
-		Type:           football.ParseGoalType(mg.Type),
-		AssistPlayerID: mg.AssistPlayerID,
-		Minute:         mg.Minute,
-		Period:         football.ParseMatchPeriod(mg.Period),
+		TeamID:               mg.PlayerTeamID,
+		PlayerID:             mg.PlayerID,
+		Order:                mg.Order,
+		Type:                 football.ParseGoalType(mg.Type),
+		ConcededGoalkeeperID: mg.ConcededGoalkeeperID,
+		Minute:               mg.Minute,
+		Period:               football.ParseMatchPeriod(mg.Period),
 	}
 }
 
