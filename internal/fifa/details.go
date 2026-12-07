@@ -90,6 +90,8 @@ type (
 		ShortName     LocalizedString `json:"ShortName"`
 		Position      uint            `json:"Position"`
 		FieldStatus   uint            `json:"FieldStatus"`
+		LineupX       *float32        `json:"LineupX"`
+		LineupY       *float32        `json:"LineupY"`
 	}
 
 	// StaffResponse is FIFA's staff payload.
@@ -224,7 +226,18 @@ func (sr StaffsResponse) ToDomain() []football.MatchStaffDetails {
 
 // ToDomain maps the response to its domain entity.
 func (pdr PlayerDetailResponse) ToDomain(order uint) football.MatchPlayerDetails {
+	var lineupX, lineupY float32
+	if pdr.LineupX != nil {
+		lineupX = *pdr.LineupX
+	}
+
+	if pdr.LineupY != nil {
+		lineupY = *pdr.LineupY
+	}
+
 	return football.MatchPlayerDetails{
+		LineupX:     lineupX,
+		LineupY:     lineupY,
 		Order:       order,
 		PlayerID:    stringToUint(pdr.IDPlayer),
 		ShirtNumber: pdr.ShirtNumber,

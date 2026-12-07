@@ -84,6 +84,11 @@ type (
 		Captain     bool              `json:"captain"`
 		Position    PlayerPosition    `json:"position"`
 		FieldStatus PlayerFieldStatus `json:"field_status"`
+		// LineupX and LineupY are the starter's pitch coordinates on FIFA's grid
+		// (x 2-18, y 1-12, goalkeeper at the bottom). 0 means absent: substitutes
+		// and every 2026 match carry none, and no real starter sits at 0.
+		LineupX float32 `json:"lineup_x"`
+		LineupY float32 `json:"lineup_y"`
 	}
 
 	// MatchCoachDetails is a coach listed for a team in a match.

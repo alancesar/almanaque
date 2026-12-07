@@ -59,6 +59,8 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		Captain:     false,
 		Position:    football.Goalkeeper,
 		FieldStatus: football.PlayerFieldStatusIn,
+		LineupX:     10,
+		LineupY:     1,
 	})
 
 	if len(homeTeam.Goals) != 2 {
