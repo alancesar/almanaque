@@ -28,6 +28,10 @@ type (
 
 	fakeBracket struct{}
 
+	fakeTeams struct{}
+
+	fakeStadiums struct{}
+
 	fakeMatches struct {
 		filter football.MatchFilter
 	}
@@ -47,6 +51,14 @@ func (fakeStandings) Execute(context.Context, uint) ([]football.GroupStanding, e
 }
 
 func (fakeBracket) Execute(context.Context, uint) ([]football.KnockoutStage, error) {
+	return nil, nil
+}
+
+func (fakeTeams) Execute(context.Context, uint) ([]football.SeasonTeam, error) {
+	return nil, nil
+}
+
+func (fakeStadiums) Execute(context.Context, uint) ([]football.StadiumSummary, error) {
 	return nil, nil
 }
 
@@ -104,7 +116,7 @@ func TestHandler_Overview(t *testing.T) {
 func TestHandler_Lists_RenderEmptyArray(t *testing.T) {
 	t.Parallel()
 
-	for _, path := range []string{"top-scorers", "standings", "bracket", "matches"} {
+	for _, path := range []string{"top-scorers", "standings", "bracket", "matches", "teams", "stadiums"} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 
@@ -155,10 +167,25 @@ func TestHandler_Matches_Filter(t *testing.T) {
 	}
 }
 
+func TestHandler_TeamsAndStadiums_BadID(t *testing.T) {
+	t.Parallel()
+
+	for _, path := range []string{"teams", "stadiums"} {
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, newServer(&fakeOverview{}, &fakeMatches{}), "/abc/"+path)
+			if rec.Code != http.StatusBadRequest {
+				t.Errorf("status = %d, want 400", rec.Code)
+			}
+		})
+	}
+}
+
 func newServer(overview *fakeOverview, matches *fakeMatches) http.Handler {
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	return season.NewHandler(responder, overview, fakeTopScorers{}, fakeStandings{}, fakeBracket{}, matches).Routes()
+	return season.NewHandler(responder, overview, fakeTopScorers{}, fakeStandings{}, fakeBracket{}, matches, fakeTeams{}, fakeStadiums{}).Routes()
 }
 
 func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {

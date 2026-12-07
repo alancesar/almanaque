@@ -1,5 +1,6 @@
 // Package season serves the endpoints scoped to one edition: its overview,
-// top scorers, group standings, knockout bracket and matches.
+// top scorers, group standings, knockout bracket, matches, teams and
+// stadiums.
 package season
 
 import (
@@ -38,6 +39,16 @@ type (
 		Execute(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error)
 	}
 
+	// TeamLister is the usecase behind a season's teams.
+	TeamLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.SeasonTeam, error)
+	}
+
+	// StadiumLister is the usecase behind a season's stadiums.
+	StadiumLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.StadiumSummary, error)
+	}
+
 	// Handler serves the season endpoints.
 	Handler struct {
 		responder  *handler.Responder
@@ -46,6 +57,8 @@ type (
 		standings  StandingsGetter
 		bracket    BracketGetter
 		matches    MatchLister
+		teams      TeamLister
+		stadiums   StadiumLister
 	}
 )
 
@@ -57,6 +70,8 @@ func NewHandler(
 	standings StandingsGetter,
 	bracket BracketGetter,
 	matches MatchLister,
+	teams TeamLister,
+	stadiums StadiumLister,
 ) *Handler {
 	return &Handler{
 		responder:  responder,
@@ -65,6 +80,8 @@ func NewHandler(
 		standings:  standings,
 		bracket:    bracket,
 		matches:    matches,
+		teams:      teams,
+		stadiums:   stadiums,
 	}
 }
 
@@ -76,6 +93,8 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/{seasonID}/standings", h.Standings)
 	r.Get("/{seasonID}/bracket", h.Bracket)
 	r.Get("/{seasonID}/matches", h.Matches)
+	r.Get("/{seasonID}/teams", h.Teams)
+	r.Get("/{seasonID}/stadiums", h.Stadiums)
 
 	return r
 }
@@ -139,6 +158,30 @@ func (h Handler) Matches(w http.ResponseWriter, r *http.Request) {
 
 	matches, err := h.matches.Execute(r.Context(), filter)
 	handler.RespondList(h.responder, w, r, matches, err)
+}
+
+// Teams serves the teams that played a season.
+func (h Handler) Teams(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	teams, err := h.teams.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, teams, err)
+}
+
+// Stadiums serves the stadiums a season played at.
+func (h Handler) Stadiums(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	stadiums, err := h.stadiums.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, stadiums, err)
 }
 
 func filterFromRequest(r *http.Request) (football.MatchFilter, error) {

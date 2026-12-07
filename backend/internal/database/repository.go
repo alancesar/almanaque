@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"sort"
 
 	"fifa-dataset/internal/database/entity"
 	"fifa-dataset/pkg/football"
@@ -348,6 +349,110 @@ func (p Postgres) ListTopScorers(ctx context.Context, seasonID uint) ([]football
 	}
 
 	return scorers, nil
+}
+
+// ListSeasonTeams returns the teams that played a season, ordered by group,
+// position and name, each with its line in the stored group table when it has
+// one. An unknown season returns an empty slice.
+func (p Postgres) ListSeasonTeams(ctx context.Context, seasonID uint) ([]football.SeasonTeam, error) {
+	var teamIDs []uint
+	if err := p.db.SelectContext(ctx, &teamIDs, `
+		SELECT home_team_id FROM match WHERE season_id = $1 AND home_team_id > 0
+		UNION
+		SELECT away_team_id FROM match WHERE season_id = $1 AND away_team_id > 0`, seasonID); err != nil {
+		return nil, err
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Standing
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT s.* FROM standing s
+		JOIN stage st ON st.stage_id = s.stage_id
+		WHERE s.season_id = $1
+		ORDER BY st."order" DESC`, seasonID); err != nil {
+		return nil, err
+	}
+
+	standings := make(map[uint]football.Standing, len(rows))
+	for _, row := range rows {
+		standings[row.TeamID] = row.ToDomain()
+	}
+
+	var championID *uint
+	if err := p.db.GetContext(ctx, &championID,
+		`SELECT champion_team_id FROM season WHERE season_id = $1`, seasonID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+
+	result := make([]football.SeasonTeam, 0, len(teams))
+
+	for _, team := range teams {
+		standing := standings[team.TeamID]
+		result = append(result, football.SeasonTeam{
+			Team:         team,
+			GroupID:      standing.GroupID,
+			Position:     standing.Position,
+			Played:       standing.Played,
+			Won:          standing.Won,
+			Drawn:        standing.Drawn,
+			Lost:         standing.Lost,
+			GoalsFor:     standing.GoalsFor,
+			GoalsAgainst: standing.GoalsAgainst,
+			Points:       standing.Points,
+			Champion:     championID != nil && *championID == team.TeamID,
+		})
+	}
+
+	sort.Slice(result, func(i, j int) bool {
+		a, b := result[i], result[j]
+
+		switch {
+		case (a.GroupID == nil) != (b.GroupID == nil):
+			return a.GroupID != nil
+		case a.GroupID != nil && *a.GroupID != *b.GroupID:
+			return *a.GroupID < *b.GroupID
+		case a.Position != b.Position:
+			return a.Position < b.Position
+		case a.Name != b.Name:
+			return a.Name < b.Name
+		default:
+			return a.TeamID < b.TeamID
+		}
+	})
+
+	return result, nil
+}
+
+// ListStadiumSummaries returns the stadiums a season played matches at, by
+// name, with their city, country, number of matches and attendance. Matches
+// without a stadium are left out. An unknown season returns an empty slice.
+func (p Postgres) ListStadiumSummaries(ctx context.Context, seasonID uint) ([]football.StadiumSummary, error) {
+	var rows []entity.StadiumSummary
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT s.stadium_id, coalesce(s.name, '') AS name, coalesce(s.city_id, 0) AS city_id,
+			coalesce(c.name, '') AS city_name,
+			coalesce(co.country_code, '') AS country_code, coalesce(co.name, '') AS country_name,
+			count(*) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
+		FROM match m
+		JOIN stadium s ON s.stadium_id = m.stadium_id
+		LEFT JOIN city c ON c.city_id = s.city_id
+		LEFT JOIN country co ON co.country_code = c.country_code
+		WHERE m.season_id = $1 AND m.stadium_id <> 0
+		GROUP BY s.stadium_id, s.name, s.city_id, c.name, co.country_code, co.name
+		ORDER BY s.name, s.stadium_id`, seasonID); err != nil {
+		return nil, err
+	}
+
+	stadiums := make([]football.StadiumSummary, len(rows))
+	for i, row := range rows {
+		stadiums[i] = row.ToDomain()
+	}
+
+	return stadiums, nil
 }
 
 // ListGroupStandings returns the stored table of every group of a season, in
