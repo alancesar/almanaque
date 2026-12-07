@@ -173,8 +173,10 @@ func (p Player) ToDomain() football.Player { ... } // entity -> domain
 schema: every table, primary key, and foreign key, hand-written (no
 `AutoMigrate`). `migrations/migrations.go` embeds the directory via
 `go:embed` so `bootstrap.go` can run `golang-migrate` against it at startup
-without depending on the directory existing on disk. Add new migrations as
-`N_description.up.sql` (+ matching `.down.sql`), numbered sequentially.
+without depending on the directory existing on disk. While the app is in
+development, edit `1_schema.up.sql` / `1_schema.down.sql` in place instead of
+adding new migrations; any database that already ran version 1 must be
+recreated.
 
 ## Adding an Endpoint
 

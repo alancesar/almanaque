@@ -231,7 +231,9 @@ CREATE TABLE match_goal (
     player_id bigint,
     player_team_id bigint,
     type text,
-    assist_player_id bigint,
+    -- FIFA's IdAssistPlayer on a goal: the goalkeeper who conceded it in 2022,
+    -- null in 2026. Not an assist; real assists live in match_assist.
+    conceded_goalkeeper_id bigint,
     minute text,
     period text
 );
@@ -413,8 +415,8 @@ ALTER TABLE match_goal ADD CONSTRAINT fk_match_goal_player
     FOREIGN KEY (player_id) REFERENCES player (player_id);
 ALTER TABLE match_goal ADD CONSTRAINT fk_match_goal_player_team
     FOREIGN KEY (player_team_id) REFERENCES team (team_id);
-ALTER TABLE match_goal ADD CONSTRAINT fk_match_goal_assist_player
-    FOREIGN KEY (assist_player_id) REFERENCES player (player_id);
+ALTER TABLE match_goal ADD CONSTRAINT fk_match_goal_conceded_goalkeeper
+    FOREIGN KEY (conceded_goalkeeper_id) REFERENCES player (player_id);
 
 ALTER TABLE match_booking ADD CONSTRAINT fk_match_booking_match
     FOREIGN KEY (match_id) REFERENCES match (match_id);
