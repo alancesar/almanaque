@@ -2,8 +2,8 @@
 
 The planned frontend (browse competitions → editions → matches) is designed
 in Paper: [FIFA Dataset — Frontend](https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E).
-Design only so far — no frontend code or read API exists yet. Target stack:
-React + shadcn/ui + Tailwind v4, UI in PT-BR, light theme first.
+Desktop screens are implemented in `frontend/`; mobile and dark are pending.
+Stack: React + shadcn/ui + Tailwind v4, UI in PT-BR, light theme first.
 
 | Page          | Holds                                                                                                        |
 |---------------|--------------------------------------------------------------------------------------------------------------|
@@ -184,9 +184,13 @@ The design works around these; revisit if the screens need more.
 
 ### Frontend
 
-- [ ] Scaffold React + shadcn/ui + Tailwind v4; import the Fundamentos tokens
-- [ ] Screens 01–08 (desktop)
+- [x] Scaffold React + shadcn/ui + Tailwind v4; import the Fundamentos tokens
+      (`frontend/`, Vite + React Router + TanStack Query, npm; body font is
+      Inter, which is what the Paper screens render, not the Geist the token
+      page names; dev server proxies `/api` to `:8080`)
+- [x] Screens 01–08 (desktop). Match lineup already falls back to one row per
+      line when `lineup_x/y` is absent
 - [ ] Mobile: Visão geral, Grupos, Jogo
 - [ ] Dark theme (tokens already defined)
-- [ ] Match screen: lineup fallback without `LineupX/Y`; drop `MatchTime`;
-      fix France's formation in the Paper design
+- [ ] Match screen: fix France's formation in the Paper design (fallback
+      lineup done, `MatchTime` is not rendered)

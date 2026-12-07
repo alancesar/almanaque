@@ -1,0 +1,118 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Badge } from '@/components/ui/badge'
+import { EditionHeader } from '@/components/EditionHeader'
+import { Flag } from '@/components/Flag'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useMatches } from '@/lib/api'
+import { dayKey, fmtTime, fmtWeekday, groupName, stageName, stageShort, teamName, winnerOf } from '@/lib/format'
+import type { MatchEntry } from '@/lib/types'
+
+const ALL = 'all'
+
+function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger className="h-9 w-[200px]">
+        <span className="text-muted-foreground">{label}</span>
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value={ALL}>Todos</SelectItem>
+        {options.map(([v, l]) => (
+          <SelectItem key={v} value={v}>{l}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
+
+export function MatchRow({ m }: { m: MatchEntry }) {
+  const w = winnerOf(m)
+  const pen = m.penalty_shootout_score
+  const cls = (id: number) => (w === null || w === id ? 'font-semibold' : 'text-muted-foreground')
+  return (
+    <div className="grid h-14 grid-cols-[56px_268px_112px_268px_140px_220px_72px] items-center gap-0 border-b border-border text-sm">
+      <span className="text-muted-foreground">{fmtTime(m.local_date)}</span>
+      <span className={`flex items-center justify-end gap-2 ${cls(m.home_team.team_id)}`}>
+        {teamName(m.home)} <Flag code={m.home.country_code} />
+      </span>
+      <span className="text-center">
+        <span className="font-display text-2xl font-extrabold">{m.regular_score.home} – {m.regular_score.away}</span>
+        {pen && <span className="block text-xs leading-none text-muted-foreground">pên. {pen.home}–{pen.away}</span>}
+      </span>
+      <span className={`flex items-center gap-2 ${cls(m.away_team.team_id)}`}>
+        <Flag code={m.away.country_code} /> {teamName(m.away)}
+      </span>
+      <span className="pl-4"><Badge variant="secondary">{m.group ? groupName(m.group.name) : stageShort(m.stage)}</Badge></span>
+      <span className="truncate text-muted-foreground">{m.stadium.name}</span>
+      <Link to={`/matches/${m.match_id}`} className="text-right font-medium">Súmula →</Link>
+    </div>
+  )
+}
+
+export default function SeasonMatches() {
+  const seasonId = Number(useParams().seasonId)
+  const matches = useMatches(seasonId)
+  const [stage, setStage] = useState(ALL)
+  const [group, setGroup] = useState(ALL)
+  const [team, setTeam] = useState(ALL)
+  const [mode, setMode] = useState<'date' | 'stage'>('date')
+
+  const all = matches.data ?? []
+  const stages = new Map(all.map((m) => [String(m.stage_id), m.stage]))
+  const groups = new Map(all.filter((m) => m.group).map((m) => [String(m.group!.group_id), m.group!]))
+  const teams = new Map(all.flatMap((m) => [m.home, m.away]).map((t) => [String(t.team_id), t]))
+
+  const filtered = all
+    .filter((m) => stage === ALL || String(m.stage_id) === stage)
+    .filter((m) => group === ALL || String(m.group_id) === group)
+    .filter((m) => team === ALL || [m.home_team.team_id, m.away_team.team_id].map(String).includes(team))
+    .sort((a, b) => b.date.localeCompare(a.date))
+
+  const sections = new Map<string, { title: string; note: string; items: MatchEntry[]; order: number }>()
+  for (const m of filtered) {
+    const key = mode === 'date' ? dayKey(m.local_date) : String(m.stage_id)
+    const sec = sections.get(key) ?? {
+      title: mode === 'date' ? fmtWeekday(m.local_date).replace(/^./, (c) => c.toUpperCase()) : stageName(m.stage),
+      note: '',
+      items: [],
+      order: m.stage.order,
+    }
+    sec.items.push(m)
+    sec.note = `${sec.items.length} ${sec.items.length === 1 ? 'jogo' : 'jogos'}${mode === 'date' ? ' · horário local' : ''}`
+    sections.set(key, sec)
+  }
+  const ordered = [...sections.values()].sort((a, b) => (mode === 'stage' ? b.order - a.order : 0))
+
+  return (
+    <main className="pb-16">
+      <EditionHeader seasonId={seasonId} />
+      <div className="page-x mt-8 flex items-center justify-between">
+        <div className="flex gap-3">
+          <FilterSelect label="Fase" value={stage} onChange={setStage} options={[...stages].sort((a, b) => a[1].order - b[1].order).map(([v, s]) => [v, stageName(s)])} />
+          <FilterSelect label="Grupo" value={group} onChange={setGroup} options={[...groups].sort((a, b) => a[1].order - b[1].order).map(([v, g]) => [v, groupName(g.name)])} />
+          <FilterSelect label="Time" value={team} onChange={setTeam} options={[...teams].map(([v, t]) => [v, teamName(t)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))} />
+        </div>
+        <Tabs value={mode} onValueChange={(v) => setMode(v as 'date' | 'stage')}>
+          <TabsList>
+            <TabsTrigger value="date">Por data</TabsTrigger>
+            <TabsTrigger value="stage">Por fase</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      </div>
+      <div className="page-x mt-6 space-y-10">
+        {ordered.map((sec) => (
+          <section key={sec.title}>
+            <div className="flex items-baseline justify-between border-b-2 border-foreground pb-2">
+              <h2 className="font-display-title text-2xl leading-none">{sec.title}</h2>
+              <span className="text-sm text-muted-foreground">{sec.note}</span>
+            </div>
+            {sec.items.map((m) => <MatchRow key={m.match_id} m={m} />)}
+          </section>
+        ))}
+      </div>
+    </main>
+  )
+}

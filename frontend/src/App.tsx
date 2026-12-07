@@ -1,0 +1,39 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { Layout } from '@/components/Layout'
+import { TooltipProvider } from '@/components/ui/tooltip'
+import Home from '@/pages/Home'
+import Competition from '@/pages/Competition'
+import SeasonOverview from '@/pages/SeasonOverview'
+import SeasonMatches from '@/pages/SeasonMatches'
+import SeasonGroups from '@/pages/SeasonGroups'
+import SeasonKnockout from '@/pages/SeasonKnockout'
+import MatchPage from '@/pages/Match'
+import TeamSeason from '@/pages/TeamSeason'
+
+const queryClient = new QueryClient({
+  defaultOptions: { queries: { staleTime: 5 * 60_000, retry: 1, refetchOnWindowFocus: false } },
+})
+
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<Layout />}>
+              <Route index element={<Home />} />
+              <Route path="competitions/:competitionId" element={<Competition />} />
+              <Route path="seasons/:seasonId" element={<SeasonOverview />} />
+              <Route path="seasons/:seasonId/matches" element={<SeasonMatches />} />
+              <Route path="seasons/:seasonId/groups" element={<SeasonGroups />} />
+              <Route path="seasons/:seasonId/knockout" element={<SeasonKnockout />} />
+              <Route path="seasons/:seasonId/teams/:teamId" element={<TeamSeason />} />
+              <Route path="matches/:matchId" element={<MatchPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  )
+}
