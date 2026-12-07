@@ -13,8 +13,12 @@ type (
 		CompetitionID uint      `db:"competition_id"`
 		Name          string    `db:"name"`
 		Abbreviation  string    `db:"abbreviation"`
-		CreatedAt     time.Time `db:"created_at"`
-		UpdatedAt     time.Time `db:"updated_at"`
+		StartDate     time.Time `db:"start_date"`
+		EndDate       time.Time `db:"end_date"`
+		// ChampionTeamID is nil until the season's winner is known.
+		ChampionTeamID *uint     `db:"champion_team_id"`
+		CreatedAt      time.Time `db:"created_at"`
+		UpdatedAt      time.Time `db:"updated_at"`
 	}
 )
 
@@ -25,6 +29,8 @@ func NewSeason(s football.Season) Season {
 		CompetitionID: s.CompetitionID,
 		Name:          s.Name,
 		Abbreviation:  s.Abbreviation,
+		StartDate:     s.StartDate,
+		EndDate:       s.EndDate,
 	}
 }
 
@@ -40,6 +46,8 @@ func (s Season) ToDomain() football.Season {
 		CompetitionID: s.CompetitionID,
 		Name:          s.Name,
 		Abbreviation:  s.Abbreviation,
+		StartDate:     s.StartDate,
+		EndDate:       s.EndDate,
 		HostTeams:     []uint{},
 		Members:       []string{},
 	}

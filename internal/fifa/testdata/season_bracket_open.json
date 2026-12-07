@@ -1,0 +1,18 @@
+{
+  "IdSeason": "255711",
+  "IdCompetition": "17",
+  "IdConfederation": null,
+  "Abbreviation": "FWC 2022",
+  "Name": [
+    {
+      "Locale": "en-GB",
+      "Description": "FIFA World Cup Qatar 2022™"
+    }
+  ],
+  "ShortName": [],
+  "KnockoutStages": [],
+  "GroupsStages": [],
+  "Winner": null,
+  "Properties": null,
+  "IsUpdateable": null
+}

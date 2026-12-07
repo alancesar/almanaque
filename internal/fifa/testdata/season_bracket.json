@@ -1,0 +1,169 @@
+{
+  "IdSeason": "255711",
+  "IdCompetition": "17",
+  "IdConfederation": null,
+  "Abbreviation": "FWC 2022",
+  "Name": [
+    {
+      "Locale": "en-GB",
+      "Description": "FIFA World Cup Qatar 2022™"
+    }
+  ],
+  "ShortName": [],
+  "KnockoutStages": [
+    {
+      "IdStage": "285077",
+      "SequenceOrder": 6,
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Final"
+        }
+      ],
+      "Groups": [],
+      "Matches": [
+        {
+          "IdSeason": "255711",
+          "IdStage": "285077",
+          "IdGroup": null,
+          "IdMatch": "400128145",
+          "Date": "2022-12-18T15:00:00Z",
+          "LocalDate": "2022-12-18T18:00:00Z",
+          "Stadium": {
+            "IdStadium": "400090323",
+            "Name": [
+              {
+                "Locale": "en-GB",
+                "Description": "Lusail Stadium"
+              }
+            ],
+            "Capacity": null,
+            "WebAddress": null,
+            "Built": null,
+            "Roof": false,
+            "Turf": null,
+            "IdCity": "400157371",
+            "CityName": [
+              {
+                "Locale": "en-GB",
+                "Description": "Al Daayen"
+              }
+            ],
+            "IdCountry": "QAT",
+            "PostalCode": null,
+            "Street": null,
+            "Email": null,
+            "Fax": null,
+            "Phone": null,
+            "AffiliationCountry": null,
+            "AffiliationRegion": null,
+            "Latitude": null,
+            "Longitude": null,
+            "Length": null,
+            "Width": null,
+            "Properties": {
+              "IdIFES": "5047371"
+            },
+            "IsUpdateable": null
+          },
+          "TeamA": "400128143",
+          "TeamB": "400128142",
+          "PlaceHolderA": "W61",
+          "PlaceHolderB": "W62",
+          "HomeTeam": {
+            "Score": 3,
+            "Side": null,
+            "IdTeam": "43922",
+            "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/ARG",
+            "IdCountry": "ARG",
+            "Tactics": "4-3-3",
+            "TeamType": 1,
+            "AgeType": 7,
+            "TeamName": [
+              {
+                "Locale": "en-GB",
+                "Description": "Argentina"
+              }
+            ],
+            "Abbreviation": "ARG",
+            "ShortClubName": "Argentina",
+            "FootballType": 0,
+            "Gender": 1,
+            "IdAssociation": "ARG"
+          },
+          "AwayTeam": {
+            "Score": 3,
+            "Side": null,
+            "IdTeam": "43946",
+            "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/FRA",
+            "IdCountry": "FRA",
+            "Tactics": "4-3-3",
+            "TeamType": 1,
+            "AgeType": 7,
+            "TeamName": [
+              {
+                "Locale": "en-gb",
+                "Description": "France"
+              }
+            ],
+            "Abbreviation": "FRA",
+            "ShortClubName": "France",
+            "FootballType": 0,
+            "Gender": 1,
+            "IdAssociation": "FRA"
+          },
+          "HomeTeamScore": 3,
+          "AwayTeamScore": 3,
+          "HomeTeamAggregateScore": null,
+          "AwayTeamAggregateScore": null,
+          "HomeTeamPenaltyScore": 4,
+          "AwayTeamPenaltyScore": 2,
+          "MatchTime": "0'",
+          "TimeDefined": null,
+          "MatchTimeStatus": 10,
+          "MatchStatus": 0,
+          "ResultType": 2,
+          "Winner": "43922",
+          "MatchNumber": 64
+        }
+      ]
+    }
+  ],
+  "GroupsStages": [
+    {
+      "IdStage": "285063",
+      "SequenceOrder": 1,
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "First stage"
+        }
+      ],
+      "Groups": [],
+      "Matches": []
+    }
+  ],
+  "Winner": {
+    "Score": 3,
+    "Side": null,
+    "IdTeam": "43922",
+    "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/ARG",
+    "IdCountry": "ARG",
+    "Tactics": "4-3-3",
+    "TeamType": 1,
+    "AgeType": 7,
+    "TeamName": [
+      {
+        "Locale": "en-GB",
+        "Description": "Argentina"
+      }
+    ],
+    "Abbreviation": "ARG",
+    "ShortClubName": "Argentina",
+    "FootballType": 0,
+    "Gender": 1,
+    "IdAssociation": "ARG"
+  },
+  "Properties": null,
+  "IsUpdateable": null
+}

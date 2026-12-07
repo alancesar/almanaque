@@ -1,5 +1,7 @@
 package football
 
+import "time"
+
 // Gender values. Numbering and names follow FIFA's swagger spec exactly
 // (docs/swagger_v1.json, Competition.Gender). FIFA's unknown sits at 9999
 // rather than 0.
@@ -54,6 +56,10 @@ type (
 		Name          string `json:"name"`
 		// Abbreviation is FIFA's short code for the season, e.g. "FWC 2026".
 		Abbreviation string `json:"abbreviation"`
+		// StartDate and EndDate bound the season, from its first kick-off to
+		// its last day.
+		StartDate time.Time `json:"start_date"`
+		EndDate   time.Time `json:"end_date"`
 		// HostTeams holds the national side(s) hosting the season — three of
 		// them for the 2026 World Cup. Empty when a competition has no host.
 		HostTeams []uint `json:"host_teams"`

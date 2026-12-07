@@ -79,6 +79,24 @@ timeline has no lineup coordinates, so the pitch still depends on
 `LineupX`/`LineupY` (below) and its fallback. Running scores per goal and per
 period are computed from `match_goal` without shootout kicks.
 
+### FIFA endpoints the read side stores
+
+Instead of deriving everything in SQL, `FetchSeasonSummary`, `FetchStandings`
+and `FetchTopScorers` (consumer groups on `MATCHES_FETCHED`) store what FIFA
+already computes. Probed live against Qatar 2022 and 2026:
+
+| Endpoint | Stored in | Replaces |
+|----------|-----------|----------|
+| `GET /seasons/{id}` | `season.start_date/end_date`, `season_host_team` | host derived from stadium → city → country |
+| `GET /seasonbracket/season/{id}` (`Winner`) | `season.champion_team_id` | champion derived from the last Knockout match |
+| `GET /competitionstatistics/competition/{id}` | `season_stats` | goals/matches/attendance aggregates |
+| `GET /standings/season/{id}/stage/{stage}` | `standing` | group tables computed from `match` |
+| `GET /topseasonplayerstatistics/season/{id}/topscorers` | `season_top_scorer` | top scorers computed from `match_goal` (FIFA already leaves out shootout kicks) |
+
+Not stored: the bracket's matches (already in `match`) and standings'
+`MatchResults` (null). `ListCompetitions` stays SQL: FIFA's
+`/competitions/all` has no counts. Existing databases: re-run the producer.
+
 ### Data quirks the read side must handle
 
 - **Shootout kicks are in `Goals`** with `Period = PenaltyShootout` (11).
@@ -141,11 +159,11 @@ The design works around these; revisit if the screens need more.
 - [x] `GetMatchTimeline(matchID)` (penalties in kick order, shootout + in-game, plus assists)
 - [x] `ListCompetitions`
 - [x] `ListSeasons(competitionID)` (champion + host derivation)
-- [ ] `GetSeasonOverview(seasonID)`
-- [ ] `ListTopScorers(seasonID)` (no own goals, no shootout kicks)
+- [x] `GetSeasonOverview(seasonID)`
+- [x] `ListTopScorers(seasonID)` (no own goals, no shootout kicks)
 - [ ] `ListMatches(seasonID, stageID?, groupID?, teamID?)`
-- [ ] `GetGroupStandings(seasonID)`
-- [ ] `GetKnockoutBracket(seasonID)`
+- [x] `GetGroupStandings(seasonID)`
+- [x] `GetKnockoutBracket(seasonID)`
 - [ ] Read use cases in `pkg/usecase` composing the queries above, joining
       `player` for names
 

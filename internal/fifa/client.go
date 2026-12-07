@@ -309,6 +309,57 @@ func (c Client) GetStatsByCompetitionID(competitionID uint) (football.Competitio
 	return response.ToDomain(), nil
 }
 
+// GetStandings returns the table of a group or league stage, one line per team
+// with its group.
+//
+// GET /standings/season/{idSeason}/stage/{idStage}?count=500. The count lifts a
+// page size that would cut a stage with many groups short; this client does
+// not follow continuation tokens (see SearchResponse). A stage that is not a
+// group or league stage has no table.
+func (c Client) GetStandings(seasonID, stageID uint) ([]football.Standing, error) {
+	url := fmt.Sprintf("%s/standings/season/%d/stage/%d?count=500", c.BasePath, seasonID, stageID)
+
+	var response SearchResponse[StandingsResponse]
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Results.ToDomain(), nil
+}
+
+// GetTopScorers returns a season's scoring table: FIFA's own count of goals
+// (shootout kicks left out) and assists per player.
+//
+// GET /topseasonplayerstatistics/season/{idSeason}/topscorers. Answers with a
+// bare object, not the paged envelope. Qatar 2022 (255711) has 117 scorers,
+// Mbappé first with 8.
+func (c Client) GetTopScorers(seasonID uint) ([]football.TopScorer, error) {
+	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topscorers", c.BasePath, seasonID)
+
+	var response TopScorersResponse
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.ToDomain(), nil
+}
+
+// GetSeasonChampionID returns the ID of the team that won the season, or nil
+// while it has none (a season in progress, or an old edition without a bracket
+// winner).
+//
+// GET /seasonbracket/season/{idSeason}. Only the bracket's Winner is read.
+func (c Client) GetSeasonChampionID(seasonID uint) (*uint, error) {
+	url := fmt.Sprintf("%s/seasonbracket/season/%d", c.BasePath, seasonID)
+
+	var response SeasonBracketResponse
+	if err := c.doGet(url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.ChampionID(), nil
+}
+
 // GetMatchTimeline returns the penalties and real assists of a match, taken
 // from its event-by-event timeline. The rest of the timeline (passes,
 // throw-ins, cards, substitutions) is dropped: cards and substitutions already

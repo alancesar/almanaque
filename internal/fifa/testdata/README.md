@@ -37,6 +37,10 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 | `timeline_post.json` | `/timelines/400128132` | `Event` filtered to types 0, 1, 6, 7, 8, 26, 34, 39, 40, 41, 43, 46, 51, 60, 65, plus the 2 events after each assist (`1`) | 20 K |
 | `timeline_own_goal.json` | `/timelines/400235479` | `Event` filtered to types 0, 1, 6, 7, 8, 26, 34, 39, 40, 41, 43, 46, 51, 60, 65, plus the 2 events after each assist (`1`) | 8 K |
 | `timeline_1990.json` | `/timelines/103` | None | 12 K |
+| `standings.json` | `/standings/season/255711/stage/285063` | `Results` filtered to Group C (4 of 32 teams) | 10 K |
+| `top_scorers.json` | `/topseasonplayerstatistics/season/255711/topscorers` | `PlayerStatsList` trimmed to the first 3 of 117 | 2 K |
+| `season_bracket.json` | `/seasonbracket/season/255711` | last stage of each of `KnockoutStages`/`GroupsStages`, one match each, `Groups` emptied; `Winner` (Argentina) untouched | 4 K |
+| `season_bracket_open.json` | `/seasonbracket/season/255711` | `Winner` set to `null` and both stage lists emptied, standing in for a season without a winner | 1 K |
 
 ## Notes
 
