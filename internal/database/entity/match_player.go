@@ -9,13 +9,15 @@ type (
 		// Order is the player's 0-based position in FIFA's per-team Players
 		// array. It's part of the primary key because FIFA gives players no ID
 		// within a match.
-		Order       uint   `db:"sequence"`
-		PlayerID    uint   `db:"player_id"`
-		ShirtNumber uint   `db:"shirt_number"`
-		Status      string `db:"status"`
-		Captain     bool   `db:"captain"`
-		Position    string `db:"position"`
-		FieldStatus string `db:"field_status"`
+		Order       uint    `db:"sequence"`
+		PlayerID    uint    `db:"player_id"`
+		ShirtNumber uint    `db:"shirt_number"`
+		Status      string  `db:"status"`
+		Captain     bool    `db:"captain"`
+		Position    string  `db:"position"`
+		FieldStatus string  `db:"field_status"`
+		LineupX     float32 `db:"lineup_x"`
+		LineupY     float32 `db:"lineup_y"`
 	}
 )
 
@@ -30,6 +32,8 @@ func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPla
 		Captain:         p.Captain,
 		Position:        p.Position.String(),
 		FieldStatus:     p.FieldStatus.String(),
+		LineupX:         p.LineupX,
+		LineupY:         p.LineupY,
 	}
 }
 
@@ -43,6 +47,8 @@ func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
 		Captain:     mp.Captain,
 		Position:    football.ParsePlayerPosition(mp.Position),
 		FieldStatus: football.ParsePlayerFieldStatus(mp.FieldStatus),
+		LineupX:     mp.LineupX,
+		LineupY:     mp.LineupY,
 	}
 }
 

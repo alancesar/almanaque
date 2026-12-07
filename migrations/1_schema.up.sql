@@ -220,7 +220,9 @@ CREATE TABLE match_player (
     status text,
     captain boolean,
     "position" text,
-    field_status text
+    field_status text,
+    lineup_x real,
+    lineup_y real
 );
 
 ALTER TABLE match_player ADD CONSTRAINT match_player_pkey PRIMARY KEY (match_id, team_id, sequence, player_id);

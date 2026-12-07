@@ -151,8 +151,11 @@ The design works around these; revisit if the screens need more.
       assists
 - [x] `FetchMatchTimeline` on its own `MATCH_SAVED` consumer group. Existing
       databases: re-run the producer to backfill
-- [ ] `LineupX`/`LineupY` on `MatchPlayerDetails` + `match_player` (new
-      migration)
+- [x] `LineupX`/`LineupY` on `MatchPlayerDetails` + `match_player` (in
+      `1_schema`; `0` = absent). FIFA's grid is x 2–18, y 1–12, goalkeeper at
+      y = 1 and attackers at y = 12; substitutes and 2026 carry none, so the
+      pitch fallback below is still needed. Existing databases: recreate and
+      re-run the producer
 
 ### Read side (Go)
 

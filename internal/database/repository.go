@@ -1006,17 +1006,18 @@ func (p Postgres) saveMatchPlayer(ctx context.Context, m entity.MatchPlayer) err
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO match_player (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
-			player_id, shirt_number, status, captain, "position", field_status
+			player_id, shirt_number, status, captain, "position", field_status, lineup_x, lineup_y
 		) VALUES (
 			:match_id, :competition_id, :season_id, :stage_id, :group_id, :team_id, :sequence,
-			:player_id, :shirt_number, :status, :captain, :position, :field_status
+			:player_id, :shirt_number, :status, :captain, :position, :field_status, :lineup_x, :lineup_y
 		)
 		ON CONFLICT (match_id, team_id, sequence, player_id) DO UPDATE SET
 			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
 			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
 			shirt_number = EXCLUDED.shirt_number, status = EXCLUDED.status,
 			captain = EXCLUDED.captain, "position" = EXCLUDED."position",
-			field_status = EXCLUDED.field_status`, m)
+			field_status = EXCLUDED.field_status,
+			lineup_x = EXCLUDED.lineup_x, lineup_y = EXCLUDED.lineup_y`, m)
 
 	return err
 }
