@@ -249,12 +249,13 @@ season `255711`):
 - [ ] Pick and integrate the secondary source for what FIFA does not return:
       stadium capacity, opening year, photo and lat/long (key candidate:
       `Properties.IdIFES`), player photo/position/age, team coach
-- [ ] Top scorer rank: FIFA's `Rank` is the rule and the tie-break differs per
+- [x] Top scorer rank: FIFA's `Rank` is the rule and the tie-break differs per
       edition (Qatar 2022 gives distinct ranks to players level on goals), so
-      show it as returned. Fix the comment on `TopScorer.Rank` in
-      `backend/pkg/football/top_scorer.go` ("players level on goals share a
-      rank") and check the `ORDER BY rank, goals DESC, player_id` in
-      `ListTopScorers` against other editions
+      show it as returned. The comment on `TopScorer.Rank` is fixed and the
+      `ORDER BY rank, goals DESC, player_id` in `ListTopScorers` was checked
+      against 15 editions (1930–2026): FIFA's list already comes sorted by
+      rank then goals; repeated ranks only appear in the tail of 2022 and 2026
+      (1 and 0 goals), where `player_id` is a deterministic tie-break
 - [ ] Artilharia screen 11 lists ranks 4–10 only (the podium repeats the top
       3); keep it that way. Other criteria tabs (Assistências, Finalizações,
       Cartões, Defesas) are placeholders: only Gols has ingested data
