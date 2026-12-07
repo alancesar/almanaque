@@ -17,10 +17,20 @@ type (
 		SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error
 	}
 
+	// MatchTimelineReader reads a stored match's penalties and assists.
+	MatchTimelineReader interface {
+		GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error)
+	}
+
 	// FetchMatchTimeline saves a match's penalties and assists.
 	FetchMatchTimeline struct {
 		c MatchTimelineClient
 		r MatchTimelineRepository
+	}
+
+	// GetMatchTimeline reads a match's stored penalties, in kick order, and assists.
+	GetMatchTimeline struct {
+		r MatchTimelineReader
 	}
 )
 
@@ -28,6 +38,13 @@ type (
 func NewFetchMatchTimeline(c MatchTimelineClient, r MatchTimelineRepository) *FetchMatchTimeline {
 	return &FetchMatchTimeline{
 		c: c,
+		r: r,
+	}
+}
+
+// NewGetMatchTimeline wires a GetMatchTimeline from its repository.
+func NewGetMatchTimeline(r MatchTimelineReader) *GetMatchTimeline {
+	return &GetMatchTimeline{
 		r: r,
 	}
 }
@@ -43,4 +60,9 @@ func (uc FetchMatchTimeline) Execute(ctx context.Context, matchID uint) error {
 	}
 
 	return uc.r.SaveMatchTimeline(ctx, timeline)
+}
+
+// Execute returns the stored penalties and assists of a match.
+func (uc GetMatchTimeline) Execute(ctx context.Context, matchID uint) (football.MatchTimeline, error) {
+	return uc.r.GetMatchTimeline(ctx, matchID)
 }
