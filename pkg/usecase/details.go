@@ -19,10 +19,20 @@ type (
 		GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error)
 	}
 
+	// MatchDetailsReader reads a stored match's details.
+	MatchDetailsReader interface {
+		GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error)
+	}
+
 	// FetchMatchDetails saves a match's details unless they are already stored.
 	FetchMatchDetails struct {
 		c MatchDetailsClient
 		r MatchDetailsRepository
+	}
+
+	// GetMatchDetails reads both team sheets of a stored match.
+	GetMatchDetails struct {
+		r MatchDetailsReader
 	}
 )
 
@@ -32,6 +42,19 @@ func NewFetchMatchDetails(c MatchDetailsClient, r MatchDetailsRepository) *Fetch
 		c: c,
 		r: r,
 	}
+}
+
+// NewGetMatchDetails wires a GetMatchDetails from its repository.
+func NewGetMatchDetails(r MatchDetailsReader) *GetMatchDetails {
+	return &GetMatchDetails{
+		r: r,
+	}
+}
+
+// Execute returns the match's details, or an error wrapping
+// football.ErrRecordNotFound when it is unknown.
+func (uc GetMatchDetails) Execute(ctx context.Context, matchID uint) (football.MatchDetails, error) {
+	return uc.r.GetMatchDetails(ctx, matchID)
 }
 
 // Execute fetches and saves the details of a match, skipping the fetch when they

@@ -41,6 +41,16 @@ type (
 		GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error)
 	}
 
+	// TeamReader reads a stored team.
+	TeamReader interface {
+		GetTeamByID(ctx context.Context, teamID uint) (football.Team, error)
+	}
+
+	// SquadReader reads a team's stored squad for a season.
+	SquadReader interface {
+		GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error)
+	}
+
 	// SquadEventPublisher announces that a season's squads have been fetched.
 	SquadEventPublisher interface {
 		PublishSquadsFetched(ctx context.Context, season football.Season) error
@@ -54,6 +64,16 @@ type (
 		p  SquadEventPublisher
 		tc map[uint]bool
 	}
+
+	// GetTeam reads a stored team.
+	GetTeam struct {
+		r TeamReader
+	}
+
+	// GetSquad reads a team's stored squad for a season.
+	GetSquad struct {
+		r SquadReader
+	}
 )
 
 // NewFetchSquads wires a FetchSquads from its client, repository and publisher.
@@ -64,6 +84,31 @@ func NewFetchSquads(c SquadClient, r SquadRepository, p SquadEventPublisher) *Fe
 		p:  p,
 		tc: make(map[uint]bool),
 	}
+}
+
+// NewGetTeam wires a GetTeam from its repository.
+func NewGetTeam(r TeamReader) *GetTeam {
+	return &GetTeam{
+		r: r,
+	}
+}
+
+// NewGetSquad wires a GetSquad from its repository.
+func NewGetSquad(r SquadReader) *GetSquad {
+	return &GetSquad{
+		r: r,
+	}
+}
+
+// Execute returns the team, or an error wrapping football.ErrRecordNotFound
+// when it is unknown.
+func (uc GetTeam) Execute(ctx context.Context, teamID uint) (football.Team, error) {
+	return uc.r.GetTeamByID(ctx, teamID)
+}
+
+// Execute returns the team's squad for the season.
+func (uc GetSquad) Execute(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
+	return uc.r.GetSquadByTeamAndSeasonID(ctx, teamID, seasonID)
 }
 
 // Execute saves the teams, players and squad entries of the season that are not

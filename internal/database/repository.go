@@ -363,14 +363,9 @@ func (p Postgres) ListGroupStandings(ctx context.Context, seasonID uint) ([]foot
 		return nil, err
 	}
 
-	var groups []entity.Group
-	if err := p.db.SelectContext(ctx, &groups, `SELECT * FROM "group" WHERE season_id = $1`, seasonID); err != nil {
+	groupByID, err := p.groupsBySeason(ctx, seasonID)
+	if err != nil {
 		return nil, err
-	}
-
-	groupByID := make(map[uint]football.Group, len(groups))
-	for _, group := range groups {
-		groupByID[group.GroupID] = group.ToDomain()
 	}
 
 	teamIDs := make([]uint, len(rows))
@@ -403,6 +398,85 @@ func (p Postgres) ListGroupStandings(ctx context.Context, seasonID uint) ([]foot
 	}
 
 	return standings, nil
+}
+
+// ListMatches returns a season's matches in kickoff order, each with its
+// teams, stadium, stage and group, narrowed by the filter, or an error wrapping
+// football.ErrRecordNotFound when the season is unknown. A season whose
+// matches the filter excludes returns an empty slice.
+func (p Postgres) ListMatches(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error) {
+	if _, err := p.GetSeasonByID(ctx, filter.SeasonID); err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Match
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT * FROM match
+		WHERE season_id = $1
+		  AND ($2::bigint IS NULL OR stage_id = $2)
+		  AND ($3::bigint IS NULL OR group_id = $3)
+		  AND ($4::bigint IS NULL OR home_team_id = $4 OR away_team_id = $4)
+		ORDER BY date, match_number, match_id`,
+		filter.SeasonID, filter.StageID, filter.GroupID, filter.TeamID); err != nil {
+		return nil, err
+	}
+
+	teamIDs := make([]uint, 0, 2*len(rows))
+	stadiumIDs := make([]uint, 0, len(rows))
+
+	for _, row := range rows {
+		teamIDs = append(teamIDs, row.HomeTeamID, row.AwayTeamID)
+		stadiumIDs = append(stadiumIDs, row.StadiumID)
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	stadiums, err := p.stadiumsByID(ctx, stadiumIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	stageList, err := p.listStages(ctx, filter.SeasonID)
+	if err != nil {
+		return nil, err
+	}
+
+	stages := make(map[uint]football.Stage, len(stageList))
+	for _, stage := range stageList {
+		stages[stage.StageID] = stage
+	}
+
+	groups, err := p.groupsBySeason(ctx, filter.SeasonID)
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]football.MatchEntry, len(rows))
+
+	for i, row := range rows {
+		match := row.ToDomain()
+		if stadium, ok := stadiums[row.StadiumID]; ok {
+			match.Stadium = stadium
+		}
+
+		entries[i] = football.MatchEntry{
+			Match: match,
+			Home:  teams[row.HomeTeamID],
+			Away:  teams[row.AwayTeamID],
+			Stage: stages[row.StageID],
+		}
+
+		if row.GroupID != nil {
+			if group, ok := groups[*row.GroupID]; ok {
+				entries[i].Group = &group
+			}
+		}
+	}
+
+	return entries, nil
 }
 
 // ListKnockoutStages returns a season's knockout stages in playing order, each
@@ -460,24 +534,50 @@ func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID
 }
 
 // GetSquadByTeamAndSeasonID returns every player a team registered for a
-// season.
+// season, by jersey number and with the players' names, or an error wrapping
+// football.ErrRecordNotFound when the team has no squad that season.
 func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
-	var players []entity.SquadPlayer
-	if err := p.db.SelectContext(ctx, &players, `SELECT * FROM squad_player WHERE team_id = $1 AND season_id = $2`, teamID, seasonID); err != nil {
+	var rows []entity.SquadPlayer
+	if err := p.db.SelectContext(ctx, &rows,
+		`SELECT * FROM squad_player WHERE team_id = $1 AND season_id = $2 ORDER BY jersey_num NULLS LAST, player_id`,
+		teamID, seasonID); err != nil {
 		return football.Squad{}, err
 	}
 
-	if len(players) == 0 {
+	if len(rows) == 0 {
 		return football.Squad{}, fmt.Errorf("%w: team_id %d season_id %d", football.ErrRecordNotFound, teamID, seasonID)
 	}
 
-	// TODO fix me
-	return football.Squad{
-		CompetitionID: 0,
-		SeasonID:      0,
-		TeamID:        0,
-		Players:       nil,
-	}, nil
+	season, err := p.GetSeasonByID(ctx, seasonID)
+	if err != nil {
+		return football.Squad{}, err
+	}
+
+	playerIDs := make([]uint, len(rows))
+	for i, row := range rows {
+		playerIDs[i] = row.PlayerID
+	}
+
+	players, err := p.playersByID(ctx, playerIDs)
+	if err != nil {
+		return football.Squad{}, err
+	}
+
+	squad := football.Squad{
+		CompetitionID: season.CompetitionID,
+		SeasonID:      seasonID,
+		TeamID:        teamID,
+		Players:       make([]football.SquadPlayer, len(rows)),
+	}
+
+	for i, row := range rows {
+		squad.Players[i] = row.ToDomain()
+		if player, ok := players[row.PlayerID]; ok {
+			squad.Players[i].Player = player
+		}
+	}
+
+	return squad, nil
 }
 
 // GetMatchDetails returns both team sheets of a match, or an error wrapping
@@ -1096,6 +1196,46 @@ func (p Postgres) teamsByID(ctx context.Context, ids []uint) (map[uint]football.
 	}
 
 	return teams, nil
+}
+
+// stadiumsByID returns the stored stadiums among ids, by ID. An ID with no
+// stadium is absent from the result.
+func (p Postgres) stadiumsByID(ctx context.Context, ids []uint) (map[uint]football.Stadium, error) {
+	stadiums := make(map[uint]football.Stadium, len(ids))
+	if len(ids) == 0 {
+		return stadiums, nil
+	}
+
+	query, args, err := sqlx.In(`SELECT * FROM stadium WHERE stadium_id IN (?)`, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Stadium
+	if err := p.db.SelectContext(ctx, &rows, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		stadiums[row.StadiumID] = row.ToDomain()
+	}
+
+	return stadiums, nil
+}
+
+// groupsBySeason returns a season's groups, by ID.
+func (p Postgres) groupsBySeason(ctx context.Context, seasonID uint) (map[uint]football.Group, error) {
+	var rows []entity.Group
+	if err := p.db.SelectContext(ctx, &rows, `SELECT * FROM "group" WHERE season_id = $1`, seasonID); err != nil {
+		return nil, err
+	}
+
+	groups := make(map[uint]football.Group, len(rows))
+	for _, row := range rows {
+		groups[row.GroupID] = row.ToDomain()
+	}
+
+	return groups, nil
 }
 
 // playersByID returns the stored players among ids, by ID. An ID with no
