@@ -174,10 +174,7 @@ schema: every table, primary key, and foreign key, hand-written (no
 `AutoMigrate`). `migrations/migrations.go` embeds the directory via
 `go:embed` so `bootstrap.go` can run `golang-migrate` against it at startup
 without depending on the directory existing on disk. Add new migrations as
-`N_description.up.sql` (+ matching `.down.sql`), numbered sequentially. Prefer
-a new migration over editing `1_schema.up.sql` once it has been applied
-anywhere; the last in-place edit (dropping the unused `match_timeline` table)
-requires recreating any database that already ran version 1.
+`N_description.up.sql` (+ matching `.down.sql`), numbered sequentially.
 
 ## Adding an Endpoint
 
