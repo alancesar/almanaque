@@ -19,10 +19,21 @@ type (
 		GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error)
 	}
 
+	// CompetitionLister lists the stored competitions with their counts.
+	CompetitionLister interface {
+		ListCompetitions(ctx context.Context) ([]football.CompetitionSummary, error)
+	}
+
 	// FetchCompetition saves a competition unless it is already stored.
 	FetchCompetition struct {
 		c CompetitionClient
 		r CompetitionRepository
+	}
+
+	// ListCompetitions lists every stored competition with its season, match
+	// and goal counts.
+	ListCompetitions struct {
+		r CompetitionLister
 	}
 )
 
@@ -30,6 +41,13 @@ type (
 func NewFetchCompetition(c CompetitionClient, r CompetitionRepository) *FetchCompetition {
 	return &FetchCompetition{
 		c: c,
+		r: r,
+	}
+}
+
+// NewListCompetitions wires a ListCompetitions from its repository.
+func NewListCompetitions(r CompetitionLister) *ListCompetitions {
+	return &ListCompetitions{
 		r: r,
 	}
 }
@@ -52,4 +70,9 @@ func (uc FetchCompetition) Execute(ctx context.Context, competitionID uint) erro
 	}
 
 	return nil
+}
+
+// Execute returns the stored competitions, ordered by name.
+func (uc ListCompetitions) Execute(ctx context.Context) ([]football.CompetitionSummary, error) {
+	return uc.r.ListCompetitions(ctx)
 }

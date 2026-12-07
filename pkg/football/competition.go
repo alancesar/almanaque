@@ -22,6 +22,16 @@ type (
 		Gender        Gender
 	}
 
+	// CompetitionSummary is a Competition with the headline numbers a listing
+	// shows. Goals counts every goal on a scoreboard, own goals included, and
+	// leaves out the kicks of a penalty shootout.
+	CompetitionSummary struct {
+		Competition
+		Seasons uint `json:"seasons"`
+		Matches uint `json:"matches"`
+		Goals   uint `json:"goals"`
+	}
+
 	// Season is one edition of a Competition: the 2026 World Cup
 	// (season 285023) rather than the World Cup itself. Stages, groups,
 	// matches, squads and referees all hang off a season, not a competition.

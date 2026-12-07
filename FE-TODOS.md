@@ -138,8 +138,8 @@ The design works around these; revisit if the screens need more.
 
 ### Read side (Go)
 
-- [ ] `GetMatchTimeline(matchID)` (penalties in kick order, shootout + in-game, plus assists)
-- [ ] `ListCompetitions`
+- [x] `GetMatchTimeline(matchID)` (penalties in kick order, shootout + in-game, plus assists)
+- [x] `ListCompetitions`
 - [ ] `ListSeasons(competitionID)` (champion + host derivation)
 - [ ] `GetSeasonOverview(seasonID)`
 - [ ] `ListTopScorers(seasonID)` (no own goals, no shootout kicks)

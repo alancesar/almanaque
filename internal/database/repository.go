@@ -65,6 +65,32 @@ func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (f
 	return m.ToDomain(), nil
 }
 
+// ListCompetitions returns every competition, ordered by name, with its
+// number of seasons, matches and goals. Goals are those on a scoreboard, own
+// goals included; penalty shootout kicks are left out. With no competitions
+// stored it returns an empty slice.
+func (p Postgres) ListCompetitions(ctx context.Context) ([]football.CompetitionSummary, error) {
+	var rows []entity.CompetitionSummary
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT c.competition_id, c.name, c.gender,
+			(SELECT count(*) FROM season s WHERE s.competition_id = c.competition_id) AS season_count,
+			(SELECT count(*) FROM match m WHERE m.competition_id = c.competition_id) AS match_count,
+			(SELECT count(*) FROM match_goal g
+				WHERE g.competition_id = c.competition_id
+				AND g.period IS DISTINCT FROM $1) AS goal_count
+		FROM competition c
+		ORDER BY c.name, c.competition_id`, football.PenaltyShootout.String()); err != nil {
+		return nil, err
+	}
+
+	competitions := make([]football.CompetitionSummary, len(rows))
+	for i, row := range rows {
+		competitions[i] = row.ToDomain()
+	}
+
+	return competitions, nil
+}
+
 // GetConfederationByCode returns the confederation with the given code, or an
 // error wrapping football.ErrRecordNotFound when there is none.
 func (p Postgres) GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error) {
