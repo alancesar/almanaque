@@ -31,11 +31,21 @@ type (
 		ListMatches(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error)
 	}
 
+	// MatchReader reads a stored match.
+	MatchReader interface {
+		GetMatchByID(ctx context.Context, matchID uint) (football.Match, error)
+	}
+
 	// FetchMatches saves the matches of a season and announces each one.
 	FetchMatches struct {
 		c MatchClient
 		r MatchRepository
 		p MatchEventPublisher
+	}
+
+	// GetMatch reads a stored match.
+	GetMatch struct {
+		r MatchReader
 	}
 
 	// ListMatches lists a season's matches in kickoff order, each with its
@@ -54,11 +64,24 @@ func NewFetchMatches(c MatchClient, r MatchRepository, p MatchEventPublisher) *F
 	}
 }
 
+// NewGetMatch wires a GetMatch from its repository.
+func NewGetMatch(r MatchReader) *GetMatch {
+	return &GetMatch{
+		r: r,
+	}
+}
+
 // NewListMatches wires a ListMatches from its repository.
 func NewListMatches(r MatchLister) *ListMatches {
 	return &ListMatches{
 		r: r,
 	}
+}
+
+// Execute returns the match, or an error wrapping football.ErrRecordNotFound
+// when it is unknown.
+func (uc GetMatch) Execute(ctx context.Context, matchID uint) (football.Match, error) {
+	return uc.r.GetMatchByID(ctx, matchID)
 }
 
 // Execute returns the season's matches narrowed by the filter, or an error

@@ -534,24 +534,50 @@ func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID
 }
 
 // GetSquadByTeamAndSeasonID returns every player a team registered for a
-// season.
+// season, by jersey number and with the players' names, or an error wrapping
+// football.ErrRecordNotFound when the team has no squad that season.
 func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
-	var players []entity.SquadPlayer
-	if err := p.db.SelectContext(ctx, &players, `SELECT * FROM squad_player WHERE team_id = $1 AND season_id = $2`, teamID, seasonID); err != nil {
+	var rows []entity.SquadPlayer
+	if err := p.db.SelectContext(ctx, &rows,
+		`SELECT * FROM squad_player WHERE team_id = $1 AND season_id = $2 ORDER BY jersey_num NULLS LAST, player_id`,
+		teamID, seasonID); err != nil {
 		return football.Squad{}, err
 	}
 
-	if len(players) == 0 {
+	if len(rows) == 0 {
 		return football.Squad{}, fmt.Errorf("%w: team_id %d season_id %d", football.ErrRecordNotFound, teamID, seasonID)
 	}
 
-	// TODO fix me
-	return football.Squad{
-		CompetitionID: 0,
-		SeasonID:      0,
-		TeamID:        0,
-		Players:       nil,
-	}, nil
+	season, err := p.GetSeasonByID(ctx, seasonID)
+	if err != nil {
+		return football.Squad{}, err
+	}
+
+	playerIDs := make([]uint, len(rows))
+	for i, row := range rows {
+		playerIDs[i] = row.PlayerID
+	}
+
+	players, err := p.playersByID(ctx, playerIDs)
+	if err != nil {
+		return football.Squad{}, err
+	}
+
+	squad := football.Squad{
+		CompetitionID: season.CompetitionID,
+		SeasonID:      seasonID,
+		TeamID:        teamID,
+		Players:       make([]football.SquadPlayer, len(rows)),
+	}
+
+	for i, row := range rows {
+		squad.Players[i] = row.ToDomain()
+		if player, ok := players[row.PlayerID]; ok {
+			squad.Players[i].Player = player
+		}
+	}
+
+	return squad, nil
 }
 
 // GetMatchDetails returns both team sheets of a match, or an error wrapping

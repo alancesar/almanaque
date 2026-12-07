@@ -164,9 +164,8 @@ The design works around these; revisit if the screens need more.
 - [x] `ListMatches(MatchFilter)` (`SeasonID` + optional `StageID`, `GroupID`, `TeamID`)
 - [x] `GetGroupStandings(seasonID)`
 - [x] `GetKnockoutBracket(seasonID)`
-- [ ] Thin use cases over the existing repository reads the screens still call
-      directly: `GetMatchByID`, `GetMatchDetails`, `GetTeamByID`,
-      `GetSquadByTeamAndSeasonID`
+- [x] Thin use cases over the existing repository reads: `GetMatch`,
+      `GetMatchDetails`, `GetTeam`, `GetSquad`
 
 ### API
 
