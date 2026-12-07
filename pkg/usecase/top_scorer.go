@@ -49,11 +49,22 @@ func NewListTopScorers(r TopScorerReader) *ListTopScorers {
 	}
 }
 
-// Execute fetches and saves the scoring table of the season.
+// Execute fetches and saves the scoring table of the season. FIFA lists every
+// player of the tournament, 1295 for the 2026 World Cup, most of them without
+// a goal, and some not yet registered as players here, so only players who
+// scored are kept.
 func (uc FetchTopScorers) Execute(ctx context.Context, season football.Season) error {
-	scorers, err := uc.c.GetTopScorers(season.SeasonID)
+	players, err := uc.c.GetTopScorers(season.SeasonID)
 	if err != nil {
 		return err
+	}
+
+	scorers := make([]football.TopScorer, 0, len(players))
+
+	for _, player := range players {
+		if player.Goals > 0 {
+			scorers = append(scorers, player)
+		}
 	}
 
 	return uc.r.SaveTopScorers(ctx, scorers)

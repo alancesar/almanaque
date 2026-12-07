@@ -2,6 +2,19 @@
 
 - [ ] Find the player `58666`
 
+- [ ] Players FIFA lists but `player` does not have. `FetchTopScorers` failed
+      for the 2026 World Cup (`fk_season_top_scorer_player`, parked in
+      `failed_event`) because `/topseasonplayerstatistics/season/285023/topscorers`
+      returns all 1295 players of the tournament, and 2 of them are not in
+      `player` (players come from the squads endpoint, which can lag or omit
+      people, like `58666` above). Worked around by storing only players with
+      goals > 0 — all 178 scorers of 2026 are present — so the problem is only
+      hidden: a scorer missing from the squads would fail the whole season's
+      insert again. Decided: when a scorer is not in `player`, fetch it from
+      `GET /players/{idPlayer}` (needs a `Client.GetPlayer`) and save it
+      before the top scorers. The same fallback could resolve `58666` and
+      other players referenced by match details but missing from the squads.
+
 - [x] Find the incoming player for these 8 substitutions (FIFA's
       `IdPlayerOn` was empty for all of them — `match_substitution
       .player_on_id` is now `NULL` rather than the old fake `0`). Identified

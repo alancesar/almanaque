@@ -172,14 +172,16 @@ func TestFetchStandings_Execute(t *testing.T) {
 func TestFetchTopScorers_Execute(t *testing.T) {
 	t.Parallel()
 
-	scorers := []football.TopScorer{{PlayerID: 11, Goals: 8}}
+	scorer := football.TopScorer{PlayerID: 11, Goals: 8}
 	r := &fakeTopScorerRepository{}
 
-	if err := NewFetchTopScorers(fakeTopScorerClient{scorers: scorers}, r).Execute(context.Background(), football.Season{SeasonID: 255711}); err != nil {
+	// FIFA lists every player of the tournament, scorers or not.
+	c := fakeTopScorerClient{scorers: []football.TopScorer{scorer, {PlayerID: 12, Goals: 0}}}
+	if err := NewFetchTopScorers(c, r).Execute(context.Background(), football.Season{SeasonID: 255711}); err != nil {
 		t.Fatal(err)
 	}
 
-	if !reflect.DeepEqual(r.saved, scorers) {
-		t.Errorf("saved = %+v, want %+v", r.saved, scorers)
+	if !reflect.DeepEqual(r.saved, []football.TopScorer{scorer}) {
+		t.Errorf("saved = %+v, want only the player who scored", r.saved)
 	}
 }
