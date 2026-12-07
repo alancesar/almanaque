@@ -47,7 +47,7 @@ func NewMatchGoal(key MatchDetailsKey, g football.MatchGoalDetails) MatchGoal {
 // ToDomain maps the database row back to its domain entity.
 func (mg MatchGoal) ToDomain() football.MatchGoalDetails {
 	return football.MatchGoalDetails{
-		TeamID:         mg.TeamID,
+		TeamID:         mg.PlayerTeamID,
 		PlayerID:       mg.PlayerID,
 		Order:          mg.Order,
 		Type:           football.ParseGoalType(mg.Type),

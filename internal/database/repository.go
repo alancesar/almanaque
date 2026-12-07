@@ -651,13 +651,16 @@ func appendBookingsInTeamSheet(bookings []entity.MatchBooking, details *football
 	}
 }
 
+// appendGoalsInTeamSheet groups goals by the team whose Goals array FIFA
+// nested them under (the row's team_id), not by the scorer's team: an own
+// goal is listed under the credited team.
 func appendGoalsInTeamSheet(goals []entity.MatchGoal, details *football.MatchDetails) {
 	for _, goal := range goals {
-		if goal.PlayerTeamID == details.HomeTeam.TeamID {
+		if goal.TeamID == details.HomeTeam.TeamID {
 			details.HomeTeam.Goals = append(details.HomeTeam.Goals, goal.ToDomain())
 		}
 
-		if goal.PlayerTeamID == details.AwayTeam.TeamID {
+		if goal.TeamID == details.AwayTeam.TeamID {
 			details.AwayTeam.Goals = append(details.AwayTeam.Goals, goal.ToDomain())
 		}
 	}
