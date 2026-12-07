@@ -24,11 +24,22 @@ type (
 		PublishSeasonSaved(ctx context.Context, season football.Season) error
 	}
 
+	// SeasonLister lists a competition's stored seasons with their champion and hosts.
+	SeasonLister interface {
+		ListSeasons(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error)
+	}
+
 	// FetchSeason saves a season and announces it.
 	FetchSeason struct {
 		c SeasonClient
 		r SeasonRepository
 		p SeasonEventPublisher
+	}
+
+	// ListSeasons lists a competition's seasons, newest first, each with its
+	// champion and host countries.
+	ListSeasons struct {
+		r SeasonLister
 	}
 )
 
@@ -38,6 +49,13 @@ func NewFetchSeason(c SeasonClient, r SeasonRepository, p SeasonEventPublisher) 
 		c: c,
 		r: r,
 		p: p,
+	}
+}
+
+// NewListSeasons wires a ListSeasons from its repository.
+func NewListSeasons(r SeasonLister) *ListSeasons {
+	return &ListSeasons{
+		r: r,
 	}
 }
 
@@ -60,4 +78,10 @@ func (uc FetchSeason) Execute(ctx context.Context, seasonID uint) error {
 	// Published even when the season already existed, so a backfill re-run
 	// re-drives the whole downstream chain (every consumer is idempotent).
 	return uc.p.PublishSeasonSaved(ctx, season)
+}
+
+// Execute returns the competition's stored seasons, or an error wrapping
+// football.ErrRecordNotFound when the competition is unknown.
+func (uc ListSeasons) Execute(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error) {
+	return uc.r.ListSeasons(ctx, competitionID)
 }

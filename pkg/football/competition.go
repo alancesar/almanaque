@@ -32,6 +32,19 @@ type (
 		Goals   uint `json:"goals"`
 	}
 
+	// SeasonSummary is a Season with the headline facts a listing shows. The
+	// embedded Season's HostTeams and Members are not stored, so they come
+	// back empty.
+	SeasonSummary struct {
+		Season
+		// Champion is the team that won the season's last knockout match. Nil
+		// while the season is unfinished, or when it has no knockout stage.
+		Champion *Team `json:"champion"`
+		// Hosts are the countries holding the season's matches, the one with
+		// the most matches first. Empty when no match has a stadium.
+		Hosts []Country `json:"hosts"`
+	}
+
 	// Season is one edition of a Competition: the 2026 World Cup
 	// (season 285023) rather than the World Cup itself. Stages, groups,
 	// matches, squads and referees all hang off a season, not a competition.
