@@ -5,6 +5,14 @@ responses into clean domain entities.
 
 ## Layout
 
+The repo has two apps: `backend/` (everything Go: module `fifa-dataset`, the
+paths in the table below, and `docs/`, `migrations/`, `.golangci.yml`) and
+`frontend/` (React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR). Run Go
+commands from `backend/`; the API is served under `/api` (`/healthz` stays at
+the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml` and
+`observability/` stay at the root. Paths in the table are relative to
+`backend/`.
+
 | Path                     | Holds                                                                                       |
 |--------------------------|---------------------------------------------------------------------------------------------|
 | `internal/fifa`          | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
@@ -37,7 +45,7 @@ and for a schema this size (simple CRUD over ~19 tables), sqlx is enough.
 
 ## Lint Is the Source of Truth
 
-`golangci-lint run ./...` (`.golangci.yml`) and `go run ./cmd/layout ./...`
+`golangci-lint run ./...` (`backend/.golangci.yml`) and `go run ./cmd/layout ./...` (both from `backend/`)
 enforce formatting, import grouping, declaration grouping (`type ( )`,
 `const ( )`) and order, function order, constructor naming, and where
 db entities live. Those rules are not repeated here: deterministic checks win

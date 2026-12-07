@@ -20,7 +20,7 @@
       .player_on_id` is now `NULL` rather than the old fake `0`). Identified
       by cross-referencing the Fjelstul World Cup Database (`data/worldcup.db`)
       against this project's own `match_player` rosters, then patched via
-      `migrations/historical_missing_substitution_incoming_players.sql`
+      `backend/migrations/historical_missing_substitution_incoming_players.sql`
       (run manually against local dev, not a golang-migrate migration).
 
   | match_id | date       | match (home-away, score)                | team         | player off (out)              | minute | period     |
