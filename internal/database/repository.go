@@ -65,6 +65,32 @@ func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (f
 	return m.ToDomain(), nil
 }
 
+// ListCompetitions returns every competition, ordered by name, with its
+// number of seasons, matches and goals. Goals are those on a scoreboard, own
+// goals included; penalty shootout kicks are left out. With no competitions
+// stored it returns an empty slice.
+func (p Postgres) ListCompetitions(ctx context.Context) ([]football.CompetitionSummary, error) {
+	var rows []entity.CompetitionSummary
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT c.competition_id, c.name, c.gender,
+			(SELECT count(*) FROM season s WHERE s.competition_id = c.competition_id) AS season_count,
+			(SELECT count(*) FROM match m WHERE m.competition_id = c.competition_id) AS match_count,
+			(SELECT count(*) FROM match_goal g
+				WHERE g.competition_id = c.competition_id
+				AND g.period IS DISTINCT FROM $1) AS goal_count
+		FROM competition c
+		ORDER BY c.name, c.competition_id`, football.PenaltyShootout.String()); err != nil {
+		return nil, err
+	}
+
+	competitions := make([]football.CompetitionSummary, len(rows))
+	for i, row := range rows {
+		competitions[i] = row.ToDomain()
+	}
+
+	return competitions, nil
+}
+
 // GetConfederationByCode returns the confederation with the given code, or an
 // error wrapping football.ErrRecordNotFound when there is none.
 func (p Postgres) GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error) {
@@ -198,6 +224,51 @@ func (p Postgres) GetSeasonByID(ctx context.Context, seasonID uint) (football.Se
 	}
 
 	return m.ToDomain(), nil
+}
+
+// ListSeasons returns the seasons of a competition, newest first, each with
+// its champion and host countries, or an error wrapping
+// football.ErrRecordNotFound when the competition is unknown. The champion is
+// the winner of the last match of the season's last knockout stage, which is
+// the final rather than the third-place play-off; hosts come from the
+// stadium's city.
+func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error) {
+	if _, err := p.GetCompetitionByID(ctx, competitionID); err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Season
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT * FROM season
+		WHERE competition_id = $1
+		ORDER BY (SELECT min(st.start_date) FROM stage st WHERE st.season_id = season.season_id) DESC NULLS LAST,
+			season_id DESC`, competitionID); err != nil {
+		return nil, err
+	}
+
+	champions, err := p.listSeasonChampions(ctx, competitionID)
+	if err != nil {
+		return nil, err
+	}
+
+	hosts, err := p.listSeasonHosts(ctx, competitionID)
+	if err != nil {
+		return nil, err
+	}
+
+	seasons := make([]football.SeasonSummary, len(rows))
+	for i, row := range rows {
+		seasons[i] = football.SeasonSummary{
+			Season:   row.ToDomain(),
+			Champion: champions[row.SeasonID],
+			Hosts:    hosts[row.SeasonID],
+		}
+		if seasons[i].Hosts == nil {
+			seasons[i].Hosts = []football.Country{}
+		}
+	}
+
+	return seasons, nil
 }
 
 // GetSquadPlayer returns a team's squad entry for a player in a season, or an
@@ -672,6 +743,102 @@ func (p Postgres) saveMatchAssist(ctx context.Context, m entity.MatchAssist) err
 			minute = EXCLUDED.minute, period = EXCLUDED.period`, m)
 
 	return err
+}
+
+// listSeasonChampions returns, by season ID, the team that won the last match
+// of the season's last knockout stage. A season with no such winner is absent.
+func (p Postgres) listSeasonChampions(ctx context.Context, competitionID uint) (map[uint]*football.Team, error) {
+	var winners []entity.SeasonChampion
+	if err := p.db.SelectContext(ctx, &winners, `
+		SELECT DISTINCT ON (m.season_id) m.season_id, m.winner_id AS team_id
+		FROM match m
+		JOIN stage st ON st.stage_id = m.stage_id
+		WHERE m.competition_id = $1 AND st.type = $2 AND m.winner_id IS NOT NULL
+		ORDER BY m.season_id, st."order" DESC, m.date DESC`, competitionID, football.Knockout.String()); err != nil {
+		return nil, err
+	}
+
+	champions := make(map[uint]*football.Team, len(winners))
+	if len(winners) == 0 {
+		return champions, nil
+	}
+
+	teamIDs := make([]uint, len(winners))
+	for i, winner := range winners {
+		teamIDs[i] = winner.TeamID
+	}
+
+	query, args, err := sqlx.In(`SELECT * FROM team WHERE team_id IN (?)`, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	var teams []entity.Team
+	if err := p.db.SelectContext(ctx, &teams, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	byID := make(map[uint]football.Team, len(teams))
+	for _, team := range teams {
+		byID[team.TeamID] = team.ToDomain()
+	}
+
+	for _, winner := range winners {
+		if team, ok := byID[winner.TeamID]; ok {
+			champions[winner.SeasonID] = &team
+		}
+	}
+
+	return champions, nil
+}
+
+// listSeasonHosts returns, by season ID, the countries holding the season's
+// matches, the one with the most matches first.
+func (p Postgres) listSeasonHosts(ctx context.Context, competitionID uint) (map[uint][]football.Country, error) {
+	var rows []entity.SeasonHost
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT m.season_id, ci.country_code
+		FROM match m
+		JOIN stadium sd ON sd.stadium_id = m.stadium_id
+		JOIN city ci ON ci.city_id = sd.city_id
+		WHERE m.competition_id = $1
+		GROUP BY m.season_id, ci.country_code
+		ORDER BY m.season_id, count(*) DESC, ci.country_code`, competitionID); err != nil {
+		return nil, err
+	}
+
+	hosts := make(map[uint][]football.Country)
+	if len(rows) == 0 {
+		return hosts, nil
+	}
+
+	codes := make([]string, len(rows))
+	for i, row := range rows {
+		codes[i] = row.CountryCode
+	}
+
+	query, args, err := sqlx.In(`SELECT * FROM country WHERE country_code IN (?)`, codes)
+	if err != nil {
+		return nil, err
+	}
+
+	var countries []entity.Country
+	if err := p.db.SelectContext(ctx, &countries, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	byCode := make(map[string]football.Country, len(countries))
+	for _, country := range countries {
+		byCode[country.CountryCode] = country.ToDomain()
+	}
+
+	for _, row := range rows {
+		if country, ok := byCode[row.CountryCode]; ok {
+			hosts[row.SeasonID] = append(hosts[row.SeasonID], country)
+		}
+	}
+
+	return hosts, nil
 }
 
 func appendPlayersInTeamSheet(players []entity.MatchPlayer, details *football.MatchDetails) {
