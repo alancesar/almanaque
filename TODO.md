@@ -20,7 +20,7 @@
       .player_on_id` is now `NULL` rather than the old fake `0`). Identified
       by cross-referencing the Fjelstul World Cup Database (`data/worldcup.db`)
       against this project's own `match_player` rosters, then patched via
-      `migrations/historical_missing_substitution_incoming_players.sql`
+      `backend/migrations/historical_missing_substitution_incoming_players.sql`
       (run manually against local dev, not a golang-migrate migration).
 
   | match_id | date       | match (home-away, score)                | team         | player off (out)              | minute | period     |
@@ -49,3 +49,24 @@
       the known half of the substitution (match/team/sequence/whichever
       player ID is known) to a side table for manual research instead of
       failing the insert, the same way the 8 above were resolved by hand.
+- [ ] Frontend: body font. The Paper tokens name Geist but every screen
+      renders Inter; `frontend/src/index.css` uses Inter. Decide which one is
+      right and update either the tokens in Paper or the CSS.
+
+- [ ] Frontend: match lineup on 2026 matches, where FIFA sends no
+      `LineupX`/`LineupY`. Today each line (GK, DEF, MID, FWD) is one row,
+      spread evenly. Consider deriving the shape from `tactics` (e.g.
+      `4-1-2-3`) so the pitch matches the formation.
+
+- [ ] Frontend: the 2026 edition shows "—" for goals and matches in the
+      editions table because `season_stats` has no numbers for it. Check
+      whether FIFA's `competitionstatistics` fills in after the tournament or
+      whether the overview should be computed from `match` instead.
+
+- [ ] Frontend: the edition end date comes from `season.end_date` (17 dez
+      2022), while the Paper design shows 18 dez (the final). Decide whether to
+      use the date of the last match instead.
+
+- [ ] Frontend: the team page (screen 08) fires one `/matches/{id}/details`
+      request per match to sum goals per player. Consider a read use case that
+      returns goals per player for a team and season.

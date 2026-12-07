@@ -1,0 +1,227 @@
+// Mirrors pkg/football JSON (snake_case, enums as numbers).
+
+export type Team = {
+  team_id: number
+  country_code: string
+  association_code: string
+  confederation_code: string
+  name: string
+  display_name: string
+  short_name: string
+  gender: number
+  type: number
+}
+
+export type Country = {
+  country_code: string
+  name: string
+  alias: string
+  iso_2_code: string
+  iso_3_code: string
+}
+
+export type CompetitionSummary = {
+  competition_id: number
+  name: string
+  Gender: number // untagged on the Go side
+  seasons: number
+  matches: number
+  goals: number
+}
+
+export type Season = {
+  season_id: number
+  competition_id: number
+  name: string
+  abbreviation: string
+  start_date: string
+  end_date: string
+}
+
+export type SeasonSummary = Season & {
+  champion: Team | null
+  hosts: Country[]
+}
+
+export type SeasonStats = {
+  avg_attendance: number
+  goals_per_match: number
+  goals_scored: number
+  matches_played: number
+  qualified_teams: number
+}
+
+export type Stage = {
+  stage_id: number
+  season_id: number
+  name: string
+  start_date: string
+  end_date: string
+  type: number // 0 Knockout, 1 GroupStage, 2 League
+  order: number
+}
+
+export type Group = {
+  group_id: number
+  stage_id: number
+  name: string
+  order: number
+}
+
+export type SeasonOverview = {
+  season: Season
+  stats?: SeasonStats
+  total_attendance: number
+  stages: Stage[]
+}
+
+export type Player = {
+  player_id: number
+  name: string
+  short_name: string
+}
+
+export type TopScorerEntry = {
+  player_id: number
+  team_id: number
+  rank: number
+  matches_played: number
+  goals: number
+  assists: number
+  penalty_goals: number
+  player: Player
+  team: Team
+}
+
+export type Score = { home: number; away: number }
+
+export type Match = {
+  match_id: number
+  competition_id: number
+  season_id: number
+  stage_id: number
+  group_id?: number | null
+  attendance: number
+  date: string
+  local_date: string
+  home_team: { team_id: number; tactics?: string }
+  away_team: { team_id: number; tactics?: string }
+  regular_score: Score
+  penalty_shootout_score?: Score | null
+  stadium: { stadium_id: number; name: string; city_id: number }
+  winner_id?: number | null
+  place_holder_home?: string
+  place_holder_away?: string
+  match_status: number
+  result_type: number
+  match_number: number
+}
+
+export type MatchEntry = Match & {
+  home: Team
+  away: Team
+  stage: Stage
+  group?: Group | null
+}
+
+export type StandingEntry = {
+  team_id: number
+  position: number
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  goals_for: number
+  goals_against: number
+  goal_difference: number
+  points: number
+  qualification_status: string
+  team: Team
+}
+
+export type GroupStanding = { group: Group; entries: StandingEntry[] }
+
+export type KnockoutStage = { stage: Stage; matches: Match[] }
+
+export type SquadPlayer = Player & {
+  team_id: number
+  jersey_num: number | null
+  position: number
+}
+
+export type Squad = { players: SquadPlayer[] }
+
+export type PlayerDetails = {
+  player_id: number
+  order: number
+  shirt_number: number
+  status: number // 1 Start, 2 Sub
+  captain: boolean
+  position: number
+  lineup_x: number
+  lineup_y: number
+}
+
+export type GoalDetails = {
+  team_id: number
+  player_id: number
+  order: number
+  type: number // 1 Penalty, 2 Goal, 3 Own, 4 SecondPenalty
+  minute: string
+  period: number
+}
+
+export type BookingDetails = {
+  team_id: number
+  player_id: number | null
+  order: number
+  card: number
+  minute: string
+  period: number
+}
+
+export type SubstitutionDetails = {
+  team_id: number
+  player_off_id: number
+  player_on_id: number | null
+  order: number
+  minute: string
+  period: number
+}
+
+export type TeamSheet = {
+  team_id: number
+  players: PlayerDetails[]
+  goals: GoalDetails[]
+  bookings: BookingDetails[]
+  substitutions: SubstitutionDetails[]
+}
+
+export type MatchDetails = {
+  match_id: number
+  home_team: TeamSheet
+  away_team: TeamSheet
+}
+
+export type MatchPenalty = {
+  order: number
+  team_id: number
+  player_id: number
+  outcome: number // 41 Scored, 46 bar, 51 post, 60 saved, 65 off target
+  minute: string
+  period: number
+  shootout_score: Score
+}
+
+export type MatchAssist = {
+  team_id: number
+  scorer_id: number
+  assist_player_id: number
+  minute: string
+  period: number
+}
+
+export type MatchTimeline = {
+  penalties: MatchPenalty[] | null
+  assists: MatchAssist[] | null
+}

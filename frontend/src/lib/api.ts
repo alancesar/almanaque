@@ -1,0 +1,45 @@
+import { useQuery } from '@tanstack/react-query'
+import type {
+  CompetitionSummary,
+  KnockoutStage,
+  GroupStanding,
+  Match,
+  MatchDetails,
+  MatchEntry,
+  MatchTimeline,
+  SeasonOverview,
+  SeasonSummary,
+  Squad,
+  Team,
+  TopScorerEntry,
+} from './types'
+
+async function get<T>(path: string): Promise<T> {
+  const res = await fetch(`/api${path}`)
+  if (!res.ok) throw new Error(`${res.status} ${path}`)
+  return res.json() as Promise<T>
+}
+
+function useGet<T>(key: unknown[], path: string, enabled = true) {
+  return useQuery({ queryKey: key, queryFn: () => get<T>(path), enabled })
+}
+
+export const useCompetitions = () => useGet<CompetitionSummary[]>(['competitions'], '/competitions')
+export const useSeasons = (competitionId: number) =>
+  useGet<SeasonSummary[]>(['seasons', competitionId], `/competitions/${competitionId}/seasons`)
+export const useOverview = (id: number) => useGet<SeasonOverview>(['overview', id], `/seasons/${id}/overview`)
+export const useTopScorers = (id: number) =>
+  useGet<TopScorerEntry[]>(['top-scorers', id], `/seasons/${id}/top-scorers`)
+export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings', id], `/seasons/${id}/standings`)
+export const useBracket = (id: number) => useGet<KnockoutStage[]>(['bracket', id], `/seasons/${id}/bracket`)
+export const useMatches = (id: number, teamId?: number) =>
+  useGet<MatchEntry[]>(
+    ['matches', id, teamId ?? 0],
+    `/seasons/${id}/matches${teamId ? `?team_id=${teamId}` : ''}`,
+  )
+export const useMatch = (id: number) => useGet<Match>(['match', id], `/matches/${id}`)
+export const useMatchDetails = (id: number) => useGet<MatchDetails>(['details', id], `/matches/${id}/details`)
+export const useTimeline = (id: number) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`)
+export const useTeam = (id: number) => useGet<Team>(['team', id], `/teams/${id}`)
+export const useSquad = (teamId: number, seasonId: number) =>
+  useGet<Squad>(['squad', teamId, seasonId], `/teams/${teamId}/seasons/${seasonId}/squad`)

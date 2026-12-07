@@ -28,7 +28,7 @@ type (
 )
 
 // New returns the API handler: JSON responses, panics recovered into 500s,
-// one log line per request, and every resource mounted under its path.
+// one log line per request, and every resource mounted under /api.
 func New(logger *slog.Logger, routes Routes) http.Handler {
 	r := chi.NewRouter()
 	r.Use(
@@ -43,10 +43,12 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
-	r.Mount("/competitions", routes.Competitions)
-	r.Mount("/seasons", routes.Seasons)
-	r.Mount("/matches", routes.Matches)
-	r.Mount("/teams", routes.Teams)
+	r.Route("/api", func(api chi.Router) {
+		api.Mount("/competitions", routes.Competitions)
+		api.Mount("/seasons", routes.Seasons)
+		api.Mount("/matches", routes.Matches)
+		api.Mount("/teams", routes.Teams)
+	})
 
 	return r
 }

@@ -30,10 +30,10 @@ func TestNew(t *testing.T) {
 		target   string
 		wantBody string
 	}{
-		{"/competitions", "competitions"},
-		{"/seasons/1/overview", "seasons"},
-		{"/matches/1", "matches"},
-		{"/teams/1", "teams"},
+		{"/api/competitions", "competitions"},
+		{"/api/seasons/1/overview", "seasons"},
+		{"/api/matches/1", "matches"},
+		{"/api/teams/1", "teams"},
 		{"/healthz", ""},
 	}
 
@@ -50,14 +50,16 @@ func TestNew(t *testing.T) {
 		})
 	}
 
-	t.Run("unknown path is 404", func(t *testing.T) {
-		t.Parallel()
+	for _, target := range []string{"/nope", "/competitions", "/matches/1"} {
+		t.Run("404 "+target, func(t *testing.T) {
+			t.Parallel()
 
-		rec := httptest.NewRecorder()
-		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/nope", nil))
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
 
-		if rec.Code != http.StatusNotFound {
-			t.Errorf("status = %d, want 404", rec.Code)
-		}
-	})
+			if rec.Code != http.StatusNotFound {
+				t.Errorf("status = %d, want 404", rec.Code)
+			}
+		})
+	}
 }

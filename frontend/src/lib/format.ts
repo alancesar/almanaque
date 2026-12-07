@@ -1,0 +1,146 @@
+import type { MatchEntry, Match, Stage, Team } from './types'
+
+// FIFA 3-letter codes → flagcdn codes. Unknown codes render a neutral box.
+const FLAGS: Record<string, string> = {
+  ALG: 'dz', ANG: 'ao', ARG: 'ar', AUS: 'au', AUT: 'at', BEL: 'be', BOL: 'bo', BRA: 'br', BUL: 'bg',
+  CAN: 'ca', CHI: 'cl', CHN: 'cn', CIV: 'ci', CMR: 'cm', COL: 'co', CPV: 'cv', CRC: 'cr', CRO: 'hr',
+  CUB: 'cu', CUW: 'cw', CZE: 'cz', DEN: 'dk', ECU: 'ec', EGY: 'eg', ENG: 'gb-eng', ESP: 'es', FRA: 'fr',
+  FRG: 'de', GER: 'de', GHA: 'gh', GRE: 'gr', HAI: 'ht', HON: 'hn', HUN: 'hu', IDN: 'id', IRL: 'ie',
+  IRN: 'ir', IRQ: 'iq', ISR: 'il', ITA: 'it', JAM: 'jm', JOR: 'jo', JPN: 'jp', KOR: 'kr', KSA: 'sa',
+  KUW: 'kw', MAR: 'ma', MEX: 'mx', NED: 'nl', NGA: 'ng', NIR: 'gb-nir', NOR: 'no', NZL: 'nz', PAN: 'pa',
+  PAR: 'py', PER: 'pe', POL: 'pl', POR: 'pt', PRK: 'kp', QAT: 'qa', ROU: 'ro', RSA: 'za', RUS: 'ru',
+  SCO: 'gb-sct', SEN: 'sn', SLV: 'sv', SRB: 'rs', SUI: 'ch', SVK: 'sk', SVN: 'si', SWE: 'se', TOG: 'tg',
+  TRI: 'tt', TUN: 'tn', TUR: 'tr', UAE: 'ae', UKR: 'ua', URU: 'uy', USA: 'us', UZB: 'uz', WAL: 'gb-wls',
+  ZAI: 'cd',
+}
+
+const NAMES_PT: Record<string, string> = {
+  ENG: 'Inglaterra', SCO: 'Escócia', WAL: 'País de Gales', NIR: 'Irlanda do Norte', FRG: 'Alemanha Ocidental',
+  GER: 'Alemanha', TCH: 'Tchecoslováquia', URS: 'União Soviética', YUG: 'Iugoslávia', GDR: 'Alemanha Oriental',
+  ZAI: 'Zaire', TRI: 'Trinidad e Tobago', USA: 'EUA', KOR: 'Coreia do Sul', PRK: 'Coreia do Norte',
+}
+
+const regionNames = new Intl.DisplayNames(['pt-BR'], { type: 'region' })
+
+export function flagUrl(code: string, width = 80): string | null {
+  const iso = FLAGS[code]
+  return iso ? `https://flagcdn.com/w${width}/${iso}.png` : null
+}
+
+export function teamName(t?: Team | null): string {
+  if (!t) return '—'
+  if (NAMES_PT[t.country_code]) return NAMES_PT[t.country_code]
+  const iso = FLAGS[t.country_code]
+  if (iso && iso.length === 2) {
+    try {
+      return regionNames.of(iso.toUpperCase()) ?? t.name
+    } catch {
+      return t.name
+    }
+  }
+  return t.name
+}
+
+export function regionName(iso2: string): string {
+  try {
+    return regionNames.of(iso2.toUpperCase()) ?? iso2
+  } catch {
+    return iso2
+  }
+}
+
+const STAGES_PT: Record<string, string> = {
+  'First stage': 'Fase de grupos',
+  'Second stage': 'Segunda fase',
+  'Round of 16': 'Oitavas de final',
+  'Quarter-final': 'Quartas de final',
+  'Semi-final': 'Semifinais',
+  'Play-off for third place': 'Disputa de 3º lugar',
+  Final: 'Final',
+  'Final round': 'Fase final',
+}
+
+export function stageName(s: Pick<Stage, 'name'>): string {
+  return STAGES_PT[s.name] ?? s.name
+}
+
+export function stageShort(s: Pick<Stage, 'name'>): string {
+  const map: Record<string, string> = {
+    'Round of 16': 'Oitavas',
+    'Quarter-final': 'Quartas',
+    'Semi-final': 'Semifinal',
+    'Play-off for third place': 'Disputa de 3º',
+    'First stage': 'Grupos',
+  }
+  return map[s.name] ?? stageName(s)
+}
+
+export function groupName(name: string): string {
+  return name.replace(/^Group /, 'Grupo ')
+}
+
+const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
+
+// Dates arrive with the local offset; read the wall-clock part so the
+// browser's timezone does not shift the match day.
+export function wall(iso: string): Date {
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+  if (!m) return new Date(iso)
+  return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])
+}
+
+export const fmtDayMonth = (iso: string) => dayMonth.format(wall(iso)).replace('.', '').replace(' de ', ' ')
+export const fmtDayMonthYear = (iso: string) => `${fmtDayMonth(iso)} ${wall(iso).getFullYear()}`
+export const fmtTime = (iso: string) =>
+  wall(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+export const fmtWeekday = (iso: string) =>
+  `${new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(wall(iso))}, ${fmtDayMonth(iso)}`
+export const dayKey = (iso: string) => iso.slice(0, 10)
+export const fmtInt = (n: number) => n.toLocaleString('pt-BR')
+export const fmtDec = (n: number, d = 2) => n.toLocaleString('pt-BR', { maximumFractionDigits: d, minimumFractionDigits: d })
+
+export function seasonYear(iso: string): number {
+  return wall(iso).getFullYear()
+}
+
+export function winnerOf(m: Match): number | null {
+  if (m.winner_id) return m.winner_id
+  const { home, away } = m.regular_score
+  if (home > away) return m.home_team.team_id
+  if (away > home) return m.away_team.team_id
+  return null
+}
+
+export function matchOutcome(m: Match): 'penalties' | 'extra' | 'regular' {
+  if (m.result_type === 2) return 'penalties'
+  if (m.result_type === 3) return 'extra'
+  return 'regular'
+}
+
+export function isFinal(m: MatchEntry | { stage: Stage }): boolean {
+  return m.stage.name === 'Final'
+}
+
+// "45'+7'" → sortable number (45.07). Empty / unparsable → 0.
+export function minuteValue(minute: string): number {
+  const m = minute.match(/^(\d+)'?(?:\+(\d+)'?)?/)
+  if (!m) return 0
+  return +m[1] + (m[2] ? +m[2] / 100 : 0)
+}
+
+export function fmtMinute(minute: string): string {
+  return minute || '—'
+}
+
+// FIFA sometimes sends period 0, FullTime, or even PenaltyShootout for cards
+// shown after the whistle; derive the period from the minute instead.
+export function periodOf(period: number, minute: string): number {
+  if (period === 3 || period === 5 || period === 7 || period === 9) return period
+  const v = Math.floor(minuteValue(minute))
+  if (v <= 45) return 3
+  if (v <= 90) return 5
+  if (v <= 105) return 7
+  return 9
+}
+
+export const SHOOTOUT = 11
