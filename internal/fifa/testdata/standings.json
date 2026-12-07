@@ -1,0 +1,391 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "MatchDay": 3,
+      "IdCompetition": "17",
+      "IdSeason": "255711",
+      "IdStage": "285063",
+      "IdGroup": "285067",
+      "IdTeam": "43922",
+      "Date": "2022-11-22T00:00:00Z",
+      "Group": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group C"
+        }
+      ],
+      "Won": 2,
+      "Lost": 1,
+      "Drawn": 0,
+      "Played": 3,
+      "HomeWon": 0,
+      "HomeLost": 0,
+      "HomeDrawn": 0,
+      "HomePlayed": 0,
+      "AwayWon": 0,
+      "AwayLost": 0,
+      "AwayDrawn": 0,
+      "AwayPlayed": 0,
+      "Against": 2,
+      "For": 5,
+      "HomeAgainst": 0,
+      "HomeFor": 0,
+      "AwayAgainst": 0,
+      "AwayFor": 0,
+      "Position": 1,
+      "HomePosition": 0,
+      "AwayPosition": 0,
+      "Points": 6,
+      "HomePoints": 0,
+      "AwayPoints": 0,
+      "PreviousPosition": null,
+      "GoalsDiference": 3,
+      "TeamConductScore": -2,
+      "QualificationStatus": "ConfirmedQualified",
+      "IsLive": false,
+      "Team": {
+        "IdTeam": "43922",
+        "IdConfederation": "CONMEBOL",
+        "ActiveStatus": null,
+        "Type": 1,
+        "AgeType": 7,
+        "FootballType": 0,
+        "Gender": 1,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Argentina"
+          }
+        ],
+        "IdAssociation": "ARG",
+        "IdCity": null,
+        "Headquarters": null,
+        "TrainingCentre": null,
+        "OfficialSite": null,
+        "City": "BUENOS AIRES",
+        "IdCountry": "ARG",
+        "PostalCode": "1053",
+        "RegionName": null,
+        "ShortClubName": "Argentina",
+        "Abbreviation": "ARG",
+        "Street": "Asociación del Fútbol Argentino, Viamonte 1366/76",
+        "FoundationYear": 1893,
+        "Stadium": null,
+        "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/ARG",
+        "ThumbnailUrl": null,
+        "DisplayName": [
+          {
+            "Locale": "en-GB",
+            "Description": "ARG"
+          }
+        ],
+        "Content": [],
+        "Properties": {
+          "IdIFES": "43922",
+          "StatsPerformIfesId": "43922",
+          "IdStatsPerform": "ak48fkypnql8y4n69cvcq5ghc"
+        },
+        "IsUpdateable": null
+      },
+      "StartDate": "2022-11-22T00:00:00Z",
+      "EndDate": "2022-11-30T00:00:00Z",
+      "FairPlayCoefficient": 2.0,
+      "WinByExtraTime": 0,
+      "WinByPenalty": 0,
+      "MatchResults": null,
+      "Properties": {},
+      "IsUpdateable": null
+    },
+    {
+      "MatchDay": 3,
+      "IdCompetition": "17",
+      "IdSeason": "255711",
+      "IdStage": "285063",
+      "IdGroup": "285067",
+      "IdTeam": "43962",
+      "Date": "2022-11-22T00:00:00Z",
+      "Group": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group C"
+        }
+      ],
+      "Won": 1,
+      "Lost": 1,
+      "Drawn": 1,
+      "Played": 3,
+      "HomeWon": 0,
+      "HomeLost": 0,
+      "HomeDrawn": 0,
+      "HomePlayed": 0,
+      "AwayWon": 0,
+      "AwayLost": 0,
+      "AwayDrawn": 0,
+      "AwayPlayed": 0,
+      "Against": 2,
+      "For": 2,
+      "HomeAgainst": 0,
+      "HomeFor": 0,
+      "AwayAgainst": 0,
+      "AwayFor": 0,
+      "Position": 2,
+      "HomePosition": 0,
+      "AwayPosition": 0,
+      "Points": 4,
+      "HomePoints": 0,
+      "AwayPoints": 0,
+      "PreviousPosition": null,
+      "GoalsDiference": 0,
+      "TeamConductScore": -5,
+      "QualificationStatus": "ConfirmedQualified",
+      "IsLive": false,
+      "Team": {
+        "IdTeam": "43962",
+        "IdConfederation": "UEFA",
+        "ActiveStatus": null,
+        "Type": 1,
+        "AgeType": 7,
+        "FootballType": 0,
+        "Gender": 1,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Poland"
+          }
+        ],
+        "IdAssociation": "POL",
+        "IdCity": null,
+        "Headquarters": null,
+        "TrainingCentre": null,
+        "OfficialSite": null,
+        "City": "WARSAW",
+        "IdCountry": "POL",
+        "PostalCode": "00-080",
+        "RegionName": null,
+        "ShortClubName": "Poland",
+        "Abbreviation": "POL",
+        "Street": "Polish Football Association, Miodowa 1",
+        "FoundationYear": 1919,
+        "Stadium": null,
+        "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/POL",
+        "ThumbnailUrl": null,
+        "DisplayName": [
+          {
+            "Locale": "en-GB",
+            "Description": "POL"
+          }
+        ],
+        "Content": [],
+        "Properties": {
+          "IdIFES": "43962",
+          "StatsPerformIfesId": "43962",
+          "IdStatsPerform": "ba25ib8pofxr85hkbs8lt7kw7"
+        },
+        "IsUpdateable": null
+      },
+      "StartDate": "2022-11-22T00:00:00Z",
+      "EndDate": "2022-11-30T00:00:00Z",
+      "FairPlayCoefficient": 5.0,
+      "WinByExtraTime": 0,
+      "WinByPenalty": 0,
+      "MatchResults": null,
+      "Properties": {},
+      "IsUpdateable": null
+    },
+    {
+      "MatchDay": 3,
+      "IdCompetition": "17",
+      "IdSeason": "255711",
+      "IdStage": "285063",
+      "IdGroup": "285067",
+      "IdTeam": "43911",
+      "Date": "2022-11-22T00:00:00Z",
+      "Group": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group C"
+        }
+      ],
+      "Won": 1,
+      "Lost": 1,
+      "Drawn": 1,
+      "Played": 3,
+      "HomeWon": 0,
+      "HomeLost": 0,
+      "HomeDrawn": 0,
+      "HomePlayed": 0,
+      "AwayWon": 0,
+      "AwayLost": 0,
+      "AwayDrawn": 0,
+      "AwayPlayed": 0,
+      "Against": 3,
+      "For": 2,
+      "HomeAgainst": 0,
+      "HomeFor": 0,
+      "AwayAgainst": 0,
+      "AwayFor": 0,
+      "Position": 3,
+      "HomePosition": 0,
+      "AwayPosition": 0,
+      "Points": 4,
+      "HomePoints": 0,
+      "AwayPoints": 0,
+      "PreviousPosition": null,
+      "GoalsDiference": -1,
+      "TeamConductScore": -8,
+      "QualificationStatus": "Eliminated",
+      "IsLive": false,
+      "Team": {
+        "IdTeam": "43911",
+        "IdConfederation": "CONCACAF",
+        "ActiveStatus": null,
+        "Type": 1,
+        "AgeType": 7,
+        "FootballType": 0,
+        "Gender": 1,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Mexico"
+          }
+        ],
+        "IdAssociation": "MEX",
+        "IdCity": null,
+        "Headquarters": null,
+        "TrainingCentre": null,
+        "OfficialSite": null,
+        "City": "DISTRITO FEDERAL",
+        "IdCountry": "MEX",
+        "PostalCode": "06700",
+        "RegionName": null,
+        "ShortClubName": "Mexico",
+        "Abbreviation": "MEX",
+        "Street": "COLIMA 373 PISO 1, COL. ROMA",
+        "FoundationYear": 1927,
+        "Stadium": null,
+        "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/MEX",
+        "ThumbnailUrl": null,
+        "DisplayName": [
+          {
+            "Locale": "en-GB",
+            "Description": "MEX"
+          }
+        ],
+        "Content": [],
+        "Properties": {
+          "IdInfostrada": "3010",
+          "IdIFES": "43911",
+          "StatsPerformIfesId": "43911",
+          "IdStatsPerform": "4vofb84dzb5fyc81n2ssws6ah"
+        },
+        "IsUpdateable": null
+      },
+      "StartDate": "2022-11-22T00:00:00Z",
+      "EndDate": "2022-11-30T00:00:00Z",
+      "FairPlayCoefficient": 7.0,
+      "WinByExtraTime": 0,
+      "WinByPenalty": 0,
+      "MatchResults": null,
+      "Properties": {},
+      "IsUpdateable": null
+    },
+    {
+      "MatchDay": 3,
+      "IdCompetition": "17",
+      "IdSeason": "255711",
+      "IdStage": "285063",
+      "IdGroup": "285067",
+      "IdTeam": "43835",
+      "Date": "2022-11-22T00:00:00Z",
+      "Group": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group C"
+        }
+      ],
+      "Won": 1,
+      "Lost": 2,
+      "Drawn": 0,
+      "Played": 3,
+      "HomeWon": 0,
+      "HomeLost": 0,
+      "HomeDrawn": 0,
+      "HomePlayed": 0,
+      "AwayWon": 0,
+      "AwayLost": 0,
+      "AwayDrawn": 0,
+      "AwayPlayed": 0,
+      "Against": 5,
+      "For": 3,
+      "HomeAgainst": 0,
+      "HomeFor": 0,
+      "AwayAgainst": 0,
+      "AwayFor": 0,
+      "Position": 4,
+      "HomePosition": 0,
+      "AwayPosition": 0,
+      "Points": 3,
+      "HomePoints": 0,
+      "AwayPoints": 0,
+      "PreviousPosition": null,
+      "GoalsDiference": -2,
+      "TeamConductScore": -15,
+      "QualificationStatus": "Eliminated",
+      "IsLive": false,
+      "Team": {
+        "IdTeam": "43835",
+        "IdConfederation": "AFC",
+        "ActiveStatus": null,
+        "Type": 1,
+        "AgeType": 7,
+        "FootballType": 0,
+        "Gender": 1,
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Saudi Arabia"
+          }
+        ],
+        "IdAssociation": "KSA",
+        "IdCity": null,
+        "Headquarters": null,
+        "TrainingCentre": null,
+        "OfficialSite": null,
+        "City": "RIYADH",
+        "IdCountry": "KSA",
+        "PostalCode": "11432",
+        "RegionName": null,
+        "ShortClubName": "Saudi Arabia",
+        "Abbreviation": "KSA",
+        "Street": "Saudi Arabian Football Federation, Al Mather Quarter, Prince Faisal Bin Fahad Street",
+        "FoundationYear": null,
+        "Stadium": null,
+        "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/KSA",
+        "ThumbnailUrl": null,
+        "DisplayName": [
+          {
+            "Locale": "en-GB",
+            "Description": "KSA"
+          }
+        ],
+        "Content": [],
+        "Properties": {
+          "IdIFES": "43835",
+          "StatsPerformIfesId": "43835",
+          "IdStatsPerform": "9l4imoomrnyceg5u3kdxf5l5r"
+        },
+        "IsUpdateable": null
+      },
+      "StartDate": "2022-11-22T00:00:00Z",
+      "EndDate": "2022-11-30T00:00:00Z",
+      "FairPlayCoefficient": 14.0,
+      "WinByExtraTime": 0,
+      "WinByPenalty": 0,
+      "MatchResults": null,
+      "Properties": {},
+      "IsUpdateable": null
+    }
+  ]
+}

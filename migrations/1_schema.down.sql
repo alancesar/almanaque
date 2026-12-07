@@ -1,3 +1,7 @@
+DROP TABLE IF EXISTS season_top_scorer;
+DROP TABLE IF EXISTS standing;
+DROP TABLE IF EXISTS season_stats;
+DROP TABLE IF EXISTS season_host_team;
 DROP TABLE IF EXISTS match_assist;
 DROP TABLE IF EXISTS match_penalty;
 DROP TABLE IF EXISTS match_substitution;

@@ -19,9 +19,11 @@ type (
 		GetMatchByID(ctx context.Context, matchID uint) (football.Match, error)
 	}
 
-	// MatchEventPublisher announces that a match has been saved.
+	// MatchEventPublisher announces that a match has been saved, and that all
+	// of a season's matches are.
 	MatchEventPublisher interface {
 		PublishMatchSaved(ctx context.Context, match football.Match) error
+		PublishMatchesFetched(ctx context.Context, season football.Season) error
 	}
 
 	// FetchMatches saves the matches of a season and announces each one.
@@ -42,7 +44,8 @@ func NewFetchMatches(c MatchClient, r MatchRepository, p MatchEventPublisher) *F
 }
 
 // Execute saves the matches of the season that are not stored yet and publishes a
-// match-saved event for every one of them.
+// match-saved event for every one of them, then a matches-fetched event for the
+// season: whatever needs the season's teams and matches stored waits on it.
 func (uc FetchMatches) Execute(ctx context.Context, season football.Season) error {
 	matches, err := uc.c.GetMatchesBySeasonID(season.SeasonID)
 	if err != nil {
@@ -65,5 +68,5 @@ func (uc FetchMatches) Execute(ctx context.Context, season football.Season) erro
 		}
 	}
 
-	return nil
+	return uc.p.PublishMatchesFetched(ctx, season)
 }

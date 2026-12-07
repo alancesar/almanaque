@@ -228,26 +228,17 @@ func (p Postgres) GetSeasonByID(ctx context.Context, seasonID uint) (football.Se
 
 // ListSeasons returns the seasons of a competition, newest first, each with
 // its champion and host countries, or an error wrapping
-// football.ErrRecordNotFound when the competition is unknown. The champion is
-// the winner of the last match of the season's last knockout stage, which is
-// the final rather than the third-place play-off; hosts come from the
-// stadium's city.
+// football.ErrRecordNotFound when the competition is unknown. Champion and
+// hosts are the ones FIFA names for the season; a season FIFA names no winner
+// for has no champion.
 func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error) {
 	if _, err := p.GetCompetitionByID(ctx, competitionID); err != nil {
 		return nil, err
 	}
 
 	var rows []entity.Season
-	if err := p.db.SelectContext(ctx, &rows, `
-		SELECT * FROM season
-		WHERE competition_id = $1
-		ORDER BY (SELECT min(st.start_date) FROM stage st WHERE st.season_id = season.season_id) DESC NULLS LAST,
-			season_id DESC`, competitionID); err != nil {
-		return nil, err
-	}
-
-	champions, err := p.listSeasonChampions(ctx, competitionID)
-	if err != nil {
+	if err := p.db.SelectContext(ctx, &rows,
+		`SELECT * FROM season WHERE competition_id = $1 ORDER BY start_date DESC, season_id DESC`, competitionID); err != nil {
 		return nil, err
 	}
 
@@ -256,19 +247,198 @@ func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]footba
 		return nil, err
 	}
 
+	championIDs := make([]uint, 0, len(rows))
+	for _, row := range rows {
+		if row.ChampionTeamID != nil {
+			championIDs = append(championIDs, *row.ChampionTeamID)
+		}
+	}
+
+	teams, err := p.teamsByID(ctx, championIDs)
+	if err != nil {
+		return nil, err
+	}
+
 	seasons := make([]football.SeasonSummary, len(rows))
 	for i, row := range rows {
-		seasons[i] = football.SeasonSummary{
-			Season:   row.ToDomain(),
-			Champion: champions[row.SeasonID],
-			Hosts:    hosts[row.SeasonID],
-		}
+		seasons[i] = football.SeasonSummary{Season: row.ToDomain(), Hosts: hosts[row.SeasonID]}
 		if seasons[i].Hosts == nil {
 			seasons[i].Hosts = []football.Country{}
+		}
+
+		if row.ChampionTeamID != nil {
+			if team, ok := teams[*row.ChampionTeamID]; ok {
+				seasons[i].Champion = &team
+			}
 		}
 	}
 
 	return seasons, nil
+}
+
+// GetSeasonOverview returns a season's stored FIFA statistics, the attendance
+// its matches add up to and its stages in playing order, or an error wrapping
+// football.ErrRecordNotFound when the season is unknown.
+func (p Postgres) GetSeasonOverview(ctx context.Context, seasonID uint) (football.SeasonOverview, error) {
+	season, err := p.GetSeasonByID(ctx, seasonID)
+	if err != nil {
+		return football.SeasonOverview{}, err
+	}
+
+	overview := football.SeasonOverview{Season: season}
+
+	var stats entity.SeasonStats
+	switch err := p.db.GetContext(ctx, &stats, `SELECT * FROM season_stats WHERE season_id = $1`, seasonID); {
+	case err == nil:
+		overview.Stats = new(stats.ToDomain())
+	case !errors.Is(err, sql.ErrNoRows):
+		return football.SeasonOverview{}, err
+	}
+
+	if err := p.db.GetContext(ctx, &overview.TotalAttendance,
+		`SELECT coalesce(sum(attendance), 0) FROM match WHERE season_id = $1`, seasonID); err != nil {
+		return football.SeasonOverview{}, err
+	}
+
+	stages, err := p.listStages(ctx, seasonID)
+	if err != nil {
+		return football.SeasonOverview{}, err
+	}
+
+	overview.Stages = stages
+
+	return overview, nil
+}
+
+// ListTopScorers returns a season's scoring table by FIFA's rank, each line
+// with its player and team. An unknown season, or one without the table
+// stored, returns an empty slice.
+func (p Postgres) ListTopScorers(ctx context.Context, seasonID uint) ([]football.TopScorerEntry, error) {
+	var rows []entity.SeasonTopScorer
+	if err := p.db.SelectContext(ctx, &rows,
+		`SELECT * FROM season_top_scorer WHERE season_id = $1 ORDER BY rank, goals DESC, player_id`, seasonID); err != nil {
+		return nil, err
+	}
+
+	playerIDs := make([]uint, len(rows))
+	teamIDs := make([]uint, len(rows))
+
+	for i, row := range rows {
+		playerIDs[i] = row.PlayerID
+		teamIDs[i] = row.TeamID
+	}
+
+	players, err := p.playersByID(ctx, playerIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	scorers := make([]football.TopScorerEntry, len(rows))
+	for i, row := range rows {
+		scorers[i] = football.TopScorerEntry{
+			TopScorer: row.ToDomain(),
+			Player:    players[row.PlayerID],
+			Team:      teams[row.TeamID],
+		}
+	}
+
+	return scorers, nil
+}
+
+// ListGroupStandings returns the stored table of every group of a season, in
+// stage and group order with each group's entries by position. A season with
+// no stored table returns an empty slice.
+func (p Postgres) ListGroupStandings(ctx context.Context, seasonID uint) ([]football.GroupStanding, error) {
+	var rows []entity.Standing
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT s.* FROM standing s
+		JOIN stage st ON st.stage_id = s.stage_id
+		WHERE s.season_id = $1
+		ORDER BY st."order", s.group_id NULLS FIRST, s.position, s.team_id`, seasonID); err != nil {
+		return nil, err
+	}
+
+	var groups []entity.Group
+	if err := p.db.SelectContext(ctx, &groups, `SELECT * FROM "group" WHERE season_id = $1`, seasonID); err != nil {
+		return nil, err
+	}
+
+	groupByID := make(map[uint]football.Group, len(groups))
+	for _, group := range groups {
+		groupByID[group.GroupID] = group.ToDomain()
+	}
+
+	teamIDs := make([]uint, len(rows))
+	for i, row := range rows {
+		teamIDs[i] = row.TeamID
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	standings := make([]football.GroupStanding, 0)
+
+	for _, row := range rows {
+		entry := football.StandingEntry{Standing: row.ToDomain(), Team: teams[row.TeamID]}
+
+		last := len(standings) - 1
+		if last < 0 || !sameGroup(standings[last].Group, row) {
+			var group football.Group
+			if row.GroupID != nil {
+				group = groupByID[*row.GroupID]
+			}
+
+			standings = append(standings, football.GroupStanding{Group: group})
+			last++
+		}
+
+		standings[last].Entries = append(standings[last].Entries, entry)
+	}
+
+	return standings, nil
+}
+
+// ListKnockoutStages returns a season's knockout stages in playing order, each
+// with its matches by match number. A season with no knockout stage returns an
+// empty slice.
+func (p Postgres) ListKnockoutStages(ctx context.Context, seasonID uint) ([]football.KnockoutStage, error) {
+	var stages []entity.Stage
+	if err := p.db.SelectContext(ctx, &stages,
+		`SELECT * FROM stage WHERE season_id = $1 AND type = $2 ORDER BY "order", stage_id`,
+		seasonID, football.Knockout.String()); err != nil {
+		return nil, err
+	}
+
+	var matches []entity.Match
+	if err := p.db.SelectContext(ctx, &matches, `
+		SELECT m.* FROM match m
+		JOIN stage st ON st.stage_id = m.stage_id
+		WHERE m.season_id = $1 AND st.type = $2
+		ORDER BY m.match_number, m.date, m.match_id`, seasonID, football.Knockout.String()); err != nil {
+		return nil, err
+	}
+
+	bracket := make([]football.KnockoutStage, len(stages))
+	index := make(map[uint]int, len(stages))
+
+	for i, stage := range stages {
+		bracket[i] = football.KnockoutStage{Stage: stage.ToDomain(), Matches: []football.Match{}}
+		index[stage.StageID] = i
+	}
+
+	for _, match := range matches {
+		i := index[match.StageID]
+		bracket[i].Matches = append(bracket[i].Matches, match.ToDomain())
+	}
+
+	return bracket, nil
 }
 
 // GetSquadPlayer returns a team's squad entry for a player in a season, or an
@@ -567,8 +737,8 @@ func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 func (p Postgres) SaveSeason(ctx context.Context, season football.Season) error {
 	m := entity.NewSeason(season)
 	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO season (season_id, competition_id, name, abbreviation, created_at, updated_at)
-		VALUES (:season_id, :competition_id, :name, :abbreviation, now(), now())
+		INSERT INTO season (season_id, competition_id, name, abbreviation, start_date, end_date, created_at, updated_at)
+		VALUES (:season_id, :competition_id, :name, :abbreviation, :start_date, :end_date, now(), now())
 		ON CONFLICT (season_id) DO NOTHING`, m)
 
 	return err
@@ -584,6 +754,107 @@ func (p Postgres) SaveSquadPlayer(ctx context.Context, squadPlayer football.Squa
 		ON CONFLICT (team_id, player_id, season_id) DO NOTHING`, m)
 
 	return err
+}
+
+// SaveSeasonChampion records the team that won the season.
+func (p Postgres) SaveSeasonChampion(ctx context.Context, seasonID, teamID uint) error {
+	_, err := p.db.ExecContext(ctx,
+		`UPDATE season SET champion_team_id = $2, updated_at = now() WHERE season_id = $1`, seasonID, teamID)
+
+	return err
+}
+
+// SaveSeasonHostTeams stores the teams hosting the season; rows already stored
+// are left untouched.
+func (p Postgres) SaveSeasonHostTeams(ctx context.Context, seasonID uint, teamIDs []uint) error {
+	for _, teamID := range teamIDs {
+		if _, err := p.db.ExecContext(ctx, `
+			INSERT INTO season_host_team (season_id, team_id) VALUES ($1, $2)
+			ON CONFLICT (season_id, team_id) DO NOTHING`, seasonID, teamID); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// SaveSeasonStats stores FIFA's statistics of a season; a row already stored is
+// updated.
+func (p Postgres) SaveSeasonStats(ctx context.Context, stats football.SeasonStats) error {
+	m := entity.NewSeasonStats(stats)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO season_stats (
+			season_id, avg_attendance, avg_total_attempts, goals_per_match, goals_scored, matches_played,
+			qualified_teams, red_cards_per_match, yellow_cards_per_match, start_date, end_date
+		) VALUES (
+			:season_id, :avg_attendance, :avg_total_attempts, :goals_per_match, :goals_scored, :matches_played,
+			:qualified_teams, :red_cards_per_match, :yellow_cards_per_match, :start_date, :end_date
+		)
+		ON CONFLICT (season_id) DO UPDATE SET
+			avg_attendance = EXCLUDED.avg_attendance, avg_total_attempts = EXCLUDED.avg_total_attempts,
+			goals_per_match = EXCLUDED.goals_per_match, goals_scored = EXCLUDED.goals_scored,
+			matches_played = EXCLUDED.matches_played, qualified_teams = EXCLUDED.qualified_teams,
+			red_cards_per_match = EXCLUDED.red_cards_per_match,
+			yellow_cards_per_match = EXCLUDED.yellow_cards_per_match,
+			start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date`, m)
+
+	return err
+}
+
+// SaveStandings stores the lines of a stage's table; rows already stored are
+// updated.
+func (p Postgres) SaveStandings(ctx context.Context, standings []football.Standing) error {
+	for _, standing := range standings {
+		m := entity.NewStanding(standing)
+		if _, err := p.db.NamedExecContext(ctx, `
+			INSERT INTO standing (
+				season_id, competition_id, stage_id, group_id, team_id, "position", played, won, drawn, lost,
+				goals_for, goals_against, goal_difference, points, qualification_status,
+				fair_play_coefficient, team_conduct_score
+			) VALUES (
+				:season_id, :competition_id, :stage_id, :group_id, :team_id, :position, :played, :won, :drawn, :lost,
+				:goals_for, :goals_against, :goal_difference, :points, :qualification_status,
+				:fair_play_coefficient, :team_conduct_score
+			)
+			ON CONFLICT (stage_id, team_id) DO UPDATE SET
+				season_id = EXCLUDED.season_id, competition_id = EXCLUDED.competition_id,
+				group_id = EXCLUDED.group_id, "position" = EXCLUDED."position", played = EXCLUDED.played,
+				won = EXCLUDED.won, drawn = EXCLUDED.drawn, lost = EXCLUDED.lost,
+				goals_for = EXCLUDED.goals_for, goals_against = EXCLUDED.goals_against,
+				goal_difference = EXCLUDED.goal_difference, points = EXCLUDED.points,
+				qualification_status = EXCLUDED.qualification_status,
+				fair_play_coefficient = EXCLUDED.fair_play_coefficient,
+				team_conduct_score = EXCLUDED.team_conduct_score`, m); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// SaveTopScorers stores a season's scoring table; rows already stored are
+// updated.
+func (p Postgres) SaveTopScorers(ctx context.Context, scorers []football.TopScorer) error {
+	for _, scorer := range scorers {
+		m := entity.NewSeasonTopScorer(scorer)
+		if _, err := p.db.NamedExecContext(ctx, `
+			INSERT INTO season_top_scorer (
+				season_id, player_id, team_id, rank, matches_played, minutes_played, goals, assists,
+				penalty_goals, attempts, attempts_on_target
+			) VALUES (
+				:season_id, :player_id, :team_id, :rank, :matches_played, :minutes_played, :goals, :assists,
+				:penalty_goals, :attempts, :attempts_on_target
+			)
+			ON CONFLICT (season_id, player_id) DO UPDATE SET
+				team_id = EXCLUDED.team_id, rank = EXCLUDED.rank, matches_played = EXCLUDED.matches_played,
+				minutes_played = EXCLUDED.minutes_played, goals = EXCLUDED.goals, assists = EXCLUDED.assists,
+				penalty_goals = EXCLUDED.penalty_goals, attempts = EXCLUDED.attempts,
+				attempts_on_target = EXCLUDED.attempts_on_target`, m); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }
 
 // SaveFailedEvent parks an event whose handler exhausted its retries; a
@@ -745,76 +1016,119 @@ func (p Postgres) saveMatchAssist(ctx context.Context, m entity.MatchAssist) err
 	return err
 }
 
-// listSeasonChampions returns, by season ID, the team that won the last match
-// of the season's last knockout stage. A season with no such winner is absent.
-func (p Postgres) listSeasonChampions(ctx context.Context, competitionID uint) (map[uint]*football.Team, error) {
-	var winners []entity.SeasonChampion
-	if err := p.db.SelectContext(ctx, &winners, `
-		SELECT DISTINCT ON (m.season_id) m.season_id, m.winner_id AS team_id
-		FROM match m
-		JOIN stage st ON st.stage_id = m.stage_id
-		WHERE m.competition_id = $1 AND st.type = $2 AND m.winner_id IS NOT NULL
-		ORDER BY m.season_id, st."order" DESC, m.date DESC`, competitionID, football.Knockout.String()); err != nil {
+// listSeasonHosts returns, by season ID, the countries of the teams hosting
+// each season of the competition.
+func (p Postgres) listSeasonHosts(ctx context.Context, competitionID uint) (map[uint][]football.Country, error) {
+	var rows []entity.SeasonHostTeam
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT h.* FROM season_host_team h
+		JOIN season s ON s.season_id = h.season_id
+		WHERE s.competition_id = $1
+		ORDER BY h.season_id, h.team_id`, competitionID); err != nil {
 		return nil, err
 	}
 
-	champions := make(map[uint]*football.Team, len(winners))
-	if len(winners) == 0 {
-		return champions, nil
+	teamIDs := make([]uint, len(rows))
+	for i, row := range rows {
+		teamIDs[i] = row.TeamID
 	}
 
-	teamIDs := make([]uint, len(winners))
-	for i, winner := range winners {
-		teamIDs[i] = winner.TeamID
-	}
-
-	query, args, err := sqlx.In(`SELECT * FROM team WHERE team_id IN (?)`, teamIDs)
+	teams, err := p.teamsByID(ctx, teamIDs)
 	if err != nil {
 		return nil, err
 	}
 
-	var teams []entity.Team
-	if err := p.db.SelectContext(ctx, &teams, p.db.Rebind(query), args...); err != nil {
-		return nil, err
-	}
-
-	byID := make(map[uint]football.Team, len(teams))
+	codes := make([]string, 0, len(teams))
 	for _, team := range teams {
-		byID[team.TeamID] = team.ToDomain()
+		codes = append(codes, team.CountryCode)
 	}
 
-	for _, winner := range winners {
-		if team, ok := byID[winner.TeamID]; ok {
-			champions[winner.SeasonID] = &team
-		}
-	}
-
-	return champions, nil
-}
-
-// listSeasonHosts returns, by season ID, the countries holding the season's
-// matches, the one with the most matches first.
-func (p Postgres) listSeasonHosts(ctx context.Context, competitionID uint) (map[uint][]football.Country, error) {
-	var rows []entity.SeasonHost
-	if err := p.db.SelectContext(ctx, &rows, `
-		SELECT m.season_id, ci.country_code
-		FROM match m
-		JOIN stadium sd ON sd.stadium_id = m.stadium_id
-		JOIN city ci ON ci.city_id = sd.city_id
-		WHERE m.competition_id = $1
-		GROUP BY m.season_id, ci.country_code
-		ORDER BY m.season_id, count(*) DESC, ci.country_code`, competitionID); err != nil {
+	countries, err := p.countriesByCode(ctx, codes)
+	if err != nil {
 		return nil, err
 	}
 
 	hosts := make(map[uint][]football.Country)
-	if len(rows) == 0 {
-		return hosts, nil
+	for _, row := range rows {
+		if country, ok := countries[teams[row.TeamID].CountryCode]; ok {
+			hosts[row.SeasonID] = append(hosts[row.SeasonID], country)
+		}
 	}
 
-	codes := make([]string, len(rows))
+	return hosts, nil
+}
+
+// listStages returns a season's stages in playing order.
+func (p Postgres) listStages(ctx context.Context, seasonID uint) ([]football.Stage, error) {
+	var rows []entity.Stage
+	if err := p.db.SelectContext(ctx, &rows, `SELECT * FROM stage WHERE season_id = $1 ORDER BY "order", stage_id`, seasonID); err != nil {
+		return nil, err
+	}
+
+	stages := make([]football.Stage, len(rows))
 	for i, row := range rows {
-		codes[i] = row.CountryCode
+		stages[i] = row.ToDomain()
+	}
+
+	return stages, nil
+}
+
+// teamsByID returns the stored teams among ids, by ID. An ID with no team is
+// absent from the result.
+func (p Postgres) teamsByID(ctx context.Context, ids []uint) (map[uint]football.Team, error) {
+	teams := make(map[uint]football.Team, len(ids))
+	if len(ids) == 0 {
+		return teams, nil
+	}
+
+	query, args, err := sqlx.In(`SELECT * FROM team WHERE team_id IN (?)`, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Team
+	if err := p.db.SelectContext(ctx, &rows, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		teams[row.TeamID] = row.ToDomain()
+	}
+
+	return teams, nil
+}
+
+// playersByID returns the stored players among ids, by ID. An ID with no
+// player is absent from the result.
+func (p Postgres) playersByID(ctx context.Context, ids []uint) (map[uint]football.Player, error) {
+	players := make(map[uint]football.Player, len(ids))
+	if len(ids) == 0 {
+		return players, nil
+	}
+
+	query, args, err := sqlx.In(`SELECT * FROM player WHERE player_id IN (?)`, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Player
+	if err := p.db.SelectContext(ctx, &rows, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		players[row.PlayerID] = row.ToDomain()
+	}
+
+	return players, nil
+}
+
+// countriesByCode returns the stored countries among codes, by code. A code
+// with no country is absent from the result.
+func (p Postgres) countriesByCode(ctx context.Context, codes []string) (map[string]football.Country, error) {
+	countries := make(map[string]football.Country, len(codes))
+	if len(codes) == 0 {
+		return countries, nil
 	}
 
 	query, args, err := sqlx.In(`SELECT * FROM country WHERE country_code IN (?)`, codes)
@@ -822,23 +1136,26 @@ func (p Postgres) listSeasonHosts(ctx context.Context, competitionID uint) (map[
 		return nil, err
 	}
 
-	var countries []entity.Country
-	if err := p.db.SelectContext(ctx, &countries, p.db.Rebind(query), args...); err != nil {
+	var rows []entity.Country
+	if err := p.db.SelectContext(ctx, &rows, p.db.Rebind(query), args...); err != nil {
 		return nil, err
 	}
 
-	byCode := make(map[string]football.Country, len(countries))
-	for _, country := range countries {
-		byCode[country.CountryCode] = country.ToDomain()
-	}
-
 	for _, row := range rows {
-		if country, ok := byCode[row.CountryCode]; ok {
-			hosts[row.SeasonID] = append(hosts[row.SeasonID], country)
-		}
+		countries[row.CountryCode] = row.ToDomain()
 	}
 
-	return hosts, nil
+	return countries, nil
+}
+
+// sameGroup reports whether a standing row belongs to the group already
+// started in the result: both without a group, or the same group.
+func sameGroup(group football.Group, row entity.Standing) bool {
+	if row.GroupID == nil {
+		return group.GroupID == 0
+	}
+
+	return group.GroupID == *row.GroupID
 }
 
 func appendPlayersInTeamSheet(players []entity.MatchPlayer, details *football.MatchDetails) {

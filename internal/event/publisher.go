@@ -58,6 +58,12 @@ func (p Publisher) PublishSquadsFetched(_ context.Context, season football.Seaso
 	return p.publishSeason(domainevent.SquadsFetched, season)
 }
 
+// PublishMatchesFetched publishes the matches fetched event for season, once
+// every one of its matches is stored.
+func (p Publisher) PublishMatchesFetched(_ context.Context, season football.Season) error {
+	return p.publishSeason(domainevent.MatchesFetched, season)
+}
+
 func (p Publisher) publishSeason(t domainevent.Type, season football.Season) error {
 	return p.publish(t, domainevent.Season{
 		Type:    t,

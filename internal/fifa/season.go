@@ -35,6 +35,8 @@ func (sr SeasonResponse) ToDomain() football.Season {
 		CompetitionID: stringToUint(sr.IDCompetition),
 		Name:          sr.Name.Value(),
 		Abbreviation:  sr.Abbreviation,
+		StartDate:     sr.StartDate,
+		EndDate:       sr.EndDate,
 		HostTeams:     hostTeams,
 		Members:       sr.IDMemberAssociation,
 	}

@@ -44,6 +44,7 @@ func TestPublisher_SeasonChain(t *testing.T) {
 		{domainevent.GroupsFetched, func(p *Publisher) error { return p.PublishGroupsFetched(context.Background(), season) }},
 		{domainevent.StadiumsFetched, func(p *Publisher) error { return p.PublishStadiumsFetched(context.Background(), season) }},
 		{domainevent.SquadsFetched, func(p *Publisher) error { return p.PublishSquadsFetched(context.Background(), season) }},
+		{domainevent.MatchesFetched, func(p *Publisher) error { return p.PublishMatchesFetched(context.Background(), season) }},
 	}
 
 	for _, tt := range tests {

@@ -20,5 +20,7 @@ func TestClient_GetSeason(t *testing.T) {
 	assertEqual(t, got.CompetitionID, uint(17))
 	assertEqual(t, got.Name, "FIFA World Cup 2026™")
 	assertEqual(t, got.Abbreviation, "FWC 2026")
+	assertEqual(t, got.StartDate.Year(), 2026)
+	assertEqual(t, got.EndDate.Year(), 2026)
 	assertEqual(t, got.HostTeams, []uint{43921, 43899, 43911})
 }

@@ -114,6 +114,11 @@ CREATE TABLE season (
     competition_id bigint,
     name text,
     abbreviation text,
+    start_date timestamp with time zone,
+    end_date timestamp with time zone,
+    -- Filled once the season's matches are in, from FIFA's season bracket;
+    -- null while the season has no winner yet.
+    champion_team_id bigint,
     created_at timestamp with time zone,
     updated_at timestamp with time zone
 );
@@ -325,6 +330,72 @@ CREATE TABLE match_assist (
 
 ALTER TABLE match_assist ADD CONSTRAINT match_assist_pkey PRIMARY KEY (match_id, event_id);
 
+-- The national sides hosting a season (three for the 2026 World Cup).
+CREATE TABLE season_host_team (
+    season_id bigint NOT NULL,
+    team_id bigint NOT NULL
+);
+
+ALTER TABLE season_host_team ADD CONSTRAINT season_host_team_pkey PRIMARY KEY (season_id, team_id);
+
+-- FIFA's per-season aggregate numbers (competition statistics endpoint).
+CREATE TABLE season_stats (
+    season_id bigint NOT NULL,
+    avg_attendance bigint,
+    avg_total_attempts double precision,
+    goals_per_match double precision,
+    goals_scored bigint,
+    matches_played bigint,
+    qualified_teams bigint,
+    red_cards_per_match double precision,
+    yellow_cards_per_match double precision,
+    start_date timestamp with time zone,
+    end_date timestamp with time zone
+);
+
+ALTER TABLE season_stats ADD CONSTRAINT season_stats_pkey PRIMARY KEY (season_id);
+
+-- One row per team in a group or league stage, as FIFA computes the table.
+-- group_id is null for a stage without groups.
+CREATE TABLE standing (
+    season_id bigint NOT NULL,
+    competition_id bigint,
+    stage_id bigint NOT NULL,
+    group_id bigint,
+    team_id bigint NOT NULL,
+    position bigint,
+    played bigint,
+    won bigint,
+    drawn bigint,
+    lost bigint,
+    goals_for bigint,
+    goals_against bigint,
+    goal_difference bigint,
+    points bigint,
+    qualification_status text,
+    fair_play_coefficient double precision,
+    team_conduct_score bigint
+);
+
+ALTER TABLE standing ADD CONSTRAINT standing_pkey PRIMARY KEY (stage_id, team_id);
+
+-- FIFA's season top scorers: goals exclude penalty shootout kicks.
+CREATE TABLE season_top_scorer (
+    season_id bigint NOT NULL,
+    player_id bigint NOT NULL,
+    team_id bigint,
+    rank bigint,
+    matches_played bigint,
+    minutes_played bigint,
+    goals bigint,
+    assists bigint,
+    penalty_goals bigint,
+    attempts bigint,
+    attempts_on_target bigint
+);
+
+ALTER TABLE season_top_scorer ADD CONSTRAINT season_top_scorer_pkey PRIMARY KEY (season_id, player_id);
+
 -- Foreign keys, parent tables before their children.
 
 ALTER TABLE city ADD CONSTRAINT fk_city_country
@@ -483,6 +554,33 @@ ALTER TABLE match_assist ADD CONSTRAINT fk_match_assist_scorer
     FOREIGN KEY (scorer_id) REFERENCES player (player_id);
 ALTER TABLE match_assist ADD CONSTRAINT fk_match_assist_assist_player
     FOREIGN KEY (assist_player_id) REFERENCES player (player_id);
+
+ALTER TABLE season ADD CONSTRAINT fk_season_champion
+    FOREIGN KEY (champion_team_id) REFERENCES team (team_id);
+
+ALTER TABLE season_host_team ADD CONSTRAINT fk_season_host_team_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE season_host_team ADD CONSTRAINT fk_season_host_team_team
+    FOREIGN KEY (team_id) REFERENCES team (team_id);
+
+ALTER TABLE season_stats ADD CONSTRAINT fk_season_stats_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+
+ALTER TABLE standing ADD CONSTRAINT fk_standing_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE standing ADD CONSTRAINT fk_standing_stage
+    FOREIGN KEY (stage_id) REFERENCES stage (stage_id);
+ALTER TABLE standing ADD CONSTRAINT fk_standing_group
+    FOREIGN KEY (group_id) REFERENCES "group" (group_id);
+ALTER TABLE standing ADD CONSTRAINT fk_standing_team
+    FOREIGN KEY (team_id) REFERENCES team (team_id);
+
+ALTER TABLE season_top_scorer ADD CONSTRAINT fk_season_top_scorer_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE season_top_scorer ADD CONSTRAINT fk_season_top_scorer_player
+    FOREIGN KEY (player_id) REFERENCES player (player_id);
+ALTER TABLE season_top_scorer ADD CONSTRAINT fk_season_top_scorer_team
+    FOREIGN KEY (team_id) REFERENCES team (team_id);
 
 -- Player 58666 (referenced by match_player/match_goal for match 1150,
 -- Brazil 6-5 Poland, 1938-06-05) is missing from the squad endpoint this

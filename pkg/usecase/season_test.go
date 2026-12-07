@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"testing"
+	"time"
 
 	"fifa-dataset/internal/database"
 	"fifa-dataset/pkg/football"
@@ -20,43 +21,45 @@ func TestListSeasons_Execute(t *testing.T) {
 		qatarID       uint = 255711
 		unplayedID    uint = 285023
 		argentinaID   uint = 1
-		franceID      uint = 2
-		croatiaID     uint = 3
+		qatarTeamID   uint = 4
+		usaTeamID     uint = 3
 	)
 
 	db := newBackfillDB(t)
 	repository := database.NewPostgres(db)
 	ctx := context.Background()
 
-	mustExec(t, db, `INSERT INTO country (country_code, name) VALUES ('ARG', 'Argentina'), ('QAT', 'Qatar'), ('USA', 'United States')`)
-	mustExec(t, db, `INSERT INTO confederation (confederation_code, name, country_code) VALUES ('CONMEBOL', 'CONMEBOL', 'ARG')`)
+	seedWorldCup(t, repository)
 
-	for _, team := range []struct {
-		id   uint
-		name string
-	}{{argentinaID, "Argentina"}, {franceID, "France"}, {croatiaID, "Croatia"}} {
-		mustExec(t, db, `INSERT INTO team (team_id, country_code, confederation_code, name) VALUES ($1, 'ARG', 'CONMEBOL', $2)`, team.id, team.name)
+	mustExec(t, db, `INSERT INTO country (country_code, name, alias, iso2_code, iso3_code, created_at, updated_at) VALUES ('USA', 'United States', 'USA', 'US', 'USA', now(), now())`)
+	mustExec(t, db, `INSERT INTO team (team_id, country_code, association_code, confederation_code, name, display_name, short_name, gender, type, created_at, updated_at)
+		VALUES (3, 'USA', 'USA', 'FIFA', 'United States', 'USA', 'USA', 'Male', 'Unknown', now(), now())`)
+	mustExec(t, db, `INSERT INTO competition (competition_id, name, gender, created_at, updated_at) VALUES (300, 'Empty Cup', 'Male', now(), now())`)
+
+	// Inserted newest first on purpose: listing must sort by start date.
+	if err := repository.SaveSeason(ctx, football.Season{
+		SeasonID: unplayedID, CompetitionID: competitionID, Name: "2026", Abbreviation: "FWC 2026",
+		StartDate: time.Date(2026, 6, 11, 0, 0, 0, 0, time.UTC), EndDate: time.Date(2026, 7, 19, 0, 0, 0, 0, time.UTC),
+	}); err != nil {
+		t.Fatal(err)
 	}
 
-	mustExec(t, db, `INSERT INTO city (city_id, name, country_code) VALUES (1, 'Lusail', 'QAT'), (2, 'Miami', 'USA')`)
-	mustExec(t, db, `INSERT INTO stadium (stadium_id, name, city_id) VALUES (1, 'Lusail Stadium', 1), (2, 'Hard Rock', 2)`)
-	mustExec(t, db, `INSERT INTO competition (competition_id, name) VALUES ($1, 'FIFA World Cup'), (300, 'Empty Cup')`, competitionID)
-	mustExec(t, db, `INSERT INTO season (season_id, competition_id, name) VALUES ($1, $2, 'Qatar 2022'), ($3, $2, '2026')`, qatarID, competitionID, unplayedID)
+	if err := repository.SaveSeasonChampion(ctx, qatarID, argentinaID); err != nil {
+		t.Fatal(err)
+	}
 
-	// Qatar 2022: groups, a third-place play-off (lower order) and the final.
-	// 2026 is the newer season by its first stage's start date.
-	mustExec(t, db, `
-		INSERT INTO stage (stage_id, season_id, competition_id, name, start_date, type, "order") VALUES
-			(1, $1, $3, 'First Stage', '2022-11-20', 'GroupStage', 1),
-			(2, $1, $3, 'Play-off for third place', '2022-12-17', 'Knockout', 6),
-			(3, $1, $3, 'Final', '2022-12-18', 'Knockout', 7),
-			(4, $2, $3, 'First Stage', '2026-06-11', 'GroupStage', 1)`, qatarID, unplayedID, competitionID)
+	if err := repository.SaveSeasonHostTeams(ctx, qatarID, []uint{qatarTeamID}); err != nil {
+		t.Fatal(err)
+	}
 
-	saveSeasonMatch(t, repository, 10, qatarID, 1, 1, nil)
-	saveSeasonMatch(t, repository, 11, qatarID, 1, 1, nil)
-	saveSeasonMatch(t, repository, 12, qatarID, 2, 1, new(croatiaID))
-	saveSeasonMatch(t, repository, 13, qatarID, 3, 2, new(argentinaID))
-	saveSeasonMatch(t, repository, 20, unplayedID, 4, 2, nil)
+	// Saved twice: hosts already stored are left alone.
+	if err := repository.SaveSeasonHostTeams(ctx, unplayedID, []uint{usaTeamID, qatarTeamID}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := repository.SaveSeasonHostTeams(ctx, unplayedID, []uint{usaTeamID}); err != nil {
+		t.Fatal(err)
+	}
 
 	got, err := NewListSeasons(repository).Execute(ctx, competitionID)
 	if err != nil {
@@ -75,21 +78,6 @@ func TestListSeasons_Execute(t *testing.T) {
 	}
 }
 
-func saveSeasonMatch(t *testing.T, repository *database.Postgres, matchID, seasonID, stageID, stadiumID uint, winnerID *uint) {
-	t.Helper()
-
-	match := football.Match{
-		MatchKey: football.MatchKey{MatchID: matchID, CompetitionID: 17, SeasonID: seasonID, StageID: stageID},
-		HomeTeam: football.MatchTeam{TeamID: 1},
-		AwayTeam: football.MatchTeam{TeamID: 2},
-		Stadium:  football.Stadium{StadiumID: stadiumID},
-		WinnerID: winnerID,
-	}
-	if err := repository.SaveMatch(context.Background(), match); err != nil {
-		t.Fatal(err)
-	}
-}
-
 func assertSeasons(t *testing.T, got []football.SeasonSummary, argentinaID, unplayedID, qatarID uint) {
 	t.Helper()
 
@@ -98,18 +86,18 @@ func assertSeasons(t *testing.T, got []football.SeasonSummary, argentinaID, unpl
 	}
 
 	if got[0].Champion != nil {
-		t.Errorf("unfinished season champion = %+v, want nil", got[0].Champion)
+		t.Errorf("season without a winner has champion %+v, want nil", got[0].Champion)
 	}
 
-	if len(got[0].Hosts) != 1 || got[0].Hosts[0].CountryCode != "USA" {
-		t.Errorf("2026 hosts = %+v, want USA", got[0].Hosts)
+	if len(got[0].Hosts) != 2 || got[0].Hosts[0].CountryCode != "USA" || got[0].Hosts[1].CountryCode != "QAT" {
+		t.Errorf("2026 hosts = %+v, want USA then QAT, by team ID", got[0].Hosts)
 	}
 
 	if got[1].Champion == nil || got[1].Champion.TeamID != argentinaID {
-		t.Errorf("Qatar 2022 champion = %+v, want the final's winner %d, not the third-place one", got[1].Champion, argentinaID)
+		t.Errorf("Qatar 2022 champion = %+v, want team %d", got[1].Champion, argentinaID)
 	}
 
-	if len(got[1].Hosts) != 2 || got[1].Hosts[0].CountryCode != "QAT" || got[1].Hosts[1].CountryCode != "USA" {
-		t.Errorf("Qatar 2022 hosts = %+v, want QAT (3 matches) then USA (1)", got[1].Hosts)
+	if len(got[1].Hosts) != 1 || got[1].Hosts[0].CountryCode != "QAT" {
+		t.Errorf("Qatar 2022 hosts = %+v, want QAT", got[1].Hosts)
 	}
 }

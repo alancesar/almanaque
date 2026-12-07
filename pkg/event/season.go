@@ -10,6 +10,7 @@ const (
 	GroupsFetched   Type = "GROUPS_FETCHED"
 	StadiumsFetched Type = "STADIUMS_FETCHED"
 	SquadsFetched   Type = "SQUADS_FETCHED"
+	MatchesFetched  Type = "MATCHES_FETCHED"
 )
 
 type (
