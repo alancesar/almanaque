@@ -295,6 +295,53 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 	return details, nil
 }
 
+// GetMatchTimeline returns the penalties, in kick order, and the assists of a
+// match, or an error wrapping football.ErrRecordNotFound when the match is
+// unknown. A match with neither is not an error: it comes back with empty
+// slices.
+func (p Postgres) GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error) {
+	match, err := p.GetMatchByID(ctx, matchID)
+	if err != nil {
+		if errors.Is(err, football.ErrRecordNotFound) {
+			return football.MatchTimeline{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
+		}
+
+		return football.MatchTimeline{}, err
+	}
+
+	var penalties []entity.MatchPenalty
+	if err := p.db.SelectContext(ctx, &penalties, `SELECT * FROM match_penalty WHERE match_id = $1 ORDER BY sequence`, matchID); err != nil {
+		return football.MatchTimeline{}, err
+	}
+
+	var assists []entity.MatchAssist
+	if err := p.db.SelectContext(ctx, &assists, `SELECT * FROM match_assist WHERE match_id = $1 ORDER BY event_id`, matchID); err != nil {
+		return football.MatchTimeline{}, err
+	}
+
+	timeline := football.MatchTimeline{
+		MatchKey: football.MatchKey{
+			MatchID:       match.MatchID,
+			CompetitionID: match.CompetitionID,
+			SeasonID:      match.SeasonID,
+			StageID:       match.StageID,
+			GroupID:       match.GroupID,
+		},
+		Penalties: make([]football.MatchPenalty, len(penalties)),
+		Assists:   make([]football.MatchAssist, len(assists)),
+	}
+
+	for i, penalty := range penalties {
+		timeline.Penalties[i] = penalty.ToDomain()
+	}
+
+	for i, assist := range assists {
+		timeline.Assists[i] = assist.ToDomain()
+	}
+
+	return timeline, nil
+}
+
 // SaveCity stores the city; a row that already exists is left untouched.
 func (p Postgres) SaveCity(ctx context.Context, city football.City) error {
 	m := entity.NewCity(city)

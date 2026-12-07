@@ -28,7 +28,7 @@ new.
 | 04 Edição › Jogos       | `ListMatches(seasonID, stageID?, groupID?, teamID?)`                                              | `match` + `team` + `stadium` + `stage`; `local_date` groups by day                                                                                                           |
 | 05 Edição › Grupos      | `GetGroupStandings(seasonID)`                                                                     | `"group"` + `match.regular_score_*` per `group_id` → P, W, D, L, GF, GA, GD, Pts (computed, not stored)                                                                      |
 | 06 Edição › Mata-mata   | `GetKnockoutBracket(seasonID)`                                                                    | `stage` (type = Knockout, ordered by `"order"`) + `match`, including `penalty_shootout_score_*` (only trustworthy once the 0–0 bug below is fixed)                            |
-| 07 Jogo (súmula)        | `GetMatchByID` (existing), `GetMatchDetails` (existing), `ListMatchPenalties(matchID)`            | `match`, `match_player` (lineup, captain, position, lineup x/y), `match_goal`, `match_booking`, `match_substitution`, `player` (names); `match_penalty`, `match_assist`      |
+| 07 Jogo (súmula)        | `GetMatchByID` (existing), `GetMatchDetails` (existing), `GetMatchTimeline(matchID)`              | `match`, `match_player` (lineup, captain, position, lineup x/y), `match_goal`, `match_booking`, `match_substitution`, `player` (names); `match_penalty`, `match_assist`      |
 | 08 Time na edição       | `GetTeamByID` (existing), `GetSquadByTeamAndSeasonID` (existing), `ListMatches(seasonID, teamID)` | `team`, `squad_player` (number, position), `player`; goals per player via `match_goal` (excluding shootout kicks)                                                            |
 
 ## Findings From the Live API
@@ -138,7 +138,7 @@ The design works around these; revisit if the screens need more.
 
 ### Read side (Go)
 
-- [ ] `ListMatchPenalties(matchID)` (shootout + in-game, in kick order)
+- [ ] `GetMatchTimeline(matchID)` (penalties in kick order, shootout + in-game, plus assists)
 - [ ] `ListCompetitions`
 - [ ] `ListSeasons(competitionID)` (champion + host derivation)
 - [ ] `GetSeasonOverview(seasonID)`
