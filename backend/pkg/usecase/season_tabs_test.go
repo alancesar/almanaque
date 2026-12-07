@@ -1,0 +1,92 @@
+package usecase
+
+import (
+	"context"
+	"testing"
+
+	"fifa-dataset/internal/database"
+	"fifa-dataset/pkg/football"
+)
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestSeasonTabs_RoundTrip(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	const (
+		seasonID uint = 255711
+		groupID  uint = 285065
+		groupStg uint = 285063
+	)
+
+	db := newBackfillDB(t)
+	repository := database.NewPostgres(db)
+	ctx := context.Background()
+
+	seedWorldCup(t, repository)
+	mustExec(t, db, `INSERT INTO stage (stage_id, season_id, competition_id, name, start_date, end_date, type, "order", created_at, updated_at)
+		VALUES ($1, $2, 17, 'First Stage', '2022-11-20', '2022-12-02', 'GroupStage', 1, now(), now())`, groupStg, seasonID)
+	mustExec(t, db, `INSERT INTO "group" (group_id, season_id, competition_id, stage_id, name, start_date, end_date, "order", created_at, updated_at)
+		VALUES ($1, $2, 17, $3, 'Group C', '2022-11-20', '2022-12-02', 3, now(), now())`, groupID, seasonID, groupStg)
+	mustExec(t, db, `INSERT INTO city (city_id, name, country_code, created_at, updated_at) VALUES (9, 'LUSAIL', 'QAT', now(), now())`)
+	mustExec(t, db, `INSERT INTO stadium (stadium_id, name, city_id, created_at, updated_at)
+		VALUES (0, 'Test Stadium', NULL, now(), now()), (5, 'Lusail Stadium', 9, now(), now())`)
+
+	saveReadModelMatch(t, repository, 1, groupStg, 80000, 1)
+	saveReadModelMatch(t, repository, 2, groupStg, 70001, 2)
+	saveReadModelMatch(t, repository, 3, groupStg, 10000, 3)
+	mustExec(t, db, `UPDATE match SET stadium_id = 5 WHERE match_id IN (1, 2)`)
+
+	if err := repository.SaveStandings(ctx, []football.Standing{
+		{SeasonID: seasonID, CompetitionID: 17, StageID: groupStg, GroupID: new(groupID), TeamID: 2, Position: 2, Points: 4},
+		{SeasonID: seasonID, CompetitionID: 17, StageID: groupStg, GroupID: new(groupID), TeamID: 1, Position: 1, Points: 6},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertSeasonTeams(t, NewListTeams(repository), seasonID)
+	assertSeasonStadiums(t, NewListStadiums(repository), seasonID)
+}
+
+func assertSeasonTeams(t *testing.T, uc *ListTeams, seasonID uint) {
+	t.Helper()
+
+	got, err := uc.Execute(context.Background(), seasonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 2 || got[0].TeamID != 1 || got[0].Position != 1 || got[0].Points != 6 || got[0].GroupID == nil || got[1].TeamID != 2 {
+		t.Fatalf("teams = %+v, want Argentina (1st, 6 pts) then France", got)
+	}
+
+	empty, err := uc.Execute(context.Background(), 999)
+	if err != nil || empty == nil || len(empty) != 0 {
+		t.Errorf("unknown season teams = %+v, %v, want an empty slice", empty, err)
+	}
+}
+
+func assertSeasonStadiums(t *testing.T, uc *ListStadiums, seasonID uint) {
+	t.Helper()
+
+	got, err := uc.Execute(context.Background(), seasonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 {
+		t.Fatalf("stadiums = %+v, want only Lusail (matches without a stadium are left out)", got)
+	}
+
+	lusail := got[0]
+	if lusail.Name != "Lusail Stadium" || lusail.CityName != "LUSAIL" || lusail.CountryCode != "QAT" ||
+		lusail.Matches != 2 || lusail.TotalAttendance != 150001 || lusail.AverageAttendance != 75001 {
+		t.Errorf("stadium = %+v, want Lusail, QAT, 2 matches, 150001 total, 75001 average", lusail)
+	}
+
+	empty, err := uc.Execute(context.Background(), 999)
+	if err != nil || empty == nil || len(empty) != 0 {
+		t.Errorf("unknown season stadiums = %+v, %v, want an empty slice", empty, err)
+	}
+}

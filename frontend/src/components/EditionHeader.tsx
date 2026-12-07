@@ -17,9 +17,9 @@ const TABS = [
   { label: 'Jogos', to: '/matches' },
   { label: 'Grupos', to: '/groups' },
   { label: 'Mata-mata', to: '/knockout' },
-  { label: 'Times', soon: true },
-  { label: 'Estádios', soon: true },
-  { label: 'Artilharia', soon: true },
+  { label: 'Times', to: '/teams' },
+  { label: 'Estádios', to: '/stadiums' },
+  { label: 'Artilharia', to: '/top-scorers' },
 ] as const
 
 export function useEdition(seasonId: number) {
@@ -68,22 +68,18 @@ export function EditionHeader({ seasonId }: { seasonId: number }) {
         </Select>
       </div>
       <nav className="flex gap-8 border-b border-border text-[15px] font-medium">
-        {TABS.map((t) =>
-          'soon' in t ? (
-            <span key={t.label} className="pb-3 text-muted-foreground/50">{t.label}</span>
-          ) : (
-            <NavLink
-              key={t.label}
-              to={`${base}${t.to}`}
-              end
-              className={({ isActive }) =>
-                `-mb-px border-b-2 pb-3 ${isActive ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`
-              }
-            >
-              {t.label}
-            </NavLink>
-          ),
-        )}
+        {TABS.map((t) => (
+          <NavLink
+            key={t.label}
+            to={`${base}${t.to}`}
+            end
+            className={({ isActive }) =>
+              `-mb-px border-b-2 pb-3 ${isActive ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`
+            }
+          >
+            {t.label}
+          </NavLink>
+        ))}
       </nav>
     </div>
   )

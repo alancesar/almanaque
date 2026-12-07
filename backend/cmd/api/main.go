@@ -54,6 +54,8 @@ func main() {
 			usecase.NewGetGroupStandings(repository),
 			usecase.NewGetKnockoutBracket(repository),
 			usecase.NewListMatches(repository),
+			usecase.NewListTeams(repository),
+			usecase.NewListStadiums(repository),
 		).Routes(),
 		Matches: match.NewHandler(responder,
 			usecase.NewGetMatch(repository),
