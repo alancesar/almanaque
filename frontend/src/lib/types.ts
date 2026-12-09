@@ -262,3 +262,54 @@ export type StadiumSummary = Stadium & {
   total_attendance: number
   average_attendance: number
 }
+
+export type HeadToHeadMatch = Match & {
+  competition_name: string
+  season_name: string
+  stage_name: string
+  home_team_name: string
+  away_team_name: string
+}
+
+export type HeadToHeadSide = {
+  team: Team
+  wins: number
+  penalty_shootout_wins: number
+  goals_for: number
+  goals_against: number
+  clean_sheets: number
+  form: ('W' | 'D' | 'L')[]
+  biggest_win?: HeadToHeadMatch | null
+}
+
+export type HeadToHeadCompetition = {
+  competition_id: number
+  name: string
+  matches_played: number
+  team_a_wins: number
+  team_b_wins: number
+  draws: number
+  team_a_goals: number
+  team_b_goals: number
+}
+
+export type HeadToHeadTopScorer = {
+  player: Player
+  team_id: number
+  goals: number
+}
+
+export type HeadToHead = {
+  team_a: HeadToHeadSide
+  team_b: HeadToHeadSide
+  matches_played: number
+  draws: number
+  total_goals: number
+  goals_per_match: number
+  biggest_win?: HeadToHeadMatch | null
+  first_match?: HeadToHeadMatch | null
+  last_match?: HeadToHeadMatch | null
+  recent_matches: HeadToHeadMatch[]
+  competitions: HeadToHeadCompetition[]
+  top_scorers: HeadToHeadTopScorer[]
+}

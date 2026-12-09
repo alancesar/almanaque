@@ -13,6 +13,7 @@ import SeasonStadiums from '@/pages/SeasonStadiums'
 import SeasonTopScorers from '@/pages/SeasonTopScorers'
 import MatchPage from '@/pages/Match'
 import TeamSeason from '@/pages/TeamSeason'
+import HeadToHeadPage from '@/pages/HeadToHead'
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { staleTime: 5 * 60_000, retry: 1, refetchOnWindowFocus: false } },
@@ -35,6 +36,7 @@ export default function App() {
               <Route path="seasons/:seasonId/stadiums" element={<SeasonStadiums />} />
               <Route path="seasons/:seasonId/top-scorers" element={<SeasonTopScorers />} />
               <Route path="seasons/:seasonId/teams/:teamId" element={<TeamSeason />} />
+              <Route path="teams/:teamId/head-to-head/:opponentId" element={<HeadToHeadPage />} />
               <Route path="matches/:matchId" element={<MatchPage />} />
             </Route>
           </Routes>

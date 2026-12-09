@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import type {
   CompetitionSummary,
+  HeadToHead,
   KnockoutStage,
   GroupStanding,
   Match,
@@ -45,5 +46,31 @@ export const useMatch = (id: number) => useGet<Match>(['match', id], `/matches/$
 export const useMatchDetails = (id: number) => useGet<MatchDetails>(['details', id], `/matches/${id}/details`)
 export const useTimeline = (id: number) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`)
 export const useTeam = (id: number) => useGet<Team>(['team', id], `/teams/${id}`)
+export const useTeams = (filter?: { gender?: number; type?: number }, enabled = true) => {
+  const params = new URLSearchParams()
+  if (filter?.gender === 1 || filter?.gender === 2) params.set('gender', String(filter.gender))
+  if (filter?.type !== undefined && filter.type >= 0 && filter.type <= 3) params.set('type', String(filter.type))
+  const qs = params.toString()
+  return useGet<Team[]>(
+    ['teams', filter?.gender ?? 'all', filter?.type ?? 'all'],
+    `/teams${qs ? `?${qs}` : ''}`,
+    enabled,
+  )
+}
 export const useSquad = (teamId: number, seasonId: number) =>
   useGet<Squad>(['squad', teamId, seasonId], `/teams/${teamId}/seasons/${seasonId}/squad`)
+export const useHeadToHead = (
+  teamId: number,
+  opponentId: number,
+  opts?: { competitionId?: number; limit?: number },
+) => {
+  const params = new URLSearchParams()
+  if (opts?.competitionId) params.set('competition_id', String(opts.competitionId))
+  if (opts?.limit) params.set('limit', String(opts.limit))
+  const qs = params.toString()
+  return useGet<HeadToHead>(
+    ['head-to-head', teamId, opponentId, opts?.competitionId ?? 0, opts?.limit ?? 10],
+    `/teams/${teamId}/head-to-head/${opponentId}${qs ? `?${qs}` : ''}`,
+    teamId > 0 && opponentId > 0 && teamId !== opponentId,
+  )
+}
