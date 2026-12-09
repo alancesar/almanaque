@@ -34,6 +34,16 @@ type (
 		Goals   uint `json:"goals"`
 	}
 
+	// AvailableCompetition is a FIFA competition that can be selected for
+	// ingestion, enriched with whether it is already stored locally.
+	AvailableCompetition struct {
+		CompetitionID uint   `json:"competition_id"`
+		Name          string `json:"name"`
+		Gender        Gender `json:"gender"`
+		Ingested      bool   `json:"ingested"`
+		Seasons       uint   `json:"seasons"`
+	}
+
 	// SeasonSummary is a Season with the headline facts a listing shows. The
 	// embedded Season's HostTeams and Members are not stored, so they come
 	// back empty.

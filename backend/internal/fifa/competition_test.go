@@ -22,3 +22,27 @@ func TestClient_GetCompetition(t *testing.T) {
 		Gender:        football.Male,
 	})
 }
+
+func TestClient_GetCompetitions(t *testing.T) {
+	t.Parallel()
+
+	c := newClientTestClient(t, "/competitions/all?type=3&footballType=0&count=500", "competitions.json")
+
+	got, err := c.GetCompetitions(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertEqual(t, got, []football.Competition{
+		{
+			CompetitionID: 17,
+			Name:          "FIFA World Cup™",
+			Gender:        football.Male,
+		},
+		{
+			CompetitionID: 103,
+			Name:          "FIFA Women's World Cup™",
+			Gender:        football.Female,
+		},
+	})
+}
