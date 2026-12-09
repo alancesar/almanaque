@@ -11,7 +11,7 @@ func TestClient_GetMatchDetails(t *testing.T) {
 
 	c := newClientTestClient(t, "/live/football/400128131", "details.json")
 
-	got, err := c.GetMatchDetails(400128131)
+	got, err := c.GetMatchDetails(t.Context(), 400128131)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +138,7 @@ func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
 
 	c := newClientTestClient(t, "/live/football/400128131", "details.json")
 
-	got, err := c.GetMatchDetails(400128131)
+	got, err := c.GetMatchDetails(t.Context(), 400128131)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestClient_GetMatchDetails_DoubleYellow(t *testing.T) {
 
 	c := newClientTestClient(t, "/live/football/300061488", "details_double_yellow.json")
 
-	got, err := c.GetMatchDetails(300061488)
+	got, err := c.GetMatchDetails(t.Context(), 300061488)
 	if err != nil {
 		t.Fatal(err)
 	}

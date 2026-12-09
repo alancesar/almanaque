@@ -1,11 +1,11 @@
 package usecase
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"fifa-dataset/internal/database"
@@ -35,15 +35,13 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 		t.Skip("skipping integration tests in short mode.")
 	}
 
-	srv := newMatchDetailsStub(t)
+	srv, hits := newMatchDetailsStub(t)
 	db := newBackfillDB(t)
 
 	client := fifa.NewClient(srv.URL)
 	repository := database.NewPostgres(db)
 
-	// GetMatchDetails looks up the Match row first, so one must already
-	// exist before Execute can fetch and save its details. Real FK
-	// constraints also mean the match's competition/season/stage/teams, and
+	// Real FK constraints mean the match's competition/season/stage/teams, and
 	// every player the fixture's details reference, must already exist.
 	mustExec(t, db, `INSERT INTO country (country_code, name) VALUES ('BRA', 'Brazil')`)
 	mustExec(t, db, `INSERT INTO confederation (confederation_code, name, country_code) VALUES ('CONMEBOL', 'CONMEBOL', 'BRA')`)
@@ -67,12 +65,12 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 		HomeTeam: football.MatchTeam{TeamID: 43922},
 		AwayTeam: football.MatchTeam{TeamID: 43976},
 	}
-	if err := repository.SaveMatch(context.Background(), match); err != nil {
+	if err := repository.SaveMatch(t.Context(), match); err != nil {
 		t.Fatal(err)
 	}
 
 	uc := NewFetchMatchDetails(client, repository)
-	if err := uc.Execute(context.Background(), matchDetailsFixtureID); err != nil {
+	if err := uc.Execute(t.Context(), matchDetailsFixtureID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -83,8 +81,12 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 
 	// Details are already saved, so a second Execute must be a no-op rather
 	// than re-fetching and re-saving (or erroring).
-	if err := uc.Execute(context.Background(), matchDetailsFixtureID); err != nil {
+	if err := uc.Execute(t.Context(), matchDetailsFixtureID); err != nil {
 		t.Fatal(err)
+	}
+
+	if got := hits.Load(); got != 1 {
+		t.Errorf("FIFA API hits = %d, want 1", got)
 	}
 
 	assertCount(t, db, "match_player", 4)
@@ -93,10 +95,71 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 	assertCount(t, db, "match_substitution", 2)
 }
 
-func newMatchDetailsStub(t *testing.T) *httptest.Server {
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestSaveMatchDetails_RollbackOnFailure(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	db := newBackfillDB(t)
+	repository := database.NewPostgres(db)
+
+	mustExec(t, db, `INSERT INTO country (country_code, name) VALUES ('BRA', 'Brazil')`)
+	mustExec(t, db, `INSERT INTO confederation (confederation_code, name, country_code) VALUES ('CONMEBOL', 'CONMEBOL', 'BRA')`)
+	mustExec(t, db, `INSERT INTO stadium (stadium_id, name) VALUES (0, 'Test Stadium')`)
+	mustExec(t, db, `INSERT INTO competition (competition_id, name) VALUES (17, 'FIFA World Cup')`)
+	mustExec(t, db, `INSERT INTO season (season_id, competition_id, name) VALUES (255711, 17, 'Qatar 2022')`)
+	mustExec(t, db, `INSERT INTO stage (stage_id, season_id, competition_id, name) VALUES (285073, 255711, 17, 'Final')`)
+	mustExec(t, db, `INSERT INTO team (team_id, country_code, confederation_code, name) VALUES (43922, 'BRA', 'CONMEBOL', 'Team A')`)
+	mustExec(t, db, `INSERT INTO team (team_id, country_code, confederation_code, name) VALUES (43976, 'BRA', 'CONMEBOL', 'Team B')`)
+	mustExec(t, db, `INSERT INTO player (player_id, name) VALUES (1, 'Valid Player')`)
+
+	matchKey := football.MatchKey{
+		MatchID:       matchDetailsFixtureID,
+		CompetitionID: 17,
+		SeasonID:      255711,
+		StageID:       285073,
+	}
+	if err := repository.SaveMatch(t.Context(), football.Match{
+		MatchKey: matchKey,
+		HomeTeam: football.MatchTeam{TeamID: 43922},
+		AwayTeam: football.MatchTeam{TeamID: 43976},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Goal references non-existent player 999999 so FK fails AFTER match_player
+	// is inserted inside the transaction — match_player must be rolled back.
+	details := football.MatchDetails{
+		MatchKey: matchKey,
+		HomeTeam: football.TeamSheet{
+			TeamID:  43922,
+			Players: []football.MatchPlayerDetails{{PlayerID: 1, Order: 0}},
+			Goals:   []football.MatchGoalDetails{{PlayerID: 999999, TeamID: 43922, Order: 0}},
+		},
+		AwayTeam: football.TeamSheet{TeamID: 43976},
+	}
+
+	if err := repository.SaveMatchDetails(t.Context(), details); err == nil {
+		t.Fatal("SaveMatchDetails() = nil, want FK error")
+	}
+
+	assertCount(t, db, "match_player", 0)
+
+	exists, err := repository.HasMatchDetails(t.Context(), matchDetailsFixtureID)
+	if err != nil || exists {
+		t.Errorf("HasMatchDetails() = (%v, %v), want (false, nil) after rollback", exists, err)
+	}
+}
+
+func newMatchDetailsStub(t *testing.T) (*httptest.Server, *atomic.Int32) {
 	t.Helper()
 
+	var hits atomic.Int32
+
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hits.Add(1)
+
 		if r.URL.Path != "/live/football/400128131" {
 			t.Errorf("unexpected request: %s", r.URL.Path)
 			http.NotFound(w, r)
@@ -115,5 +178,5 @@ func newMatchDetailsStub(t *testing.T) *httptest.Server {
 	}))
 	t.Cleanup(srv.Close)
 
-	return srv
+	return srv, &hits
 }

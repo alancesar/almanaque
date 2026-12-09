@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 
 	"fifa-dataset/pkg/football"
 )
@@ -10,13 +9,13 @@ import (
 type (
 	// MatchDetailsClient fetches a match's details from the FIFA API.
 	MatchDetailsClient interface {
-		GetMatchDetails(matchID uint) (football.MatchDetails, error)
+		GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error)
 	}
 
-	// MatchDetailsRepository saves and looks up match details.
+	// MatchDetailsRepository checks and saves match details.
 	MatchDetailsRepository interface {
+		HasMatchDetails(ctx context.Context, matchID uint) (bool, error)
 		SaveMatchDetails(ctx context.Context, details football.MatchDetails) error
-		GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error)
 	}
 
 	// MatchDetailsReader reads a stored match's details.
@@ -60,13 +59,16 @@ func (uc GetMatchDetails) Execute(ctx context.Context, matchID uint) (football.M
 // Execute fetches and saves the details of a match, skipping the fetch when they
 // are already stored.
 func (uc FetchMatchDetails) Execute(ctx context.Context, matchID uint) error {
-	if _, err := uc.r.GetMatchDetails(ctx, matchID); err == nil {
-		return nil
-	} else if !errors.Is(err, football.ErrRecordNotFound) {
+	exists, err := uc.r.HasMatchDetails(ctx, matchID)
+	if err != nil {
 		return err
 	}
 
-	details, err := uc.c.GetMatchDetails(matchID)
+	if exists {
+		return nil
+	}
+
+	details, err := uc.c.GetMatchDetails(ctx, matchID)
 	if err != nil {
 		return err
 	}

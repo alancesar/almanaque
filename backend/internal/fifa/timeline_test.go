@@ -12,7 +12,7 @@ func TestClient_GetMatchTimeline(t *testing.T) {
 
 	c := newClientTestClient(t, "/timelines/400128145", "timeline_final_2022.json")
 
-	got, err := c.GetMatchTimeline(400128145)
+	got, err := c.GetMatchTimeline(t.Context(), 400128145)
 	if err != nil {
 		t.Fatal(err)
 	}

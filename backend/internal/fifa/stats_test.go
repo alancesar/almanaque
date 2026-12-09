@@ -12,7 +12,7 @@ func TestClient_GetStatsByCompetitionID(t *testing.T) {
 
 	c := newClientTestClient(t, "/competitionstatistics/competition/17", "stats.json")
 
-	got, err := c.GetStatsByCompetitionID(17)
+	got, err := c.GetStatsByCompetitionID(t.Context(), 17)
 	if err != nil {
 		t.Fatal(err)
 	}

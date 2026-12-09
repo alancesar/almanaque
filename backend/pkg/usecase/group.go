@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 
 	"fifa-dataset/pkg/football"
 )
@@ -10,13 +9,12 @@ import (
 type (
 	// GroupClient fetches a season's groups from the FIFA API.
 	GroupClient interface {
-		GetGroupsBySeasonID(seasonID uint) ([]football.Group, error)
+		GetGroupsBySeasonID(ctx context.Context, seasonID uint) ([]football.Group, error)
 	}
 
-	// GroupRepository saves and looks up groups.
+	// GroupRepository saves groups.
 	GroupRepository interface {
-		SaveGroup(ctx context.Context, group football.Group) error
-		GetGroupByID(ctx context.Context, groupID uint) (football.Group, error)
+		SaveGroups(ctx context.Context, groups []football.Group) error
 	}
 
 	// GroupEventPublisher announces that a season's groups have been fetched.
@@ -41,24 +39,16 @@ func NewFetchGroups(c GroupClient, r GroupRepository, p GroupEventPublisher) *Fe
 	}
 }
 
-// Execute saves the groups of the season that are not stored yet, then publishes
-// the groups-fetched event.
+// Execute saves the groups of the season in bulk, then publishes the
+// groups-fetched event.
 func (uc FetchGroups) Execute(ctx context.Context, season football.Season) error {
-	groups, err := uc.c.GetGroupsBySeasonID(season.SeasonID)
+	groups, err := uc.c.GetGroupsBySeasonID(ctx, season.SeasonID)
 	if err != nil {
 		return err
 	}
 
-	for _, group := range groups {
-		if _, err := uc.r.GetGroupByID(ctx, group.GroupID); err == nil {
-			continue
-		} else if !errors.Is(err, football.ErrRecordNotFound) {
-			return err
-		}
-
-		if err := uc.r.SaveGroup(ctx, group); err != nil {
-			return err
-		}
+	if err := uc.r.SaveGroups(ctx, groups); err != nil {
+		return err
 	}
 
 	return uc.p.PublishGroupsFetched(ctx, season)

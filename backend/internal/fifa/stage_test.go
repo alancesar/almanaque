@@ -12,7 +12,7 @@ func TestClient_GetStages(t *testing.T) {
 
 	c := newClientTestClient(t, "/stages?idSeason=285023", "stages.json")
 
-	got, err := c.GetStagesBySeasonID(285023)
+	got, err := c.GetStagesBySeasonID(t.Context(), 285023)
 	if err != nil {
 		t.Fatal(err)
 	}

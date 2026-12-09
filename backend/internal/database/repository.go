@@ -13,6 +13,12 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+const (
+	// batchSize caps rows per multi-row INSERT so bind parameters stay well
+	// below PostgreSQL's 65,535 limit even on wide tables like match (~24 cols).
+	batchSize = 500
+)
+
 type (
 	// Postgres is the repository backed by PostgreSQL through sqlx.
 	Postgres struct {
@@ -46,6 +52,21 @@ func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Pl
 		}
 
 		return football.Player{}, err
+	}
+
+	return m.ToDomain(), nil
+}
+
+// GetCityByID returns the city with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
+func (p Postgres) GetCityByID(ctx context.Context, cityID uint) (football.City, error) {
+	var m entity.City
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM city WHERE city_id = $1`, cityID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return football.City{}, fmt.Errorf("%w: city_id %d", football.ErrRecordNotFound, cityID)
+		}
+
+		return football.City{}, err
 	}
 
 	return m.ToDomain(), nil
@@ -202,6 +223,11 @@ func (p Postgres) GetStageByID(ctx context.Context, stageID uint) (football.Stag
 	}
 
 	return m.ToDomain(), nil
+}
+
+// ListStagesBySeasonID returns a season's stored stages in playing order.
+func (p Postgres) ListStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error) {
+	return p.listStages(ctx, seasonID)
 }
 
 // GetTeamByID returns the team with the given ID, or an error wrapping
@@ -698,6 +724,17 @@ func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonI
 	return squad, nil
 }
 
+// HasMatchDetails reports whether match details (at least one team-sheet
+// player) are already stored for the given match.
+func (p Postgres) HasMatchDetails(ctx context.Context, matchID uint) (bool, error) {
+	var exists bool
+	if err := p.db.GetContext(ctx, &exists, `SELECT EXISTS(SELECT 1 FROM match_player WHERE match_id = $1)`, matchID); err != nil {
+		return false, err
+	}
+
+	return exists, nil
+}
+
 // GetMatchDetails returns both team sheets of a match, or an error wrapping
 // football.ErrRecordNotFound when the match is unknown.
 func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error) {
@@ -858,53 +895,226 @@ func (p Postgres) SaveCountry(ctx context.Context, country football.Country) err
 	return err
 }
 
-// SaveMatch stores the match; a row that already exists is left untouched.
+// SaveMatch stores the match; a row that already exists is updated so
+// scheduled matches pick up scores, attendance and status on re-runs.
 func (p Postgres) SaveMatch(ctx context.Context, match football.Match) error {
-	m := entity.NewMatch(match)
-	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO match (
-			match_id, competition_id, season_id, stage_id, group_id, attendance, date, local_date,
-			home_team_id, home_team_tactics, away_team_id, away_team_tactics,
-			regular_score_home, regular_score_away, penalty_shootout_score_home, penalty_shootout_score_away,
-			stadium_id, match_time, winner_id, place_holder_home, place_holder_away,
-			match_status, result_type, match_number, created_at, updated_at
-		) VALUES (
-			:match_id, :competition_id, :season_id, :stage_id, :group_id, :attendance, :date, :local_date,
-			:home_team_id, :home_team_tactics, :away_team_id, :away_team_tactics,
-			:regular_score_home, :regular_score_away, :penalty_shootout_score_home, :penalty_shootout_score_away,
-			:stadium_id, :match_time, :winner_id, :place_holder_home, :place_holder_away,
-			:match_status, :result_type, :match_number, now(), now()
-		)
-		ON CONFLICT (match_id) DO NOTHING`, m)
-
-	return err
+	return p.SaveMatches(ctx, []football.Match{match})
 }
 
-// SaveMatchDetails stores the team sheets of both teams of a match.
+// SaveMatches stores matches in a single transaction; rows that already exist
+// are updated.
+func (p Postgres) SaveMatches(ctx context.Context, matches []football.Match) error {
+	if len(matches) == 0 {
+		return nil
+	}
+
+	rows := dedupeByKey(matches, func(m football.Match) uint { return m.MatchID }, entity.NewMatch)
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO match (
+				match_id, competition_id, season_id, stage_id, group_id, attendance, date, local_date,
+				home_team_id, home_team_tactics, away_team_id, away_team_tactics,
+				regular_score_home, regular_score_away, penalty_shootout_score_home, penalty_shootout_score_away,
+				stadium_id, match_time, winner_id, place_holder_home, place_holder_away,
+				match_status, result_type, match_number, created_at, updated_at
+			) VALUES (
+				:match_id, :competition_id, :season_id, :stage_id, :group_id, :attendance, :date, :local_date,
+				:home_team_id, :home_team_tactics, :away_team_id, :away_team_tactics,
+				:regular_score_home, :regular_score_away, :penalty_shootout_score_home, :penalty_shootout_score_away,
+				:stadium_id, :match_time, :winner_id, :place_holder_home, :place_holder_away,
+				:match_status, :result_type, :match_number, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+			)
+			ON CONFLICT (match_id) DO UPDATE SET
+				competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+				stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
+				attendance = EXCLUDED.attendance, date = EXCLUDED.date, local_date = EXCLUDED.local_date,
+				home_team_id = EXCLUDED.home_team_id, home_team_tactics = EXCLUDED.home_team_tactics,
+				away_team_id = EXCLUDED.away_team_id, away_team_tactics = EXCLUDED.away_team_tactics,
+				regular_score_home = EXCLUDED.regular_score_home, regular_score_away = EXCLUDED.regular_score_away,
+				penalty_shootout_score_home = EXCLUDED.penalty_shootout_score_home,
+				penalty_shootout_score_away = EXCLUDED.penalty_shootout_score_away,
+				stadium_id = EXCLUDED.stadium_id, match_time = EXCLUDED.match_time,
+				winner_id = EXCLUDED.winner_id, place_holder_home = EXCLUDED.place_holder_home,
+				place_holder_away = EXCLUDED.place_holder_away, match_status = EXCLUDED.match_status,
+				result_type = EXCLUDED.result_type, match_number = EXCLUDED.match_number,
+				updated_at = CURRENT_TIMESTAMP`, rows)
+	})
+}
+
+// SaveMatchDetails stores the team sheets of both teams of a match atomically
+// in a single transaction so a partial failure never leaves a match half-saved.
 func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
-	if err := p.saveTeamSheet(ctx, details.MatchKey, details.HomeTeam); err != nil {
-		return err
-	}
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		if err := p.saveTeamSheetTx(ctx, tx, details.MatchKey, details.HomeTeam); err != nil {
+			return err
+		}
 
-	return p.saveTeamSheet(ctx, details.MatchKey, details.AwayTeam)
+		return p.saveTeamSheetTx(ctx, tx, details.MatchKey, details.AwayTeam)
+	})
 }
 
-// SaveMatchTimeline stores the penalties and assists of a match timeline;
-// rows already stored are updated.
+// SaveMatchTimeline stores the penalties and assists of a match timeline in a
+// single transaction; rows already stored are updated.
 func (p Postgres) SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error {
-	for _, penalty := range timeline.Penalties {
-		if err := p.saveMatchPenalty(ctx, entity.NewMatchPenalty(timeline.MatchKey, penalty)); err != nil {
-			return err
-		}
+	if len(timeline.Penalties) == 0 && len(timeline.Assists) == 0 {
+		return nil
 	}
 
-	for _, assist := range timeline.Assists {
-		if err := p.saveMatchAssist(ctx, entity.NewMatchAssist(timeline.MatchKey, assist)); err != nil {
+	penalties := dedupeByKey(timeline.Penalties, func(mp football.MatchPenalty) uint { return mp.EventID },
+		func(mp football.MatchPenalty) entity.MatchPenalty {
+			return entity.NewMatchPenalty(timeline.MatchKey, mp)
+		})
+	assists := dedupeByKey(timeline.Assists, func(ma football.MatchAssist) uint { return ma.EventID },
+		func(ma football.MatchAssist) entity.MatchAssist { return entity.NewMatchAssist(timeline.MatchKey, ma) })
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		if err := p.saveMatchPenalties(ctx, tx, penalties); err != nil {
 			return err
 		}
+
+		return p.saveMatchAssists(ctx, tx, assists)
+	})
+}
+
+// SaveCountries stores countries in a single transaction; rows that already
+// exist are left untouched.
+func (p Postgres) SaveCountries(ctx context.Context, countries []football.Country) error {
+	if len(countries) == 0 {
+		return nil
 	}
 
-	return nil
+	rows := make([]entity.Country, len(countries))
+	for i, c := range countries {
+		rows[i] = entity.NewCountry(c)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO country (country_code, name, alias, iso2_code, iso3_code, created_at, updated_at)
+			VALUES (:country_code, :name, :alias, :iso2_code, :iso3_code, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			ON CONFLICT (country_code) DO NOTHING`, rows)
+	})
+}
+
+// SaveConfederations stores confederations in a single transaction; rows that
+// already exist are left untouched.
+func (p Postgres) SaveConfederations(ctx context.Context, confederations []football.Confederation) error {
+	if len(confederations) == 0 {
+		return nil
+	}
+
+	rows := make([]entity.Confederation, len(confederations))
+	for i, c := range confederations {
+		rows[i] = entity.NewConfederation(c)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO confederation (confederation_code, name, acronym, country_code, created_at, updated_at)
+			VALUES (:confederation_code, :name, :acronym, :country_code, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			ON CONFLICT (confederation_code) DO NOTHING`, rows)
+	})
+}
+
+// SaveStages stores stages in a single transaction; rows that already exist
+// are left untouched.
+func (p Postgres) SaveStages(ctx context.Context, stages []football.Stage) error {
+	if len(stages) == 0 {
+		return nil
+	}
+
+	rows := make([]entity.Stage, len(stages))
+	for i, s := range stages {
+		rows[i] = entity.NewStage(s)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO stage (stage_id, season_id, competition_id, name, start_date, end_date, type, "order", created_at, updated_at)
+			VALUES (:stage_id, :season_id, :competition_id, :name, :start_date, :end_date, :type, :order, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			ON CONFLICT (stage_id) DO NOTHING`, rows)
+	})
+}
+
+// SaveGroups stores groups in a single transaction; rows that already exist
+// are left untouched.
+func (p Postgres) SaveGroups(ctx context.Context, groups []football.Group) error {
+	if len(groups) == 0 {
+		return nil
+	}
+
+	rows := make([]entity.Group, len(groups))
+	for i, g := range groups {
+		rows[i] = entity.NewGroup(g)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO "group" (group_id, season_id, competition_id, stage_id, name, start_date, end_date, "order", created_at, updated_at)
+			VALUES (:group_id, :season_id, :competition_id, :stage_id, :name, :start_date, :end_date, :order, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			ON CONFLICT (group_id) DO NOTHING`, rows)
+	})
+}
+
+// SaveStadiums stores stadiums in a single transaction; rows that already
+// exist are left untouched.
+func (p Postgres) SaveStadiums(ctx context.Context, stadiums []football.Stadium) error {
+	if len(stadiums) == 0 {
+		return nil
+	}
+
+	rows := make([]entity.Stadium, len(stadiums))
+	for i, s := range stadiums {
+		rows[i] = entity.NewStadium(s)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO stadium (stadium_id, name, city_id, created_at, updated_at)
+			VALUES (:stadium_id, :name, :city_id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			ON CONFLICT (stadium_id) DO NOTHING`, rows)
+	})
+}
+
+// SavePlayers stores players in a single transaction; rows that already exist
+// are left untouched.
+func (p Postgres) SavePlayers(ctx context.Context, players []football.Player) error {
+	if len(players) == 0 {
+		return nil
+	}
+
+	rows := make([]entity.Player, len(players))
+	for i, pl := range players {
+		rows[i] = entity.NewPlayer(pl)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO player (player_id, name, short_name, birth_date, weight, height, created_at, updated_at)
+			VALUES (:player_id, :name, :short_name, :birth_date, :weight, :height, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			ON CONFLICT (player_id) DO NOTHING`, rows)
+	})
+}
+
+// SaveSquadPlayers stores squad entries in a single transaction; rows that
+// already exist are left untouched.
+func (p Postgres) SaveSquadPlayers(ctx context.Context, squadPlayers []football.SquadPlayer) error {
+	if len(squadPlayers) == 0 {
+		return nil
+	}
+
+	rows := make([]entity.SquadPlayer, len(squadPlayers))
+	for i, sp := range squadPlayers {
+		rows[i] = entity.NewSquadPlayer(sp)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO squad_player (team_id, player_id, season_id, jersey_num, "position")
+			VALUES (:team_id, :player_id, :season_id, :jersey_num, :position)
+			ON CONFLICT (team_id, player_id, season_id) DO NOTHING`, rows)
+	})
 }
 
 // SaveReferee stores the referee; a row that already exists is left untouched.
@@ -982,18 +1192,24 @@ func (p Postgres) SaveSeasonChampion(ctx context.Context, seasonID, teamID uint)
 	return err
 }
 
-// SaveSeasonHostTeams stores the teams hosting the season; rows already stored
-// are left untouched.
+// SaveSeasonHostTeams stores the teams hosting the season in a single
+// transaction; rows already stored are left untouched.
 func (p Postgres) SaveSeasonHostTeams(ctx context.Context, seasonID uint, teamIDs []uint) error {
-	for _, teamID := range teamIDs {
-		if _, err := p.db.ExecContext(ctx, `
-			INSERT INTO season_host_team (season_id, team_id) VALUES ($1, $2)
-			ON CONFLICT (season_id, team_id) DO NOTHING`, seasonID, teamID); err != nil {
-			return err
-		}
+	if len(teamIDs) == 0 {
+		return nil
 	}
 
-	return nil
+	rows := make([]entity.SeasonHostTeam, len(teamIDs))
+	for i, teamID := range teamIDs {
+		rows[i] = entity.SeasonHostTeam{SeasonID: seasonID, TeamID: teamID}
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO season_host_team (season_id, team_id)
+			VALUES (:season_id, :team_id)
+			ON CONFLICT (season_id, team_id) DO NOTHING`, rows)
+	})
 }
 
 // SaveSeasonStats stores FIFA's statistics of a season; a row already stored is
@@ -1019,12 +1235,24 @@ func (p Postgres) SaveSeasonStats(ctx context.Context, stats football.SeasonStat
 	return err
 }
 
-// SaveStandings stores the lines of a stage's table; rows already stored are
-// updated.
+// SaveStandings stores the lines of a stage's table in a single transaction;
+// rows already stored are updated.
 func (p Postgres) SaveStandings(ctx context.Context, standings []football.Standing) error {
-	for _, standing := range standings {
-		m := entity.NewStanding(standing)
-		if _, err := p.db.NamedExecContext(ctx, `
+	if len(standings) == 0 {
+		return nil
+	}
+
+	type standingKey struct {
+		stageID uint
+		teamID  uint
+	}
+
+	rows := dedupeByKey(standings, func(s football.Standing) standingKey {
+		return standingKey{stageID: s.StageID, teamID: s.TeamID}
+	}, entity.NewStanding)
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
 			INSERT INTO standing (
 				season_id, competition_id, stage_id, group_id, team_id, "position", played, won, drawn, lost,
 				goals_for, goals_against, goal_difference, points, qualification_status,
@@ -1042,20 +1270,28 @@ func (p Postgres) SaveStandings(ctx context.Context, standings []football.Standi
 				goal_difference = EXCLUDED.goal_difference, points = EXCLUDED.points,
 				qualification_status = EXCLUDED.qualification_status,
 				fair_play_coefficient = EXCLUDED.fair_play_coefficient,
-				team_conduct_score = EXCLUDED.team_conduct_score`, m); err != nil {
-			return err
-		}
-	}
-
-	return nil
+				team_conduct_score = EXCLUDED.team_conduct_score`, rows)
+	})
 }
 
-// SaveTopScorers stores a season's scoring table; rows already stored are
-// updated.
+// SaveTopScorers stores a season's scoring table in a single transaction; rows
+// already stored are updated.
 func (p Postgres) SaveTopScorers(ctx context.Context, scorers []football.TopScorer) error {
-	for _, scorer := range scorers {
-		m := entity.NewSeasonTopScorer(scorer)
-		if _, err := p.db.NamedExecContext(ctx, `
+	if len(scorers) == 0 {
+		return nil
+	}
+
+	type topScorerKey struct {
+		seasonID uint
+		playerID uint
+	}
+
+	rows := dedupeByKey(scorers, func(s football.TopScorer) topScorerKey {
+		return topScorerKey{seasonID: s.SeasonID, playerID: s.PlayerID}
+	}, entity.NewSeasonTopScorer)
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
 			INSERT INTO season_top_scorer (
 				season_id, player_id, team_id, rank, matches_played, minutes_played, goals, assists,
 				penalty_goals, attempts, attempts_on_target
@@ -1067,12 +1303,8 @@ func (p Postgres) SaveTopScorers(ctx context.Context, scorers []football.TopScor
 				team_id = EXCLUDED.team_id, rank = EXCLUDED.rank, matches_played = EXCLUDED.matches_played,
 				minutes_played = EXCLUDED.minutes_played, goals = EXCLUDED.goals, assists = EXCLUDED.assists,
 				penalty_goals = EXCLUDED.penalty_goals, attempts = EXCLUDED.attempts,
-				attempts_on_target = EXCLUDED.attempts_on_target`, m); err != nil {
-			return err
-		}
-	}
-
-	return nil
+				attempts_on_target = EXCLUDED.attempts_on_target`, rows)
+	})
 }
 
 // SaveFailedEvent parks an event whose handler exhausted its retries; a
@@ -1086,42 +1318,64 @@ func (p Postgres) SaveFailedEvent(ctx context.Context, eventID, eventType, paylo
 	return err
 }
 
-func (p Postgres) saveTeamSheet(ctx context.Context, mk football.MatchKey, team football.TeamSheet) error {
+func (p Postgres) withTx(ctx context.Context, fn func(tx *sqlx.Tx) error) error {
+	tx, err := p.db.BeginTxx(ctx, nil)
+	if err != nil {
+		return err
+	}
+
+	if err := fn(tx); err != nil {
+		_ = tx.Rollback()
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func (p Postgres) saveTeamSheetTx(ctx context.Context, tx *sqlx.Tx, mk football.MatchKey, team football.TeamSheet) error {
 	key := entity.NewMatchDetailsKey(mk, team.TeamID)
 
-	for _, player := range team.Players {
-		if err := p.saveMatchPlayer(ctx, entity.NewMatchPlayer(key, player)); err != nil {
-			return err
-		}
+	players := make([]entity.MatchPlayer, len(team.Players))
+	for i, player := range team.Players {
+		players[i] = entity.NewMatchPlayer(key, player)
 	}
 
-	for _, goal := range team.Goals {
-		if err := p.saveMatchGoal(ctx, entity.NewMatchGoal(key, goal)); err != nil {
-			return err
-		}
+	if err := p.saveMatchPlayers(ctx, tx, players); err != nil {
+		return err
 	}
 
+	goals := make([]entity.MatchGoal, len(team.Goals))
+	for i, goal := range team.Goals {
+		goals[i] = entity.NewMatchGoal(key, goal)
+	}
+
+	if err := p.saveMatchGoals(ctx, tx, goals); err != nil {
+		return err
+	}
+
+	bookings := make([]entity.MatchBooking, 0, len(team.Bookings))
 	for _, b := range team.Bookings {
 		if b.PlayerID == nil {
 			continue
 		}
 
-		if err := p.saveMatchBooking(ctx, entity.NewMatchBooking(key, b)); err != nil {
-			return err
-		}
+		bookings = append(bookings, entity.NewMatchBooking(key, b))
 	}
 
-	for _, s := range team.Substitutions {
-		if err := p.saveMatchSubstitution(ctx, entity.NewMatchSubstitution(key, s)); err != nil {
-			return err
-		}
+	if err := p.saveMatchBookings(ctx, tx, bookings); err != nil {
+		return err
 	}
 
-	return nil
+	substitutions := make([]entity.MatchSubstitution, len(team.Substitutions))
+	for i, s := range team.Substitutions {
+		substitutions[i] = entity.NewMatchSubstitution(key, s)
+	}
+
+	return p.saveMatchSubstitutions(ctx, tx, substitutions)
 }
 
-func (p Postgres) saveMatchPlayer(ctx context.Context, m entity.MatchPlayer) error {
-	_, err := p.db.NamedExecContext(ctx, `
+func (p Postgres) saveMatchPlayers(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchPlayer) error {
+	return execBatch(ctx, tx, `
 		INSERT INTO match_player (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
 			player_id, shirt_number, status, captain, "position", field_status, lineup_x, lineup_y
@@ -1135,13 +1389,11 @@ func (p Postgres) saveMatchPlayer(ctx context.Context, m entity.MatchPlayer) err
 			shirt_number = EXCLUDED.shirt_number, status = EXCLUDED.status,
 			captain = EXCLUDED.captain, "position" = EXCLUDED."position",
 			field_status = EXCLUDED.field_status,
-			lineup_x = EXCLUDED.lineup_x, lineup_y = EXCLUDED.lineup_y`, m)
-
-	return err
+			lineup_x = EXCLUDED.lineup_x, lineup_y = EXCLUDED.lineup_y`, rows)
 }
 
-func (p Postgres) saveMatchGoal(ctx context.Context, m entity.MatchGoal) error {
-	_, err := p.db.NamedExecContext(ctx, `
+func (p Postgres) saveMatchGoals(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchGoal) error {
+	return execBatch(ctx, tx, `
 		INSERT INTO match_goal (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
 			player_id, player_team_id, type, conceded_goalkeeper_id, minute, period
@@ -1154,13 +1406,11 @@ func (p Postgres) saveMatchGoal(ctx context.Context, m entity.MatchGoal) error {
 			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
 			player_id = EXCLUDED.player_id, player_team_id = EXCLUDED.player_team_id,
 			type = EXCLUDED.type, conceded_goalkeeper_id = EXCLUDED.conceded_goalkeeper_id,
-			minute = EXCLUDED.minute, period = EXCLUDED.period`, m)
-
-	return err
+			minute = EXCLUDED.minute, period = EXCLUDED.period`, rows)
 }
 
-func (p Postgres) saveMatchBooking(ctx context.Context, m entity.MatchBooking) error {
-	_, err := p.db.NamedExecContext(ctx, `
+func (p Postgres) saveMatchBookings(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchBooking) error {
+	return execBatch(ctx, tx, `
 		INSERT INTO match_booking (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
 			player_id, card, minute, period
@@ -1172,13 +1422,11 @@ func (p Postgres) saveMatchBooking(ctx context.Context, m entity.MatchBooking) e
 			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
 			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
 			player_id = EXCLUDED.player_id, card = EXCLUDED.card,
-			minute = EXCLUDED.minute, period = EXCLUDED.period`, m)
-
-	return err
+			minute = EXCLUDED.minute, period = EXCLUDED.period`, rows)
 }
 
-func (p Postgres) saveMatchSubstitution(ctx context.Context, m entity.MatchSubstitution) error {
-	_, err := p.db.NamedExecContext(ctx, `
+func (p Postgres) saveMatchSubstitutions(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchSubstitution) error {
+	return execBatch(ctx, tx, `
 		INSERT INTO match_substitution (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, sequence,
 			player_off_id, player_on_id, minute, period, reason, substitute_position
@@ -1191,13 +1439,11 @@ func (p Postgres) saveMatchSubstitution(ctx context.Context, m entity.MatchSubst
 			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
 			player_off_id = EXCLUDED.player_off_id, player_on_id = EXCLUDED.player_on_id,
 			minute = EXCLUDED.minute, period = EXCLUDED.period, reason = EXCLUDED.reason,
-			substitute_position = EXCLUDED.substitute_position`, m)
-
-	return err
+			substitute_position = EXCLUDED.substitute_position`, rows)
 }
 
-func (p Postgres) saveMatchPenalty(ctx context.Context, m entity.MatchPenalty) error {
-	_, err := p.db.NamedExecContext(ctx, `
+func (p Postgres) saveMatchPenalties(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchPenalty) error {
+	return execBatch(ctx, tx, `
 		INSERT INTO match_penalty (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, event_id, sequence,
 			player_id, goalkeeper_id, outcome, minute, period, shootout_score_home, shootout_score_away
@@ -1212,13 +1458,11 @@ func (p Postgres) saveMatchPenalty(ctx context.Context, m entity.MatchPenalty) e
 			goalkeeper_id = EXCLUDED.goalkeeper_id, outcome = EXCLUDED.outcome,
 			minute = EXCLUDED.minute, period = EXCLUDED.period,
 			shootout_score_home = EXCLUDED.shootout_score_home,
-			shootout_score_away = EXCLUDED.shootout_score_away`, m)
-
-	return err
+			shootout_score_away = EXCLUDED.shootout_score_away`, rows)
 }
 
-func (p Postgres) saveMatchAssist(ctx context.Context, m entity.MatchAssist) error {
-	_, err := p.db.NamedExecContext(ctx, `
+func (p Postgres) saveMatchAssists(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchAssist) error {
+	return execBatch(ctx, tx, `
 		INSERT INTO match_assist (
 			match_id, competition_id, season_id, stage_id, group_id, team_id, event_id,
 			scorer_id, assist_player_id, minute, period
@@ -1230,9 +1474,7 @@ func (p Postgres) saveMatchAssist(ctx context.Context, m entity.MatchAssist) err
 			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
 			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id, team_id = EXCLUDED.team_id,
 			scorer_id = EXCLUDED.scorer_id, assist_player_id = EXCLUDED.assist_player_id,
-			minute = EXCLUDED.minute, period = EXCLUDED.period`, m)
-
-	return err
+			minute = EXCLUDED.minute, period = EXCLUDED.period`, rows)
 }
 
 // listSeasonHosts returns, by season ID, the countries of the teams hosting
@@ -1483,4 +1725,37 @@ func appendSubstitutionsInTeamSheet(substitutions []entity.MatchSubstitution, de
 			details.AwayTeam.Substitutions = append(details.AwayTeam.Substitutions, substitution.ToDomain())
 		}
 	}
+}
+
+// execBatch runs a multi-row NamedExecContext in chunks of batchSize.
+func execBatch[T any](ctx context.Context, tx *sqlx.Tx, query string, rows []T) error {
+	for start := 0; start < len(rows); start += batchSize {
+		end := min(start+batchSize, len(rows))
+		if _, err := tx.NamedExecContext(ctx, query, rows[start:end]); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+// dedupeByKey maps items into database rows, keeping the last item per key so
+// PostgreSQL ON CONFLICT DO UPDATE never sees duplicate primary keys within a
+// single multi-row INSERT statement.
+func dedupeByKey[In, Out any, K comparable](items []In, keyFn func(In) K, mapFn func(In) Out) []Out {
+	index := make(map[K]int, len(items))
+	rows := make([]Out, 0, len(items))
+
+	for _, item := range items {
+		k := keyFn(item)
+		if idx, exists := index[k]; exists {
+			rows[idx] = mapFn(item)
+			continue
+		}
+
+		index[k] = len(rows)
+		rows = append(rows, mapFn(item))
+	}
+
+	return rows
 }

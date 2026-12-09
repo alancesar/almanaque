@@ -1,6 +1,7 @@
 package fifa
 
 import (
+	"context"
 	"embed"
 	"encoding/json"
 	"errors"
@@ -66,7 +67,7 @@ func TestClient_doGet_Status(t *testing.T) {
 			t.Cleanup(srv.Close)
 
 			var out struct{ Name string }
-			err := NewClient(srv.URL).doGet(srv.URL, &out)
+			err := NewClient(srv.URL).doGet(t.Context(), srv.URL, &out)
 
 			if tt.wantStatus == 0 {
 				if err != nil {
@@ -89,6 +90,24 @@ func TestClient_doGet_Status(t *testing.T) {
 				t.Errorf("output was decoded on error: %q", out.Name)
 			}
 		})
+	}
+}
+
+func TestClient_doGet_ContextCanceled(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write([]byte(`{"Name":"x"}`))
+	}))
+	t.Cleanup(srv.Close)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+
+	var out struct{ Name string }
+	if err := NewClient(srv.URL).doGet(ctx, srv.URL, &out); !errors.Is(err, context.Canceled) {
+		t.Fatalf("doGet() error = %v, want context.Canceled", err)
 	}
 }
 

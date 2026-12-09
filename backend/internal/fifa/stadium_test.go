@@ -11,7 +11,7 @@ func TestClient_GetStadiums(t *testing.T) {
 
 	c := newClientTestClient(t, "/stadiums/season/285023", "stadiums.json")
 
-	got, err := c.GetStadiumsBySeasonID(285023)
+	got, err := c.GetStadiumsBySeasonID(t.Context(), 285023)
 	if err != nil {
 		t.Fatal(err)
 	}

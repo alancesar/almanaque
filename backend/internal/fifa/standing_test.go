@@ -11,7 +11,7 @@ func TestClient_GetStandings(t *testing.T) {
 
 	c := newClientTestClient(t, "/standings/season/255711/stage/285063?count=500", "standings.json")
 
-	got, err := c.GetStandings(255711, 285063)
+	got, err := c.GetStandings(t.Context(), 255711, 285063)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestClient_GetTopScorers(t *testing.T) {
 
 	c := newClientTestClient(t, "/topseasonplayerstatistics/season/255711/topscorers", "top_scorers.json")
 
-	got, err := c.GetTopScorers(255711)
+	got, err := c.GetTopScorers(t.Context(), 255711)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -90,7 +90,7 @@ func TestClient_GetSeasonChampionID(t *testing.T) {
 
 	c := newClientTestClient(t, "/seasonbracket/season/255711", "season_bracket.json")
 
-	got, err := c.GetSeasonChampionID(255711)
+	got, err := c.GetSeasonChampionID(t.Context(), 255711)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,7 +105,7 @@ func TestClient_GetSeasonChampionID_NoWinner(t *testing.T) {
 
 	c := newClientTestClient(t, "/seasonbracket/season/285023", "season_bracket_open.json")
 
-	got, err := c.GetSeasonChampionID(285023)
+	got, err := c.GetSeasonChampionID(t.Context(), 285023)
 	if err != nil {
 		t.Fatal(err)
 	}

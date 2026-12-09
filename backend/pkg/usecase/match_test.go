@@ -27,27 +27,19 @@ type (
 	}
 )
 
-func (f *fakeMatchClient) GetMatchesBySeasonID(uint) ([]football.Match, error) {
+func (f *fakeMatchClient) GetMatchesBySeasonID(_ context.Context, _ uint) ([]football.Match, error) {
 	return f.matches, f.err
 }
 
-func (f *fakeMatchRepository) SaveMatch(_ context.Context, match football.Match) error {
-	if f.failsOn != 0 && match.MatchID == f.failsOn {
-		return errors.New("save failed")
-	}
-
-	f.saved = append(f.saved, match)
-	return nil
-}
-
-func (f *fakeMatchRepository) GetMatchByID(_ context.Context, matchID uint) (football.Match, error) {
-	for _, m := range f.saved {
-		if m.MatchID == matchID {
-			return m, nil
+func (f *fakeMatchRepository) SaveMatches(_ context.Context, matches []football.Match) error {
+	for _, m := range matches {
+		if f.failsOn != 0 && m.MatchID == f.failsOn {
+			return errors.New("save failed")
 		}
 	}
 
-	return football.Match{}, football.ErrRecordNotFound
+	f.saved = append(f.saved, matches...)
+	return nil
 }
 
 func (f *fakeMatchEventPublisher) PublishMatchSaved(_ context.Context, match football.Match) error {
@@ -79,7 +71,7 @@ func TestFetchMatches_Execute(t *testing.T) {
 		p := &fakeMatchEventPublisher{}
 
 		uc := NewFetchMatches(c, r, p)
-		if err := uc.Execute(context.Background(), season); err != nil {
+		if err := uc.Execute(t.Context(), season); err != nil {
 			t.Fatal(err)
 		}
 
@@ -94,26 +86,6 @@ func TestFetchMatches_Execute(t *testing.T) {
 		}
 	})
 
-	t.Run("publishes existing matches without re-saving", func(t *testing.T) {
-		t.Parallel()
-
-		c := &fakeMatchClient{matches: []football.Match{first, second}}
-		r := &fakeMatchRepository{saved: []football.Match{first, second}}
-		p := &fakeMatchEventPublisher{}
-
-		uc := NewFetchMatches(c, r, p)
-		if err := uc.Execute(context.Background(), season); err != nil {
-			t.Fatal(err)
-		}
-
-		if !reflect.DeepEqual(r.saved, []football.Match{first, second}) {
-			t.Errorf("saved = %+v, want unchanged %+v", r.saved, []football.Match{first, second})
-		}
-		if !reflect.DeepEqual(p.published, []football.Match{first, second}) {
-			t.Errorf("published = %+v, want %+v", p.published, []football.Match{first, second})
-		}
-	})
-
 	t.Run("stops and never publishes when save fails", func(t *testing.T) {
 		t.Parallel()
 
@@ -122,7 +94,7 @@ func TestFetchMatches_Execute(t *testing.T) {
 		p := &fakeMatchEventPublisher{}
 
 		uc := NewFetchMatches(c, r, p)
-		if err := uc.Execute(context.Background(), season); err == nil {
+		if err := uc.Execute(t.Context(), season); err == nil {
 			t.Fatal("want error, got nil")
 		}
 
@@ -134,7 +106,7 @@ func TestFetchMatches_Execute(t *testing.T) {
 		}
 	})
 
-	t.Run("saves before publishing, and stops the loop when publish fails", func(t *testing.T) {
+	t.Run("saves all matches before publishing, and stops the loop when publish fails", func(t *testing.T) {
 		t.Parallel()
 
 		c := &fakeMatchClient{matches: []football.Match{first, second}}
@@ -142,12 +114,12 @@ func TestFetchMatches_Execute(t *testing.T) {
 		p := &fakeMatchEventPublisher{failsOn: first.MatchID}
 
 		uc := NewFetchMatches(c, r, p)
-		if err := uc.Execute(context.Background(), season); err == nil {
+		if err := uc.Execute(t.Context(), season); err == nil {
 			t.Fatal("want error, got nil")
 		}
 
-		if !reflect.DeepEqual(r.saved, []football.Match{first}) {
-			t.Errorf("saved = %+v, want %+v", r.saved, []football.Match{first})
+		if !reflect.DeepEqual(r.saved, []football.Match{first, second}) {
+			t.Errorf("saved = %+v, want %+v", r.saved, []football.Match{first, second})
 		}
 		if len(p.published) != 0 {
 			t.Errorf("published = %+v, want none", p.published)

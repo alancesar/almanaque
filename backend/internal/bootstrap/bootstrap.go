@@ -17,9 +17,9 @@ func NewDependencies(dsn, redisAddr string) (*database.Postgres, *redis.Client, 
 		return nil, nil, err
 	}
 
-	// The consumer runs six concurrent handlers plus metric collectors over
+	// The consumer runs ten concurrent handlers plus metric collectors over
 	// this one pool — cap it so they can't exhaust Postgres connections.
-	db.SetMaxOpenConns(10)
+	db.SetMaxOpenConns(20)
 
 	repository := database.NewPostgres(db)
 

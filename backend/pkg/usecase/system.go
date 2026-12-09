@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 
 	"fifa-dataset/pkg/football"
 )
@@ -10,24 +9,22 @@ import (
 type (
 	// CountryClient fetches countries from the FIFA API.
 	CountryClient interface {
-		GetCountries() ([]football.Country, error)
+		GetCountries(ctx context.Context) ([]football.Country, error)
 	}
 
 	// ConfederationClient fetches confederations from the FIFA API.
 	ConfederationClient interface {
-		GetConfederations() ([]football.Confederation, error)
+		GetConfederations(ctx context.Context) ([]football.Confederation, error)
 	}
 
-	// CountryRepository saves and looks up countries.
+	// CountryRepository saves countries.
 	CountryRepository interface {
-		SaveCountry(ctx context.Context, country football.Country) error
-		GetCountryByCode(ctx context.Context, code string) (football.Country, error)
+		SaveCountries(ctx context.Context, countries []football.Country) error
 	}
 
-	// ConfederationRepository saves and looks up confederations.
+	// ConfederationRepository saves confederations.
 	ConfederationRepository interface {
-		SaveConfederation(ctx context.Context, confederation football.Confederation) error
-		GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error)
+		SaveConfederations(ctx context.Context, confederations []football.Confederation) error
 	}
 
 	// SystemClient is everything SystemSetup needs from the FIFA API.
@@ -58,41 +55,22 @@ func NewSystemSetup(c SystemClient, r SystemRepository) *SystemSetup {
 	}
 }
 
-// Execute saves the countries and confederations that are not stored yet.
+// Execute saves the countries and confederations in bulk; rows already stored
+// are left untouched by the repository.
 func (uc SystemSetup) Execute(ctx context.Context) error {
-	countries, err := uc.c.GetCountries()
+	countries, err := uc.c.GetCountries(ctx)
 	if err != nil {
 		return err
 	}
 
-	for _, country := range countries {
-		if _, err := uc.r.GetCountryByCode(ctx, country.CountryCode); err == nil {
-			continue
-		} else if !errors.Is(err, football.ErrRecordNotFound) {
-			return err
-		}
-
-		if err := uc.r.SaveCountry(ctx, country); err != nil {
-			return err
-		}
+	if err := uc.r.SaveCountries(ctx, countries); err != nil {
+		return err
 	}
 
-	confederations, err := uc.c.GetConfederations()
+	confederations, err := uc.c.GetConfederations(ctx)
 	if err != nil {
 		return err
 	}
 
-	for _, confederation := range confederations {
-		if _, err := uc.r.GetConfederationByCode(ctx, confederation.ConfederationCode); err == nil {
-			continue
-		} else if !errors.Is(err, football.ErrRecordNotFound) {
-			return err
-		}
-
-		if err := uc.r.SaveConfederation(ctx, confederation); err != nil {
-			return err
-		}
-	}
-
-	return err
+	return uc.r.SaveConfederations(ctx, confederations)
 }

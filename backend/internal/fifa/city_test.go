@@ -11,7 +11,7 @@ func TestClient_GetCity(t *testing.T) {
 
 	c := newClientTestClient(t, "/cities/id/400256355", "city.json")
 
-	got, err := c.GetCity(400256355)
+	got, err := c.GetCity(t.Context(), 400256355)
 	if err != nil {
 		t.Fatal(err)
 	}
