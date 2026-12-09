@@ -2,7 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"fifa-dataset/internal/bootstrap"
@@ -23,12 +28,14 @@ import (
 )
 
 const (
-	postgresDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
-	redisAddr   = "localhost:6379"
-	metricsAddr = ":2112"
-	lokiPushURL = "http://localhost:3100/loki/api/v1/push"
+	defaultPostgresDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
+	defaultRedisAddr   = "localhost:6379"
+	defaultMetricsAddr = ":2112"
+	defaultLokiPushURL = "http://localhost:3100/loki/api/v1/push"
+	defaultFIFAAPIURL  = "https://api.fifa.com/api/v3"
 
 	metricsReadHeaderTimeout = 5 * time.Second
+	shutdownTimeout          = 10 * time.Second
 
 	// cacheTTL keeps Redis ingestion cache entries alive for a full backfill
 	// run and its retries without holding stale data indefinitely.
@@ -37,9 +44,29 @@ const (
 	// streamMaxLen caps every stream via approximate XADD MAXLEN trimming so
 	// always-publish re-runs don't grow Redis unboundedly.
 	streamMaxLen = 100_000
+
+	retryMaxRetries      = 5
+	retryInitialInterval = time.Second
+	retryMaxInterval     = 30 * time.Second
+	retryMultiplier      = 2
+)
+
+type (
+	consumerBinding struct {
+		handlerName string
+		stream      event.Type
+		group       string
+		handler     message.NoPublishHandlerFunc
+	}
 )
 
 func main() {
+	postgresDSN := envOrDefault("POSTGRES_DSN", defaultPostgresDSN)
+	redisAddr := envOrDefault("REDIS_ADDR", defaultRedisAddr)
+	metricsAddr := envOrDefault("METRICS_ADDR", defaultMetricsAddr)
+	lokiPushURL := envOrDefault("LOKI_PUSH_URL", defaultLokiPushURL)
+	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
+
 	logger := internallog.New("consumer", lokiPushURL)
 
 	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
@@ -47,9 +74,13 @@ func main() {
 		internallog.Fatal(logger, "initialize dependencies", err)
 	}
 
+	defer func() {
+		_ = redisClient.Close()
+	}()
+
 	cacheStore := cache.NewRedisStore(redisClient)
 	cachedRepo := cache.NewCachedRepository(repository, cacheStore, cacheTTL)
-	client := cache.NewCachedClient(fifa.NewClient("https://api.fifa.com/api/v3"), cacheStore, cacheTTL)
+	client := cache.NewCachedClient(fifa.NewClient(fifaAPIURL), cacheStore, cacheTTL)
 
 	watermillLogger := internallog.NewWatermillAdapter(logger)
 
@@ -60,6 +91,10 @@ func main() {
 	if err != nil {
 		internallog.Fatal(logger, "create redis stream publisher", err)
 	}
+
+	defer func() {
+		_ = publisher.Close()
+	}()
 
 	eventPublisher := eventadapter.NewPublisher(publisher)
 
@@ -78,28 +113,58 @@ func main() {
 	router.AddMiddleware(
 		eventadapter.NewFailedEventMiddleware(repository, parkedEvents).Middleware,
 		middleware.Retry{
-			MaxRetries:      5,
-			InitialInterval: time.Second,
-			MaxInterval:     30 * time.Second,
-			Multiplier:      2,
+			MaxRetries:      retryMaxRetries,
+			InitialInterval: retryInitialInterval,
+			MaxInterval:     retryMaxInterval,
+			Multiplier:      retryMultiplier,
 			Logger:          watermillLogger,
 		}.Middleware,
 	)
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	// The pipeline: one consumer group per stream, each handler a usecase
-	// that publishes the next event in the chain. The order of the streams
-	// mirrors the schema's FK order — that is what makes orphan FKs
-	// impossible when consuming. Match details and the match timeline are two
-	// consumer groups on the same match-saved stream, so they run in
-	// parallel: neither table references the other.
-	consumers := []struct {
-		handlerName string
-		stream      event.Type
-		group       string
-		handler     message.NoPublishHandlerFunc
-	}{
+	bindings := pipelineBindings(client, cachedRepo, eventPublisher, logger)
+	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
+
+	for _, b := range bindings {
+		subscriber, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
+			Client:        redisClient,
+			ConsumerGroup: b.group,
+		}, watermillLogger)
+		if err != nil {
+			internallog.Fatal(logger, "create redis stream subscriber", err, "group", b.group)
+		}
+
+		streamGroups = append(streamGroups, internalmetrics.StreamGroup{Stream: string(b.stream), Group: b.group})
+		router.AddConsumerHandler(b.handlerName, string(b.stream), subscriber, b.handler)
+	}
+
+	registry.MustRegister(internalmetrics.NewStreamCollector(redisClient, streamGroups...))
+
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	startMetricsServer(ctx, metricsAddr, registry, logger)
+
+	if err := router.Run(ctx); err != nil {
+		internallog.Fatal(logger, "run watermill router", err)
+	}
+}
+
+// pipelineBindings wires the 14 consumer groups of the ingestion pipeline in
+// FK order, starting from INGESTION_REQUESTED (Backfill) through season
+// aggregates, match details and match timelines.
+func pipelineBindings(
+	client *cache.CachedClient,
+	cachedRepo *cache.CachedRepository,
+	eventPublisher *eventadapter.Publisher,
+	logger *slog.Logger,
+) []consumerBinding {
+	backfill := usecase.NewBackfill(client, cachedRepo, eventPublisher, internallog.NewAdapter(logger))
+
+	return []consumerBinding{
+		{"backfill_on_ingestion_requested", event.IngestionRequested, "fifa-dataset-backfill",
+			eventadapter.NewIngestionRequestedHandler(backfill).Handle},
 		{"fetch_stages_on_season_saved", event.SeasonSaved, "fifa-dataset-stages",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchStages(client, cachedRepo, eventPublisher)).Handle},
 		{"fetch_groups_on_stages_fetched", event.StagesFetched, "fifa-dataset-groups",
@@ -127,38 +192,40 @@ func main() {
 		{"fetch_match_timeline_on_match_saved", event.MatchSaved, "fifa-dataset-match-timeline",
 			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchTimeline(client, cachedRepo)).Handle},
 	}
+}
 
-	streamGroups := make([]internalmetrics.StreamGroup, 0, len(consumers))
-	for _, c := range consumers {
-		subscriber, err := redisstream.NewSubscriber(redisstream.SubscriberConfig{
-			Client:        redisClient,
-			ConsumerGroup: c.group,
-		}, watermillLogger)
-		if err != nil {
-			internallog.Fatal(logger, "create redis stream subscriber", err, "group", c.group)
-		}
+func startMetricsServer(ctx context.Context, addr string, registry *prometheus.Registry, logger *slog.Logger) {
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
 
-		streamGroups = append(streamGroups, internalmetrics.StreamGroup{Stream: string(c.stream), Group: c.group})
-		router.AddConsumerHandler(c.handlerName, string(c.stream), subscriber, c.handler)
+	server := &http.Server{
+		Addr:              addr,
+		Handler:           mux,
+		ReadHeaderTimeout: metricsReadHeaderTimeout,
 	}
-	registry.MustRegister(internalmetrics.NewStreamCollector(redisClient, streamGroups...))
 
 	go func() {
-		mux := http.NewServeMux()
-		mux.Handle("/metrics", promhttp.HandlerFor(registry, promhttp.HandlerOpts{}))
+		<-ctx.Done()
 
-		server := &http.Server{
-			Addr:              metricsAddr,
-			Handler:           mux,
-			ReadHeaderTimeout: metricsReadHeaderTimeout,
-		}
+		shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
+		defer cancel()
 
-		if err := server.ListenAndServe(); err != nil {
-			logger.Error("metrics server stopped", "error", err)
+		if err := server.Shutdown(shutdownCtx); err != nil {
+			logger.Error("shut down metrics server", "error", err)
 		}
 	}()
 
-	if err := router.Run(context.Background()); err != nil {
-		internallog.Fatal(logger, "run watermill router", err)
+	go func() {
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			logger.Error("metrics server stopped", "error", err)
+		}
+	}()
+}
+
+func envOrDefault(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
 	}
+
+	return fallback
 }
