@@ -167,11 +167,19 @@ func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.
 	return m.ToDomain(), nil
 }
 
-// GetStadiumByID returns the stadium with the given ID, or an error wrapping
+// GetStadiumByID returns the stadium with the given ID, enriched with
+// stadium_metadata when present, or an error wrapping
 // football.ErrRecordNotFound when there is none.
 func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
 	var m entity.Stadium
-	if err := p.db.GetContext(ctx, &m, `SELECT * FROM stadium WHERE stadium_id = $1`, stadiumID); err != nil {
+	if err := p.db.GetContext(ctx, &m, `
+		SELECT s.stadium_id, coalesce(s.name, '') AS name, coalesce(s.city_id, 0) AS city_id,
+			coalesce(sm.capacity, 0) AS capacity, coalesce(sm.opened_year, 0) AS opened_year,
+			sm.latitude, sm.longitude, coalesce(sm.photo_url, '') AS photo_url,
+			s.created_at, s.updated_at
+		FROM stadium s
+		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
+		WHERE s.stadium_id = $1`, stadiumID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Stadium{}, fmt.Errorf("%w: stadium_id %d", football.ErrRecordNotFound, stadiumID)
 		}
@@ -428,21 +436,27 @@ func (p Postgres) ListSeasonTeams(ctx context.Context, seasonID uint) ([]footbal
 }
 
 // ListStadiumSummaries returns the stadiums a season played matches at, by
-// name, with their city, country, number of matches and attendance. Matches
-// without a stadium are left out. An unknown season returns an empty slice.
+// name, with their curated metadata, city, country, number of matches and
+// attendance. Matches without a stadium are left out. An unknown season
+// returns an empty slice.
 func (p Postgres) ListStadiumSummaries(ctx context.Context, seasonID uint) ([]football.StadiumSummary, error) {
 	var rows []entity.StadiumSummary
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT s.stadium_id, coalesce(s.name, '') AS name, coalesce(s.city_id, 0) AS city_id,
+			coalesce(sm.capacity, 0) AS capacity, coalesce(sm.opened_year, 0) AS opened_year,
+			sm.latitude, sm.longitude, coalesce(sm.photo_url, '') AS photo_url,
 			coalesce(c.name, '') AS city_name,
 			coalesce(co.country_code, '') AS country_code, coalesce(co.name, '') AS country_name,
 			count(*) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
 		FROM match m
 		JOIN stadium s ON s.stadium_id = m.stadium_id
+		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
 		LEFT JOIN city c ON c.city_id = s.city_id
 		LEFT JOIN country co ON co.country_code = c.country_code
 		WHERE m.season_id = $1 AND m.stadium_id <> 0
-		GROUP BY s.stadium_id, s.name, s.city_id, c.name, co.country_code, co.name
+		GROUP BY s.stadium_id, s.name, s.city_id,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			c.name, co.country_code, co.name
 		ORDER BY s.name, s.stadium_id`, seasonID); err != nil {
 		return nil, err
 	}
@@ -1304,15 +1318,23 @@ func (p Postgres) teamsByID(ctx context.Context, ids []uint) (map[uint]football.
 	return teams, nil
 }
 
-// stadiumsByID returns the stored stadiums among ids, by ID. An ID with no
-// stadium is absent from the result.
+// stadiumsByID returns the stored stadiums among ids, by ID, enriched with
+// stadium_metadata when present. An ID with no stadium is absent from the
+// result.
 func (p Postgres) stadiumsByID(ctx context.Context, ids []uint) (map[uint]football.Stadium, error) {
 	stadiums := make(map[uint]football.Stadium, len(ids))
 	if len(ids) == 0 {
 		return stadiums, nil
 	}
 
-	query, args, err := sqlx.In(`SELECT * FROM stadium WHERE stadium_id IN (?)`, ids)
+	query, args, err := sqlx.In(`
+		SELECT s.stadium_id, coalesce(s.name, '') AS name, coalesce(s.city_id, 0) AS city_id,
+			coalesce(sm.capacity, 0) AS capacity, coalesce(sm.opened_year, 0) AS opened_year,
+			sm.latitude, sm.longitude, coalesce(sm.photo_url, '') AS photo_url,
+			s.created_at, s.updated_at
+		FROM stadium s
+		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
+		WHERE s.stadium_id IN (?)`, ids)
 	if err != nil {
 		return nil, err
 	}

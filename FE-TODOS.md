@@ -32,7 +32,7 @@ new.
 | 07 Jogo (súmula)        | `GetMatchByID` (existing), `GetMatchDetails` (existing), `GetMatchTimeline(matchID)`              | `match`, `match_player` (lineup, captain, position, lineup x/y), `match_goal`, `match_booking`, `match_substitution`, `player` (names); `match_penalty`, `match_assist`      |
 | 08 Time na edição       | `GetTeamByID` (existing), `GetSquadByTeamAndSeasonID` (existing), `ListMatches(MatchFilter)`             | `team`, `squad_player` (number, position), `player`; goals per player via `match_goal` (excluding shootout kicks)                                                            |
 | 09 Edição › Times       | `ListTeams(seasonID)`                                                                             | distinct teams of the season (FIFA `/competitions/teams/{idSeason}`, or `match`/`standing`) + `standing` for the campaign; coach: secondary source                           |
-| 10 Edição › Estádios    | `ListStadiums(seasonID)`                                                                          | `stadium` + `city` + `country`; matches and attendance (total, average) aggregated from `match.stadium_id`; capacity, opening year, photo, lat/long: secondary source        |
+| 10 Edição › Estádios    | `ListStadiums(seasonID)`                                                                          | `stadium` + `stadium_metadata` (capacity, opened year, lat/long, photo from openfootball/worldcup + Wikidata) + `city` + `country`; matches and attendance aggregated from `match.stadium_id` |
 | 11 Edição › Artilharia  | `ListTopScorers(seasonID)` (existing)                                                             | `season_top_scorer` + `player` + `team`; rank exactly as FIFA returns it; photo, position, age: secondary source                                                             |
 
 ## Findings From the Live API
@@ -246,9 +246,15 @@ season `255711`):
       `ListStadiums` use cases and `/seasons/{id}/teams` and `/stadiums`
       routes, plus the three pages. Estádios has no capacity/photo (FIFA
       returns them `null`; marked "2ª fonte")
-- [ ] Pick and integrate the secondary source for what FIFA does not return:
-      stadium capacity, opening year, photo and lat/long (key candidate:
-      `Properties.IdIFES`), player photo/position/age, team coach
+- [x] Pick and integrate the secondary source for stadiums: `stadium_metadata`
+      table seeded in `backend/migrations/2_stadium_metadata.up.sql` with all
+      214 World Cup stadiums (1930–2026) cross-referenced from
+      `openfootball/worldcup` (2014–2026 capacities and coordinates) and
+      Wikidata/Wikipedia/Wikimedia Commons (historical 1930–2010 venues,
+      opening years, Arena Pantanal coordinates and photos); joined on stadium
+      reads and displayed on screen 10 (Estádios)
+- [ ] Pick and integrate the secondary source for remaining fields FIFA does
+      not return: player photo/position/age, team coach
 - [x] Top scorer rank: FIFA's `Rank` is the rule and the tie-break differs per
       edition (Qatar 2022 gives distinct ranks to players level on goals), so
       show it as returned. The comment on `TopScorer.Rank` is fixed and the

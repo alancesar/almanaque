@@ -98,6 +98,18 @@ export type TopScorerEntry = {
 
 export type Score = { home: number; away: number }
 
+export type Location = { latitude: number; longitude: number }
+
+export type Stadium = {
+  stadium_id: number
+  name: string
+  city_id: number
+  capacity?: number
+  opened_year?: number
+  location?: Location
+  photo_url?: string
+}
+
 export type Match = {
   match_id: number
   competition_id: number
@@ -111,7 +123,7 @@ export type Match = {
   away_team: { team_id: number; tactics?: string }
   regular_score: Score
   penalty_shootout_score?: Score | null
-  stadium: { stadium_id: number; name: string; city_id: number }
+  stadium: Stadium
   winner_id?: number | null
   place_holder_home?: string
   place_holder_away?: string
@@ -242,10 +254,7 @@ export type SeasonTeam = Team & {
   champion: boolean
 }
 
-export type StadiumSummary = {
-  stadium_id: number
-  name: string
-  city_id: number
+export type StadiumSummary = Stadium & {
   city_name: string
   country_code: string
   country_name: string
