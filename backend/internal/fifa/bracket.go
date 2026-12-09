@@ -4,9 +4,7 @@ type (
 	// SeasonBracketResponse is FIFA's season bracket payload. Only the winner
 	// is read: the bracket's matches are already stored from the calendar.
 	SeasonBracketResponse struct {
-		Winner *struct {
-			IDTeam string `json:"IdTeam"`
-		} `json:"Winner"`
+		Winner *TeamRefResponse `json:"Winner"`
 	}
 )
 

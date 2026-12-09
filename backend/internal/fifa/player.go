@@ -14,6 +14,16 @@ type (
 		IDTeam   string `json:"IdTeam"`
 	}
 
+	// PlayerStatResponse holds the common header fields shared by FIFA's
+	// seasonal player ranking entries (topscorers, topattempts, topcards,
+	// topsaver).
+	PlayerStatResponse struct {
+		PlayerInfo          PlayerInfoResponse `json:"PlayerInfo"`
+		Rank                uint               `json:"Rank"`
+		MatchesPlayed       uint               `json:"MatchesPlayed"`
+		ActualMinutesPlayed uint               `json:"ActualMinutesPlayed"`
+	}
+
 	// PlayerSquadResponse is FIFA's player squad payload.
 	PlayerSquadResponse struct {
 		IDTeam     string          `json:"IdTeam"`

@@ -9,17 +9,15 @@ import (
 type (
 	// SeasonResponse is FIFA's season payload.
 	SeasonResponse struct {
-		Abbreviation string    `json:"Abbreviation"`
-		EndDate      time.Time `json:"EndDate"`
-		HostTeams    []struct {
-			IDTeam string `json:"IdTeam"`
-		} `json:"HostTeams"`
-		IDCompetition       string          `json:"IdCompetition"`
-		IDConfederation     []string        `json:"IdConfederation"`
-		IDMemberAssociation []string        `json:"IdMemberAssociation"`
-		IDSeason            string          `json:"IdSeason"`
-		Name                LocalizedString `json:"Name"`
-		StartDate           time.Time       `json:"StartDate"`
+		Abbreviation        string            `json:"Abbreviation"`
+		EndDate             time.Time         `json:"EndDate"`
+		HostTeams           []TeamRefResponse `json:"HostTeams"`
+		IDCompetition       string            `json:"IdCompetition"`
+		IDConfederation     []string          `json:"IdConfederation"`
+		IDMemberAssociation []string          `json:"IdMemberAssociation"`
+		IDSeason            string            `json:"IdSeason"`
+		Name                LocalizedString   `json:"Name"`
+		StartDate           time.Time         `json:"StartDate"`
 	}
 )
 

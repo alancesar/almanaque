@@ -5,15 +5,12 @@ import "fifa-dataset/pkg/football"
 type (
 	// TopAttemptResponse is a player entry in FIFA's season top attempts payload.
 	TopAttemptResponse struct {
-		PlayerInfo              PlayerInfoResponse `json:"PlayerInfo"`
-		Rank                    uint               `json:"Rank"`
-		MatchesPlayed           uint               `json:"MatchesPlayed"`
-		ActualMinutesPlayed     uint               `json:"ActualMinutesPlayed"`
-		TotalAttempts           uint               `json:"TotalAttempts"`
-		AttemptsOnTarget        uint               `json:"AttemptsOnTarget"`
-		AttemptsOffTarget       uint               `json:"AttemptsOffTarget"`
-		AttemptsAgainstWoodwork uint               `json:"AttemptsAgainstWoodwork"`
-		AttemptsBlocked         uint               `json:"AttemptsBlocked"`
+		PlayerStatResponse
+		TotalAttempts           uint `json:"TotalAttempts"`
+		AttemptsOnTarget        uint `json:"AttemptsOnTarget"`
+		AttemptsOffTarget       uint `json:"AttemptsOffTarget"`
+		AttemptsAgainstWoodwork uint `json:"AttemptsAgainstWoodwork"`
+		AttemptsBlocked         uint `json:"AttemptsBlocked"`
 	}
 )
 

@@ -5,15 +5,12 @@ import "fifa-dataset/pkg/football"
 type (
 	// TopCardResponse is a player entry in FIFA's season top cards payload.
 	TopCardResponse struct {
-		PlayerInfo          PlayerInfoResponse `json:"PlayerInfo"`
-		Rank                uint               `json:"Rank"`
-		MatchesPlayed       uint               `json:"MatchesPlayed"`
-		ActualMinutesPlayed uint               `json:"ActualMinutesPlayed"`
-		YellowCards         uint               `json:"YellowCards"`
-		DoubleYellowCards   uint               `json:"DoubleYellowCards"`
-		RedCards            uint               `json:"RedCards"`
-		FoulsCommitted      uint               `json:"FoulsCommitted"`
-		FoulsSuffered       uint               `json:"FoulsSuffered"`
+		PlayerStatResponse
+		YellowCards       uint `json:"YellowCards"`
+		DoubleYellowCards uint `json:"DoubleYellowCards"`
+		RedCards          uint `json:"RedCards"`
+		FoulsCommitted    uint `json:"FoulsCommitted"`
+		FoulsSuffered     uint `json:"FoulsSuffered"`
 	}
 )
 
