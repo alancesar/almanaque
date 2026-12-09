@@ -11,7 +11,7 @@ func TestClient_GetCompetition(t *testing.T) {
 
 	c := newClientTestClient(t, "/competitions/17", "competition.json")
 
-	got, err := c.GetCompetition(17)
+	got, err := c.GetCompetition(t.Context(), 17)
 	if err != nil {
 		t.Fatal(err)
 	}

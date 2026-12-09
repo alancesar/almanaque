@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 
 	"fifa-dataset/pkg/football"
 )
@@ -10,13 +9,12 @@ import (
 type (
 	// SeasonClient fetches seasons from the FIFA API.
 	SeasonClient interface {
-		GetSeason(seasonID uint) (football.Season, error)
+		GetSeason(ctx context.Context, seasonID uint) (football.Season, error)
 	}
 
-	// SeasonRepository saves and looks up seasons.
+	// SeasonRepository saves seasons.
 	SeasonRepository interface {
 		SaveSeason(ctx context.Context, season football.Season) error
-		GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error)
 	}
 
 	// SeasonEventPublisher announces that a season has been saved.
@@ -94,19 +92,15 @@ func NewListSeasons(r SeasonLister) *ListSeasons {
 	}
 }
 
-// Execute fetches the season, saves it if it is not stored yet and publishes the
+// Execute fetches the season, saves it idempotently and publishes the
 // season-saved event.
 func (uc FetchSeason) Execute(ctx context.Context, seasonID uint) error {
-	season, err := uc.c.GetSeason(seasonID)
+	season, err := uc.c.GetSeason(ctx, seasonID)
 	if err != nil {
 		return err
 	}
 
-	if _, err := uc.r.GetSeasonByID(ctx, seasonID); errors.Is(err, football.ErrRecordNotFound) {
-		if err := uc.r.SaveSeason(ctx, season); err != nil {
-			return err
-		}
-	} else if err != nil {
+	if err := uc.r.SaveSeason(ctx, season); err != nil {
 		return err
 	}
 

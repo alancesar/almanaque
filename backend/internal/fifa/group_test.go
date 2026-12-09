@@ -12,7 +12,7 @@ func TestClient_GetGroups(t *testing.T) {
 
 	c := newClientTestClient(t, "/competitiongroups?idSeason=285023", "groups.json")
 
-	got, err := c.GetGroupsBySeasonID(285023)
+	got, err := c.GetGroupsBySeasonID(t.Context(), 285023)
 	if err != nil {
 		t.Fatal(err)
 	}

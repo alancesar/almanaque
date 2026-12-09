@@ -12,7 +12,7 @@ func TestClient_GetReferees(t *testing.T) {
 
 	c := newClientTestClient(t, "/seasonreferees/season/255711", "referees.json")
 
-	got, err := c.GetReferees(255711)
+	got, err := c.GetReferees(t.Context(), 255711)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -12,7 +12,7 @@ func TestClient_GetSquads(t *testing.T) {
 
 	c := newClientTestClient(t, "/teams/squads/all/17/285023", "squads.json")
 
-	got, err := c.GetSquads(17, 285023)
+	got, err := c.GetSquads(t.Context(), 17, 285023)
 	if err != nil {
 		t.Fatal(err)
 	}

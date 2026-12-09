@@ -11,7 +11,7 @@ func TestClient_GetConfederations(t *testing.T) {
 
 	c := newClientTestClient(t, "/confederations", "confederations.json")
 
-	got, err := c.GetConfederations()
+	got, err := c.GetConfederations(t.Context())
 	if err != nil {
 		t.Fatal(err)
 	}

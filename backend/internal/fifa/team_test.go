@@ -11,7 +11,7 @@ func TestClient_GetTeam(t *testing.T) {
 
 	c := newClientTestClient(t, "/teams/1884426", "team.json")
 
-	got, err := c.GetTeam(1884426)
+	got, err := c.GetTeam(t.Context(), 1884426)
 	if err != nil {
 		t.Fatal(err)
 	}

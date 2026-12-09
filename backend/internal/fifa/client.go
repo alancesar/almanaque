@@ -16,8 +16,13 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"time"
 
 	"fifa-dataset/pkg/football"
+)
+
+const (
+	defaultTimeout = 30 * time.Second
 )
 
 type (
@@ -28,7 +33,8 @@ type (
 		// BasePath is the API root each URL is built on, with no trailing
 		// slash: "https://api.fifa.com/api/v3" in production, an httptest
 		// server's URL in tests.
-		BasePath string
+		BasePath   string
+		httpClient *http.Client
 	}
 
 	// LocalizedString is FIFA's shape for translated text: one
@@ -72,18 +78,19 @@ type (
 // with no trailing slash (e.g. "https://api.fifa.com/api/v3").
 func NewClient(basePath string) *Client {
 	return &Client{
-		BasePath: basePath,
+		BasePath:   basePath,
+		httpClient: &http.Client{Timeout: defaultTimeout},
 	}
 }
 
 // GetCompetition returns a competition — its name and the gender that plays it.
 //
 // GET /competitions/{idCompetition}. Competition 17 is the FIFA World Cup.
-func (c Client) GetCompetition(competitionID uint) (football.Competition, error) {
+func (c Client) GetCompetition(ctx context.Context, competitionID uint) (football.Competition, error) {
 	url := fmt.Sprintf("%s/competitions/%d", c.BasePath, competitionID)
 
 	var cr CompetitionResponse
-	if err := c.doGet(url, &cr); err != nil {
+	if err := c.doGet(ctx, url, &cr); err != nil {
 		return football.Competition{}, err
 	}
 
@@ -94,11 +101,11 @@ func (c Client) GetCompetition(competitionID uint) (football.Competition, error)
 // (season 285023) rather than the World Cup itself.
 //
 // GET /seasons/{idSeason}.
-func (c Client) GetSeason(seasonID uint) (football.Season, error) {
+func (c Client) GetSeason(ctx context.Context, seasonID uint) (football.Season, error) {
 	url := fmt.Sprintf("%s/seasons/%d", c.BasePath, seasonID)
 
 	var season SeasonResponse
-	if err := c.doGet(url, &season); err != nil {
+	if err := c.doGet(ctx, url, &season); err != nil {
 		return football.Season{}, err
 	}
 
@@ -111,11 +118,11 @@ func (c Client) GetSeason(seasonID uint) (football.Season, error) {
 // GET /teams/squads/all/{idCompetition}/{idSeason}. Players replaced during the
 // season are left out: FIFA's includeReplacedPlayers defaults to false and this
 // client does not set it. Returns the first page only (see SearchResponse).
-func (c Client) GetSquads(competitionID, seasonID uint) ([]football.Squad, error) {
+func (c Client) GetSquads(ctx context.Context, competitionID, seasonID uint) ([]football.Squad, error) {
 	url := fmt.Sprintf("%s/teams/squads/all/%d/%d", c.BasePath, competitionID, seasonID)
 
 	var response SearchResponse[SquadsResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -125,11 +132,11 @@ func (c Client) GetSquads(competitionID, seasonID uint) ([]football.Squad, error
 // GetTeam returns a team — club or national side.
 //
 // GET /teams/{idTeam}. Team 1903518 is América, 1884426 is Palmeiras.
-func (c Client) GetTeam(teamID uint) (football.Team, error) {
+func (c Client) GetTeam(ctx context.Context, teamID uint) (football.Team, error) {
 	url := fmt.Sprintf("%s/teams/%d", c.BasePath, teamID)
 
 	var team TeamResponse
-	if err := c.doGet(url, &team); err != nil {
+	if err := c.doGet(ctx, url, &team); err != nil {
 		return football.Team{}, err
 	}
 
@@ -142,11 +149,11 @@ func (c Client) GetTeam(teamID uint) (football.Team, error) {
 // GET /stages?idSeason={seasonID}. Returns the first page only (see
 // SearchResponse), though a season has few enough stages that one page holds
 // them all — the 2026 World Cup has 7.
-func (c Client) GetStagesBySeasonID(seasonID uint) ([]football.Stage, error) {
+func (c Client) GetStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error) {
 	url := fmt.Sprintf("%s/stages?idSeason=%d", c.BasePath, seasonID)
 
 	var response SearchResponse[StagesResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -163,11 +170,11 @@ func (c Client) GetStagesBySeasonID(seasonID uint) ([]football.Stage, error) {
 // of them rather than all four — idSeason on its own is enough — and answers
 // with the usual paged envelope. Returns the first page only (see
 // SearchResponse).
-func (c Client) GetGroupsBySeasonID(seasonID uint) ([]football.Group, error) {
+func (c Client) GetGroupsBySeasonID(ctx context.Context, seasonID uint) ([]football.Group, error) {
 	url := fmt.Sprintf("%s/competitiongroups?idSeason=%d", c.BasePath, seasonID)
 
 	var response SearchResponse[GroupsResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -178,11 +185,11 @@ func (c Client) GetGroupsBySeasonID(seasonID uint) ([]football.Group, error) {
 //
 // GET /stadiums/season/{idSeason}. Returns the first page only (see
 // SearchResponse).
-func (c Client) GetStadiumsBySeasonID(seasonID uint) ([]football.Stadium, error) {
+func (c Client) GetStadiumsBySeasonID(ctx context.Context, seasonID uint) ([]football.Stadium, error) {
 	url := fmt.Sprintf("%s/stadiums/season/%d", c.BasePath, seasonID)
 
 	var response SearchResponse[StadiumsResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -196,11 +203,11 @@ func (c Client) GetStadiumsBySeasonID(seasonID uint) ([]football.Stadium, error)
 // parameter as an association ID; it is the season ID. A season with no
 // appointments yet returns an empty list rather than an error, which is what
 // season 285023 (2026) still does — use 255711 (Qatar 2022) to get data.
-func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
+func (c Client) GetReferees(ctx context.Context, seasonID uint) ([]football.Referee, error) {
 	url := fmt.Sprintf("%s/seasonreferees/season/%d", c.BasePath, seasonID)
 
 	var response SearchResponse[RefereesResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -214,11 +221,11 @@ func (c Client) GetReferees(seasonID uint) ([]football.Referee, error) {
 // since this client does not follow continuation tokens (see
 // SearchResponse). A previous count=200 silently truncated the alphabetical
 // tail of the list (everything from "SUI" on).
-func (c Client) GetCountries() ([]football.Country, error) {
+func (c Client) GetCountries(ctx context.Context) ([]football.Country, error) {
 	url := c.BasePath + "/countries?count=300"
 
 	var response SearchResponse[CountriesResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -231,11 +238,11 @@ func (c Client) GetCountries() ([]football.Country, error) {
 // GET /countries/{countryCode}. The swagger calls this an ISO code, but it is
 // FIFA's own IDCountry; Country exposes the real ISO 3166 codes separately as
 // ISO2Code and ISO3Code.
-func (c Client) GetCountry(countryCode string) (football.Country, error) {
+func (c Client) GetCountry(ctx context.Context, countryCode string) (football.Country, error) {
 	url := fmt.Sprintf("%s/countries/%s", c.BasePath, countryCode)
 
 	var country CountryResponse
-	if err := c.doGet(url, &country); err != nil {
+	if err := c.doGet(ctx, url, &country); err != nil {
 		return football.Country{}, err
 	}
 
@@ -246,11 +253,11 @@ func (c Client) GetCountry(countryCode string) (football.Country, error) {
 // Stadium.CityID.
 //
 // GET /cities/id/{cityId}.
-func (c Client) GetCity(cityID uint) (football.City, error) {
+func (c Client) GetCity(ctx context.Context, cityID uint) (football.City, error) {
 	url := fmt.Sprintf("%s/cities/id/%d", c.BasePath, cityID)
 
 	var city CityResponse
-	if err := c.doGet(url, &city); err != nil {
+	if err := c.doGet(ctx, url, &city); err != nil {
 		return football.City{}, err
 	}
 
@@ -266,11 +273,11 @@ func (c Client) GetCity(cityID uint) (football.City, error) {
 // chronological, so the knockout rounds go last. A season of more than 500
 // matches would still truncate, since this client does not follow continuation
 // tokens (see SearchResponse).
-func (c Client) GetMatchesBySeasonID(seasonID uint) ([]football.Match, error) {
+func (c Client) GetMatchesBySeasonID(ctx context.Context, seasonID uint) ([]football.Match, error) {
 	url := fmt.Sprintf("%s/calendar/matches?idSeason=%d&count=500", c.BasePath, seasonID)
 
 	var response SearchResponse[MatchesResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -282,11 +289,11 @@ func (c Client) GetMatchesBySeasonID(seasonID uint) ([]football.Match, error) {
 //
 // GET /confederations. The endpoint takes no count parameter; the six fit in
 // one page.
-func (c Client) GetConfederations() ([]football.Confederation, error) {
+func (c Client) GetConfederations(ctx context.Context) ([]football.Confederation, error) {
 	url := c.BasePath + "/confederations"
 
 	var response SearchResponse[ConfederationsResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -298,11 +305,11 @@ func (c Client) GetConfederations() ([]football.Confederation, error) {
 //
 // GET /competitionstatistics/competition/{idCompetition}. Answers with a bare
 // object, not the paged envelope.
-func (c Client) GetStatsByCompetitionID(competitionID uint) (football.CompetitionStats, error) {
+func (c Client) GetStatsByCompetitionID(ctx context.Context, competitionID uint) (football.CompetitionStats, error) {
 	url := fmt.Sprintf("%s/competitionstatistics/competition/%d", c.BasePath, competitionID)
 
 	var response CompetitionStatsResponse
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return football.CompetitionStats{}, err
 	}
 
@@ -316,11 +323,11 @@ func (c Client) GetStatsByCompetitionID(competitionID uint) (football.Competitio
 // page size that would cut a stage with many groups short; this client does
 // not follow continuation tokens (see SearchResponse). A stage that is not a
 // group or league stage has no table.
-func (c Client) GetStandings(seasonID, stageID uint) ([]football.Standing, error) {
+func (c Client) GetStandings(ctx context.Context, seasonID, stageID uint) ([]football.Standing, error) {
 	url := fmt.Sprintf("%s/standings/season/%d/stage/%d?count=500", c.BasePath, seasonID, stageID)
 
 	var response SearchResponse[StandingsResponse]
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -333,11 +340,11 @@ func (c Client) GetStandings(seasonID, stageID uint) ([]football.Standing, error
 // GET /topseasonplayerstatistics/season/{idSeason}/topscorers. Answers with a
 // bare object, not the paged envelope. Qatar 2022 (255711) has 117 scorers,
 // Mbappé first with 8.
-func (c Client) GetTopScorers(seasonID uint) ([]football.TopScorer, error) {
+func (c Client) GetTopScorers(ctx context.Context, seasonID uint) ([]football.TopScorer, error) {
 	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topscorers", c.BasePath, seasonID)
 
 	var response TopScorersResponse
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -349,11 +356,11 @@ func (c Client) GetTopScorers(seasonID uint) ([]football.TopScorer, error) {
 // winner).
 //
 // GET /seasonbracket/season/{idSeason}. Only the bracket's Winner is read.
-func (c Client) GetSeasonChampionID(seasonID uint) (*uint, error) {
+func (c Client) GetSeasonChampionID(ctx context.Context, seasonID uint) (*uint, error) {
 	url := fmt.Sprintf("%s/seasonbracket/season/%d", c.BasePath, seasonID)
 
 	var response SeasonBracketResponse
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
@@ -368,11 +375,11 @@ func (c Client) GetSeasonChampionID(seasonID uint) (*uint, error) {
 // GET /timelines/{idMatch}. Answers with a bare object, not the paged envelope.
 // Match 400128145 (the Qatar 2022 final) has penalties in play and a shootout
 // with saved and off-target kicks.
-func (c Client) GetMatchTimeline(matchID uint) (football.MatchTimeline, error) {
+func (c Client) GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error) {
 	url := fmt.Sprintf("%s/timelines/%d", c.BasePath, matchID)
 
 	var response MatchTimelineResponse
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return football.MatchTimeline{}, err
 	}
 
@@ -383,11 +390,11 @@ func (c Client) GetMatchTimeline(matchID uint) (football.MatchTimeline, error) {
 // coaches, players, officials, stadium, weather, and possession stats.
 //
 // GET /live/football/{idMatch}. Answers with a bare object, not the paged envelope.
-func (c Client) GetMatchDetails(matchID uint) (football.MatchDetails, error) {
+func (c Client) GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error) {
 	url := fmt.Sprintf("%s/live/football/%d", c.BasePath, matchID)
 
 	var response MatchDetailsResponse
-	if err := c.doGet(url, &response); err != nil {
+	if err := c.doGet(ctx, url, &response); err != nil {
 		return football.MatchDetails{}, err
 	}
 
@@ -412,13 +419,18 @@ func (e *StatusError) Error() string {
 
 // doGet fetches url and decodes the JSON body into output. A status outside
 // 2xx returns a *StatusError without touching output.
-func (c Client) doGet(url string, output any) error {
-	req, err := http.NewRequestWithContext(context.Background(), http.MethodGet, url, http.NoBody)
+func (c Client) doGet(ctx context.Context, url string, output any) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, http.NoBody)
 	if err != nil {
 		return err
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	httpClient := c.httpClient
+	if httpClient == nil {
+		httpClient = http.DefaultClient
+	}
+
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return err
 	}

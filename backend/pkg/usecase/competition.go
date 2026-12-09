@@ -10,7 +10,7 @@ import (
 type (
 	// CompetitionClient fetches competitions from the FIFA API.
 	CompetitionClient interface {
-		GetCompetition(competitionID uint) (football.Competition, error)
+		GetCompetition(ctx context.Context, competitionID uint) (football.Competition, error)
 	}
 
 	// CompetitionRepository saves and looks up competitions.
@@ -52,24 +52,21 @@ func NewListCompetitions(r CompetitionLister) *ListCompetitions {
 	}
 }
 
-// Execute fetches the competition and saves it if it is not stored yet.
+// Execute checks the repository first and only fetches and saves the
+// competition from the FIFA API when it is not stored yet.
 func (uc FetchCompetition) Execute(ctx context.Context, competitionID uint) error {
-	competition, err := uc.c.GetCompetition(competitionID)
-	if err != nil {
-		return err
-	}
-
 	if _, err := uc.r.GetCompetitionByID(ctx, competitionID); err == nil {
 		return nil
 	} else if !errors.Is(err, football.ErrRecordNotFound) {
 		return err
 	}
 
-	if err := uc.r.SaveCompetition(ctx, competition); err != nil {
+	competition, err := uc.c.GetCompetition(ctx, competitionID)
+	if err != nil {
 		return err
 	}
 
-	return nil
+	return uc.r.SaveCompetition(ctx, competition)
 }
 
 // Execute returns the stored competitions, ordered by name.

@@ -11,7 +11,6 @@ import (
 
 type (
 	fakeSeasonSummaryClient struct {
-		season     football.Season
 		championID *uint
 		stats      football.CompetitionStats
 	}
@@ -23,13 +22,13 @@ type (
 	}
 
 	fakeStandingClient struct {
-		stages    []football.Stage
 		standings map[uint][]football.Standing
 		asked     []uint
 	}
 
 	fakeStandingRepository struct {
-		saved []football.Standing
+		stages []football.Stage
+		saved  []football.Standing
 	}
 
 	fakeTopScorerClient struct {
@@ -41,15 +40,11 @@ type (
 	}
 )
 
-func (f fakeSeasonSummaryClient) GetSeason(uint) (football.Season, error) {
-	return f.season, nil
-}
-
-func (f fakeSeasonSummaryClient) GetSeasonChampionID(uint) (*uint, error) {
+func (f fakeSeasonSummaryClient) GetSeasonChampionID(_ context.Context, _ uint) (*uint, error) {
 	return f.championID, nil
 }
 
-func (f fakeSeasonSummaryClient) GetStatsByCompetitionID(uint) (football.CompetitionStats, error) {
+func (f fakeSeasonSummaryClient) GetStatsByCompetitionID(_ context.Context, _ uint) (football.CompetitionStats, error) {
 	return f.stats, nil
 }
 
@@ -68,13 +63,13 @@ func (f *fakeSeasonSummaryRepository) SaveSeasonStats(_ context.Context, stats f
 	return nil
 }
 
-func (f *fakeStandingClient) GetStagesBySeasonID(uint) ([]football.Stage, error) {
-	return f.stages, nil
-}
-
-func (f *fakeStandingClient) GetStandings(_, stageID uint) ([]football.Standing, error) {
+func (f *fakeStandingClient) GetStandings(_ context.Context, _, stageID uint) ([]football.Standing, error) {
 	f.asked = append(f.asked, stageID)
 	return f.standings[stageID], nil
+}
+
+func (f *fakeStandingRepository) ListStagesBySeasonID(_ context.Context, _ uint) ([]football.Stage, error) {
+	return f.stages, nil
 }
 
 func (f *fakeStandingRepository) SaveStandings(_ context.Context, standings []football.Standing) error {
@@ -82,7 +77,7 @@ func (f *fakeStandingRepository) SaveStandings(_ context.Context, standings []fo
 	return nil
 }
 
-func (f fakeTopScorerClient) GetTopScorers(uint) ([]football.TopScorer, error) {
+func (f fakeTopScorerClient) GetTopScorers(_ context.Context, _ uint) ([]football.TopScorer, error) {
 	return f.scorers, nil
 }
 
@@ -94,16 +89,16 @@ func (f *fakeTopScorerRepository) SaveTopScorers(_ context.Context, scorers []fo
 func TestFetchSeasonSummary_Execute(t *testing.T) {
 	t.Parallel()
 
-	season := football.Season{SeasonID: 255711, CompetitionID: 17}
+	season := football.Season{SeasonID: 255711, CompetitionID: 17, HostTeams: []uint{43834}}
 	stats := football.CompetitionStats{SeasonStats: []football.SeasonStats{{SeasonID: 1}, {SeasonID: 255711, GoalsScored: 172}}}
 
 	t.Run("saves hosts, champion and the season's own statistics", func(t *testing.T) {
 		t.Parallel()
 
-		c := fakeSeasonSummaryClient{season: football.Season{HostTeams: []uint{43834}}, championID: new(uint(43922)), stats: stats}
+		c := fakeSeasonSummaryClient{championID: new(uint(43922)), stats: stats}
 		r := &fakeSeasonSummaryRepository{}
 
-		if err := NewFetchSeasonSummary(c, r).Execute(context.Background(), season); err != nil {
+		if err := NewFetchSeasonSummary(c, r).Execute(t.Context(), season); err != nil {
 			t.Fatal(err)
 		}
 
@@ -121,7 +116,7 @@ func TestFetchSeasonSummary_Execute(t *testing.T) {
 
 		r := &fakeSeasonSummaryRepository{}
 
-		if err := NewFetchSeasonSummary(fakeSeasonSummaryClient{stats: stats}, r).Execute(context.Background(), season); err != nil {
+		if err := NewFetchSeasonSummary(fakeSeasonSummaryClient{stats: stats}, r).Execute(t.Context(), season); err != nil {
 			t.Fatal(err)
 		}
 
@@ -133,7 +128,7 @@ func TestFetchSeasonSummary_Execute(t *testing.T) {
 	t.Run("fails when FIFA has no statistics for the season", func(t *testing.T) {
 		t.Parallel()
 
-		err := NewFetchSeasonSummary(fakeSeasonSummaryClient{}, &fakeSeasonSummaryRepository{}).Execute(context.Background(), season)
+		err := NewFetchSeasonSummary(fakeSeasonSummaryClient{}, &fakeSeasonSummaryRepository{}).Execute(t.Context(), season)
 		if !errors.Is(err, football.ErrRecordNotFound) {
 			t.Errorf("err = %v, want ErrRecordNotFound", err)
 		}
@@ -144,19 +139,20 @@ func TestFetchStandings_Execute(t *testing.T) {
 	t.Parallel()
 
 	c := &fakeStandingClient{
-		stages: []football.Stage{
-			{StageID: 1, Type: football.GroupStage},
-			{StageID: 2, Type: football.Knockout},
-			{StageID: 3, Type: football.League},
-		},
 		standings: map[uint][]football.Standing{
 			1: {{StageID: 1, TeamID: 10}},
 			3: {{StageID: 3, TeamID: 30}},
 		},
 	}
-	r := &fakeStandingRepository{}
+	r := &fakeStandingRepository{
+		stages: []football.Stage{
+			{StageID: 1, Type: football.GroupStage},
+			{StageID: 2, Type: football.Knockout},
+			{StageID: 3, Type: football.League},
+		},
+	}
 
-	if err := NewFetchStandings(c, r).Execute(context.Background(), football.Season{SeasonID: 255711}); err != nil {
+	if err := NewFetchStandings(c, r).Execute(t.Context(), football.Season{SeasonID: 255711}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -177,7 +173,7 @@ func TestFetchTopScorers_Execute(t *testing.T) {
 
 	// FIFA lists every player of the tournament, scorers or not.
 	c := fakeTopScorerClient{scorers: []football.TopScorer{scorer, {PlayerID: 12, Goals: 0}}}
-	if err := NewFetchTopScorers(c, r).Execute(context.Background(), football.Season{SeasonID: 255711}); err != nil {
+	if err := NewFetchTopScorers(c, r).Execute(t.Context(), football.Season{SeasonID: 255711}); err != nil {
 		t.Fatal(err)
 	}
 

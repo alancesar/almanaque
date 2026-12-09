@@ -9,7 +9,7 @@ import (
 type (
 	// MatchTimelineClient fetches a match's penalties and assists from the FIFA API.
 	MatchTimelineClient interface {
-		GetMatchTimeline(matchID uint) (football.MatchTimeline, error)
+		GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error)
 	}
 
 	// MatchTimelineRepository saves a match's penalties and assists.
@@ -54,7 +54,7 @@ func NewGetMatchTimeline(r MatchTimelineReader) *GetMatchTimeline {
 // tell it was already fetched, and saving is an upsert, so running it again
 // is harmless.
 func (uc FetchMatchTimeline) Execute(ctx context.Context, matchID uint) error {
-	timeline, err := uc.c.GetMatchTimeline(matchID)
+	timeline, err := uc.c.GetMatchTimeline(ctx, matchID)
 	if err != nil {
 		return err
 	}

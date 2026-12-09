@@ -2,7 +2,6 @@ package usecase
 
 import (
 	"context"
-	"errors"
 
 	"fifa-dataset/pkg/football"
 )
@@ -10,13 +9,12 @@ import (
 type (
 	// MatchClient fetches a season's matches from the FIFA API.
 	MatchClient interface {
-		GetMatchesBySeasonID(seasonID uint) ([]football.Match, error)
+		GetMatchesBySeasonID(ctx context.Context, seasonID uint) ([]football.Match, error)
 	}
 
-	// MatchRepository saves and looks up matches.
+	// MatchRepository saves matches in bulk.
 	MatchRepository interface {
-		SaveMatch(ctx context.Context, match football.Match) error
-		GetMatchByID(ctx context.Context, matchID uint) (football.Match, error)
+		SaveMatches(ctx context.Context, matches []football.Match) error
 	}
 
 	// MatchEventPublisher announces that a match has been saved, and that all
@@ -90,24 +88,20 @@ func (uc ListMatches) Execute(ctx context.Context, filter football.MatchFilter) 
 	return uc.r.ListMatches(ctx, filter)
 }
 
-// Execute saves the matches of the season that are not stored yet and publishes a
-// match-saved event for every one of them, then a matches-fetched event for the
-// season: whatever needs the season's teams and matches stored waits on it.
+// Execute saves the season's matches in bulk and publishes a match-saved event
+// for every one of them, then a matches-fetched event for the season: whatever
+// needs the season's teams and matches stored waits on it.
 func (uc FetchMatches) Execute(ctx context.Context, season football.Season) error {
-	matches, err := uc.c.GetMatchesBySeasonID(season.SeasonID)
+	matches, err := uc.c.GetMatchesBySeasonID(ctx, season.SeasonID)
 	if err != nil {
 		return err
 	}
 
-	for _, m := range matches {
-		if _, err := uc.r.GetMatchByID(ctx, m.MatchID); errors.Is(err, football.ErrRecordNotFound) {
-			if err := uc.r.SaveMatch(ctx, m); err != nil {
-				return err
-			}
-		} else if err != nil {
-			return err
-		}
+	if err := uc.r.SaveMatches(ctx, matches); err != nil {
+		return err
+	}
 
+	for _, m := range matches {
 		// Published even when the match already existed, so a pipeline re-run
 		// re-drives the details consumer (which is idempotent).
 		if err := uc.p.PublishMatchSaved(ctx, m); err != nil {

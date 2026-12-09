@@ -7,14 +7,14 @@ import (
 )
 
 type (
-	// StandingClient fetches a season's stages and their tables from the FIFA API.
+	// StandingClient fetches stage tables from the FIFA API.
 	StandingClient interface {
-		GetStagesBySeasonID(seasonID uint) ([]football.Stage, error)
-		GetStandings(seasonID, stageID uint) ([]football.Standing, error)
+		GetStandings(ctx context.Context, seasonID, stageID uint) ([]football.Standing, error)
 	}
 
-	// StandingRepository saves stage tables.
+	// StandingRepository reads a season's stored stages and saves stage tables.
 	StandingRepository interface {
+		ListStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error)
 		SaveStandings(ctx context.Context, standings []football.Standing) error
 	}
 
@@ -50,10 +50,11 @@ func NewGetGroupStandings(r StandingReader) *GetGroupStandings {
 	}
 }
 
-// Execute fetches and saves the table of every group or league stage of the
-// season. A knockout stage has no table, so it is skipped.
+// Execute reads the season's stored stages, then fetches and saves the table
+// of every group or league stage. A knockout stage has no table, so it is
+// skipped.
 func (uc FetchStandings) Execute(ctx context.Context, season football.Season) error {
-	stages, err := uc.c.GetStagesBySeasonID(season.SeasonID)
+	stages, err := uc.r.ListStagesBySeasonID(ctx, season.SeasonID)
 	if err != nil {
 		return err
 	}
@@ -63,7 +64,7 @@ func (uc FetchStandings) Execute(ctx context.Context, season football.Season) er
 			continue
 		}
 
-		standings, err := uc.c.GetStandings(season.SeasonID, stage.StageID)
+		standings, err := uc.c.GetStandings(ctx, season.SeasonID, stage.StageID)
 		if err != nil {
 			return err
 		}

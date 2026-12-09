@@ -7,7 +7,7 @@ func TestClient_GetSeason(t *testing.T) {
 
 	c := newClientTestClient(t, "/seasons/285023", "season.json")
 
-	got, err := c.GetSeason(285023)
+	got, err := c.GetSeason(t.Context(), 285023)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -10,7 +10,7 @@ import (
 type (
 	// StatsClient fetches a competition's per-season statistics.
 	StatsClient interface {
-		GetStatsByCompetitionID(competitionID uint) (football.CompetitionStats, error)
+		GetStatsByCompetitionID(ctx context.Context, competitionID uint) (football.CompetitionStats, error)
 	}
 
 	// BackfillClient is everything Backfill needs from the FIFA API.
@@ -72,7 +72,7 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 		return err
 	}
 
-	stats, err := uc.statsClient.GetStatsByCompetitionID(competitionID)
+	stats, err := uc.statsClient.GetStatsByCompetitionID(ctx, competitionID)
 	if err != nil {
 		return err
 	}

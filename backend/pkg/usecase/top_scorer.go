@@ -9,7 +9,7 @@ import (
 type (
 	// TopScorerClient fetches a season's scoring table from the FIFA API.
 	TopScorerClient interface {
-		GetTopScorers(seasonID uint) ([]football.TopScorer, error)
+		GetTopScorers(ctx context.Context, seasonID uint) ([]football.TopScorer, error)
 	}
 
 	// TopScorerRepository saves a season's scoring table.
@@ -54,7 +54,7 @@ func NewListTopScorers(r TopScorerReader) *ListTopScorers {
 // a goal, and some not yet registered as players here, so only players who
 // scored are kept.
 func (uc FetchTopScorers) Execute(ctx context.Context, season football.Season) error {
-	players, err := uc.c.GetTopScorers(season.SeasonID)
+	players, err := uc.c.GetTopScorers(ctx, season.SeasonID)
 	if err != nil {
 		return err
 	}

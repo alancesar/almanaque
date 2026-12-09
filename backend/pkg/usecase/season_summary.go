@@ -9,11 +9,11 @@ import (
 
 type (
 	// SeasonSummaryClient fetches what FIFA says about a finished or running
-	// season: its hosts, its winner and its aggregate statistics.
+	// season: its winner and its aggregate statistics. Host teams come from
+	// the season payload already carried in the event chain.
 	SeasonSummaryClient interface {
-		GetSeason(seasonID uint) (football.Season, error)
-		GetSeasonChampionID(seasonID uint) (*uint, error)
-		GetStatsByCompetitionID(competitionID uint) (football.CompetitionStats, error)
+		GetSeasonChampionID(ctx context.Context, seasonID uint) (*uint, error)
+		GetStatsByCompetitionID(ctx context.Context, competitionID uint) (football.CompetitionStats, error)
 	}
 
 	// SeasonSummaryRepository saves a season's hosts, champion and statistics.
@@ -40,20 +40,15 @@ func NewFetchSeasonSummary(c SeasonSummaryClient, r SeasonSummaryRepository) *Fe
 	}
 }
 
-// Execute fetches and saves the hosts, the champion (when FIFA names one) and
-// the aggregate statistics of the season. Saving is idempotent, so running it
-// again only refreshes what changed.
+// Execute saves the host teams carried in season, then fetches and saves the
+// champion (when FIFA names one) and aggregate statistics of the season.
+// Saving is idempotent, so running it again only refreshes what changed.
 func (uc FetchSeasonSummary) Execute(ctx context.Context, season football.Season) error {
-	fetched, err := uc.c.GetSeason(season.SeasonID)
-	if err != nil {
+	if err := uc.r.SaveSeasonHostTeams(ctx, season.SeasonID, season.HostTeams); err != nil {
 		return err
 	}
 
-	if err := uc.r.SaveSeasonHostTeams(ctx, season.SeasonID, fetched.HostTeams); err != nil {
-		return err
-	}
-
-	championID, err := uc.c.GetSeasonChampionID(season.SeasonID)
+	championID, err := uc.c.GetSeasonChampionID(ctx, season.SeasonID)
 	if err != nil {
 		return err
 	}
@@ -64,7 +59,7 @@ func (uc FetchSeasonSummary) Execute(ctx context.Context, season football.Season
 		}
 	}
 
-	stats, err := uc.c.GetStatsByCompetitionID(season.CompetitionID)
+	stats, err := uc.c.GetStatsByCompetitionID(ctx, season.CompetitionID)
 	if err != nil {
 		return err
 	}
