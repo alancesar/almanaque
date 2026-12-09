@@ -1,0 +1,259 @@
+# FIFA Dataset
+
+End-to-end ingestion pipeline, relational dataset, HTTP API, web explorer, and observability stack for **FIFA World Cup** history (all 23 editions, **1930–2026**).
+
+Built in **Go 1.26** (`sqlx`, `golang-migrate`, Watermill + Redis Streams, `chi`) and **React 19** (Vite, Tailwind CSS v4, shadcn/ui, TanStack Query — UI in PT-BR), backed by **PostgreSQL 17**, **Redis 7.4**, **Prometheus**, **Grafana**, and **Loki**.
+
+---
+
+## Architecture
+
+The project is split into an asynchronous ingestion pipeline, a read-only HTTP API, a web frontend, and a local observability stack:
+
+```mermaid
+flowchart LR
+    FIFA["FIFA Public API\n(api.fifa.com/api/v3)"] --> PROD["Producer\n(backend/cmd/producer)"]
+    FIFA --> CONS["Consumer\n(backend/cmd/consumer)"]
+    SEC["Secondary Sources\n(openfootball/worldcup,\nWikidata, Wikimedia)"] -. "curated SQL seed" .-> DB
+
+    PROD -- "SEASON_SAVED" --> REDIS[("Redis Streams\n(Watermill)")]
+    REDIS -- "10 consumer groups\n(FK-ordered pipeline)" --> CONS
+    CONS -- "retry + dead-letter\n(failed_event)" --> DB[("PostgreSQL 17\n(fifa)")]
+    PROD --> DB
+
+    DB --> API["HTTP API\n(backend/cmd/api :8080)"]
+    API -- "/api/* proxy" --> FE["Web Explorer\n(frontend/ Vite :5173)"]
+
+    CONS -- ":2112/metrics" --> PROM["Prometheus (:9090)"]
+    PROD -- "slog" --> LOKI["Loki (:3100)"]
+    CONS -- "slog" --> LOKI
+    API -- "slog" --> LOKI
+    PROM --> GRAF["Grafana (:3000)"]
+    LOKI --> GRAF
+```
+
+### Layer Boundaries (`backend/`)
+
+- **`pkg/football`** — Pure domain entities (`snake_case` JSON tags), no transport or database dependencies.
+- **`pkg/event`** — Domain event envelopes exchanged across process boundaries via Redis Streams.
+- **`pkg/usecase`** — Ingestion and read use cases wired against narrow repository/client interfaces.
+- **`internal/fifa`** — Thin HTTP client for `https://api.fifa.com/api/v3`, owning PascalCase wire types and `ToDomain()` mappings.
+- **`internal/database`** — Hand-written SQL repository (`sqlx`) with schema-shaped entities in `internal/database/entity`.
+- **`internal/handler` & `internal/router`** — Thin `chi` HTTP handlers serving JSON under `/api` (plus `/healthz` at the root).
+- **`internal/layout`** — Custom `go/analysis` linter (`cmd/layout`) enforcing file placement, entity isolation, declaration order, and constructor naming.
+
+### Event-Driven Ingestion Pipeline
+
+`cmd/producer` seeds reference tables (countries, confederations, competition, seasons) and publishes `SEASON_SAVED` events to Redis Streams. `cmd/consumer` runs **10 consumer groups** whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
+
+1. `SEASON_SAVED` → `FetchStages` (`STAGES_FETCHED`)
+2. `STAGES_FETCHED` → `FetchGroups` (`GROUPS_FETCHED`)
+3. `GROUPS_FETCHED` → `FetchStadiums` (`STADIUMS_FETCHED`)
+4. `STADIUMS_FETCHED` → `FetchSquads` (`SQUADS_FETCHED`)
+5. `SQUADS_FETCHED` → `FetchMatches` (`MATCHES_FETCHED` + `MATCH_SAVED`)
+6. `MATCHES_FETCHED` → `FetchSeasonSummary`, `FetchStandings`, `FetchTopScorers` (in parallel)
+7. `MATCH_SAVED` → `FetchMatchDetails`, `FetchMatchTimeline` (in parallel)
+
+Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s); exhausted messages are parked in `failed_event` and acknowledged so poison messages never stall a queue.
+
+---
+
+## Repository Layout
+
+| Path | Description |
+|------|-------------|
+| [backend/cmd/producer](backend/cmd/producer) | Backfills World Cup (`competition_id = 17`) reference data and seeds `SEASON_SAVED` events. |
+| [backend/cmd/consumer](backend/cmd/consumer) | Runs the Watermill/Redis Streams consumer pipeline and exposes Prometheus metrics on `:2112/metrics`. |
+| [backend/cmd/api](backend/cmd/api) | Read-only HTTP/JSON API serving `/api/*` and `/healthz` on `:8080`. |
+| [backend/cmd/layout](backend/cmd/layout) | Custom static analyzer verifying code structure and entity layout conventions. |
+| [backend/internal](backend/internal) | Transport (`fifa`), persistence (`database`), pub/sub (`event`), HTTP (`handler`, `router`), `bootstrap`, `log`, `metrics`, `layout`. |
+| [backend/pkg](backend/pkg) | Domain types (`football`), event contracts (`event`), and application use cases (`usecase`). |
+| [backend/migrations](backend/migrations) | Embedded hand-written SQL migrations (`golang-migrate`) and one-off historical patches. |
+| [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`), integration testing guide, and domain investigation notes. |
+| [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
+| [observability](observability) | Prometheus scrape config, Loki config, and pre-provisioned Grafana datasources and dashboards. |
+| [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis, Prometheus, Grafana, Loki). |
+| [AGENTS.md](AGENTS.md) | Architecture conventions, lint standards, and contributor guidelines. |
+| [FE-TODOS.md](FE-TODOS.md) | Frontend design map, API findings, and remaining UI roadmap. |
+| [TODO.md](TODO.md) | Open backend/data engineering follow-ups and historical data findings. |
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+- **Go** `1.26+`
+- **Node.js** & **npm**
+- **Docker** & **Docker Compose**
+
+### 1. Start Infrastructure
+
+```bash
+docker compose up -d
+```
+
+Services started by [compose.yml](compose.yml):
+
+| Service | Port | Notes |
+|---------|------|-------|
+| PostgreSQL 17 | `5432` | User `fifa`, password `fifa`, database `fifa` |
+| Redis 7.4 | `6379` | Redis Streams broker for Watermill |
+| Prometheus | `9090` | Scrapes consumer metrics from `host.docker.internal:2112` |
+| Grafana | `3000` | Login `admin` / `admin`; datasources and 7 dashboards pre-provisioned |
+| Loki | `3100` | Receives structured `slog` logs from producer, consumer, and API |
+
+### 2. Ingest Data
+
+Migrations embedded in [backend/migrations](backend/migrations) run automatically at startup via `bootstrap.MigrateUp`.
+
+Start the consumer in one terminal:
+
+```bash
+cd backend
+go run ./cmd/consumer
+```
+
+Trigger the World Cup backfill in a second terminal:
+
+```bash
+cd backend
+go run ./cmd/producer
+```
+
+### 3. Run the HTTP API
+
+```bash
+cd backend
+go run ./cmd/api
+```
+
+The API listens on `http://localhost:8080` (`/healthz` and `/api/*`).
+
+### 4. Run the Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Vite serves the app locally (default `http://localhost:5173`) and proxies `/api` requests to `http://localhost:8080`.
+
+---
+
+## HTTP API Reference
+
+All resource routes are mounted under `/api` and return JSON:
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/healthz` | Health check (`200 OK`). |
+| `GET` | `/api/competitions` | Lists competitions with edition, match, and goal counts (excluding shootout kicks). |
+| `GET` | `/api/competitions/{competitionID}/seasons` | Lists editions of a competition (newest first) with champion and host countries. |
+| `GET` | `/api/seasons/{seasonID}/overview` | Edition metadata, stored FIFA competition statistics, total attendance, and ordered stages. |
+| `GET` | `/api/seasons/{seasonID}/top-scorers` | Season scoring table ordered by FIFA's official `rank`, with player and team details. |
+| `GET` | `/api/seasons/{seasonID}/standings` | Group tables per stage and group. |
+| `GET` | `/api/seasons/{seasonID}/bracket` | Knockout stages in playing order with their matches and shootout scores. |
+| `GET` | `/api/seasons/{seasonID}/matches` | Match list in kickoff order; optional query filters: `stage_id`, `group_id`, `team_id`. |
+| `GET` | `/api/seasons/{seasonID}/teams` | Participating teams in an edition with group standing summary and champion flag. |
+| `GET` | `/api/seasons/{seasonID}/stadiums` | Venues used in an edition with match count, total/average attendance, and enriched metadata. |
+| `GET` | `/api/matches/{matchID}` | Single match record. |
+| `GET` | `/api/matches/{matchID}/details` | Both team sheets: lineups (with starter `lineup_x`/`lineup_y` when available), goals, bookings, and substitutions. |
+| `GET` | `/api/matches/{matchID}/timeline` | In-game and shootout penalties (in kick order, including misses) and real assists. |
+| `GET` | `/api/teams/{teamID}` | Single team record. |
+| `GET` | `/api/teams/{teamID}/seasons/{seasonID}/squad` | Registered squad for a team in a given edition. |
+
+---
+
+## Frontend
+
+The web explorer ([frontend/](frontend/)) is built with React 19, React Router, TanStack Query, Tailwind CSS v4, and shadcn/ui, with UI copy in Brazilian Portuguese (PT-BR).
+
+### Implemented Desktop Screens
+
+| Route | Screen |
+|-------|--------|
+| `/` | **01 Início** — Competition overview and aggregate totals |
+| `/competitions/:competitionId` | **02 Competição › Edições** — All editions with champions and hosts |
+| `/seasons/:seasonId` | **03 Edição › Visão geral** — Edition stats, champion path, stages, and top scorers preview |
+| `/seasons/:seasonId/matches` | **04 Edição › Jogos** — Full schedule and results grouped by local match day |
+| `/seasons/:seasonId/groups` | **05 Edição › Grupos** — Group stage standings |
+| `/seasons/:seasonId/knockout` | **06 Edição › Mata-mata** — Knockout bracket with extra-time and shootout scores |
+| `/matches/:matchId` | **07 Jogo (súmula)** — Pitch lineup (with line fallback), goals, assists, cards, subs, and shootout sequence |
+| `/seasons/:seasonId/teams/:teamId` | **08 Time na edição** — Squad list and tournament campaign |
+| `/seasons/:seasonId/teams` | **09 Edição › Times** — Participating national teams grid |
+| `/seasons/:seasonId/stadiums` | **10 Edição › Estádios** — Venues with match counts, attendance, occupancy, capacity, opening year, coordinates, and photos |
+| `/seasons/:seasonId/top-scorers` | **11 Edição › Artilharia** — Podium and full scoring table |
+
+UI design specs are maintained in Paper (see [FE-TODOS.md](FE-TODOS.md)), which also tracks remaining items such as mobile layouts, dark theme, extra top-scorer ranking tabs, and remaining secondary-source attributes (player photos/ages and coaches).
+
+---
+
+## Database & Migrations
+
+Schema management uses hand-written SQL migrations in [backend/migrations/](backend/migrations/) embedded via `go:embed` and executed automatically by `golang-migrate` (deliberately avoiding ORM `AutoMigrate`; see [AGENTS.md](AGENTS.md)):
+
+- **`1_schema.{up,down}.sql`** — Core relational schema (20 tables, explicit FIFA numeric primary keys, 63 foreign keys), plus a seed row for Poland 1938 player `58666` (Fryedryk Szerfke), who appears in match events but is omitted from FIFA's 1938 squad endpoint.
+- **`stadium_metadata` migration (`2_stadium_metadata.{up,down}.sql`)** — Dedicated metadata table seeded with capacity, opening year, latitude/longitude, and photo URLs for all 214 World Cup stadiums (1930–2026), joined via `LEFT JOIN` on reads so fresh databases and tests retain curated metadata before ingestion.
+- **`historical_missing_substitution_incoming_players.sql`** — One-off historical data patch restoring 8 missing incoming substitute player IDs (`player_on_id`) in matches from 1970–1990 where FIFA's `IdPlayerOn` field is blank.
+
+---
+
+## Observability
+
+- **Prometheus** (`http://localhost:9090`) scrapes `cmd/consumer` on `:2112/metrics`, collecting Watermill router metrics, custom Redis stream/consumer-group lag metrics (`internal/metrics/stream_collector.go`), and parked-event counts (`internal/metrics/parked_events.go`).
+- **Loki** (`http://localhost:3100`) ingests JSON logs pushed by `internal/log` from `producer`, `consumer`, and `api`.
+- **Grafana** (`http://localhost:3000`, `admin` / `admin`) auto-provisions Prometheus and Loki datasources alongside 7 dashboards in [observability/grafana/provisioning/dashboards/json/](observability/grafana/provisioning/dashboards/json/):
+  - `fifa-dataset.json` (pipeline overview)
+  - 6 per-stream queue dashboards (`SEASON_SAVED`, `STAGES_FETCHED`, `GROUPS_FETCHED`, `STADIUMS_FETCHED`, `SQUADS_FETCHED`, `MATCH_SAVED`)
+
+---
+
+## Development, Testing & Linting
+
+### Backend (`backend/`)
+
+```bash
+cd backend
+
+# Unit tests only (no Postgres required)
+go test -short ./...
+
+# Full test suite including Postgres integration tests (requires `docker compose up -d postgres`;
+# automatically creates, migrates, and truncates a dedicated `fifa_test` database)
+go test ./...
+
+# Linters (source of truth for formatting, declaration grouping, and style)
+golangci-lint run ./...
+go run ./cmd/layout ./...
+```
+
+### Frontend (`frontend/`)
+
+```bash
+cd frontend
+npm run lint    # oxlint
+npm run build   # tsc -b && vite build
+```
+
+---
+
+## Data Sources & Attribution
+
+This dataset combines official public match data with curated open datasets to fill historical gaps and fields omitted by FIFA's API:
+
+| Source | URL | What It Provides |
+|--------|-----|------------------|
+| **FIFA Public API (v3)** | `https://api.fifa.com/api/v3` | Primary source for competitions, all 23 World Cup seasons (1930–2026), stages, groups, stadiums, cities, countries, confederations, teams, squads, referees, match calendars, match details (`/live/football/{id}`), match timelines (`/timelines/{id}` for missed/converted penalties and real assists), season brackets, competition statistics, standings, and top scorers. Reference spec saved at [backend/docs/swagger_v1.json](backend/docs/swagger_v1.json). |
+| **openfootball/worldcup** | https://github.com/openfootball/worldcup | Tournament capacities, geographic coordinates, and Wikipedia/Wikidata cross-references for 2014–2026 World Cup stadiums (`stadiums.csv`), plus venue lists for 1930–2010. |
+| **Wikidata, Wikipedia & Wikimedia Commons** | https://www.wikidata.org · https://en.wikipedia.org · https://commons.wikimedia.org | Historical 1930–2010 stadium capacities (`P1083`) and coordinates (`P625`), Arena Pantanal coordinates (2014), stadium opening years (`P1619` / `P571`), and venue photos (`P18` / Wikipedia thumbnails). |
+| **Fjelstul World Cup Database** | https://github.com/jfjelstul/worldcup | Cross-reference used to recover the 8 missing incoming substitute players in 1970–1990 matches ([historical_missing_substitution_incoming_players.sql](backend/migrations/historical_missing_substitution_incoming_players.sql)). |
+| **FlagCDN** | https://flagcdn.com | Country and national-team flag imagery rendered in the frontend. |
+| **OpenStreetMap** | https://www.openstreetmap.org | External map links generated from stadium latitude/longitude coordinates in the frontend. |
+| **Paper** | https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E | UI design tokens and desktop/mobile screen specifications referenced in [FE-TODOS.md](FE-TODOS.md). |
+
+> **Note on FIFA API quirks handled by this project:**
+> - Penalty shootout kicks are returned inside `Goals` with `Period = PenaltyShootout` and are filtered out of regular scores, match timelines, and top-scorer totals.
+> - `IdAssistPlayer` on `/live/football` goals holds the *conceding goalkeeper* in 2022 and `null` in 2026; real assists and missed penalties are ingested separately from `/timelines/{idMatch}`.
+> - Stadium `Capacity`, `Built`, `Latitude`, and `Longitude` are returned as `null` across World Cup seasons, which is why stadium attributes are enriched from `openfootball/worldcup` and Wikidata.
