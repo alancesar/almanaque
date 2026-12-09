@@ -12,6 +12,7 @@ type (
 		CompetitionID uint      `db:"competition_id"`
 		Name          string    `db:"name"`
 		Gender        string    `db:"gender"`
+		AgeType       string    `db:"age_type"`
 		CreatedAt     time.Time `db:"created_at"`
 		UpdatedAt     time.Time `db:"updated_at"`
 	}
@@ -23,6 +24,7 @@ func NewCompetition(c football.Competition) Competition {
 		CompetitionID: c.CompetitionID,
 		Name:          c.Name,
 		Gender:        c.Gender.String(),
+		AgeType:       c.AgeType.String(),
 	}
 }
 
@@ -32,5 +34,6 @@ func (c Competition) ToDomain() football.Competition {
 		CompetitionID: c.CompetitionID,
 		Name:          c.Name,
 		Gender:        football.ParseGender(c.Gender),
+		AgeType:       football.ParseAgeType(c.AgeType),
 	}
 }

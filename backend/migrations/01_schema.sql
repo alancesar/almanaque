@@ -26,6 +26,7 @@ CREATE TABLE competition (
     competition_id bigint NOT NULL,
     name text NOT NULL,
     gender text NOT NULL DEFAULT '',
+    age_type text NOT NULL DEFAULT '',
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
@@ -159,6 +160,7 @@ CREATE TABLE team (
     short_name text NOT NULL DEFAULT '',
     gender text NOT NULL DEFAULT '',
     type text NOT NULL DEFAULT '',
+    age_type text NOT NULL DEFAULT '',
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now()
 );

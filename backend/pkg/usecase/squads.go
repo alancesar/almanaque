@@ -73,8 +73,8 @@ type (
 		r TeamReader
 	}
 
-	// ListStoredTeams returns stored teams narrowed by optional gender and type
-	// filters.
+	// ListStoredTeams returns stored teams narrowed by optional gender, type
+	// and age type filters.
 	ListStoredTeams struct {
 		r TeamLister
 	}
@@ -121,8 +121,8 @@ func (uc GetTeam) Execute(ctx context.Context, teamID uint) (football.Team, erro
 	return uc.r.GetTeamByID(ctx, teamID)
 }
 
-// Execute validates the optional gender and type filters and returns the
-// matching stored teams ordered by name.
+// Execute validates the optional gender, type and age type filters and returns
+// the matching stored teams ordered by name.
 func (uc ListStoredTeams) Execute(ctx context.Context, filter football.TeamFilter) ([]football.Team, error) {
 	if filter.Gender != nil && *filter.Gender != football.Male && *filter.Gender != football.Female {
 		return nil, fmt.Errorf("%w: gender must be Male (%d) or Female (%d)",
@@ -131,6 +131,10 @@ func (uc ListStoredTeams) Execute(ctx context.Context, filter football.TeamFilte
 
 	if filter.Type != nil && *filter.Type > football.Other {
 		return nil, fmt.Errorf("%w: unknown team type %d", football.ErrInvalidInput, *filter.Type)
+	}
+
+	if filter.AgeType != nil && !filter.AgeType.IsKnown() {
+		return nil, fmt.Errorf("%w: unknown age type %d", football.ErrInvalidInput, *filter.AgeType)
 	}
 
 	return uc.r.ListTeams(ctx, filter)

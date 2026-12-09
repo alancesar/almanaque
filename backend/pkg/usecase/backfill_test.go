@@ -302,12 +302,21 @@ func assertBackfillRows(t *testing.T, db *sqlx.DB) {
 	assertCount(t, db, "squad_player", 30)
 	assertCount(t, db, "match", 10)
 
-	var competitionName string
-	if err := db.Get(&competitionName, "SELECT name FROM competition WHERE competition_id = $1", fifaWorldCupCompetitionID); err != nil {
+	var competitionName, competitionAgeType string
+	if err := db.QueryRow("SELECT name, age_type FROM competition WHERE competition_id = $1", fifaWorldCupCompetitionID).
+		Scan(&competitionName, &competitionAgeType); err != nil {
 		t.Fatal(err)
 	}
-	if competitionName != "FIFA World Cup™" {
-		t.Errorf("competition.Name = %q, want %q", competitionName, "FIFA World Cup™")
+	if competitionName != "FIFA World Cup™" || competitionAgeType != "Main" {
+		t.Errorf("competition = (%q, %q), want (%q, %q)", competitionName, competitionAgeType, "FIFA World Cup™", "Main")
+	}
+
+	var teamAgeType string
+	if err := db.Get(&teamAgeType, "SELECT age_type FROM team ORDER BY team_id LIMIT 1"); err != nil {
+		t.Fatal(err)
+	}
+	if teamAgeType != "Main" {
+		t.Errorf("team.AgeType = %q, want %q", teamAgeType, "Main")
 	}
 
 	var seasonID, homeTeamID, awayTeamID uint

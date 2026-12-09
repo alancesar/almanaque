@@ -26,15 +26,17 @@ func TestListStoredTeams_Execute(t *testing.T) {
 
 	male := football.Male
 	national := football.National
+	mainAge := football.Main
 	repo := &fakeTeamLister{
 		teams: []football.Team{
-			{TeamID: 43922, Name: "Argentina", Gender: football.Male, Type: football.National},
+			{TeamID: 43922, Name: "Argentina", Gender: football.Male, Type: football.National, AgeType: football.Main},
 		},
 	}
 
 	got, err := NewListStoredTeams(repo).Execute(t.Context(), football.TeamFilter{
-		Gender: &male,
-		Type:   &national,
+		Gender:  &male,
+		Type:    &national,
+		AgeType: &mainAge,
 	})
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
@@ -51,6 +53,10 @@ func TestListStoredTeams_Execute(t *testing.T) {
 	if repo.filter.Type == nil || *repo.filter.Type != football.National {
 		t.Errorf("filter.Type = %v, want National", repo.filter.Type)
 	}
+
+	if repo.filter.AgeType == nil || *repo.filter.AgeType != football.Main {
+		t.Errorf("filter.AgeType = %v, want Main", repo.filter.AgeType)
+	}
 }
 
 func TestListStoredTeams_Execute_InvalidFilter(t *testing.T) {
@@ -58,6 +64,8 @@ func TestListStoredTeams_Execute_InvalidFilter(t *testing.T) {
 
 	unknownGender := football.UnknownGender
 	invalidType := football.TeamType(99)
+	unknownAge := football.UnknownAgeType
+	invalidAge := football.AgeType(99)
 
 	tests := []struct {
 		name   string
@@ -65,6 +73,8 @@ func TestListStoredTeams_Execute_InvalidFilter(t *testing.T) {
 	}{
 		{"invalid gender", football.TeamFilter{Gender: &unknownGender}},
 		{"invalid type", football.TeamFilter{Type: &invalidType}},
+		{"unknown age type", football.TeamFilter{AgeType: &unknownAge}},
+		{"out-of-range age type", football.TeamFilter{AgeType: &invalidAge}},
 	}
 
 	for _, tt := range tests {

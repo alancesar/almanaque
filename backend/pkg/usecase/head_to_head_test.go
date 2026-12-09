@@ -21,6 +21,7 @@ type (
 		topScorers   []football.HeadToHeadTopScorer
 
 		gotGender        football.Gender
+		gotAgeType       football.AgeType
 		gotCompetitionID *uint
 		gotScorerMatchID []uint
 	}
@@ -49,9 +50,11 @@ func (f *fakeHeadToHeadReader) ListHeadToHeadMatches(
 	_, _ uint,
 	competitionID *uint,
 	gender football.Gender,
+	ageType football.AgeType,
 ) ([]football.HeadToHeadMatch, error) {
 	f.gotCompetitionID = competitionID
 	f.gotGender = gender
+	f.gotAgeType = ageType
 
 	return f.matches, nil
 }
@@ -72,11 +75,11 @@ func TestGetHeadToHead_Execute_Aggregates(t *testing.T) {
 
 	reader := &fakeHeadToHeadReader{
 		teams: map[uint]football.Team{
-			argID: {TeamID: argID, Name: "Argentina", CountryCode: "ARG", Gender: football.Male},
-			fraID: {TeamID: fraID, Name: "France", CountryCode: "FRA", Gender: football.Male},
+			argID: {TeamID: argID, Name: "Argentina", CountryCode: "ARG", Gender: football.Male, AgeType: football.Main},
+			fraID: {TeamID: fraID, Name: "France", CountryCode: "FRA", Gender: football.Male, AgeType: football.Main},
 		},
 		competitions: map[uint]football.Competition{
-			17: {CompetitionID: 17, Name: "FIFA World Cup", Gender: football.Male},
+			17: {CompetitionID: 17, Name: "FIFA World Cup", Gender: football.Male, AgeType: football.Main},
 		},
 		// Ordered newest first, mirroring Postgres.
 		matches: []football.HeadToHeadMatch{
@@ -169,6 +172,10 @@ func TestGetHeadToHead_Execute_Aggregates(t *testing.T) {
 		t.Errorf("queried gender = %v, want Male", reader.gotGender)
 	}
 
+	if reader.gotAgeType != football.Main {
+		t.Errorf("queried age type = %v, want Main", reader.gotAgeType)
+	}
+
 	assertHeadToHeadSummary(t, got)
 	assertHeadToHeadSides(t, got)
 	assertHeadToHeadHighlights(t, got)
@@ -203,12 +210,15 @@ func TestGetHeadToHead_Execute_ValidationErrors(t *testing.T) {
 
 	reader := &fakeHeadToHeadReader{
 		teams: map[uint]football.Team{
-			43924:   {TeamID: 43924, Name: "Brazil", Gender: football.Male},
-			43922:   {TeamID: 43922, Name: "Argentina", Gender: football.Male},
-			1882881: {TeamID: 1882881, Name: "Brazil", Gender: football.Female},
+			43924:   {TeamID: 43924, Name: "Brazil", Gender: football.Male, AgeType: football.Main},
+			43922:   {TeamID: 43922, Name: "Argentina", Gender: football.Male, AgeType: football.Main},
+			1882881: {TeamID: 1882881, Name: "Brazil", Gender: football.Female, AgeType: football.Main},
+			1888242: {TeamID: 1888242, Name: "Argentina", Gender: football.Male, AgeType: football.Under20},
+			1889265: {TeamID: 1889265, Name: "Argentina", Gender: football.Male, AgeType: football.Olympic},
 		},
 		competitions: map[uint]football.Competition{
-			103: {CompetitionID: 103, Name: "FIFA Women's World Cup", Gender: football.Female},
+			103: {CompetitionID: 103, Name: "FIFA Women's World Cup", Gender: football.Female, AgeType: football.Main},
+			104: {CompetitionID: 104, Name: "FIFA U-20 World Cup", Gender: football.Male, AgeType: football.Under20},
 		},
 	}
 
@@ -221,7 +231,10 @@ func TestGetHeadToHead_Execute_ValidationErrors(t *testing.T) {
 		{"zero limit", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, RecentLimit: new(uint(0))}, football.ErrInvalidInput},
 		{"excessive limit", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, RecentLimit: new(uint(51))}, football.ErrInvalidInput},
 		{"different genders", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1882881}, football.ErrInvalidInput},
+		{"different age types senior vs u20", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1888242}, football.ErrInvalidInput},
+		{"different age types senior vs olympic", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1889265}, football.ErrInvalidInput},
 		{"competition gender mismatch", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(103))}, football.ErrInvalidInput},
+		{"competition age type mismatch", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(104))}, football.ErrInvalidInput},
 		{"unknown team A", football.HeadToHeadFilter{TeamAID: 999, TeamBID: 43922}, football.ErrRecordNotFound},
 		{"unknown team B", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 999}, football.ErrRecordNotFound},
 		{"unknown competition", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(999))}, football.ErrRecordNotFound},
@@ -272,9 +285,33 @@ func TestGetHeadToHead_Execute_Postgres(t *testing.T) {
 		t.Errorf("top scorers = %+v, want only player 10 with 2 goals", got.TopScorers)
 	}
 
+	assertHeadToHeadPostgresGuards(t, uc, repository)
+}
+
+func assertHeadToHeadPostgresGuards(t *testing.T, uc *GetHeadToHead, repository *database.Postgres) {
+	t.Helper()
+
+	ctx := context.Background()
+
 	// Comparing male team (1) against female team (101) fails with ErrInvalidInput.
 	if _, err := uc.Execute(ctx, football.HeadToHeadFilter{TeamAID: 1, TeamBID: 101}); !errors.Is(err, football.ErrInvalidInput) {
 		t.Errorf("male vs female error = %v, want ErrInvalidInput", err)
+	}
+
+	// Comparing senior team (1) against U-20 team (102) fails with ErrInvalidInput.
+	if _, err := uc.Execute(ctx, football.HeadToHeadFilter{TeamAID: 1, TeamBID: 102}); !errors.Is(err, football.ErrInvalidInput) {
+		t.Errorf("senior vs u20 error = %v, want ErrInvalidInput", err)
+	}
+
+	// Filtering stored teams by AgeType returns only matching category teams.
+	u20 := football.Under20
+	u20Teams, err := NewListStoredTeams(repository).Execute(ctx, football.TeamFilter{AgeType: &u20})
+	if err != nil {
+		t.Fatalf("ListStoredTeams(Under20) error = %v", err)
+	}
+
+	if len(u20Teams) != 1 || u20Teams[0].TeamID != 102 {
+		t.Errorf("ListStoredTeams(Under20) = %+v, want only team 102", u20Teams)
 	}
 }
 
@@ -284,12 +321,14 @@ func seedHeadToHeadFixture(t *testing.T, db *sqlx.DB, repository *database.Postg
 	ctx := context.Background()
 
 	seedWorldCup(t, repository)
-	mustExec(t, db, `UPDATE team SET gender = 'Male' WHERE team_id IN (1, 2)`)
+	mustExec(t, db, `UPDATE team SET gender = 'Male', age_type = 'Main' WHERE team_id IN (1, 2)`)
+	mustExec(t, db, `UPDATE competition SET age_type = 'Main' WHERE competition_id = 17`)
 
-	mustSaveTeamWithGender(t, repository, 101, "ARG", "Argentina Women", football.Female)
+	mustSaveTeam(t, repository, 101, "ARG", "Argentina Women", football.Female, football.Main)
+	mustSaveTeam(t, repository, 102, "ARG", "Argentina U-20", football.Male, football.Under20)
 
 	if err := repository.SaveCompetition(ctx, football.Competition{
-		CompetitionID: 103, Name: "FIFA Women's World Cup", Gender: football.Female,
+		CompetitionID: 103, Name: "FIFA Women's World Cup", Gender: football.Female, AgeType: football.Main,
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -354,7 +393,7 @@ func seedHeadToHeadFixture(t *testing.T, db *sqlx.DB, repository *database.Postg
 		(20, 17, 255711, 285077, NULL, 1, 1, 10, 1, 'Penalty', '120''', 'PenaltyShootout')`)
 }
 
-func mustSaveTeamWithGender(t *testing.T, repository *database.Postgres, id uint, country, name string, gender football.Gender) {
+func mustSaveTeam(t *testing.T, repository *database.Postgres, id uint, country, name string, gender football.Gender, ageType football.AgeType) {
 	t.Helper()
 
 	if err := repository.SaveTeam(context.Background(), football.Team{
@@ -364,6 +403,7 @@ func mustSaveTeamWithGender(t *testing.T, repository *database.Postgres, id uint
 		ConfederationCode: "FIFA",
 		Name:              name,
 		Gender:            gender,
+		AgeType:           ageType,
 	}); err != nil {
 		t.Fatal(err)
 	}

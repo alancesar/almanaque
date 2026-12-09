@@ -20,6 +20,7 @@ func TestClient_GetCompetition(t *testing.T) {
 		CompetitionID: 17,
 		Name:          "FIFA World Cup™",
 		Gender:        football.Male,
+		AgeType:       football.Main,
 	})
 }
 
@@ -38,11 +39,13 @@ func TestClient_GetCompetitions(t *testing.T) {
 			CompetitionID: 17,
 			Name:          "FIFA World Cup™",
 			Gender:        football.Male,
+			AgeType:       football.Main,
 		},
 		{
 			CompetitionID: 103,
 			Name:          "FIFA Women's World Cup™",
 			Gender:        football.Female,
+			AgeType:       football.Main,
 		},
 	})
 }

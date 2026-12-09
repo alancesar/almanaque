@@ -6,6 +6,7 @@ type (
 	// TeamResponse is FIFA's team payload.
 	TeamResponse struct {
 		Abbreviation    string          `json:"Abbreviation"`
+		AgeType         uint            `json:"AgeType"`
 		DisplayName     LocalizedString `json:"DisplayName"`
 		Gender          uint            `json:"Gender"`
 		IDAssociation   string          `json:"IdAssociation"`
@@ -30,5 +31,6 @@ func (tr TeamResponse) ToDomain() football.Team {
 		ShortName:         tr.ShortClubName,
 		Gender:            football.Gender(tr.Gender),
 		Type:              football.TeamType(tr.Type),
+		AgeType:           football.AgeType(tr.AgeType),
 	}
 }
