@@ -26,7 +26,7 @@ type (
 		r CompetitionLister
 	}
 
-	// RequestIngestion enqueues a competition backfill command for cmd/producer.
+	// RequestIngestion enqueues a competition backfill command for cmd/consumer.
 	RequestIngestion struct {
 		p IngestionPublisher
 	}

@@ -1,6 +1,6 @@
 # Pipeline de Ingestão — Arquitetura, Cache Redis e Fluxos por Handler
 
-Este documento descreve o fluxo macro do pipeline de ingestão (`cmd/producer` → Redis Streams → `cmd/consumer`), o uso dos decorators de cache Redis (`CachedRepository` e `CachedClient`) com TTL de **30 minutos** (exclusivos da ingestão; `cmd/api` lê diretamente do PostgreSQL sem cache), e o fluxo detalhado de cada um dos 10 handlers em `backend/cmd/consumer/main.go`.
+Este documento descreve o fluxo macro do pipeline de ingestão (`admin/` → `cmd/api` → Redis Streams → `cmd/consumer`), o uso dos decorators de cache Redis (`CachedRepository` e `CachedClient`) com TTL de **30 minutos** (exclusivos da ingestão; `cmd/api` lê diretamente do PostgreSQL sem cache), e o fluxo detalhado dos handlers em `backend/cmd/consumer/main.go`.
 
 ---
 
@@ -10,13 +10,7 @@ A ordem das streams espelha o grafo de chaves estrangeiras de `backend/migration
 
 ```mermaid
 flowchart TD
-    subgraph Producer["cmd/producer (Backfill)"]
-        SYS["SystemSetup (countries + confederations)"]
-        COMP["FetchCompetition"]
-        STATS["GetStatsByCompetitionID"]
-        SEAS["FetchSeason (por temporada passada)"]
-        SYS --> COMP --> STATS --> SEAS
-    end
+    API["cmd/api (POST /api/admin/competitions/{id}/ingest)"] -->|"publish"| S0(("INGESTION_REQUESTED"))
 
     subgraph Decorators["Decorators de Ingestão (internal/cache — TTL 30m, fail-open)"]
         CC["CachedClient"]
@@ -30,9 +24,8 @@ flowchart TD
         DLQ["failed_event (após 5 retries)"]
     end
 
-    SEAS -->|"publish"| S1(("SEASON_SAVED"))
-
-    subgraph Consumer["cmd/consumer (10 Consumer Groups)"]
+    subgraph Consumer["cmd/consumer (14 Consumer Groups)"]
+        H0["0. backfill_on_ingestion_requested (Backfill)"]
         H1["1. fetch_stages_on_season_saved"]
         H2["2. fetch_groups_on_stages_fetched"]
         H3["3. fetch_stadiums_on_groups_fetched"]
@@ -42,11 +35,16 @@ flowchart TD
         H6["6. fetch_season_summary_on_matches_fetched"]
         H7["7. fetch_standings_on_matches_fetched"]
         H8["8. fetch_top_scorers_on_matches_fetched"]
+        H8b["9. fetch_top_attempts_on_matches_fetched"]
+        H8c["10. fetch_top_cards_on_matches_fetched"]
+        H8d["11. fetch_top_savers_on_matches_fetched"]
 
-        H9["9. fetch_match_details_on_match_saved"]
-        H10["10. fetch_match_timeline_on_match_saved"]
+        H9["12. fetch_match_details_on_match_saved"]
+        H10["13. fetch_match_timeline_on_match_saved"]
     end
 
+    S0 --> H0
+    H0 -->|"publish (por season passada)"| S1(("SEASON_SAVED"))
     S1 --> H1
     H1 -->|"publish"| S2(("STAGES_FETCHED"))
     S2 --> H2
@@ -63,12 +61,13 @@ flowchart TD
     S6 --> H6
     S6 --> H7
     S6 --> H8
+    S6 --> H8b
+    S6 --> H8c
+    S6 --> H8d
 
     S7 --> H9
     S7 --> H10
 
-    Producer -.-> CC
-    Producer -.-> CR
     Consumer -.-> CC
     Consumer -.-> CR
     Consumer -.->|"falha definitiva"| DLQ
@@ -93,7 +92,7 @@ Todas as chaves usam o prefixo `ingest:` e degradação **fail-open** (falhas no
 | `CachedRepository` | `GetPlayerByID` / `SavePlayer` / `SavePlayers` | `ingest:player:{id}` | `Get`: read-through; `SavePlayers`: `MGet` filtra já cacheados → batch `INSERT` apenas dos ausentes → pipeline `Set` |
 | `CachedRepository` | `ListStagesBySeasonID` / `SaveStages` | `ingest:season_stages:{seasonID}` | `SaveStages` aquece o cache por season; `FetchStandings` lê direto do Redis |
 | `CachedRepository` | `HasMatchDetails` / `SaveMatchDetails` | `ingest:match_details:{matchID}` | Armazena `"1"` apenas para hits positivos (nunca cacheia `false`) |
-| `CachedClient` | `GetStatsByCompetitionID` | `ingest:fifa:stats:{competitionID}` | Reduz ~23 chamadas (1 no producer + 22+ no `FetchSeasonSummary`) para 1 |
+| `CachedClient` | `GetStatsByCompetitionID` | `ingest:fifa:stats:{competitionID}` | Reduz ~23 chamadas (1 no `Backfill` + 22+ no `FetchSeasonSummary`) para 1 |
 | `CachedClient` | `GetCountries` | `ingest:fifa:countries` | Read-through em re-runs do backfill |
 | `CachedClient` | `GetConfederations` | `ingest:fifa:confederations` | Read-through em re-runs do backfill |
 | `CachedClient` | `GetTeam` | `ingest:fifa:team:{teamID}` | Read-through auxiliar em chamadas diretas |
@@ -102,7 +101,7 @@ Todas as chaves usam o prefixo `ingest:` e degradação **fail-open** (falhas no
 
 ---
 
-## 3. Fluxo Detalhado — `cmd/producer` (`Backfill`)
+## 3. Fluxo Detalhado — `backfill_on_ingestion_requested` (`Backfill`)
 
 ```mermaid
 sequenceDiagram

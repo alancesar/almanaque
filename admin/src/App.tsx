@@ -146,7 +146,7 @@ export function App() {
             FIFA Dataset · Admin
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Selecione uma competição da FIFA para enviar o comando de ingestão ao producer.
+            Selecione uma competição da FIFA para enfileirar a ingestão no pipeline.
           </p>
         </div>
 

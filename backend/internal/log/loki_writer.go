@@ -44,10 +44,10 @@ func NewLokiWriter(url string, labels map[string]string) *LokiWriter {
 
 // Write ships the raw log line to Loki synchronously, bounded by
 // pushTimeout. This must not be async: fire-and-forget goroutines get
-// killed when a short-lived process like the producer exits right after
-// its last log line (often a Fatal), silently dropping it. Delivery is
-// still best-effort — a failed push is dropped, never surfaced as a Write
-// error, since losing a log line must not crash the caller.
+// killed when a process exits right after its last log line (often a Fatal),
+// silently dropping it. Delivery is still best-effort — a failed push is
+// dropped, never surfaced as a Write error, since losing a log line must not
+// crash the caller.
 func (w *LokiWriter) Write(p []byte) (int, error) {
 	body, err := json.Marshal(lokiPushRequest{
 		Streams: []lokiStream{
