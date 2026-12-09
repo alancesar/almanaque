@@ -131,6 +131,9 @@ The design works around these; revisit if the screens need more.
   (`Officials`, 8–9 per match, 2026 included).
 - Coaches are sent (`Coaches`) but dropped on save, as are coach bookings
   (`PlayerID == nil` is skipped in `saveTeamSheet`).
+- `AgeType` on `team` and `competition` (`7 = Main`, `1 = Under17`, `4 = Under20`,
+  `5 = Olympic`, etc.) is sent by FIFA but not yet mapped or persisted; head-to-head
+  and team selectors currently filter by `gender` and `type` (`Club`/`National`) only.
 
 ## Missing Edition Tabs
 
@@ -206,6 +209,10 @@ season `255711`):
       y = 1 and attackers at y = 12; substitutes and 2026 carry none, so the
       pitch fallback below is still needed. Existing databases: recreate and
       re-run the producer
+- [ ] Map and persist `AgeType` (`Main`, `Under17`, `Under20`, `Olympic`, etc.)
+      on `team` and `competition` (schema, `internal/fifa`, `internal/database`,
+      re-ingestion), and expose it as a filter/guard in `GET /api/teams` and
+      head-to-head comparisons so senior and youth/Olympic teams are not mixed.
 
 ### Read side (Go)
 
