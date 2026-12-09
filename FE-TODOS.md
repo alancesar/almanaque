@@ -2,8 +2,7 @@
 
 The planned frontend (browse competitions → editions → matches) is designed
 in Paper: [FIFA Dataset — Frontend](https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E).
-Desktop screens 01–08 are implemented in `frontend/`; 09–11 (Times, Estádios,
-Artilharia) are designed but not built; mobile and dark are pending.
+Desktop screens 01–12 are implemented in `frontend/`; mobile and dark are pending.
 Stack: React + shadcn/ui + Tailwind v4, UI in PT-BR, light theme first.
 
 | Page          | Holds                                                                                                        |
@@ -33,7 +32,7 @@ new.
 | 08 Time na edição       | `GetTeamByID` (existing), `GetSquadByTeamAndSeasonID` (existing), `ListMatches(MatchFilter)`             | `team`, `squad_player` (number, position), `player`; goals per player via `match_goal` (excluding shootout kicks)                                                            |
 | 09 Edição › Times       | `ListTeams(seasonID)`                                                                             | distinct teams of the season (FIFA `/competitions/teams/{idSeason}`, or `match`/`standing`) + `standing` for the campaign; coach: secondary source                           |
 | 10 Edição › Estádios    | `ListStadiums(seasonID)`                                                                          | `stadium` + `stadium_metadata` (capacity, opened year, lat/long, photo from openfootball/worldcup + Wikidata) + `city` + `country`; matches and attendance aggregated from `match.stadium_id` |
-| 11 Edição › Artilharia  | `ListTopScorers(seasonID)` (existing)                                                             | `season_top_scorer` + `player` + `team`; rank exactly as FIFA returns it; photo, position, age: secondary source                                                             |
+| 11 Edição › Artilharia  | `ListTopScorers`, `ListTopAssists`, `ListTopAttempts`, `ListTopCards`, `ListTopSavers` | `season_top_scorer`, `match_assist` (+ `season_top_scorer` fallback), `season_top_attempt`, `season_top_card`, `season_top_saver` + `player` + `team`; rank as FIFA returns it; photo, position, age: secondary source |
 
 ## Findings From the Live API
 
@@ -119,7 +118,7 @@ Not stored: the bracket's matches (already in `match`) and standings'
   substitution's `SubstitutePosition`.
 - **`MatchTime` is useless**: `"0'"` on all 64 Qatar 2022 matches, `109'` on a
   2026 final that went to 120'. Don't render it.
-- The Paper design shows France in 4-2-3-1 in the final; the data says 4-3-3.
+- The Paper design now matches the data for France's 4-3-3 in the 2022 final.
 
 ## Schema Gaps
 
@@ -152,14 +151,13 @@ occupancy, coach names and ages. What the current data supports:
 Checked against `backend/docs/swagger_v1.json` and the live API (Qatar 2022,
 season `255711`):
 
-- **Artilharia**: `ListTopScorers(seasonID)` and `/seasons/{id}/top-scorers`
-  already return the full table (rank, player, team, matches, minutes, goals,
-  assists, penalty goals, attempts, attempts on target). The Visão geral screen
-  only shows the top 5; this tab is the full table, optionally filtered by
-  team. FIFA also has per-player rankings under
-  `/topseasonplayerstatistics/season/{id}/` (`topattempts`, `topcards`,
-  `toppasses`, `topsaver`, `topdefending`, `topdistancecovered`, `topattacks`)
-  for extra criteria; not ingested, not probed.
+- **Artilharia**: `/seasons/{id}/top-scorers`, `top-assists`, `top-attempts`,
+  `top-cards` and `top-savers` power all 5 criteria tabs. `top-attempts` (2018+),
+  `top-cards` (all editions, skipping non-player IDs such as booked coaches in
+  2026) and `top-savers` (2018, 2022) are ingested from FIFA's
+  `/topseasonplayerstatistics/season/{id}/` endpoints; `top-assists` derives from
+  `match_assist` (2022, 2026 — capturing 0-goal assisters like Griezmann) and
+  falls back to `season_top_scorer` (2018).
 - **Times**: group tables (`GetGroupStandings`), squad (`GetSquad`) and the
   "Time na edição" screen (08) exist. Missing is the list of a season's teams.
   FIFA has `/competitions/teams/{idSeason}` (32 teams, with confederation,
@@ -269,10 +267,12 @@ season `255711`):
       against 15 editions (1930–2026): FIFA's list already comes sorted by
       rank then goals; repeated ranks only appear in the tail of 2022 and 2026
       (1 and 0 goals), where `player_id` is a deterministic tie-break
-- [ ] Artilharia screen 11 lists ranks 4–10 only (the podium repeats the top
-      3); keep it that way. Other criteria tabs (Assistências, Finalizações,
-      Cartões, Defesas) are placeholders: only Gols has ingested data
+- [x] Artilharia screen 11 lists ranks 4–10 only (the podium repeats the top
+      3); kept that way, and all 5 criteria tabs (Gols, Assistências,
+      Finalizações, Cartões, Defesas) are wired end-to-end (`top-assists`,
+      `top-attempts`, `top-cards`, `top-savers` endpoints + FIFA ingestion for
+      attempts/cards/savers and `match_assist` SQL derivation for assists)
 - [ ] Mobile: Visão geral, Grupos, Jogo
 - [ ] Dark theme (tokens already defined)
-- [ ] Match screen: fix France's formation in the Paper design (fallback
-      lineup done, `MatchTime` is not rendered)
+- [x] Match screen: fixed France's formation to 4-3-3 in the Paper design
+      (fallback lineup done, `MatchTime` is not rendered)
