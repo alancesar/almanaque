@@ -1,0 +1,219 @@
+# Fifa Dataset
+
+Go client for the FIFA public API (`https://api.fifa.com/api/v3`), mapping raw
+responses into clean domain entities.
+
+## Layout
+
+The repo has two apps: `backend/` (everything Go: module `fifa-dataset`, the
+paths in the table below, and `docs/`, `migrations/`, `.golangci.yml`) and
+`frontend/` (React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR). Run Go
+commands from `backend/`; the API is served under `/api` (`/healthz` stays at
+the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml` and
+`observability/` stay at the root. Paths in the table are relative to
+`backend/`.
+
+| Path                     | Holds                                                                                       |
+|--------------------------|---------------------------------------------------------------------------------------------|
+| `internal/fifa`          | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
+| `internal/database`      | Persistence. `Postgres` repository (sqlx); db entities in `internal/database/entity`.       |
+| `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
+| `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
+| `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
+| `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
+| `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
+| `migrations/`            | Hand-written SQL schema migrations, run by `golang-migrate` from `bootstrap.go` at startup. |
+| `docs/`                  | Design docs and plans.                                                                      |
+| `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
+
+The split is the point: FIFA's oddities stay in `internal/fifa`, the
+database's oddities stay in `internal/database`, and `pkg/football` stays
+clean. Dependencies point one way — `internal/fifa` and `internal/database`
+import `pkg/football`, never the reverse.
+
+`sqlx` is the one exception to zero-dependency (plus `golang-migrate` for
+schema migrations); otherwise keep it that way unless there's a strong
+reason. There is no ORM: `internal/database/entity` structs are plain,
+schema-shaped structs scanned via `db:"..."` tags, and every query is
+hand-written SQL in `internal/database/repository.go`. This was a deliberate
+move away from GORM — its `AutoMigrate` had a real, reproduced bug where its
+relation-direction guesser gets the FK's `ALTER TABLE` backwards whenever a
+child's FK column shares its literal name with the parent's own PK column,
+which is this schema's own naming convention (`Season.CompetitionID` ==
+`Competition.CompetitionID`). Hand-written migrations sidestep it entirely,
+and for a schema this size (simple CRUD over ~19 tables), sqlx is enough.
+
+## Lint Is the Source of Truth
+
+`golangci-lint run ./...` (`backend/.golangci.yml`) and `go run ./cmd/layout ./...` (both from `backend/`)
+enforce formatting, import grouping, declaration grouping (`type ( )`,
+`const ( )`) and order, function order, constructor naming, and where
+db entities live. Those rules are not repeated here: deterministic checks win
+over this file. If a rule below contradicts the linters, the linters are right
+and this file is stale.
+
+## Structure
+
+One file per entity in `pkg/football` and `internal/fifa`, named after the
+entity: `stadium.go`, `referee.go`, `city.go`. Its enum, its `String()`, and
+its response types all live in that file.
+
+## Code Standards
+
+### Identifiers: `ID` For Numbers, `Code` for Strings
+
+Numeric IDs are **always `uint`**, never `string`, and end in `ID`:
+`StadiumID`, `TeamID`, `PlayerID`, `SeasonID`.
+
+String identifiers end in `Code`: `CountryCode` (`"MEX"`),
+`ConfederationCode` (`"CAF"`), `AssociationCode`, `ISO2Code`.
+
+FIFA sends numeric IDs as strings (`"400098290"`). Convert with `stringToUint`
+in the mapping layer — the domain never sees a stringly-typed ID.
+
+### `ToDomain()` Does All Mapping
+
+Every `*Response` type has a `ToDomain()` returning its `football` entity. This
+is the only place FIFA's shape is allowed to leak. Slice types get their own
+`ToDomain()` that loops:
+
+```go
+func (sr StadiumResponse) ToDomain() football.Stadium { ... }
+
+func (sr StadiumsResponse) ToDomain() []football.Stadium {
+	stadiums := make([]football.Stadium, len(sr))
+	for i, s := range sr {
+		stadiums[i] = s.ToDomain()
+	}
+
+	return stadiums
+}
+```
+
+`Client` methods stay thin: build URL → `doGet` → `ToDomain()`. No logic.
+
+### Pointers Only Where the Zero Value Lies
+
+Default to zero values for absent data. Use a pointer **only** when `0` is a
+real, wrong meaning:
+
+- `Stadium.Turf *Turf` — `0` means `Artificial`, so a null would claim an
+  artificial pitch.
+- `Stadium.Location` / `City.Location *Location` — `{0,0}` is a real place.
+- But `Capacity uint` (null → `0` reads as unset) and `Built time.Time`
+  (null → zero time) need no pointer.
+
+### Enums
+
+`uint`-based named type with a `String()` returning `"Unknown"` in `default`.
+Match FIFA's numbering where possible; when their `0` is a meaningful value,
+use a pointer rather than shifting the constants.
+
+### JSON Tags
+
+- `pkg/football`: `snake_case` (`json:"country_code"`).
+- `internal/fifa`: mirror FIFA's _PascalCase_ exactly (`json:"IdStadium"`).
+
+### Reuse the Client Helpers
+
+In `internal/fifa/client.go` — don't reinvent these:
+
+- `LocalizedString` + `.Value()` — for FIFA's `[{Locale, Description}]` arrays.
+  Note: not every text field is localized. `Country.Name` and `City.Name` are
+  plain strings while their `Alias` is localized. Check the payload.
+- `stringToUint` — string ID → `uint`.
+- `stringPtrToUintPtr` — `*string` ID → `*uint`, nil-safe. For FIFA fields
+  that are optional string IDs (e.g. `Winner`, `IDPlayer` on a booking).
+- `SearchResponse[T]` — the `{ContinuationToken, Results}` paged envelope.
+
+### Database Entities
+
+Mirrors the `internal/fifa` pattern, but the mapping runs both ways, and the
+struct is schema-shaped rather than association-shaped: flat FK columns
+(`CompetitionID uint`), never an embedded parent struct (no `Competition
+Competition` field) — sqlx doesn't do relation loading, so there's nothing
+for one to do. Where an entity's file lives is enforced by `layout`:
+
+```go
+type (
+	Player struct {
+		PlayerID  uint      `db:"player_id"`
+		Name      string    `db:"name"`
+		ShortName string    `db:"short_name"`
+		BirthDate time.Time `db:"birth_date"`
+		Weight    float32   `db:"weight"`
+		Height    float32   `db:"height"`
+		CreatedAt time.Time `db:"created_at"`
+		UpdatedAt time.Time `db:"updated_at"`
+	}
+)
+
+func NewPlayer(p football.Player) Player { ... }  // domain -> entity
+
+func (p Player) TableName() string {
+	return "player"
+}
+
+func (p Player) ToDomain() football.Player { ... } // entity -> domain
+```
+
+- Every field gets an explicit `db:"snake_case"` tag — sqlx's default mapper
+  only lowercases field names, it doesn't snake_case them.
+- `TableName()` on every entity — repository.go methods reference it rather
+  than hardcoding table names inline (composite-key detail tables embed
+  `MatchDetailsKey` for the shared match/competition/season/stage/group/team
+  columns, same as before).
+- `CreatedAt`/`UpdatedAt` are set with a literal `now()` in the INSERT SQL,
+  not populated on the Go struct before saving — there's no ORM hook to do
+  it automatically anymore.
+- No indexes, unique constraints, or nullability tags unless a real query
+  needs one. Don't add them speculatively.
+- `Postgres` in `internal/database/repository.go` is the repository — one
+  struct wrapping `*sqlx.DB`, thin methods per query (`GetPlayerByID`) that
+  convert to/from `entity` and return `football` types. Reads use
+  `GetContext`/`SelectContext` against `entity` structs; writes use
+  `NamedExecContext` with `:field` placeholders bound to an `entity` struct's
+  `db` tags. `sql.ErrNoRows` (not GORM's `ErrRecordNotFound`) is what maps to
+  `football.ErrRecordNotFound`. Same "no logic beyond the mapping" rule as
+  `Client` in `internal/fifa`.
+
+### Migrations
+
+`migrations/1_schema.up.sql` is the single source of truth for the
+schema: every table, primary key, and foreign key, hand-written (no
+`AutoMigrate`). `migrations/migrations.go` embeds the directory via
+`go:embed` so `bootstrap.go` can run `golang-migrate` against it at startup
+without depending on the directory existing on disk. While the app is in
+development, edit `1_schema.up.sql` / `1_schema.down.sql` in place instead of
+adding new migrations; any database that already ran version 1 must be
+recreated.
+
+## Adding an Endpoint
+
+1. Check `docs/swagger_v1.json` for the shape, then **verify against the live API** —
+   swagger and reality diverge (nullable fields especially).
+2. Domain entity in `pkg/football/<entity>.go`.
+3. `<Entity>Response` (+ `<Entity>sResponse` if a list) with `ToDomain()` in
+   `internal/fifa/<entity>.go`.
+4. Thin `Get<Entity>` on `Client`.
+
+Reference IDs for manual checks: competition `17` (FIFA World Cup), season
+`285023` (2026), season `255711` (Qatar 2022 — use this for referees; 2026 has
+no officials assigned yet), team `1903518` (América), match `400128145`
+(Qatar 2022 Final — goes to extra time and penalties, so it exercises
+`MatchPeriod` values a regular-time match never does).
+
+## Known Gaps
+
+- Stale JSON tags in `pkg/football`: `Squad.TeamID` is tagged `squad_id`,
+  `Player.Weight` is tagged `width`, `Competition.Gender` has no tag.
+
+## Commits
+
+Conventional commits (`feat:`, `refactor:`, `docs:`, `fix:`). Explain *why* in
+the body. Keep commits narrow — one endpoint or one concern each.
+
+## Pull Requests
+
+The remote is Gitea (`gitea.alancesar.org`), not GitHub, so `gh` does not work.
+Use the `gt` CLI (`gt pr create`, `gt pr view`, ...), not `tea`.
