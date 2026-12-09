@@ -24,9 +24,6 @@ type (
 		FairPlayCoefficient float64 `json:"FairPlayCoefficient"`
 		TeamConductScore    int     `json:"TeamConductScore"`
 	}
-
-	// StandingsResponse is a list of standing lines.
-	StandingsResponse []StandingResponse
 )
 
 // ToDomain maps the response to its domain entity.
@@ -50,14 +47,4 @@ func (sr StandingResponse) ToDomain() football.Standing {
 		FairPlayCoefficient: sr.FairPlayCoefficient,
 		TeamConductScore:    sr.TeamConductScore,
 	}
-}
-
-// ToDomain maps the responses to their domain entities.
-func (sr StandingsResponse) ToDomain() []football.Standing {
-	standings := make([]football.Standing, len(sr))
-	for i, s := range sr {
-		standings[i] = s.ToDomain()
-	}
-
-	return standings
 }

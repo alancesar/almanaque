@@ -51,13 +51,8 @@ func (s SeasonStatsResponse) ToDomain() football.SeasonStats {
 
 // ToDomain maps the response to its domain entity.
 func (c CompetitionStatsResponse) ToDomain() football.CompetitionStats {
-	stats := make([]football.SeasonStats, len(c.SeasonStats))
-	for i, stat := range c.SeasonStats {
-		stats[i] = stat.ToDomain()
-	}
-
 	return football.CompetitionStats{
 		CompetitionID: stringToUint(c.IDCompetition),
-		SeasonStats:   stats,
+		SeasonStats:   mapSlice[football.SeasonStats](c.SeasonStats),
 	}
 }

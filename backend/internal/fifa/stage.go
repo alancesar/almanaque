@@ -18,9 +18,6 @@ type (
 		Type          uint            `json:"Type"`
 		SequenceOrder uint            `json:"SequenceOrder"`
 	}
-
-	// StagesResponse is a list of StageResponse.
-	StagesResponse []StageResponse
 )
 
 // ToDomain maps the response to its domain entity.
@@ -35,14 +32,4 @@ func (sr StageResponse) ToDomain() football.Stage {
 		Type:          football.StageType(sr.Type),
 		Order:         sr.SequenceOrder,
 	}
-}
-
-// ToDomain maps the response to its domain entity.
-func (sr StagesResponse) ToDomain() []football.Stage {
-	stages := make([]football.Stage, len(sr))
-	for i, s := range sr {
-		stages[i] = s.ToDomain()
-	}
-
-	return stages
 }

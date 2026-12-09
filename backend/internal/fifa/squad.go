@@ -11,32 +11,21 @@ type (
 		TeamName      LocalizedString       `json:"TeamName"`
 		Players       []PlayerSquadResponse `json:"Players"`
 	}
-
-	// SquadsResponse is a list of SquadResponse.
-	SquadsResponse []SquadResponse
 )
 
 // ToDomain maps the response to its domain entity.
-func (sr SquadResponse) ToDomain(players []football.SquadPlayer) football.Squad {
+func (sr SquadResponse) ToDomain() football.Squad {
+	seasonID := stringToUint(sr.IDSeason)
+
+	players := make([]football.SquadPlayer, len(sr.Players))
+	for i, player := range sr.Players {
+		players[i] = player.ToDomain(seasonID)
+	}
+
 	return football.Squad{
 		CompetitionID: stringToUint(sr.IDCompetition),
-		SeasonID:      stringToUint(sr.IDSeason),
+		SeasonID:      seasonID,
 		TeamID:        stringToUint(sr.IDTeam),
 		Players:       players,
 	}
-}
-
-// ToDomain maps the response to its domain entity.
-func (sr SquadsResponse) ToDomain() []football.Squad {
-	squads := make([]football.Squad, len(sr))
-	for i, squad := range sr {
-		players := make([]football.SquadPlayer, len(squad.Players))
-		for j, player := range squad.Players {
-			players[j] = player.ToDomain(stringToUint(squad.IDSeason))
-		}
-
-		squads[i] = squad.ToDomain(players)
-	}
-
-	return squads
 }
