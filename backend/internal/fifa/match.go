@@ -7,14 +7,20 @@ import (
 )
 
 type (
+	// MatchKeyResponse is FIFA's hierarchical match key shared by calendar,
+	// live match details, and match timeline payloads.
+	MatchKeyResponse struct {
+		IDCompetition string  `json:"IdCompetition"`
+		IDSeason      string  `json:"IdSeason"`
+		IDStage       string  `json:"IdStage"`
+		IDGroup       *string `json:"IdGroup"`
+		IDMatch       string  `json:"IdMatch"`
+	}
+
 	// MatchResponse is FIFA's match payload.
 	MatchResponse struct {
-		IDCompetition        string            `json:"IdCompetition"`
-		IDSeason             string            `json:"IdSeason"`
-		IDStage              string            `json:"IdStage"`
-		IDGroup              *string           `json:"IdGroup"`
+		MatchKeyResponse
 		Attendance           string            `json:"Attendance"`
-		IDMatch              string            `json:"IdMatch"`
 		Date                 time.Time         `json:"Date"`
 		LocalDate            time.Time         `json:"LocalDate"`
 		Home                 MatchTeamResponse `json:"Home"`
@@ -33,10 +39,8 @@ type (
 		MatchNumber          uint              `json:"MatchNumber"`
 	}
 
-	// MatchesResponse is a list of MatchResponse.
-	MatchesResponse []MatchResponse
-
-	// MatchTeamResponse is FIFA's match team payload.
+	// MatchTeamResponse is FIFA's match team payload, shared by calendar
+	// matches and live team sheets.
 	MatchTeamResponse struct {
 		Score        uint            `json:"Score"`
 		IDTeam       string          `json:"IdTeam"`
@@ -53,13 +57,7 @@ type (
 // ToDomain maps the response to its domain entity.
 func (mr MatchResponse) ToDomain() football.Match {
 	m := football.Match{
-		MatchKey: football.MatchKey{
-			MatchID:       stringToUint(mr.IDMatch),
-			CompetitionID: stringToUint(mr.IDCompetition),
-			SeasonID:      stringToUint(mr.IDSeason),
-			StageID:       stringToUint(mr.IDStage),
-			GroupID:       stringPtrToUintPtr(mr.IDGroup),
-		},
+		MatchKey:   mr.toMatchKey(),
 		Attendance: stringToUint(mr.Attendance),
 		Date:       mr.Date,
 		LocalDate:  mr.LocalDate,
@@ -93,19 +91,19 @@ func (mr MatchResponse) ToDomain() football.Match {
 }
 
 // ToDomain maps the response to its domain entity.
-func (mr MatchesResponse) ToDomain() []football.Match {
-	matches := make([]football.Match, len(mr))
-	for i, m := range mr {
-		matches[i] = m.ToDomain()
-	}
-
-	return matches
-}
-
-// ToDomain maps the response to its domain entity.
 func (mtr MatchTeamResponse) ToDomain() football.MatchTeam {
 	return football.MatchTeam{
 		TeamID:  stringToUint(mtr.IDTeam),
 		Tactics: mtr.Tactics,
+	}
+}
+
+func (mk MatchKeyResponse) toMatchKey() football.MatchKey {
+	return football.MatchKey{
+		MatchID:       stringToUint(mk.IDMatch),
+		CompetitionID: stringToUint(mk.IDCompetition),
+		SeasonID:      stringToUint(mk.IDSeason),
+		StageID:       stringToUint(mk.IDStage),
+		GroupID:       stringPtrToUintPtr(mk.IDGroup),
 	}
 }

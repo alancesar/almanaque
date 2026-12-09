@@ -61,7 +61,7 @@ type (
 		// but never sent back, so it has no effect.
 		ContinuationToken string `json:"ContinuationToken"`
 		// Results holds this page's elements.
-		Results T `json:"Results"`
+		Results []T `json:"Results"`
 	}
 
 	// StatsResponse is the envelope FIFA wraps seasonal player ranking
@@ -113,12 +113,12 @@ func (c Client) GetCompetition(ctx context.Context, competitionID uint) (footbal
 func (c Client) GetCompetitions(ctx context.Context) ([]football.Competition, error) {
 	url := c.BasePath + "/competitions/all?type=3&footballType=0&count=500"
 
-	var response SearchResponse[CompetitionsResponse]
+	var response SearchResponse[CompetitionResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return CompetitionsResponse(response.Results).ToDomain(), nil
 }
 
 // GetSeason returns a single edition of a competition — the 2026 World Cup
@@ -145,12 +145,12 @@ func (c Client) GetSeason(ctx context.Context, seasonID uint) (football.Season, 
 func (c Client) GetSquads(ctx context.Context, competitionID, seasonID uint) ([]football.Squad, error) {
 	url := fmt.Sprintf("%s/teams/squads/all/%d/%d", c.BasePath, competitionID, seasonID)
 
-	var response SearchResponse[SquadsResponse]
+	var response SearchResponse[SquadResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Squad](response.Results), nil
 }
 
 // GetTeam returns a team — club or national side.
@@ -176,12 +176,12 @@ func (c Client) GetTeam(ctx context.Context, teamID uint) (football.Team, error)
 func (c Client) GetStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error) {
 	url := fmt.Sprintf("%s/stages?idSeason=%d", c.BasePath, seasonID)
 
-	var response SearchResponse[StagesResponse]
+	var response SearchResponse[StageResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Stage](response.Results), nil
 }
 
 // GetGroupsBySeasonID returns a season's groups (Group A, Group B, ...), each
@@ -197,12 +197,12 @@ func (c Client) GetStagesBySeasonID(ctx context.Context, seasonID uint) ([]footb
 func (c Client) GetGroupsBySeasonID(ctx context.Context, seasonID uint) ([]football.Group, error) {
 	url := fmt.Sprintf("%s/competitiongroups?idSeason=%d", c.BasePath, seasonID)
 
-	var response SearchResponse[GroupsResponse]
+	var response SearchResponse[GroupResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Group](response.Results), nil
 }
 
 // GetStadiumsBySeasonID returns the stadiums hosting a season's matches.
@@ -212,12 +212,12 @@ func (c Client) GetGroupsBySeasonID(ctx context.Context, seasonID uint) ([]footb
 func (c Client) GetStadiumsBySeasonID(ctx context.Context, seasonID uint) ([]football.Stadium, error) {
 	url := fmt.Sprintf("%s/stadiums/season/%d", c.BasePath, seasonID)
 
-	var response SearchResponse[StadiumsResponse]
+	var response SearchResponse[StadiumResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Stadium](response.Results), nil
 }
 
 // GetReferees returns the match officials appointed to a season — main
@@ -230,12 +230,12 @@ func (c Client) GetStadiumsBySeasonID(ctx context.Context, seasonID uint) ([]foo
 func (c Client) GetReferees(ctx context.Context, seasonID uint) ([]football.Referee, error) {
 	url := fmt.Sprintf("%s/seasonreferees/season/%d", c.BasePath, seasonID)
 
-	var response SearchResponse[RefereesResponse]
+	var response SearchResponse[RefereeResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Referee](response.Results), nil
 }
 
 // GetCountries returns FIFA's country list.
@@ -248,12 +248,12 @@ func (c Client) GetReferees(ctx context.Context, seasonID uint) ([]football.Refe
 func (c Client) GetCountries(ctx context.Context) ([]football.Country, error) {
 	url := c.BasePath + "/countries?count=300"
 
-	var response SearchResponse[CountriesResponse]
+	var response SearchResponse[CountryResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Country](response.Results), nil
 }
 
 // GetCountry returns a country by its FIFA country code — the value carried in
@@ -300,12 +300,12 @@ func (c Client) GetCity(ctx context.Context, cityID uint) (football.City, error)
 func (c Client) GetMatchesBySeasonID(ctx context.Context, seasonID uint) ([]football.Match, error) {
 	url := fmt.Sprintf("%s/calendar/matches?idSeason=%d&count=500", c.BasePath, seasonID)
 
-	var response SearchResponse[MatchesResponse]
+	var response SearchResponse[MatchResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Match](response.Results), nil
 }
 
 // GetConfederations returns FIFA's six confederations (AFC, CAF, CONCACAF,
@@ -316,12 +316,12 @@ func (c Client) GetMatchesBySeasonID(ctx context.Context, seasonID uint) ([]foot
 func (c Client) GetConfederations(ctx context.Context) ([]football.Confederation, error) {
 	url := c.BasePath + "/confederations"
 
-	var response SearchResponse[ConfederationsResponse]
+	var response SearchResponse[ConfederationResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Confederation](response.Results), nil
 }
 
 // GetStatsByCompetitionID returns aggregate statistics for every season of a
@@ -350,12 +350,12 @@ func (c Client) GetStatsByCompetitionID(ctx context.Context, competitionID uint)
 func (c Client) GetStandings(ctx context.Context, seasonID, stageID uint) ([]football.Standing, error) {
 	url := fmt.Sprintf("%s/standings/season/%d/stage/%d?count=500", c.BasePath, seasonID, stageID)
 
-	var response SearchResponse[StandingsResponse]
+	var response SearchResponse[StandingResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.Results.ToDomain(), nil
+	return mapSlice[football.Standing](response.Results), nil
 }
 
 // GetTopScorers returns a season's scoring table: FIFA's own count of goals
@@ -562,6 +562,24 @@ func stringToUintPtr(value string) *uint {
 	}
 
 	return new(stringToUint(value))
+}
+
+func mapSlice[D any, R interface{ ToDomain() D }](items []R) []D {
+	out := make([]D, len(items))
+	for i, item := range items {
+		out[i] = item.ToDomain()
+	}
+
+	return out
+}
+
+func mapIndexed[D any, R interface{ ToDomain(order uint) D }](items []R) []D {
+	out := make([]D, len(items))
+	for i, item := range items {
+		out[i] = item.ToDomain(uint(i))
+	}
+
+	return out
 }
 
 func mapPlayerStats[D any, R interface{ ToDomain(seasonID uint) D }](response StatsResponse[R]) []D {

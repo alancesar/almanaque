@@ -5,12 +5,9 @@ import "fifa-dataset/pkg/football"
 type (
 	// TopSaverResponse is a goalkeeper entry in FIFA's season top savers payload.
 	TopSaverResponse struct {
-		PlayerInfo          PlayerInfoResponse `json:"PlayerInfo"`
-		Rank                uint               `json:"Rank"`
-		MatchesPlayed       uint               `json:"MatchesPlayed"`
-		ActualMinutesPlayed uint               `json:"ActualMinutesPlayed"`
-		Saves               uint               `json:"Saves"`
-		SavesRate           float64            `json:"SavesRate"`
+		PlayerStatResponse
+		Saves     uint    `json:"Saves"`
+		SavesRate float64 `json:"SavesRate"`
 	}
 )
 

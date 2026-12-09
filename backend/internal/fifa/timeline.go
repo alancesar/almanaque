@@ -16,12 +16,8 @@ const (
 type (
 	// MatchTimelineResponse is FIFA's match timeline payload.
 	MatchTimelineResponse struct {
-		IDCompetition string                       `json:"IdCompetition"`
-		IDSeason      string                       `json:"IdSeason"`
-		IDStage       string                       `json:"IdStage"`
-		IDGroup       *string                      `json:"IdGroup"`
-		IDMatch       string                       `json:"IdMatch"`
-		Event         []MatchTimelineEventResponse `json:"Event"`
+		MatchKeyResponse
+		Event []MatchTimelineEventResponse `json:"Event"`
 	}
 
 	// MatchTimelineEventResponse is FIFA's match timeline event payload.
@@ -51,13 +47,7 @@ type (
 // carry an assist.
 func (tr MatchTimelineResponse) ToDomain() football.MatchTimeline {
 	timeline := football.MatchTimeline{
-		MatchKey: football.MatchKey{
-			MatchID:       stringToUint(tr.IDMatch),
-			CompetitionID: stringToUint(tr.IDCompetition),
-			SeasonID:      stringToUint(tr.IDSeason),
-			StageID:       stringToUint(tr.IDStage),
-			GroupID:       stringPtrToUintPtr(tr.IDGroup),
-		},
+		MatchKey:  tr.toMatchKey(),
 		Penalties: make([]football.MatchPenalty, 0),
 		Assists:   make([]football.MatchAssist, 0),
 	}

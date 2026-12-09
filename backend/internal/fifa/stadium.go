@@ -11,9 +11,6 @@ type (
 		Name      LocalizedString `json:"Name"`
 		IDCity    string          `json:"IdCity"`
 	}
-
-	// StadiumsResponse is a list of StadiumResponse.
-	StadiumsResponse []StadiumResponse
 )
 
 // ToDomain maps the response to its domain entity.
@@ -23,14 +20,4 @@ func (sr StadiumResponse) ToDomain() football.Stadium {
 		Name:      sr.Name.Value(),
 		CityID:    stringToUint(sr.IDCity),
 	}
-}
-
-// ToDomain maps the response to its domain entity.
-func (sr StadiumsResponse) ToDomain() []football.Stadium {
-	stadiums := make([]football.Stadium, len(sr))
-	for i, s := range sr {
-		stadiums[i] = s.ToDomain()
-	}
-
-	return stadiums
 }

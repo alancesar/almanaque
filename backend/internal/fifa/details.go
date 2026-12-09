@@ -9,11 +9,7 @@ import (
 type (
 	// MatchDetailsResponse is FIFA's match details payload.
 	MatchDetailsResponse struct {
-		IDMatch              string             `json:"IdMatch"`
-		IDStage              string             `json:"IdStage"`
-		IDGroup              *string            `json:"IdGroup"`
-		IDSeason             string             `json:"IdSeason"`
-		IDCompetition        string             `json:"IdCompetition"`
+		MatchKeyResponse
 		CompetitionName      LocalizedString    `json:"CompetitionName"`
 		SeasonName           LocalizedString    `json:"SeasonName"`
 		StageName            LocalizedString    `json:"StageName"`
@@ -40,21 +36,13 @@ type (
 
 	// TeamSheetResponse is FIFA's team sheet payload.
 	TeamSheetResponse struct {
-		Score         uint                  `json:"Score"`
-		IDTeam        string                `json:"IdTeam"`
-		IDCountry     string                `json:"IdCountry"`
-		PictureURL    string                `json:"PictureUrl"`
-		TeamType      uint                  `json:"TeamType"`
-		AgeType       uint                  `json:"AgeType"`
-		Tactics       *string               `json:"Tactics"`
-		TeamName      LocalizedString       `json:"TeamName"`
-		Abbreviation  string                `json:"Abbreviation"`
-		Coaches       CoachesResponse       `json:"Coaches"`
-		Players       PlayersDetailResponse `json:"Players"`
-		Staffs        StaffsResponse        `json:"Staffs"`
-		Goals         GoalsResponse         `json:"Goals"`
-		Bookings      BookingsResponse      `json:"Bookings"`
-		Substitutions SubstitutionsResponse `json:"Substitutions"`
+		MatchTeamResponse
+		Coaches       []CoachResponse        `json:"Coaches"`
+		Players       []PlayerDetailResponse `json:"Players"`
+		Staffs        []StaffResponse        `json:"Staffs"`
+		Goals         []GoalResponse         `json:"Goals"`
+		Bookings      BookingsResponse       `json:"Bookings"`
+		Substitutions []SubstitutionResponse `json:"Substitutions"`
 	}
 
 	// OfficialResponse is FIFA's official payload.
@@ -67,15 +55,21 @@ type (
 		TypeLocalized LocalizedString `json:"TypeLocalized"`
 	}
 
+	// TeamMemberResponse holds the common fields FIFA sends for non-playing
+	// team members (coaches and staff) on a team sheet.
+	TeamMemberResponse struct {
+		IDCountry  string          `json:"IdCountry"`
+		PictureURL *string         `json:"PictureUrl"`
+		Name       LocalizedString `json:"Name"`
+		Alias      LocalizedString `json:"Alias"`
+		Role       uint            `json:"Role"`
+	}
+
 	// CoachResponse is FIFA's coach payload.
 	CoachResponse struct {
-		IDCoach       string          `json:"IdCoach"`
-		IDCountry     string          `json:"IdCountry"`
-		PictureURL    *string         `json:"PictureUrl"`
-		Name          LocalizedString `json:"Name"`
-		Alias         LocalizedString `json:"Alias"`
-		Role          uint            `json:"Role"`
-		SpecialStatus *uint           `json:"SpecialStatus"`
+		TeamMemberResponse
+		IDCoach       string `json:"IdCoach"`
+		SpecialStatus *uint  `json:"SpecialStatus"`
 	}
 
 	// PlayerDetailResponse is FIFA's player detail payload.
@@ -96,74 +90,54 @@ type (
 
 	// StaffResponse is FIFA's staff payload.
 	StaffResponse struct {
-		IDStaff    string          `json:"IdStaff"`
-		IDCountry  string          `json:"IdCountry"`
-		Role       uint            `json:"Role"`
-		PictureURL *string         `json:"PictureUrl"`
-		Name       LocalizedString `json:"Name"`
-		Alias      LocalizedString `json:"Alias"`
+		TeamMemberResponse
+		IDStaff string `json:"IdStaff"`
+	}
+
+	// MatchEventResponse holds the common team/minute/period fields FIFA sends
+	// on team-sheet match events (goals, bookings, substitutions).
+	MatchEventResponse struct {
+		IDTeam string `json:"IdTeam"`
+		Minute string `json:"Minute"`
+		Period uint   `json:"Period"`
 	}
 
 	// GoalResponse is FIFA's goal payload.
 	GoalResponse struct {
+		MatchEventResponse
 		Type           uint    `json:"Type"`
 		IDPlayer       string  `json:"IdPlayer"`
-		Minute         string  `json:"Minute"`
 		IDAssistPlayer *string `json:"IdAssistPlayer"`
-		Period         uint    `json:"Period"`
-		IDTeam         string  `json:"IdTeam"`
 	}
 
 	// BookingResponse is FIFA's booking payload.
 	BookingResponse struct {
+		MatchEventResponse
 		Card     uint    `json:"Card"`
-		Period   uint    `json:"Period"`
 		IDPlayer *string `json:"IdPlayer"`
 		IDCoach  *string `json:"IdCoach"`
 		IDStaff  *string `json:"IdStaff"`
-		IDTeam   string  `json:"IdTeam"`
-		Minute   string  `json:"Minute"`
 	}
 
 	// SubstitutionResponse is FIFA's substitution payload.
 	SubstitutionResponse struct {
-		Period             uint            `json:"Period"`
+		MatchEventResponse
 		Reason             uint            `json:"Reason"`
 		SubstitutePosition uint            `json:"SubstitutePosition"`
 		IDPlayerOff        string          `json:"IdPlayerOff"`
 		IDPlayerOn         string          `json:"IdPlayerOn"`
 		PlayerOffName      LocalizedString `json:"PlayerOffName"`
 		PlayerOnName       LocalizedString `json:"PlayerOnName"`
-		Minute             string          `json:"Minute"`
-		IDTeam             string          `json:"IdTeam"`
 	}
 
-	// OfficialsResponse is a list of OfficialResponse.
-	OfficialsResponse []OfficialResponse
-	// CoachesResponse is a list of CoachResponse.
-	CoachesResponse []CoachResponse
-	// PlayersDetailResponse is a list of PlayerDetailResponse.
-	PlayersDetailResponse []PlayerDetailResponse
-	// StaffsResponse is a list of StaffResponse.
-	StaffsResponse []StaffResponse
-	// GoalsResponse is a list of GoalResponse.
-	GoalsResponse []GoalResponse
 	// BookingsResponse is a list of BookingResponse.
 	BookingsResponse []BookingResponse
-	// SubstitutionsResponse is a list of SubstitutionResponse.
-	SubstitutionsResponse []SubstitutionResponse
 )
 
 // ToDomain maps the response to its domain entity.
 func (d MatchDetailsResponse) ToDomain() football.MatchDetails {
 	return football.MatchDetails{
-		MatchKey: football.MatchKey{
-			MatchID:       stringToUint(d.IDMatch),
-			CompetitionID: stringToUint(d.IDCompetition),
-			SeasonID:      stringToUint(d.IDSeason),
-			StageID:       stringToUint(d.IDStage),
-			GroupID:       stringPtrToUintPtr(d.IDGroup),
-		},
+		MatchKey: d.toMatchKey(),
 		HomeTeam: d.HomeTeam.ToDomain(),
 		AwayTeam: d.AwayTeam.ToDomain(),
 	}
@@ -173,12 +147,12 @@ func (d MatchDetailsResponse) ToDomain() football.MatchDetails {
 func (m TeamSheetResponse) ToDomain() football.TeamSheet {
 	return football.TeamSheet{
 		TeamID:        stringToUint(m.IDTeam),
-		Coaches:       m.Coaches.ToDomain(),
-		Players:       m.Players.ToDomain(),
-		Staffs:        m.Staffs.ToDomain(),
-		Goals:         m.Goals.ToDomain(),
+		Coaches:       mapSlice[football.MatchCoachDetails](m.Coaches),
+		Players:       mapIndexed[football.MatchPlayerDetails](m.Players),
+		Staffs:        mapSlice[football.MatchStaffDetails](m.Staffs),
+		Goals:         mapIndexed[football.MatchGoalDetails](m.Goals),
 		Bookings:      m.Bookings.ToDomain(),
-		Substitutions: m.Substitutions.ToDomain(),
+		Substitutions: mapIndexed[football.MatchSubstitutionDetails](m.Substitutions),
 	}
 }
 
@@ -194,16 +168,6 @@ func (cr CoachResponse) ToDomain() football.MatchCoachDetails {
 }
 
 // ToDomain maps the response to its domain entity.
-func (cr CoachesResponse) ToDomain() []football.MatchCoachDetails {
-	coaches := make([]football.MatchCoachDetails, len(cr))
-	for i, coach := range cr {
-		coaches[i] = coach.ToDomain()
-	}
-
-	return coaches
-}
-
-// ToDomain maps the response to its domain entity.
 func (sr StaffResponse) ToDomain() football.MatchStaffDetails {
 	return football.MatchStaffDetails{
 		StaffID:     sr.IDStaff,
@@ -212,16 +176,6 @@ func (sr StaffResponse) ToDomain() football.MatchStaffDetails {
 		Name:        sr.Name.Value(),
 		Alias:       sr.Alias.Value(),
 	}
-}
-
-// ToDomain maps the response to its domain entity.
-func (sr StaffsResponse) ToDomain() []football.MatchStaffDetails {
-	staffs := make([]football.MatchStaffDetails, len(sr))
-	for i, staff := range sr {
-		staffs[i] = staff.ToDomain()
-	}
-
-	return staffs
 }
 
 // ToDomain maps the response to its domain entity.
@@ -249,16 +203,6 @@ func (pdr PlayerDetailResponse) ToDomain(order uint) football.MatchPlayerDetails
 }
 
 // ToDomain maps the response to its domain entity.
-func (pdr PlayersDetailResponse) ToDomain() []football.MatchPlayerDetails {
-	players := make([]football.MatchPlayerDetails, len(pdr))
-	for i, player := range pdr {
-		players[i] = player.ToDomain(uint(i))
-	}
-
-	return players
-}
-
-// ToDomain maps the response to its domain entity.
 func (gr GoalResponse) ToDomain(order uint) football.MatchGoalDetails {
 	return football.MatchGoalDetails{
 		TeamID:               stringToUint(gr.IDTeam),
@@ -269,16 +213,6 @@ func (gr GoalResponse) ToDomain(order uint) football.MatchGoalDetails {
 		Minute:               gr.Minute,
 		Period:               football.MatchPeriod(gr.Period),
 	}
-}
-
-// ToDomain maps the response to its domain entity.
-func (gr GoalsResponse) ToDomain() []football.MatchGoalDetails {
-	goals := make([]football.MatchGoalDetails, len(gr))
-	for i, goal := range gr {
-		goals[i] = goal.ToDomain(uint(i))
-	}
-
-	return goals
 }
 
 // ToDomain maps the response to its domain entity.
@@ -327,14 +261,4 @@ func (sr SubstitutionResponse) ToDomain(order uint) football.MatchSubstitutionDe
 		Reason:             football.SubstitutionReason(sr.Reason),
 		SubstitutePosition: football.PlayerPosition(sr.SubstitutePosition),
 	}
-}
-
-// ToDomain maps the response to its domain entity.
-func (sr SubstitutionsResponse) ToDomain() []football.MatchSubstitutionDetails {
-	substitutions := make([]football.MatchSubstitutionDetails, len(sr))
-	for i, substitution := range sr {
-		substitutions[i] = substitution.ToDomain(uint(i))
-	}
-
-	return substitutions
 }

@@ -3,6 +3,12 @@ package fifa
 import "fifa-dataset/pkg/football"
 
 type (
+	// TeamRefResponse is FIFA's minimal team reference ({ IdTeam }) used in
+	// season host teams and bracket winners.
+	TeamRefResponse struct {
+		IDTeam string `json:"IdTeam"`
+	}
+
 	// TeamResponse is FIFA's team payload.
 	TeamResponse struct {
 		Abbreviation    string          `json:"Abbreviation"`

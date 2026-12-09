@@ -18,9 +18,6 @@ type (
 		Height        uint            `json:"Height"`
 		Weight        uint            `json:"Weight"`
 	}
-
-	// RefereesResponse is a list of RefereeResponse.
-	RefereesResponse []RefereeResponse
 )
 
 // ToDomain maps the response to its domain entity.
@@ -35,14 +32,4 @@ func (rr RefereeResponse) ToDomain() football.Referee {
 		Height:          rr.Height,
 		Weight:          rr.Weight,
 	}
-}
-
-// ToDomain maps the response to its domain entity.
-func (rr RefereesResponse) ToDomain() []football.Referee {
-	referees := make([]football.Referee, len(rr))
-	for i, r := range rr {
-		referees[i] = r.ToDomain()
-	}
-
-	return referees
 }

@@ -18,9 +18,6 @@ type (
 		EndDate       time.Time       `json:"EndDate"`
 		SequenceOrder uint            `json:"SequenceOrder"`
 	}
-
-	// GroupsResponse is a list of GroupResponse.
-	GroupsResponse []GroupResponse
 )
 
 // ToDomain maps the response to its domain entity.
@@ -35,14 +32,4 @@ func (gr GroupResponse) ToDomain() football.Group {
 		EndDate:       gr.EndDate,
 		Order:         gr.SequenceOrder,
 	}
-}
-
-// ToDomain maps the response to its domain entity.
-func (gr GroupsResponse) ToDomain() []football.Group {
-	groups := make([]football.Group, len(gr))
-	for i, g := range gr {
-		groups[i] = g.ToDomain()
-	}
-
-	return groups
 }
