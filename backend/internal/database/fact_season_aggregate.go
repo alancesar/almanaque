@@ -138,44 +138,19 @@ func (p Postgres) ListTopScorers(ctx context.Context, seasonID uint) ([]football
 		return nil, err
 	}
 
-	playerIDs := make([]uint, len(rows))
-	teamIDs := make([]uint, len(rows))
-
-	for i, row := range rows {
-		playerIDs[i] = row.PlayerID
-		teamIDs[i] = row.TeamID
-	}
-
-	players, teams, err := p.hydratePlayersAndTeams(ctx, playerIDs, teamIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	scorers := make([]football.TopScorerEntry, len(rows))
-	for i, row := range rows {
-		scorers[i] = football.TopScorerEntry{
-			TopScorer: row.ToDomain(),
-			Player:    players[row.PlayerID],
-			Team:      teams[row.TeamID],
-		}
-	}
-
-	return scorers, nil
+	return hydratePlayerRankings(ctx, p, rows,
+		func(r entity.SeasonTopScorer) (uint, uint) { return r.PlayerID, r.TeamID },
+		func(r entity.SeasonTopScorer, pl football.Player, t football.Team) football.TopScorerEntry {
+			return football.TopScorerEntry{TopScorer: r.ToDomain(), Player: pl, Team: t}
+		})
 }
 
 // SaveTopScorers stores a season's scoring table in a single transaction; rows
 // already stored are updated.
 func (p Postgres) SaveTopScorers(ctx context.Context, scorers []football.TopScorer) error {
-	if len(scorers) == 0 {
-		return nil
-	}
-
-	rows := dedupeByKey(scorers, func(s football.TopScorer) seasonPlayerKey {
-		return seasonPlayerKey{seasonID: s.SeasonID, playerID: s.PlayerID}
-	}, entity.NewSeasonTopScorer)
-
-	return p.withTx(ctx, func(tx *sqlx.Tx) error {
-		return execBatch(ctx, tx, `
+	return savePlayerRankings(ctx, p, scorers, false,
+		func(s football.TopScorer) seasonPlayerKey { return seasonPlayerKeyOf(s.PlayerRanking) },
+		entity.NewSeasonTopScorer, `
 			INSERT INTO season_top_scorer (
 				season_id, player_id, team_id, rank, matches_played, minutes_played, goals, assists,
 				penalty_goals, attempts, attempts_on_target
@@ -187,8 +162,7 @@ func (p Postgres) SaveTopScorers(ctx context.Context, scorers []football.TopScor
 				team_id = EXCLUDED.team_id, rank = EXCLUDED.rank, matches_played = EXCLUDED.matches_played,
 				minutes_played = EXCLUDED.minutes_played, goals = EXCLUDED.goals, assists = EXCLUDED.assists,
 				penalty_goals = EXCLUDED.penalty_goals, attempts = EXCLUDED.attempts,
-				attempts_on_target = EXCLUDED.attempts_on_target`, rows)
-	})
+				attempts_on_target = EXCLUDED.attempts_on_target`)
 }
 
 // ListTopAssists returns a season's assists table, derived from match_assist
@@ -265,29 +239,11 @@ func (p Postgres) ListTopAssists(ctx context.Context, seasonID uint) ([]football
 		}
 	}
 
-	playerIDs := make([]uint, len(rows))
-	teamIDs := make([]uint, len(rows))
-
-	for i, row := range rows {
-		playerIDs[i] = row.PlayerID
-		teamIDs[i] = row.TeamID
-	}
-
-	players, teams, err := p.hydratePlayersAndTeams(ctx, playerIDs, teamIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	assists := make([]football.TopAssistEntry, len(rows))
-	for i, row := range rows {
-		assists[i] = football.TopAssistEntry{
-			TopAssist: row.ToDomain(),
-			Player:    players[row.PlayerID],
-			Team:      teams[row.TeamID],
-		}
-	}
-
-	return assists, nil
+	return hydratePlayerRankings(ctx, p, rows,
+		func(r entity.SeasonTopAssist) (uint, uint) { return r.PlayerID, r.TeamID },
+		func(r entity.SeasonTopAssist, pl football.Player, t football.Team) football.TopAssistEntry {
+			return football.TopAssistEntry{TopAssist: r.ToDomain(), Player: pl, Team: t}
+		})
 }
 
 // ListTopAttempts returns a season's attempts table by FIFA's rank, each line
@@ -299,49 +255,19 @@ func (p Postgres) ListTopAttempts(ctx context.Context, seasonID uint) ([]footbal
 		return nil, err
 	}
 
-	playerIDs := make([]uint, len(rows))
-	teamIDs := make([]uint, len(rows))
-
-	for i, row := range rows {
-		playerIDs[i] = row.PlayerID
-		teamIDs[i] = row.TeamID
-	}
-
-	players, teams, err := p.hydratePlayersAndTeams(ctx, playerIDs, teamIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	attempts := make([]football.TopAttemptEntry, len(rows))
-	for i, row := range rows {
-		attempts[i] = football.TopAttemptEntry{
-			TopAttempt: row.ToDomain(),
-			Player:     players[row.PlayerID],
-			Team:       teams[row.TeamID],
-		}
-	}
-
-	return attempts, nil
+	return hydratePlayerRankings(ctx, p, rows,
+		func(r entity.SeasonTopAttempt) (uint, uint) { return r.PlayerID, r.TeamID },
+		func(r entity.SeasonTopAttempt, pl football.Player, t football.Team) football.TopAttemptEntry {
+			return football.TopAttemptEntry{TopAttempt: r.ToDomain(), Player: pl, Team: t}
+		})
 }
 
 // SaveTopAttempts stores a season's attempts table in a single transaction;
 // rows for IDs missing from player are skipped and existing rows are updated.
 func (p Postgres) SaveTopAttempts(ctx context.Context, attempts []football.TopAttempt) error {
-	if len(attempts) == 0 {
-		return nil
-	}
-
-	filtered, err := filterKnownPlayers(ctx, p, attempts, func(a football.TopAttempt) uint { return a.PlayerID })
-	if err != nil || len(filtered) == 0 {
-		return err
-	}
-
-	rows := dedupeByKey(filtered, func(a football.TopAttempt) seasonPlayerKey {
-		return seasonPlayerKey{seasonID: a.SeasonID, playerID: a.PlayerID}
-	}, entity.NewSeasonTopAttempt)
-
-	return p.withTx(ctx, func(tx *sqlx.Tx) error {
-		return execBatch(ctx, tx, `
+	return savePlayerRankings(ctx, p, attempts, true,
+		func(a football.TopAttempt) seasonPlayerKey { return seasonPlayerKeyOf(a.PlayerRanking) },
+		entity.NewSeasonTopAttempt, `
 			INSERT INTO season_top_attempt (
 				season_id, player_id, team_id, rank, matches_played, minutes_played, attempts,
 				attempts_on_target, attempts_off_target, attempts_woodwork, attempts_blocked
@@ -355,8 +281,7 @@ func (p Postgres) SaveTopAttempts(ctx context.Context, attempts []football.TopAt
 				attempts_on_target = EXCLUDED.attempts_on_target,
 				attempts_off_target = EXCLUDED.attempts_off_target,
 				attempts_woodwork = EXCLUDED.attempts_woodwork,
-				attempts_blocked = EXCLUDED.attempts_blocked`, rows)
-	})
+				attempts_blocked = EXCLUDED.attempts_blocked`)
 }
 
 // ListTopCards returns a season's disciplinary cards table by FIFA's rank,
@@ -370,50 +295,20 @@ func (p Postgres) ListTopCards(ctx context.Context, seasonID uint) ([]football.T
 		return nil, err
 	}
 
-	playerIDs := make([]uint, len(rows))
-	teamIDs := make([]uint, len(rows))
-
-	for i, row := range rows {
-		playerIDs[i] = row.PlayerID
-		teamIDs[i] = row.TeamID
-	}
-
-	players, teams, err := p.hydratePlayersAndTeams(ctx, playerIDs, teamIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	cards := make([]football.TopCardEntry, len(rows))
-	for i, row := range rows {
-		cards[i] = football.TopCardEntry{
-			TopCard: row.ToDomain(),
-			Player:  players[row.PlayerID],
-			Team:    teams[row.TeamID],
-		}
-	}
-
-	return cards, nil
+	return hydratePlayerRankings(ctx, p, rows,
+		func(r entity.SeasonTopCard) (uint, uint) { return r.PlayerID, r.TeamID },
+		func(r entity.SeasonTopCard, pl football.Player, t football.Team) football.TopCardEntry {
+			return football.TopCardEntry{TopCard: r.ToDomain(), Player: pl, Team: t}
+		})
 }
 
 // SaveTopCards stores a season's disciplinary cards table in a single
 // transaction; rows for non-player IDs (such as booked coaches in 2026) are
 // skipped so the player FK is never violated, and existing rows are updated.
 func (p Postgres) SaveTopCards(ctx context.Context, cards []football.TopCard) error {
-	if len(cards) == 0 {
-		return nil
-	}
-
-	filtered, err := filterKnownPlayers(ctx, p, cards, func(c football.TopCard) uint { return c.PlayerID })
-	if err != nil || len(filtered) == 0 {
-		return err
-	}
-
-	rows := dedupeByKey(filtered, func(c football.TopCard) seasonPlayerKey {
-		return seasonPlayerKey{seasonID: c.SeasonID, playerID: c.PlayerID}
-	}, entity.NewSeasonTopCard)
-
-	return p.withTx(ctx, func(tx *sqlx.Tx) error {
-		return execBatch(ctx, tx, `
+	return savePlayerRankings(ctx, p, cards, true,
+		func(c football.TopCard) seasonPlayerKey { return seasonPlayerKeyOf(c.PlayerRanking) },
+		entity.NewSeasonTopCard, `
 			INSERT INTO season_top_card (
 				season_id, player_id, team_id, rank, matches_played, minutes_played, yellow_cards,
 				double_yellow_cards, red_cards, fouls_committed, fouls_suffered
@@ -425,8 +320,7 @@ func (p Postgres) SaveTopCards(ctx context.Context, cards []football.TopCard) er
 				team_id = EXCLUDED.team_id, rank = EXCLUDED.rank, matches_played = EXCLUDED.matches_played,
 				minutes_played = EXCLUDED.minutes_played, yellow_cards = EXCLUDED.yellow_cards,
 				double_yellow_cards = EXCLUDED.double_yellow_cards, red_cards = EXCLUDED.red_cards,
-				fouls_committed = EXCLUDED.fouls_committed, fouls_suffered = EXCLUDED.fouls_suffered`, rows)
-	})
+				fouls_committed = EXCLUDED.fouls_committed, fouls_suffered = EXCLUDED.fouls_suffered`)
 }
 
 // ListTopSavers returns a season's goalkeeper saves table by FIFA's rank, each
@@ -440,50 +334,20 @@ func (p Postgres) ListTopSavers(ctx context.Context, seasonID uint) ([]football.
 		return nil, err
 	}
 
-	playerIDs := make([]uint, len(rows))
-	teamIDs := make([]uint, len(rows))
-
-	for i, row := range rows {
-		playerIDs[i] = row.PlayerID
-		teamIDs[i] = row.TeamID
-	}
-
-	players, teams, err := p.hydratePlayersAndTeams(ctx, playerIDs, teamIDs)
-	if err != nil {
-		return nil, err
-	}
-
-	savers := make([]football.TopSaverEntry, len(rows))
-	for i, row := range rows {
-		savers[i] = football.TopSaverEntry{
-			TopSaver: row.ToDomain(),
-			Player:   players[row.PlayerID],
-			Team:     teams[row.TeamID],
-		}
-	}
-
-	return savers, nil
+	return hydratePlayerRankings(ctx, p, rows,
+		func(r entity.SeasonTopSaver) (uint, uint) { return r.PlayerID, r.TeamID },
+		func(r entity.SeasonTopSaver, pl football.Player, t football.Team) football.TopSaverEntry {
+			return football.TopSaverEntry{TopSaver: r.ToDomain(), Player: pl, Team: t}
+		})
 }
 
 // SaveTopSavers stores a season's goalkeeper saves table in a single
 // transaction; rows for IDs missing from player are skipped and existing rows
 // are updated.
 func (p Postgres) SaveTopSavers(ctx context.Context, savers []football.TopSaver) error {
-	if len(savers) == 0 {
-		return nil
-	}
-
-	filtered, err := filterKnownPlayers(ctx, p, savers, func(s football.TopSaver) uint { return s.PlayerID })
-	if err != nil || len(filtered) == 0 {
-		return err
-	}
-
-	rows := dedupeByKey(filtered, func(s football.TopSaver) seasonPlayerKey {
-		return seasonPlayerKey{seasonID: s.SeasonID, playerID: s.PlayerID}
-	}, entity.NewSeasonTopSaver)
-
-	return p.withTx(ctx, func(tx *sqlx.Tx) error {
-		return execBatch(ctx, tx, `
+	return savePlayerRankings(ctx, p, savers, true,
+		func(s football.TopSaver) seasonPlayerKey { return seasonPlayerKeyOf(s.PlayerRanking) },
+		entity.NewSeasonTopSaver, `
 			INSERT INTO season_top_saver (
 				season_id, player_id, team_id, rank, matches_played, minutes_played, saves, saves_rate
 			) VALUES (
@@ -492,8 +356,7 @@ func (p Postgres) SaveTopSavers(ctx context.Context, savers []football.TopSaver)
 			ON CONFLICT (season_id, player_id) DO UPDATE SET
 				team_id = EXCLUDED.team_id, rank = EXCLUDED.rank, matches_played = EXCLUDED.matches_played,
 				minutes_played = EXCLUDED.minutes_played, saves = EXCLUDED.saves,
-				saves_rate = EXCLUDED.saves_rate`, rows)
-	})
+				saves_rate = EXCLUDED.saves_rate`)
 }
 
 func (p Postgres) hydratePlayersAndTeams(
@@ -511,6 +374,69 @@ func (p Postgres) hydratePlayersAndTeams(
 	}
 
 	return players, teams, nil
+}
+
+func seasonPlayerKeyOf(r football.PlayerRanking) seasonPlayerKey {
+	return seasonPlayerKey{seasonID: r.SeasonID, playerID: r.PlayerID}
+}
+
+func hydratePlayerRankings[Row, Entry any](
+	ctx context.Context,
+	p Postgres,
+	rows []Row,
+	idsFn func(Row) (uint, uint),
+	buildFn func(Row, football.Player, football.Team) Entry,
+) ([]Entry, error) {
+	playerIDs := make([]uint, len(rows))
+	teamIDs := make([]uint, len(rows))
+
+	for i, row := range rows {
+		playerIDs[i], teamIDs[i] = idsFn(row)
+	}
+
+	players, teams, err := p.hydratePlayersAndTeams(ctx, playerIDs, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]Entry, len(rows))
+	for i, row := range rows {
+		playerID, teamID := idsFn(row)
+		entries[i] = buildFn(row, players[playerID], teams[teamID])
+	}
+
+	return entries, nil
+}
+
+func savePlayerRankings[In, Row any](
+	ctx context.Context,
+	p Postgres,
+	items []In,
+	filterPlayers bool,
+	keyFn func(In) seasonPlayerKey,
+	mapFn func(In) Row,
+	query string,
+) error {
+	if len(items) == 0 {
+		return nil
+	}
+
+	if filterPlayers {
+		var err error
+
+		items, err = filterKnownPlayers(ctx, p, items, func(item In) uint {
+			return keyFn(item).playerID
+		})
+		if err != nil || len(items) == 0 {
+			return err
+		}
+	}
+
+	rows := dedupeByKey(items, keyFn, mapFn)
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, query, rows)
+	})
 }
 
 // filterKnownPlayers keeps only items whose player ID exists in the player

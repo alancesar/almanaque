@@ -368,7 +368,7 @@ function HeadToHeadContent({
     const stored = competitionsQuery.data ?? []
     const matching = stored.filter(
       (c) =>
-        (!matchupGender || (c.Gender !== 1 && c.Gender !== 2) || c.Gender === matchupGender) &&
+        (!matchupGender || (c.gender !== 1 && c.gender !== 2) || c.gender === matchupGender) &&
         (!matchupAgeType || !c.age_type || c.age_type === matchupAgeType),
     )
     const map = new Map<number, string>()

@@ -34,8 +34,7 @@ type (
 		MatchStatus              string         `db:"match_status"`
 		ResultType               string         `db:"result_type"`
 		MatchNumber              uint           `db:"match_number"`
-		CreatedAt                time.Time      `db:"created_at"`
-		UpdatedAt                time.Time      `db:"updated_at"`
+		Timestamps
 	}
 )
 

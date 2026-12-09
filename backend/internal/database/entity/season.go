@@ -2,7 +2,6 @@ package entity
 
 import (
 	"database/sql"
-	"time"
 
 	"fifa-dataset/pkg/football"
 )
@@ -18,8 +17,7 @@ type (
 		EndDate       sql.NullTime `db:"end_date"`
 		// ChampionTeamID is invalid until the season's winner is known.
 		ChampionTeamID sql.NullInt64 `db:"champion_team_id"`
-		CreatedAt      time.Time     `db:"created_at"`
-		UpdatedAt      time.Time     `db:"updated_at"`
+		Timestamps
 	}
 )
 

@@ -28,19 +28,13 @@ type (
 
 	// MatchPenalty is one penalty kick, in play or in a shootout.
 	MatchPenalty struct {
-		EventID uint `json:"event_id"`
-		// Order is the kick's 0-based position among the match's penalties,
-		// in the order they were taken. Minutes repeat during a shootout, so
-		// this is the only reliable kick order.
-		Order    uint `json:"order"`
-		TeamID   uint `json:"team_id"`
+		MatchEvent
+		EventID  uint `json:"event_id"`
 		PlayerID uint `json:"player_id"`
 		// GoalkeeperID is nil when FIFA did not record who faced the kick,
 		// as on matches from before the 2000s.
 		GoalkeeperID *uint          `json:"goalkeeper_id"`
 		Outcome      PenaltyOutcome `json:"outcome"`
-		Minute       string         `json:"minute"`
-		Period       MatchPeriod    `json:"period"`
 		// ShootoutScore is the shootout score right after this kick. It stays
 		// 0-0 for kicks taken in play.
 		ShootoutScore Score `json:"shootout_score"`

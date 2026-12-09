@@ -109,56 +109,49 @@ type (
 		Alias       string `json:"alias"`
 	}
 
+	// MatchEvent holds the team, sequence order, minute and period common to
+	// match events (goals, bookings, substitutions and penalty kicks).
+	MatchEvent struct {
+		TeamID uint `json:"team_id"`
+		// Order is the event's 0-based position in FIFA's array. FIFA gives
+		// team-sheet events no ID and minutes repeat during shootouts, so
+		// Order is the reliable way to tell events apart.
+		Order  uint        `json:"order"`
+		Minute string      `json:"minute"`
+		Period MatchPeriod `json:"period"`
+	}
+
 	// MatchGoalDetails is a goal scored in a match: who scored it, who assisted and
 	// when.
 	MatchGoalDetails struct {
-		TeamID   uint `json:"team_id"`
-		PlayerID uint `json:"player_id"`
-		// Order is the goal's 0-based position in FIFA's per-team Goals array.
-		// FIFA gives goals no ID, and a player can score more than once, so
-		// this is the only reliable way to tell two of a player's goals apart.
-		Order uint     `json:"order"`
-		Type  GoalType `json:"type"`
+		MatchEvent
+		PlayerID uint     `json:"player_id"`
+		Type     GoalType `json:"type"`
 		// ConcededGoalkeeperID is the goalkeeper who conceded the goal. It
 		// comes from FIFA's IdAssistPlayer, which in 2022 holds the beaten
 		// goalkeeper (not an assister) and in 2026 is null. Real assists are
 		// MatchAssist.
-		ConcededGoalkeeperID *uint       `json:"conceded_goalkeeper_id"`
-		Minute               string      `json:"minute"`
-		Period               MatchPeriod `json:"period"`
+		ConcededGoalkeeperID *uint `json:"conceded_goalkeeper_id"`
 	}
 
 	// MatchBookingDetails is a card shown during a match, to a player, a coach or a
 	// member of staff.
 	MatchBookingDetails struct {
-		TeamID   uint  `json:"team_id"`
-		PlayerID *uint `json:"player_id"`
-		// Order is the booking's 0-based position in FIFA's per-team Bookings
-		// array. FIFA gives bookings no ID, and a player can be booked twice
-		// (yellow then second-yellow), so this is the only reliable way to
-		// tell two of a player's bookings apart.
-		Order   uint        `json:"order"`
-		CoachID *uint       `json:"coach_id"`
-		StaffID *uint       `json:"staff_id"`
-		Card    CardType    `json:"card"`
-		Minute  string      `json:"minute"`
-		Period  MatchPeriod `json:"period"`
+		MatchEvent
+		PlayerID *uint    `json:"player_id"`
+		CoachID  *uint    `json:"coach_id"`
+		StaffID  *uint    `json:"staff_id"`
+		Card     CardType `json:"card"`
 	}
 
 	// MatchSubstitutionDetails is a substitution made during a match.
 	MatchSubstitutionDetails struct {
-		TeamID      uint `json:"team_id"`
+		MatchEvent
 		PlayerOffID uint `json:"player_off_id"`
 		// PlayerOnID is nil for a handful of old matches where FIFA never
 		// recorded who came on.
-		PlayerOnID *uint `json:"player_on_id"`
-		// Order is the substitution's 0-based position in FIFA's per-team
-		// Substitutions array. FIFA gives substitutions no ID, so this is the
-		// only reliable way to tell separate substitutions apart.
-		Order  uint               `json:"order"`
-		Minute string             `json:"minute"`
-		Period MatchPeriod        `json:"period"`
-		Reason SubstitutionReason `json:"reason"`
+		PlayerOnID *uint              `json:"player_on_id"`
+		Reason     SubstitutionReason `json:"reason"`
 		// SubstitutePosition is where the incoming player lines up. FIFA's
 		// numbering for this field matches PlayerPosition exactly.
 		SubstitutePosition PlayerPosition `json:"substitute_position"`

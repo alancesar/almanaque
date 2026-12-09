@@ -57,14 +57,16 @@ func TestClient_GetMatchTimeline(t *testing.T) {
 	}
 
 	assertEqual(t, got.Penalties[0], football.MatchPenalty{
+		MatchEvent: football.MatchEvent{
+			TeamID: 43922,
+			Order:  0,
+			Minute: "23'",
+			Period: football.FirstHalf,
+		},
 		EventID:      18191500000354,
-		Order:        0,
-		TeamID:       43922,
 		PlayerID:     229397,
 		GoalkeeperID: new(uint(297105)),
 		Outcome:      football.PenaltyOutcomeScored,
-		Minute:       "23'",
-		Period:       football.FirstHalf,
 	})
 
 	// 2022 shape: the assist event's IDSubPlayer is the scorer, and the goal

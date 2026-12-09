@@ -2,7 +2,6 @@ package entity
 
 import (
 	"database/sql"
-	"time"
 
 	"fifa-dataset/pkg/football"
 )
@@ -18,8 +17,7 @@ type (
 		StartDate     sql.NullTime `db:"start_date"`
 		EndDate       sql.NullTime `db:"end_date"`
 		Order         uint         `db:"order"`
-		CreatedAt     time.Time    `db:"created_at"`
-		UpdatedAt     time.Time    `db:"updated_at"`
+		Timestamps
 	}
 )
 

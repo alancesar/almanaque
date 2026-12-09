@@ -2,7 +2,6 @@ package entity
 
 import (
 	"database/sql"
-	"time"
 
 	"fifa-dataset/pkg/football"
 )
@@ -15,8 +14,7 @@ type (
 		Name      string        `db:"name"`
 		CityID    sql.NullInt64 `db:"city_id"`
 		StadiumMetadata
-		CreatedAt time.Time `db:"created_at"`
-		UpdatedAt time.Time `db:"updated_at"`
+		Timestamps
 	}
 )
 

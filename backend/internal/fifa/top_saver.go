@@ -14,12 +14,7 @@ type (
 // ToDomain maps the response entry to its domain entity.
 func (tr TopSaverResponse) ToDomain(seasonID uint) football.TopSaver {
 	return football.TopSaver{
-		SeasonID:      seasonID,
-		PlayerID:      stringToUint(tr.PlayerInfo.IDPlayer),
-		TeamID:        stringToUint(tr.PlayerInfo.IDTeam),
-		Rank:          tr.Rank,
-		MatchesPlayed: tr.MatchesPlayed,
-		MinutesPlayed: tr.ActualMinutesPlayed,
+		PlayerRanking: tr.toRanking(seasonID),
 		Saves:         tr.Saves,
 		SavesRate:     tr.SavesRate,
 	}

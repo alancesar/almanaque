@@ -59,14 +59,14 @@ func TestMatchDetails_OwnGoalRoundTrip(t *testing.T) {
 			// GetMatchDetails reports a match with no players as not found.
 			Players: []football.MatchPlayerDetails{{PlayerID: homeGoal, Order: 0}},
 			Goals: []football.MatchGoalDetails{
-				{TeamID: homeID, PlayerID: homeGoal, Order: 0, Type: football.GoalTypeGoal, Minute: "10'", Period: football.FirstHalf},
+				{MatchEvent: football.MatchEvent{TeamID: homeID, Order: 0, Minute: "10'", Period: football.FirstHalf}, PlayerID: homeGoal, Type: football.GoalTypeGoal},
 			},
 		},
 		AwayTeam: football.TeamSheet{
 			TeamID: awayID,
 			Goals: []football.MatchGoalDetails{
-				{TeamID: awayID, PlayerID: awayGoal, Order: 0, Type: football.GoalTypeGoal, Minute: "20'", Period: football.FirstHalf},
-				{TeamID: homeID, PlayerID: ownGoal, Order: 1, Type: football.GoalTypeOwn, Minute: "30'", Period: football.FirstHalf},
+				{MatchEvent: football.MatchEvent{TeamID: awayID, Order: 0, Minute: "20'", Period: football.FirstHalf}, PlayerID: awayGoal, Type: football.GoalTypeGoal},
+				{MatchEvent: football.MatchEvent{TeamID: homeID, Order: 1, Minute: "30'", Period: football.FirstHalf}, PlayerID: ownGoal, Type: football.GoalTypeOwn},
 			},
 		},
 	}

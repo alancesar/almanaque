@@ -1,20 +1,15 @@
 package entity
 
-import (
-	"time"
-
-	"fifa-dataset/pkg/football"
-)
+import "fifa-dataset/pkg/football"
 
 type (
 	// Confederation is the database row of the confederation table.
 	Confederation struct {
-		ConfederationCode string    `db:"confederation_code"`
-		Name              string    `db:"name"`
-		Acronym           string    `db:"acronym"`
-		CountryCode       string    `db:"country_code"`
-		CreatedAt         time.Time `db:"created_at"`
-		UpdatedAt         time.Time `db:"updated_at"`
+		ConfederationCode string `db:"confederation_code"`
+		Name              string `db:"name"`
+		Acronym           string `db:"acronym"`
+		CountryCode       string `db:"country_code"`
+		Timestamps
 	}
 )
 

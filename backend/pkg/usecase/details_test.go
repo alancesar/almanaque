@@ -135,7 +135,7 @@ func TestSaveMatchDetails_RollbackOnFailure(t *testing.T) {
 		HomeTeam: football.TeamSheet{
 			TeamID:  43922,
 			Players: []football.MatchPlayerDetails{{PlayerID: 1, Order: 0}},
-			Goals:   []football.MatchGoalDetails{{PlayerID: 999999, TeamID: 43922, Order: 0}},
+			Goals:   []football.MatchGoalDetails{{MatchEvent: football.MatchEvent{TeamID: 43922, Order: 0}, PlayerID: 999999}},
 		},
 		AwayTeam: football.TeamSheet{TeamID: 43976},
 	}

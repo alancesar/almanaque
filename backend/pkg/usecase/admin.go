@@ -70,12 +70,9 @@ func (uc ListAvailableCompetitions) Execute(ctx context.Context) ([]football.Ava
 	for i, c := range catalog {
 		summary, ok := byID[c.CompetitionID]
 		available[i] = football.AvailableCompetition{
-			CompetitionID: c.CompetitionID,
-			Name:          c.Name,
-			Gender:        c.Gender,
-			AgeType:       c.AgeType,
-			Ingested:      ok,
-			Seasons:       summary.Seasons,
+			Competition: c,
+			Ingested:    ok,
+			Seasons:     summary.Seasons,
 		}
 	}
 

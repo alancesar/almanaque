@@ -61,12 +61,14 @@ func TestMatchTimeline_RoundTrip(t *testing.T) {
 		MatchKey: key,
 		Penalties: []football.MatchPenalty{
 			{
-				EventID: 12, Order: 1, TeamID: awayID, PlayerID: taker, Outcome: football.PenaltyOutcomeSaved,
-				Minute: "120'", Period: football.PenaltyShootout, ShootoutScore: football.Score{Home: 1, Away: 0},
+				MatchEvent: football.MatchEvent{TeamID: awayID, Order: 1, Minute: "120'", Period: football.PenaltyShootout},
+				EventID:    12, PlayerID: taker, Outcome: football.PenaltyOutcomeSaved,
+				ShootoutScore: football.Score{Home: 1, Away: 0},
 			},
 			{
-				EventID: 11, Order: 0, TeamID: homeID, PlayerID: taker, GoalkeeperID: &keeperID,
-				Outcome: football.PenaltyOutcomeScored, Minute: "120'", Period: football.PenaltyShootout,
+				MatchEvent: football.MatchEvent{TeamID: homeID, Order: 0, Minute: "120'", Period: football.PenaltyShootout},
+				EventID:    11, PlayerID: taker, GoalkeeperID: &keeperID,
+				Outcome:       football.PenaltyOutcomeScored,
 				ShootoutScore: football.Score{Home: 1, Away: 0},
 			},
 		},

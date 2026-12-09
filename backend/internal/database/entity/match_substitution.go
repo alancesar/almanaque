@@ -40,12 +40,14 @@ func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetai
 // ToDomain maps the database row back to its domain entity.
 func (ms MatchSubstitution) ToDomain() football.MatchSubstitutionDetails {
 	return football.MatchSubstitutionDetails{
-		TeamID:             ms.TeamID,
+		MatchEvent: football.MatchEvent{
+			TeamID: ms.TeamID,
+			Order:  ms.Order,
+			Minute: ms.Minute,
+			Period: football.ParseMatchPeriod(ms.Period),
+		},
 		PlayerOffID:        ms.PlayerOffID,
 		PlayerOnID:         uintPtr(ms.PlayerOnID),
-		Order:              ms.Order,
-		Minute:             ms.Minute,
-		Period:             football.ParseMatchPeriod(ms.Period),
 		Reason:             football.ParseSubstitutionReason(ms.Reason),
 		SubstitutePosition: football.ParsePlayerPosition(ms.SubstitutePosition),
 	}

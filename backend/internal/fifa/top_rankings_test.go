@@ -23,12 +23,14 @@ func TestClient_GetTopAttempts(t *testing.T) {
 	}
 
 	assertEqual(t, got[0], football.TopAttempt{
-		SeasonID:          255711,
-		PlayerID:          229397,
-		TeamID:            43922,
-		Rank:              1,
-		MatchesPlayed:     7,
-		MinutesPlayed:     690,
+		PlayerRanking: football.PlayerRanking{
+			SeasonID:      255711,
+			PlayerID:      229397,
+			TeamID:        43922,
+			Rank:          1,
+			MatchesPlayed: 7,
+			MinutesPlayed: 690,
+		},
 		Attempts:          32,
 		AttemptsOnTarget:  19,
 		AttemptsOffTarget: 10,
@@ -52,12 +54,14 @@ func TestClient_GetTopCards(t *testing.T) {
 	}
 
 	assertEqual(t, got[0], football.TopCard{
-		SeasonID:          255711,
-		PlayerID:          299601,
-		TeamID:            43974,
-		Rank:              1,
-		MatchesPlayed:     2,
-		MinutesPlayed:     180,
+		PlayerRanking: football.PlayerRanking{
+			SeasonID:      255711,
+			PlayerID:      299601,
+			TeamID:        43974,
+			Rank:          1,
+			MatchesPlayed: 2,
+			MinutesPlayed: 180,
+		},
 		YellowCards:       0,
 		DoubleYellowCards: 0,
 		RedCards:          1,
@@ -81,14 +85,16 @@ func TestClient_GetTopSavers(t *testing.T) {
 	}
 
 	assertEqual(t, got[0], football.TopSaver{
-		SeasonID:      255711,
-		PlayerID:      269746,
-		TeamID:        43962,
-		Rank:          1,
-		MatchesPlayed: 4,
-		MinutesPlayed: 360,
-		Saves:         25,
-		SavesRate:     83.3,
+		PlayerRanking: football.PlayerRanking{
+			SeasonID:      255711,
+			PlayerID:      269746,
+			TeamID:        43962,
+			Rank:          1,
+			MatchesPlayed: 4,
+			MinutesPlayed: 360,
+		},
+		Saves:     25,
+		SavesRate: 83.3,
 	})
 }
 

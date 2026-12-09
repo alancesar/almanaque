@@ -202,7 +202,7 @@ no officials assigned yet), team `1903518` (América), match `400128145`
 ## Known Gaps
 
 - Stale JSON tags in `pkg/football`: `Squad.TeamID` is tagged `squad_id`,
-  `Player.Weight` is tagged `width`, `Competition.Gender` has no tag.
+  `Player.Weight` is tagged `width`.
 
 ## Commits
 

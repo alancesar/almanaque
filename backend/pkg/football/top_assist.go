@@ -5,14 +5,9 @@ type (
 	// ingested match timeline assists (falling back to FIFA's scoring table for
 	// editions without timeline assist events).
 	TopAssist struct {
-		SeasonID      uint `json:"season_id"`
-		PlayerID      uint `json:"player_id"`
-		TeamID        uint `json:"team_id"`
-		Rank          uint `json:"rank"`
-		MatchesPlayed uint `json:"matches_played"`
-		MinutesPlayed uint `json:"minutes_played"`
-		Goals         uint `json:"goals"`
-		Assists       uint `json:"assists"`
+		PlayerRanking
+		Goals   uint `json:"goals"`
+		Assists uint `json:"assists"`
 	}
 
 	// TopAssistEntry is a TopAssist with the player and team it names, for

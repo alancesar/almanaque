@@ -105,14 +105,16 @@ func (er MatchTimelineEventResponse) penaltyOutcome() football.PenaltyOutcome {
 
 func (er MatchTimelineEventResponse) toPenalty(order uint, outcome football.PenaltyOutcome) football.MatchPenalty {
 	return football.MatchPenalty{
+		MatchEvent: football.MatchEvent{
+			TeamID: stringPtrToUint(er.IDTeam),
+			Order:  order,
+			Minute: er.MatchMinute,
+			Period: football.MatchPeriod(er.Period),
+		},
 		EventID:      stringToUint(er.EventID),
-		Order:        order,
-		TeamID:       stringPtrToUint(er.IDTeam),
 		PlayerID:     stringPtrToUint(er.IDPlayer),
 		GoalkeeperID: stringPtrToUintPtr(er.IDSubPlayer),
 		Outcome:      outcome,
-		Minute:       er.MatchMinute,
-		Period:       football.MatchPeriod(er.Period),
 		ShootoutScore: football.Score{
 			Home: er.HomePenaltyGoals,
 			Away: er.AwayPenaltyGoals,

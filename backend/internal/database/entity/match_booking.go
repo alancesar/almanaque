@@ -36,13 +36,15 @@ func NewMatchBooking(key MatchDetailsKey, b football.MatchBookingDetails) MatchB
 // ToDomain maps the database row back to its domain entity.
 func (mb MatchBooking) ToDomain() football.MatchBookingDetails {
 	return football.MatchBookingDetails{
-		TeamID:   mb.TeamID,
+		MatchEvent: football.MatchEvent{
+			TeamID: mb.TeamID,
+			Order:  mb.Order,
+			Minute: mb.Minute,
+			Period: football.ParseMatchPeriod(mb.Period),
+		},
 		PlayerID: uintPtr(mb.PlayerID),
-		Order:    mb.Order,
 		CoachID:  nil,
 		StaffID:  nil,
 		Card:     football.ParseCardType(mb.Card),
-		Minute:   mb.Minute,
-		Period:   football.ParseMatchPeriod(mb.Period),
 	}
 }

@@ -71,12 +71,14 @@ func TestClient_GetTopScorers(t *testing.T) {
 
 	// Mbappé, 8 goals and 2 assists: FIFA counts none of the shootout kicks.
 	assertEqual(t, got[0], football.TopScorer{
-		SeasonID:         255711,
-		PlayerID:         389867,
-		TeamID:           43946,
-		Rank:             1,
-		MatchesPlayed:    7,
-		MinutesPlayed:    597,
+		PlayerRanking: football.PlayerRanking{
+			SeasonID:      255711,
+			PlayerID:      389867,
+			TeamID:        43946,
+			Rank:          1,
+			MatchesPlayed: 7,
+			MinutesPlayed: 597,
+		},
 		Goals:            8,
 		Assists:          2,
 		PenaltyGoals:     2,

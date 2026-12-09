@@ -2,7 +2,6 @@ package entity
 
 import (
 	"database/sql"
-	"time"
 
 	"fifa-dataset/pkg/football"
 )
@@ -18,8 +17,7 @@ type (
 		Role            string       `db:"role"`
 		Height          uint         `db:"height"`
 		Weight          uint         `db:"weight"`
-		CreatedAt       time.Time    `db:"created_at"`
-		UpdatedAt       time.Time    `db:"updated_at"`
+		Timestamps
 	}
 )
 
