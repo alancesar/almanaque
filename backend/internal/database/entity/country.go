@@ -1,21 +1,16 @@
 package entity
 
-import (
-	"time"
-
-	"fifa-dataset/pkg/football"
-)
+import "fifa-dataset/pkg/football"
 
 type (
 	// Country is the database row of the country table.
 	Country struct {
-		CountryCode string    `db:"country_code"`
-		Name        string    `db:"name"`
-		Alias       string    `db:"alias"`
-		ISO2Code    string    `db:"iso2_code"`
-		ISO3Code    string    `db:"iso3_code"`
-		CreatedAt   time.Time `db:"created_at"`
-		UpdatedAt   time.Time `db:"updated_at"`
+		CountryCode string `db:"country_code"`
+		Name        string `db:"name"`
+		Alias       string `db:"alias"`
+		ISO2Code    string `db:"iso2_code"`
+		ISO3Code    string `db:"iso3_code"`
+		Timestamps
 	}
 )
 

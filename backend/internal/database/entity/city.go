@@ -1,19 +1,14 @@
 package entity
 
-import (
-	"time"
-
-	"fifa-dataset/pkg/football"
-)
+import "fifa-dataset/pkg/football"
 
 type (
 	// City is the database row of the city table.
 	City struct {
-		CityID      uint      `db:"city_id"`
-		Name        string    `db:"name"`
-		CountryCode string    `db:"country_code"`
-		CreatedAt   time.Time `db:"created_at"`
-		UpdatedAt   time.Time `db:"updated_at"`
+		CityID      uint   `db:"city_id"`
+		Name        string `db:"name"`
+		CountryCode string `db:"country_code"`
+		Timestamps
 	}
 )
 

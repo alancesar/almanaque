@@ -1,20 +1,15 @@
 package entity
 
-import (
-	"time"
-
-	"fifa-dataset/pkg/football"
-)
+import "fifa-dataset/pkg/football"
 
 type (
 	// Competition is the database row of the competition table.
 	Competition struct {
-		CompetitionID uint      `db:"competition_id"`
-		Name          string    `db:"name"`
-		Gender        string    `db:"gender"`
-		AgeType       string    `db:"age_type"`
-		CreatedAt     time.Time `db:"created_at"`
-		UpdatedAt     time.Time `db:"updated_at"`
+		CompetitionID uint   `db:"competition_id"`
+		Name          string `db:"name"`
+		Gender        string `db:"gender"`
+		AgeType       string `db:"age_type"`
+		Timestamps
 	}
 )
 

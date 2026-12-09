@@ -2,7 +2,6 @@ package entity
 
 import (
 	"database/sql"
-	"time"
 
 	"fifa-dataset/pkg/football"
 )
@@ -16,8 +15,7 @@ type (
 		BirthDate sql.NullTime `db:"birth_date"`
 		Weight    float64      `db:"weight"`
 		Height    float64      `db:"height"`
-		CreatedAt time.Time    `db:"created_at"`
-		UpdatedAt time.Time    `db:"updated_at"`
+		Timestamps
 	}
 )
 
