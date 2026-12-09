@@ -247,7 +247,7 @@ season `255711`):
       routes, plus the three pages. Estádios has no capacity/photo (FIFA
       returns them `null`; marked "2ª fonte")
 - [x] Pick and integrate the secondary source for stadiums: `stadium_metadata`
-      table seeded in `backend/migrations/2_stadium_metadata.up.sql` with all
+      table seeded in `backend/migrations/02_stadium_metadata.sql` with all
       214 World Cup stadiums (1930–2026) cross-referenced from
       `openfootball/worldcup` (2014–2026 capacities and coordinates) and
       Wikidata/Wikipedia/Wikimedia Commons (historical 1930–2010 venues,

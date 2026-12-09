@@ -1,10 +1,10 @@
 -- Curated stadium attributes that FIFA's API returns as null across every
 -- World Cup season (capacity, opening year, coordinates and photo).
 --
--- Kept in a table of its own without a foreign key to stadium so
--- golang-migrate can seed it before FIFA ingestion populates stadium, and so
--- fresh databases and integration tests retain the data without re-applying a
--- manual UPDATE patch.
+-- Kept in a table of its own without a foreign key to stadium so Postgres's
+-- docker-entrypoint-initdb.d can seed it before FIFA ingestion populates
+-- stadium, and so fresh databases and integration tests retain the data
+-- without re-applying a manual UPDATE patch.
 --
 -- Sources: openfootball/worldcup (2014-2026 tournament capacities and
 -- coordinates) and Wikidata / Wikipedia / Wikimedia Commons (1930-2010 venues,

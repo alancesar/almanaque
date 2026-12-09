@@ -5,12 +5,13 @@ import (
 	"context"
 	"embed"
 	"fmt"
+	"io/fs"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
-	"fifa-dataset/internal/bootstrap"
 	"fifa-dataset/internal/database"
 	"fifa-dataset/internal/fifa"
 	"fifa-dataset/pkg/football"
@@ -159,10 +160,10 @@ func newBackfillStub(t *testing.T) *httptest.Server {
 }
 
 // newBackfillDB connects to a dedicated fifa_test database on the same local
-// Postgres instance compose.yml provisions, creating it on first use,
-// migrating it, and truncating every table so each test starts from a clean
-// slate regardless of what a previous run left behind. Requires
-// `docker compose up postgres` running.
+// Postgres instance compose.yml provisions, creating it and applying
+// backend/migrations/*.sql on first use, then truncating every runtime table so
+// each test starts from a clean slate regardless of what a previous run left
+// behind. Requires `docker compose up postgres` running.
 func newBackfillDB(t *testing.T) *sqlx.DB {
 	t.Helper()
 
@@ -185,9 +186,7 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 		}
 	}
 
-	if err := bootstrap.MigrateUp(db.DB); err != nil {
-		t.Fatal(err)
-	}
+	ensureTestSchema(t, db)
 
 	if _, err := db.Exec(`TRUNCATE TABLE
 		match_assist, match_penalty, match_substitution, match_booking, match_goal, match_player, match,
@@ -202,6 +201,41 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 	})
 
 	return db
+}
+
+// ensureTestSchema applies the SQL init scripts in backend/migrations/ to
+// fifa_test when its tables are not yet present. Postgres's
+// docker-entrypoint-initdb.d only initializes the default fifa database.
+func ensureTestSchema(t *testing.T, db *sqlx.DB) {
+	t.Helper()
+
+	migrationsDir := os.DirFS("../../migrations")
+	scripts := []struct {
+		table string
+		file  string
+	}{
+		{"public.stadium", "01_schema.sql"},
+		{"public.stadium_metadata", "02_stadium_metadata.sql"},
+	}
+
+	for _, s := range scripts {
+		var reg *string
+		if err := db.Get(&reg, "SELECT to_regclass($1)", s.table); err != nil {
+			t.Fatalf("check table %s: %v", s.table, err)
+		}
+		if reg != nil {
+			continue
+		}
+
+		body, err := fs.ReadFile(migrationsDir, s.file)
+		if err != nil {
+			t.Fatalf("read %s: %v", s.file, err)
+		}
+
+		if _, err := db.Exec(string(body)); err != nil {
+			t.Fatalf("exec %s: %v", s.file, err)
+		}
+	}
 }
 
 func mustExec(t *testing.T, db *sqlx.DB, query string, args ...any) {
