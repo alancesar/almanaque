@@ -180,6 +180,7 @@ All resource routes are mounted under `/api` and return JSON:
 | `GET` | `/api/matches/{matchID}/timeline` | In-game and shootout penalties (in kick order, including misses) and real assists. |
 | `GET` | `/api/teams/{teamID}` | Single team record. |
 | `GET` | `/api/teams/{teamID}/seasons/{seasonID}/squad` | Registered squad for a team in a given edition. |
+| `GET` | `/api/teams/{teamID}/head-to-head/{opponentID}` | Historical head-to-head record between two teams (wins, draws, shootout wins, goals, clean sheets, form, biggest wins, recent matches, competition breakdown, top scorers); optional query filters: `limit` (1–50, default 10), `competition_id`. |
 
 ---
 

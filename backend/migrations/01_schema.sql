@@ -593,6 +593,7 @@ CREATE INDEX idx_group_season ON "group" (season_id);
 CREATE INDEX idx_match_season ON match (season_id);
 CREATE INDEX idx_match_competition ON match (competition_id);
 CREATE INDEX idx_match_stadium ON match (stadium_id);
+CREATE INDEX idx_match_teams ON match (home_team_id, away_team_id);
 CREATE INDEX idx_match_goal_competition ON match_goal (competition_id);
 CREATE INDEX idx_standing_season ON standing (season_id);
 CREATE INDEX idx_squad_player_team_season ON squad_player (team_id, season_id);

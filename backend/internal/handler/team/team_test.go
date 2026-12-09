@@ -19,6 +19,10 @@ type (
 	fakeSquad struct {
 		teamID, seasonID uint
 	}
+
+	fakeHeadToHead struct {
+		filter football.HeadToHeadFilter
+	}
 )
 
 func (fakeGetter) Execute(context.Context, uint) (football.Team, error) {
@@ -30,11 +34,16 @@ func (f *fakeSquad) Execute(_ context.Context, teamID, seasonID uint) (football.
 	return football.Squad{}, nil
 }
 
+func (f *fakeHeadToHead) Execute(_ context.Context, filter football.HeadToHeadFilter) (football.HeadToHead, error) {
+	f.filter = filter
+	return football.HeadToHead{}, nil
+}
+
 func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := team.NewHandler(responder, fakeGetter{}, &fakeSquad{}).Routes()
+	h := team.NewHandler(responder, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}).Routes()
 
 	tests := []struct {
 		target string
@@ -42,8 +51,13 @@ func TestHandler_Routes(t *testing.T) {
 	}{
 		{"/1903518", http.StatusOK},
 		{"/1903518/seasons/255711/squad", http.StatusOK},
+		{"/43924/head-to-head/43922", http.StatusOK},
+		{"/43924/head-to-head/43922?limit=5&competition_id=17", http.StatusOK},
 		{"/x", http.StatusBadRequest},
 		{"/1903518/seasons/x/squad", http.StatusBadRequest},
+		{"/43924/head-to-head/x", http.StatusBadRequest},
+		{"/43924/head-to-head/43922?limit=x", http.StatusBadRequest},
+		{"/43924/head-to-head/43922?competition_id=x", http.StatusBadRequest},
 	}
 
 	for _, tt := range tests {
@@ -66,10 +80,32 @@ func TestHandler_Squad_PassesIDs(t *testing.T) {
 	squad := &fakeSquad{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	team.NewHandler(responder, fakeGetter{}, squad).Routes().
+	team.NewHandler(responder, fakeGetter{}, squad, &fakeHeadToHead{}).Routes().
 		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/1903518/seasons/255711/squad", nil))
 
 	if squad.teamID != 1903518 || squad.seasonID != 255711 {
 		t.Errorf("squad args = (%d, %d), want (1903518, 255711)", squad.teamID, squad.seasonID)
+	}
+}
+
+func TestHandler_HeadToHead_PassesFilter(t *testing.T) {
+	t.Parallel()
+
+	h2h := &fakeHeadToHead{}
+	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	team.NewHandler(responder, fakeGetter{}, &fakeSquad{}, h2h).Routes().
+		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/43924/head-to-head/43922?limit=5&competition_id=17", nil))
+
+	if h2h.filter.TeamAID != 43924 || h2h.filter.TeamBID != 43922 {
+		t.Errorf("teams = (%d, %d), want (43924, 43922)", h2h.filter.TeamAID, h2h.filter.TeamBID)
+	}
+
+	if h2h.filter.CompetitionID == nil || *h2h.filter.CompetitionID != 17 {
+		t.Errorf("competition_id = %v, want 17", h2h.filter.CompetitionID)
+	}
+
+	if h2h.filter.RecentLimit == nil || *h2h.filter.RecentLimit != 5 {
+		t.Errorf("limit = %v, want 5", h2h.filter.RecentLimit)
 	}
 }

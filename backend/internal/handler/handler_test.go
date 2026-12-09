@@ -29,6 +29,7 @@ func TestResponder_Respond(t *testing.T) {
 		{"not found", nil, football.ErrRecordNotFound, http.StatusNotFound, `{"error":"not found"}`},
 		{"wrapped not found", nil, errors.Join(errors.New("ctx"), football.ErrRecordNotFound), http.StatusNotFound, `{"error":"not found"}`},
 		{"invalid param", nil, handler.ErrInvalidParam, http.StatusBadRequest, `{"error":"invalid parameter"}`},
+		{"invalid input", nil, football.ErrInvalidInput, http.StatusBadRequest, `{"error":"invalid input"}`},
 		{"unexpected", nil, errors.New("db down"), http.StatusInternalServerError, `{"error":"internal error"}`},
 	}
 
