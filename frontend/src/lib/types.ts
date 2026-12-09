@@ -96,6 +96,60 @@ export type TopScorerEntry = {
   team: Team
 }
 
+export type TopAssistEntry = {
+  player_id: number
+  team_id: number
+  rank: number
+  matches_played: number
+  minutes_played: number
+  goals: number
+  assists: number
+  player: Player
+  team: Team
+}
+
+export type TopAttemptEntry = {
+  player_id: number
+  team_id: number
+  rank: number
+  matches_played: number
+  minutes_played: number
+  attempts: number
+  attempts_on_target: number
+  attempts_off_target: number
+  attempts_woodwork: number
+  attempts_blocked: number
+  player: Player
+  team: Team
+}
+
+export type TopCardEntry = {
+  player_id: number
+  team_id: number
+  rank: number
+  matches_played: number
+  minutes_played: number
+  yellow_cards: number
+  double_yellow_cards: number
+  red_cards: number
+  fouls_committed: number
+  fouls_suffered: number
+  player: Player
+  team: Team
+}
+
+export type TopSaverEntry = {
+  player_id: number
+  team_id: number
+  rank: number
+  matches_played: number
+  minutes_played: number
+  saves: number
+  saves_rate: number
+  player: Player
+  team: Team
+}
+
 export type Score = { home: number; away: number }
 
 export type Location = { latitude: number; longitude: number }
