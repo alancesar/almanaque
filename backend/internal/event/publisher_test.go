@@ -100,3 +100,28 @@ func TestPublisher_PublishMatchSaved(t *testing.T) {
 		t.Errorf("envelope payload MatchID = %d, want %d", evt.Payload.MatchID, match.MatchID)
 	}
 }
+
+func TestPublisher_PublishIngestionRequested(t *testing.T) {
+	t.Parallel()
+
+	fake := &fakeMessagePublisher{}
+
+	if err := NewPublisher(fake).PublishIngestionRequested(t.Context(), 103); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(fake.topics) != 1 || fake.topics[0] != string(domainevent.IngestionRequested) {
+		t.Fatalf("topics = %v, want [%s]", fake.topics, domainevent.IngestionRequested)
+	}
+
+	var evt domainevent.Competition
+	if err := json.Unmarshal(fake.payloads[0], &evt); err != nil {
+		t.Fatal(err)
+	}
+	if evt.Type != domainevent.IngestionRequested {
+		t.Errorf("envelope type = %s, want %s", evt.Type, domainevent.IngestionRequested)
+	}
+	if evt.Payload.CompetitionID != 103 {
+		t.Errorf("envelope payload CompetitionID = %d, want 103", evt.Payload.CompetitionID)
+	}
+}

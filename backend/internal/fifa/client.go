@@ -97,6 +97,23 @@ func (c Client) GetCompetition(ctx context.Context, competitionID uint) (footbal
 	return cr.ToDomain(), nil
 }
 
+// GetCompetitions returns FIFA's field-football competitions (type=3 for FIFA,
+// footballType=0 for Football). Non-numeric competition IDs are dropped during
+// mapping.
+//
+// GET /competitions/all?type=3&footballType=0&count=500. FIFA currently returns
+// 28 entries in one page.
+func (c Client) GetCompetitions(ctx context.Context) ([]football.Competition, error) {
+	url := c.BasePath + "/competitions/all?type=3&footballType=0&count=500"
+
+	var response SearchResponse[CompetitionsResponse]
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.Results.ToDomain(), nil
+}
+
 // GetSeason returns a single edition of a competition — the 2026 World Cup
 // (season 285023) rather than the World Cup itself.
 //

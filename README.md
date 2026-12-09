@@ -14,9 +14,13 @@ The project is split into an asynchronous ingestion pipeline, a read-only HTTP A
 flowchart LR
     FIFA["FIFA Public API\n(api.fifa.com/api/v3)"] --> PROD["Producer\n(backend/cmd/producer)"]
     FIFA --> CONS["Consumer\n(backend/cmd/consumer)"]
+    FIFA --> API
     SEC["Secondary Sources\n(openfootball/worldcup,\nWikidata, Wikimedia)"] -. "curated SQL seed" .-> DB
 
-    PROD -- "SEASON_SAVED" --> REDIS[("Redis Streams\n(Watermill)")]
+    ADMIN["Admin UI\n(admin/ Vite :5174)"] -- "/api/admin/* proxy" --> API
+    API -- "INGESTION_REQUESTED" --> REDIS[("Redis Streams\n(Watermill)")]
+    REDIS -- "fifa-dataset-producer" --> PROD
+    PROD -- "SEASON_SAVED" --> REDIS
     REDIS -- "10 consumer groups\n(FK-ordered pipeline)" --> CONS
     CONS -- "retry + dead-letter\n(failed_event)" --> DB[("PostgreSQL 17\n(fifa)")]
     PROD --> DB
@@ -62,15 +66,16 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 
 | Path | Description |
 |------|-------------|
-| [backend/cmd/producer](backend/cmd/producer) | Backfills World Cup (`competition_id = 17`) reference data and seeds `SEASON_SAVED` events. |
+| [backend/cmd/producer](backend/cmd/producer) | Consumes `INGESTION_REQUESTED` commands from Redis Streams, backfills reference data/seasons, and seeds `SEASON_SAVED` events. |
 | [backend/cmd/consumer](backend/cmd/consumer) | Runs the Watermill/Redis Streams consumer pipeline and exposes Prometheus metrics on `:2112/metrics`. |
-| [backend/cmd/api](backend/cmd/api) | Read-only HTTP/JSON API serving `/api/*` and `/healthz` on `:8080`. |
+| [backend/cmd/api](backend/cmd/api) | HTTP/JSON API serving `/api/*`, `/api/admin/*`, and `/healthz` on `:8080`. |
 | [backend/cmd/layout](backend/cmd/layout) | Custom static analyzer verifying code structure and entity layout conventions. |
 | [backend/internal](backend/internal) | Transport (`fifa`), persistence (`database`), pub/sub (`event`), HTTP (`handler`, `router`), `bootstrap`, `log`, `metrics`, `layout`. |
 | [backend/pkg](backend/pkg) | Domain types (`football`), event contracts (`event`), and application use cases (`usecase`). |
 | [backend/migrations](backend/migrations) | Hand-written SQL init scripts mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`, plus one-off historical patches. |
 | [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`), integration testing guide, and domain investigation notes. |
 | [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
+| [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions and trigger ingestion. |
 | [observability](observability) | Prometheus scrape config, Loki config, and pre-provisioned Grafana datasources and dashboards. |
 | [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis, Prometheus, Grafana, Loki). |
 | [AGENTS.md](AGENTS.md) | Architecture conventions, lint standards, and contributor guidelines. |
@@ -114,7 +119,7 @@ cd backend
 go run ./cmd/consumer
 ```
 
-Trigger the World Cup backfill in a second terminal:
+Start the producer daemon in a second terminal (listens on the `INGESTION_REQUESTED` stream):
 
 ```bash
 cd backend
@@ -128,9 +133,19 @@ cd backend
 go run ./cmd/api
 ```
 
-The API listens on `http://localhost:8080` (`/healthz` and `/api/*`).
+The API listens on `http://localhost:8080` (`/healthz`, `/api/*`, and `/api/admin/*`).
 
-### 4. Run the Frontend
+### 4. Run the Admin UI (Trigger Ingestion)
+
+```bash
+cd admin
+npm install
+npm run dev
+```
+
+Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/producer`.
+
+### 5. Run the Frontend
 
 ```bash
 cd frontend
@@ -149,6 +164,8 @@ All resource routes are mounted under `/api` and return JSON:
 | Method | Endpoint | Description |
 |--------|----------|-------------|
 | `GET` | `/healthz` | Health check (`200 OK`). |
+| `GET` | `/api/admin/competitions` | Lists available FIFA field-football competitions from the FIFA API annotated with local ingestion status. |
+| `POST` | `/api/admin/competitions/{competitionID}/ingest` | Enqueues an `INGESTION_REQUESTED` command for `cmd/producer` (`202 Accepted`). |
 | `GET` | `/api/competitions` | Lists competitions with edition, match, and goal counts (excluding shootout kicks). |
 | `GET` | `/api/competitions/{competitionID}/seasons` | Lists editions of a competition (newest first) with champion and host countries. |
 | `GET` | `/api/seasons/{seasonID}/overview` | Edition metadata, stored FIFA competition statistics, total attendance, and ordered stages. |

@@ -11,6 +11,18 @@ import (
 )
 
 type (
+	// CompetitionExecutor is a usecase driven by an ingestion-requested command
+	// (such as Backfill).
+	CompetitionExecutor interface {
+		Execute(ctx context.Context, competitionID uint) error
+	}
+
+	// IngestionRequestedHandler adapts a competition ingestion usecase to a
+	// watermill handler.
+	IngestionRequestedHandler struct {
+		exec CompetitionExecutor
+	}
+
 	// MatchExecutor is one usecase driven by a match-saved event, such as
 	// fetching the match's details or its timeline.
 	MatchExecutor interface {
@@ -37,6 +49,14 @@ type (
 	}
 )
 
+// NewIngestionRequestedHandler returns a handler that runs exec for each
+// ingestion-requested command.
+func NewIngestionRequestedHandler(exec CompetitionExecutor) *IngestionRequestedHandler {
+	return &IngestionRequestedHandler{
+		exec: exec,
+	}
+}
+
 // NewMatchSavedHandler returns a handler that runs exec for each match-saved
 // event.
 func NewMatchSavedHandler(exec MatchExecutor) *MatchSavedHandler {
@@ -51,6 +71,17 @@ func NewSeasonEventHandler(exec SeasonExecutor) *SeasonEventHandler {
 	return &SeasonEventHandler{
 		exec: exec,
 	}
+}
+
+// Handle decodes an ingestion-requested command and runs the usecase for its
+// competition.
+func (h IngestionRequestedHandler) Handle(msg *message.Message) error {
+	var evt domainevent.Competition
+	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
+		return err
+	}
+
+	return h.exec.Execute(msg.Context(), evt.Payload.CompetitionID)
 }
 
 // Handle decodes a match-saved event and runs the usecase for its match.

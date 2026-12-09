@@ -4,12 +4,16 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
 	"fifa-dataset/internal/bootstrap"
+	eventadapter "fifa-dataset/internal/event"
+	"fifa-dataset/internal/fifa"
 	"fifa-dataset/internal/handler"
+	"fifa-dataset/internal/handler/admin"
 	"fifa-dataset/internal/handler/competition"
 	"fifa-dataset/internal/handler/match"
 	"fifa-dataset/internal/handler/season"
@@ -17,33 +21,64 @@ import (
 	internallog "fifa-dataset/internal/log"
 	"fifa-dataset/internal/router"
 	"fifa-dataset/pkg/usecase"
+
+	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
 )
 
 const (
-	postgresDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
-	redisAddr   = "localhost:6379"
-	apiAddr     = ":8080"
-	lokiPushURL = "http://localhost:3100/loki/api/v1/push"
+	defaultPostgresDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
+	defaultRedisAddr   = "localhost:6379"
+	defaultAPIAddr     = ":8080"
+	defaultLokiPushURL = "http://localhost:3100/loki/api/v1/push"
+	defaultFIFAAPIURL  = "https://api.fifa.com/api/v3"
 
 	readHeaderTimeout = 5 * time.Second
 	shutdownTimeout   = 10 * time.Second
+
+	// streamMaxLen caps every stream via approximate XADD MAXLEN trimming so
+	// repeated ingestion commands don't grow Redis unboundedly.
+	streamMaxLen = 100_000
 )
 
 func main() {
+	postgresDSN := envOrDefault("POSTGRES_DSN", defaultPostgresDSN)
+	redisAddr := envOrDefault("REDIS_ADDR", defaultRedisAddr)
+	apiAddr := envOrDefault("API_ADDR", defaultAPIAddr)
+	lokiPushURL := envOrDefault("LOKI_PUSH_URL", defaultLokiPushURL)
+	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
+
 	logger := internallog.New("api", lokiPushURL)
 
-	// The API only reads Postgres; the Redis client is created lazily, so it
-	// never dials, and is closed right away.
 	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
 	if err != nil {
 		internallog.Fatal(logger, "initialize dependencies", err)
 	}
 
-	_ = redisClient.Close()
+	defer func() {
+		_ = redisClient.Close()
+	}()
 
+	publisher, err := redisstream.NewPublisher(redisstream.PublisherConfig{
+		Client:        redisClient,
+		DefaultMaxlen: streamMaxLen,
+	}, internallog.NewWatermillAdapter(logger))
+	if err != nil {
+		internallog.Fatal(logger, "create redis stream publisher", err)
+	}
+
+	defer func() {
+		_ = publisher.Close()
+	}()
+
+	fifaClient := fifa.NewClient(fifaAPIURL)
+	eventPublisher := eventadapter.NewPublisher(publisher)
 	responder := handler.NewResponder(logger)
 
 	api := router.New(logger, router.Routes{
+		Admin: admin.NewHandler(responder,
+			usecase.NewListAvailableCompetitions(fifaClient, repository),
+			usecase.NewRequestIngestion(eventPublisher),
+		).Routes(),
 		Competitions: competition.NewHandler(responder,
 			usecase.NewListCompetitions(repository),
 			usecase.NewListSeasons(repository),
@@ -93,4 +128,12 @@ func main() {
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		internallog.Fatal(logger, "serve api", err)
 	}
+}
+
+func envOrDefault(key, fallback string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+
+	return fallback
 }
