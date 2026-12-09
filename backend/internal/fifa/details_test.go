@@ -67,13 +67,15 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		t.Fatalf("len(HomeTeam.Goals) = %d, want 2", len(homeTeam.Goals))
 	}
 	assertEqual(t, homeTeam.Goals[0], football.MatchGoalDetails{
-		TeamID:               43922,
+		MatchEvent: football.MatchEvent{
+			TeamID: 43922,
+			Order:  0,
+			Minute: "35'",
+			Period: football.FirstHalf,
+		},
 		PlayerID:             229397,
-		Order:                0,
 		Type:                 football.GoalTypeGoal,
 		ConcededGoalkeeperID: new(uint(339117)),
-		Minute:               "35'",
-		Period:               football.FirstHalf,
 	})
 	assertEqual(t, homeTeam.Goals[1].Order, uint(1))
 
@@ -88,12 +90,14 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		t.Fatalf("len(HomeTeam.Substitutions) = %d, want 1", len(homeTeam.Substitutions))
 	}
 	assertEqual(t, homeTeam.Substitutions[0], football.MatchSubstitutionDetails{
-		TeamID:             43922,
+		MatchEvent: football.MatchEvent{
+			TeamID: 43922,
+			Order:  0,
+			Minute: "50'",
+			Period: football.SecondHalf,
+		},
 		PlayerOffID:        228537,
 		PlayerOnID:         new(uint(402921)),
-		Order:              0,
-		Minute:             "50'",
-		Period:             football.SecondHalf,
 		Reason:             football.SubstitutionReasonUnknown,
 		SubstitutePosition: football.UnknownPosition,
 	})
@@ -117,12 +121,14 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		t.Fatalf("len(AwayTeam.Bookings) = %d, want 2", len(awayTeam.Bookings))
 	}
 	assertEqual(t, awayTeam.Bookings[0], football.MatchBookingDetails{
-		TeamID:   43976,
+		MatchEvent: football.MatchEvent{
+			TeamID: 43976,
+			Order:  0,
+			Minute: "15'",
+			Period: football.FirstHalf,
+		},
 		PlayerID: new(uint(355775)),
-		Order:    0,
 		Card:     football.CardTypeYellow,
-		Minute:   "15'",
-		Period:   football.FirstHalf,
 	})
 	assertEqual(t, awayTeam.Bookings[1].Order, uint(1))
 }
@@ -152,13 +158,15 @@ func TestClient_GetMatchDetails_OwnGoal(t *testing.T) {
 		t.Fatalf("len(AwayTeam.Goals) = %d, want 1", len(awayTeam.Goals))
 	}
 	assertEqual(t, awayTeam.Goals[0], football.MatchGoalDetails{
-		TeamID:               43922,
+		MatchEvent: football.MatchEvent{
+			TeamID: 43922,
+			Order:  0,
+			Minute: "77'",
+			Period: football.SecondHalf,
+		},
 		PlayerID:             448252,
-		Order:                0,
 		Type:                 football.GoalTypeOwn,
 		ConcededGoalkeeperID: new(uint(308300)),
-		Minute:               "77'",
-		Period:               football.SecondHalf,
 	})
 }
 
@@ -183,20 +191,24 @@ func TestClient_GetMatchDetails_DoubleYellow(t *testing.T) {
 		t.Fatalf("len(HomeTeam.Bookings) = %d, want 2", len(homeTeam.Bookings))
 	}
 	assertEqual(t, homeTeam.Bookings[0], football.MatchBookingDetails{
-		TeamID:   43924,
+		MatchEvent: football.MatchEvent{
+			TeamID: 43924,
+			Order:  0,
+			Minute: "84'",
+			Period: football.SecondHalf,
+		},
 		PlayerID: new(uint(184312)),
-		Order:    0,
 		Card:     football.CardTypeYellow,
-		Minute:   "84'",
-		Period:   football.SecondHalf,
 	})
 	assertEqual(t, homeTeam.Bookings[1], football.MatchBookingDetails{
-		TeamID:   43924,
+		MatchEvent: football.MatchEvent{
+			TeamID: 43924,
+			Order:  1,
+			Minute: "87'",
+			Period: football.SecondHalf,
+		},
 		PlayerID: new(uint(184312)),
-		Order:    1,
 		Card:     football.CardTypeDoubleYellow,
-		Minute:   "87'",
-		Period:   football.SecondHalf,
 	})
 
 	// A different player's first yellow in the same match must stay Yellow.

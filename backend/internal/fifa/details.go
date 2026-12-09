@@ -205,27 +205,21 @@ func (pdr PlayerDetailResponse) ToDomain(order uint) football.MatchPlayerDetails
 // ToDomain maps the response to its domain entity.
 func (gr GoalResponse) ToDomain(order uint) football.MatchGoalDetails {
 	return football.MatchGoalDetails{
-		TeamID:               stringToUint(gr.IDTeam),
+		MatchEvent:           gr.toMatchEvent(order),
 		PlayerID:             stringToUint(gr.IDPlayer),
-		Order:                order,
 		Type:                 football.GoalType(gr.Type),
 		ConcededGoalkeeperID: stringPtrToUintPtr(gr.IDAssistPlayer),
-		Minute:               gr.Minute,
-		Period:               football.MatchPeriod(gr.Period),
 	}
 }
 
 // ToDomain maps the response to its domain entity.
 func (br BookingResponse) ToDomain(order uint) football.MatchBookingDetails {
 	return football.MatchBookingDetails{
-		TeamID:   stringToUint(br.IDTeam),
-		PlayerID: stringPtrToUintPtr(br.IDPlayer),
-		Order:    order,
-		CoachID:  stringPtrToUintPtr(br.IDCoach),
-		StaffID:  stringPtrToUintPtr(br.IDStaff),
-		Card:     football.CardType(br.Card),
-		Minute:   br.Minute,
-		Period:   football.MatchPeriod(br.Period),
+		MatchEvent: br.toMatchEvent(order),
+		PlayerID:   stringPtrToUintPtr(br.IDPlayer),
+		CoachID:    stringPtrToUintPtr(br.IDCoach),
+		StaffID:    stringPtrToUintPtr(br.IDStaff),
+		Card:       football.CardType(br.Card),
 	}
 }
 
@@ -252,13 +246,19 @@ func (br BookingsResponse) ToDomain() []football.MatchBookingDetails {
 // ToDomain maps the response to its domain entity.
 func (sr SubstitutionResponse) ToDomain(order uint) football.MatchSubstitutionDetails {
 	return football.MatchSubstitutionDetails{
-		TeamID:             stringToUint(sr.IDTeam),
+		MatchEvent:         sr.toMatchEvent(order),
 		PlayerOffID:        stringToUint(sr.IDPlayerOff),
 		PlayerOnID:         stringToUintPtr(sr.IDPlayerOn),
-		Order:              order,
-		Minute:             sr.Minute,
-		Period:             football.MatchPeriod(sr.Period),
 		Reason:             football.SubstitutionReason(sr.Reason),
 		SubstitutePosition: football.PlayerPosition(sr.SubstitutePosition),
+	}
+}
+
+func (me MatchEventResponse) toMatchEvent(order uint) football.MatchEvent {
+	return football.MatchEvent{
+		TeamID: stringToUint(me.IDTeam),
+		Order:  order,
+		Minute: me.Minute,
+		Period: football.MatchPeriod(me.Period),
 	}
 }

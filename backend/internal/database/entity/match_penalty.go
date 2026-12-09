@@ -43,14 +43,16 @@ func NewMatchPenalty(mk football.MatchKey, p football.MatchPenalty) MatchPenalty
 // ToDomain maps the database row back to its domain entity.
 func (mp MatchPenalty) ToDomain() football.MatchPenalty {
 	return football.MatchPenalty{
+		MatchEvent: football.MatchEvent{
+			TeamID: mp.TeamID,
+			Order:  mp.Order,
+			Minute: mp.Minute,
+			Period: football.ParseMatchPeriod(mp.Period),
+		},
 		EventID:      mp.EventID,
-		Order:        mp.Order,
-		TeamID:       mp.TeamID,
 		PlayerID:     mp.PlayerID,
 		GoalkeeperID: uintPtr(mp.GoalkeeperID),
 		Outcome:      football.ParsePenaltyOutcome(mp.Outcome),
-		Minute:       mp.Minute,
-		Period:       football.ParseMatchPeriod(mp.Period),
 		ShootoutScore: football.Score{
 			Home: mp.ShootoutScoreHome,
 			Away: mp.ShootoutScoreAway,
