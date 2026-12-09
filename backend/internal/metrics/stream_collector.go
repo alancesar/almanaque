@@ -27,12 +27,18 @@ type (
 	// (distinguished by label), so registering one collector per stream would
 	// be a duplicate registration.
 	StreamCollector struct {
-		client  *redis.Client
+		client  streamReader
 		streams []StreamGroup
 
 		lengthDesc  *prometheus.Desc
 		pendingDesc *prometheus.Desc
 		lagDesc     *prometheus.Desc
+	}
+
+	streamReader interface {
+		XLen(ctx context.Context, stream string) *redis.IntCmd
+		XPending(ctx context.Context, stream, group string) *redis.XPendingCmd
+		XInfoGroups(ctx context.Context, stream string) *redis.XInfoGroupsCmd
 	}
 )
 
@@ -73,9 +79,15 @@ func (c StreamCollector) Collect(ch chan<- prometheus.Metric) {
 	ctx, cancel := context.WithTimeout(context.Background(), collectTimeout)
 	defer cancel()
 
+	seenStreams := make(map[string]struct{}, len(c.streams))
+
 	for _, sg := range c.streams {
-		if length, err := c.client.XLen(ctx, sg.Stream).Result(); err == nil {
-			ch <- prometheus.MustNewConstMetric(c.lengthDesc, prometheus.CounterValue, float64(length), sg.Stream)
+		if _, seen := seenStreams[sg.Stream]; !seen {
+			seenStreams[sg.Stream] = struct{}{}
+
+			if length, err := c.client.XLen(ctx, sg.Stream).Result(); err == nil {
+				ch <- prometheus.MustNewConstMetric(c.lengthDesc, prometheus.CounterValue, float64(length), sg.Stream)
+			}
 		}
 
 		if pending, err := c.client.XPending(ctx, sg.Stream, sg.Group).Result(); err == nil {

@@ -20,8 +20,8 @@ const (
 )
 
 type (
-	// IngestionRepository is the persistence surface used by cmd/producer and
-	// cmd/consumer. *database.Postgres satisfies it directly.
+	// IngestionRepository is the persistence surface used by cmd/consumer.
+	// *database.Postgres satisfies it directly.
 	IngestionRepository interface {
 		SaveCountries(ctx context.Context, countries []football.Country) error
 		SaveConfederations(ctx context.Context, confederations []football.Confederation) error
