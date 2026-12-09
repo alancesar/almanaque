@@ -14,6 +14,11 @@ import (
 )
 
 type (
+	fakeCompetitionExecutor struct {
+		competitionIDs []uint
+		err            error
+	}
+
 	fakeSeasonExecutor struct {
 		seasons []football.Season
 		err     error
@@ -24,6 +29,15 @@ type (
 		err      error
 	}
 )
+
+func (f *fakeCompetitionExecutor) Execute(_ context.Context, competitionID uint) error {
+	if f.err != nil {
+		return f.err
+	}
+
+	f.competitionIDs = append(f.competitionIDs, competitionID)
+	return nil
+}
 
 func (f *fakeSeasonExecutor) Execute(_ context.Context, season football.Season) error {
 	if f.err != nil {
@@ -138,6 +152,59 @@ func TestMatchSavedHandler_Handle(t *testing.T) {
 
 		wantErr := errors.New("fetch failed")
 		h := NewMatchSavedHandler(&fakeMatchExecutor{err: wantErr})
+
+		if err := h.Handle(message.NewMessage("id", payload)); !errors.Is(err, wantErr) {
+			t.Errorf("err = %v, want %v", err, wantErr)
+		}
+	})
+}
+
+func TestIngestionRequestedHandler_Handle(t *testing.T) {
+	t.Parallel()
+
+	payload, err := json.Marshal(domainevent.Competition{
+		Type:    domainevent.IngestionRequested,
+		Payload: domainevent.CompetitionIngestion{CompetitionID: 103},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("executes with the event's competition ID", func(t *testing.T) {
+		t.Parallel()
+
+		exec := &fakeCompetitionExecutor{}
+		h := NewIngestionRequestedHandler(exec)
+
+		if err := h.Handle(message.NewMessage("id", payload)); err != nil {
+			t.Fatal(err)
+		}
+
+		if len(exec.competitionIDs) != 1 || exec.competitionIDs[0] != 103 {
+			t.Errorf("executed competitionIDs = %v, want [103]", exec.competitionIDs)
+		}
+	})
+
+	t.Run("fails on malformed payload without executing", func(t *testing.T) {
+		t.Parallel()
+
+		exec := &fakeCompetitionExecutor{}
+		h := NewIngestionRequestedHandler(exec)
+
+		if err := h.Handle(message.NewMessage("id", []byte("not json"))); err == nil {
+			t.Fatal("want error, got nil")
+		}
+
+		if len(exec.competitionIDs) != 0 {
+			t.Errorf("executed competitionIDs = %v, want none", exec.competitionIDs)
+		}
+	})
+
+	t.Run("propagates executor errors", func(t *testing.T) {
+		t.Parallel()
+
+		wantErr := errors.New("backfill failed")
+		h := NewIngestionRequestedHandler(&fakeCompetitionExecutor{err: wantErr})
 
 		if err := h.Handle(message.NewMessage("id", payload)); !errors.Is(err, wantErr) {
 			t.Errorf("err = %v, want %v", err, wantErr)
