@@ -1,4 +1,4 @@
-// Command producer starts a backfill: it fetches the competition's data from FIFA,
-// stores it in Postgres and publishes the first events of the pipeline for the
-// consumer to pick up.
+// Command producer listens for competition ingestion commands on Redis Streams,
+// fetches the competition's reference data and seasons from FIFA, stores them
+// in Postgres and publishes SEASON_SAVED events for cmd/consumer to pick up.
 package main

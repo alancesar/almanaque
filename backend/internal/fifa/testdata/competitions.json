@@ -1,0 +1,51 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdCompetition": "17",
+      "Name": [
+        {
+          "Locale": "en-gb",
+          "Description": "FIFA World Cup™"
+        }
+      ],
+      "IdOwner": "FIFA",
+      "Gender": 1,
+      "FootballType": 0,
+      "TeamType": 1,
+      "CompetitionType": 3,
+      "AgeType": 7
+    },
+    {
+      "IdCompetition": "103",
+      "Name": [
+        {
+          "Locale": "en-gb",
+          "Description": "FIFA Women's World Cup™"
+        }
+      ],
+      "IdOwner": "FIFA",
+      "Gender": 2,
+      "FootballType": 0,
+      "TeamType": 1,
+      "CompetitionType": 3,
+      "AgeType": 7
+    },
+    {
+      "IdCompetition": "OFT_A",
+      "Name": [
+        {
+          "Locale": "en-gb",
+          "Description": "Olympic Football Tournament™ London 1908"
+        }
+      ],
+      "IdOwner": "FIFA",
+      "Gender": 1,
+      "FootballType": 0,
+      "TeamType": 1,
+      "CompetitionType": 3,
+      "AgeType": 5
+    }
+  ]
+}

@@ -1,6 +1,10 @@
 package fifa
 
-import "fifa-dataset/pkg/football"
+import (
+	"strconv"
+
+	"fifa-dataset/pkg/football"
+)
 
 type (
 	// CompetitionResponse is FIFA's competition payload.
@@ -9,6 +13,9 @@ type (
 		Name          LocalizedString `json:"Name"`
 		Gender        int             `json:"Gender"`
 	}
+
+	// CompetitionsResponse is a slice of FIFA competition payloads.
+	CompetitionsResponse []CompetitionResponse
 )
 
 // ToDomain maps the response to its domain entity.
@@ -18,4 +25,21 @@ func (cr CompetitionResponse) ToDomain() football.Competition {
 		Name:          cr.Name.Value(),
 		Gender:        football.Gender(cr.Gender),
 	}
+}
+
+// ToDomain maps every competition with a numeric FIFA ID to its domain entity,
+// skipping non-numeric IDs (such as "OFT_A" or StatsPerform hashes) that the
+// uint-keyed schema cannot represent.
+func (cr CompetitionsResponse) ToDomain() []football.Competition {
+	competitions := make([]football.Competition, 0, len(cr))
+	for _, c := range cr {
+		id, err := strconv.ParseUint(c.IDCompetition, 10, strconv.IntSize)
+		if err != nil || id == 0 {
+			continue
+		}
+
+		competitions = append(competitions, c.ToDomain())
+	}
+
+	return competitions
 }

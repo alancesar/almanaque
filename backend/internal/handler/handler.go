@@ -48,6 +48,17 @@ func (rs Responder) Respond(w http.ResponseWriter, r *http.Request, value any, e
 	render.JSON(w, r, value)
 }
 
+// RespondStatus renders value as JSON with status, or the error err maps to.
+func (rs Responder) RespondStatus(w http.ResponseWriter, r *http.Request, status int, value any, err error) {
+	if err != nil {
+		rs.Error(w, r, err)
+		return
+	}
+
+	render.Status(r, status)
+	render.JSON(w, r, value)
+}
+
 // Error renders err as a JSON body: 400 for an invalid parameter or input,
 // 404 for a record that does not exist, 500 for anything else.
 func (rs Responder) Error(w http.ResponseWriter, r *http.Request, err error) {

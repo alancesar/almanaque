@@ -25,6 +25,16 @@ func NewPublisher(p message.Publisher) *Publisher {
 	}
 }
 
+// PublishIngestionRequested publishes an ingestion command for competitionID.
+func (p Publisher) PublishIngestionRequested(_ context.Context, competitionID uint) error {
+	return p.publish(domainevent.IngestionRequested, domainevent.Competition{
+		Type: domainevent.IngestionRequested,
+		Payload: domainevent.CompetitionIngestion{
+			CompetitionID: competitionID,
+		},
+	})
+}
+
 // PublishMatchSaved publishes the match-saved event for match.
 func (p Publisher) PublishMatchSaved(_ context.Context, match football.Match) error {
 	return p.publish(domainevent.MatchSaved, domainevent.Match{

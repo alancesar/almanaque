@@ -20,6 +20,7 @@ type (
 	// Routes are the resource handlers the API serves, each mounted at its
 	// own path.
 	Routes struct {
+		Admin        http.Handler
 		Competitions http.Handler
 		Seasons      http.Handler
 		Matches      http.Handler
@@ -44,6 +45,7 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 		w.WriteHeader(http.StatusOK)
 	})
 	r.Route("/api", func(api chi.Router) {
+		api.Mount("/admin", routes.Admin)
 		api.Mount("/competitions", routes.Competitions)
 		api.Mount("/seasons", routes.Seasons)
 		api.Mount("/matches", routes.Matches)

@@ -20,6 +20,7 @@ func TestNew(t *testing.T) {
 	}
 
 	h := router.New(slog.New(slog.NewTextHandler(io.Discard, nil)), router.Routes{
+		Admin:        resource("admin"),
 		Competitions: resource("competitions"),
 		Seasons:      resource("seasons"),
 		Matches:      resource("matches"),
@@ -30,6 +31,7 @@ func TestNew(t *testing.T) {
 		target   string
 		wantBody string
 	}{
+		{"/api/admin/competitions", "admin"},
 		{"/api/competitions", "competitions"},
 		{"/api/seasons/1/overview", "seasons"},
 		{"/api/matches/1", "matches"},
