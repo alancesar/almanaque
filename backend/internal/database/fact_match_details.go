@@ -78,6 +78,51 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 	return details, nil
 }
 
+// ListHeadToHeadTopScorers returns up to limit top scorers across matchIDs,
+// excluding own goals and penalty shootout kicks. An empty matchIDs slice or
+// zero limit returns an empty slice.
+func (p Postgres) ListHeadToHeadTopScorers(ctx context.Context, matchIDs []uint, limit uint) ([]football.HeadToHeadTopScorer, error) {
+	if len(matchIDs) == 0 || limit == 0 {
+		return []football.HeadToHeadTopScorer{}, nil
+	}
+
+	query, args, err := sqlx.In(`
+		SELECT player_id, player_team_id AS team_id, count(*) AS goals
+		FROM match_goal
+		WHERE match_id IN (?)
+		  AND period IS DISTINCT FROM ?
+		  AND type IS DISTINCT FROM ?
+		GROUP BY player_id, player_team_id
+		ORDER BY goals DESC, player_id
+		LIMIT ?`,
+		matchIDs, football.PenaltyShootout.String(), football.GoalTypeOwn.String(), limit)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []entity.HeadToHeadTopScorer
+	if err := p.db.SelectContext(ctx, &rows, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	playerIDs := make([]uint, len(rows))
+	for i, row := range rows {
+		playerIDs[i] = row.PlayerID
+	}
+
+	players, err := p.playersByID(ctx, playerIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	scorers := make([]football.HeadToHeadTopScorer, len(rows))
+	for i, row := range rows {
+		scorers[i] = row.ToDomain(players[row.PlayerID])
+	}
+
+	return scorers, nil
+}
+
 // SaveMatchDetails stores the team sheets of both teams of a match atomically
 // in a single transaction so a partial failure never leaves a match half-saved.
 func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {

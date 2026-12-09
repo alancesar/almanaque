@@ -142,6 +142,54 @@ func (p Postgres) ListKnockoutStages(ctx context.Context, seasonID uint) ([]foot
 	return bracket, nil
 }
 
+// ListHeadToHeadMatches returns every played match between teamA and teamB,
+// newest first, enriched with competition, season, stage, stadium and team
+// names. Optional competitionID and gender (Male or Female) narrow the query.
+func (p Postgres) ListHeadToHeadMatches(
+	ctx context.Context,
+	teamAID, teamBID uint,
+	competitionID *uint,
+	gender football.Gender,
+) ([]football.HeadToHeadMatch, error) {
+	var genderFilter string
+	if gender == football.Male || gender == football.Female {
+		genderFilter = gender.String()
+	}
+
+	var rows []entity.HeadToHeadMatch
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT m.*,
+			c.name AS competition_name,
+			s.name AS season_name,
+			st.name AS stage_name,
+			sd.name AS stadium_name,
+			ht.name AS home_team_name,
+			at.name AS away_team_name
+		FROM match m
+		JOIN competition c ON c.competition_id = m.competition_id
+		JOIN season s ON s.season_id = m.season_id
+		JOIN stage st ON st.stage_id = m.stage_id
+		JOIN stadium sd ON sd.stadium_id = m.stadium_id
+		JOIN team ht ON ht.team_id = m.home_team_id
+		JOIN team at ON at.team_id = m.away_team_id
+		WHERE ((m.home_team_id = $1 AND m.away_team_id = $2)
+		    OR (m.home_team_id = $2 AND m.away_team_id = $1))
+		  AND m.match_status = $3
+		  AND ($4::bigint IS NULL OR m.competition_id = $4)
+		  AND ($5 = '' OR c.gender = $5)
+		ORDER BY m.date DESC, m.match_number DESC, m.match_id DESC`,
+		teamAID, teamBID, football.MatchStatusPlayed.String(), competitionID, genderFilter); err != nil {
+		return nil, err
+	}
+
+	matches := make([]football.HeadToHeadMatch, len(rows))
+	for i, row := range rows {
+		matches[i] = row.ToDomain()
+	}
+
+	return matches, nil
+}
+
 // SaveMatch stores the match; a row that already exists is updated so
 // scheduled matches pick up scores, attendance and status on re-runs.
 func (p Postgres) SaveMatch(ctx context.Context, match football.Match) error {

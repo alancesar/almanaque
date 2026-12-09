@@ -65,6 +65,7 @@ func main() {
 		Teams: team.NewHandler(responder,
 			usecase.NewGetTeam(repository),
 			usecase.NewGetSquad(repository),
+			usecase.NewGetHeadToHead(repository),
 		).Routes(),
 	})
 

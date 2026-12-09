@@ -48,11 +48,11 @@ func (rs Responder) Respond(w http.ResponseWriter, r *http.Request, value any, e
 	render.JSON(w, r, value)
 }
 
-// Error renders err as a JSON body: 400 for an invalid parameter, 404 for a
-// record that does not exist, 500 for anything else.
+// Error renders err as a JSON body: 400 for an invalid parameter or input,
+// 404 for a record that does not exist, 500 for anything else.
 func (rs Responder) Error(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, ErrInvalidParam):
+	case errors.Is(err, ErrInvalidParam), errors.Is(err, football.ErrInvalidInput):
 		rs.write(w, r, http.StatusBadRequest, err.Error())
 	case errors.Is(err, football.ErrRecordNotFound):
 		rs.write(w, r, http.StatusNotFound, "not found")
