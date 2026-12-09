@@ -1,0 +1,240 @@
+package database
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+	"sort"
+
+	"fifa-dataset/internal/database/entity"
+	"fifa-dataset/pkg/football"
+
+	"github.com/jmoiron/sqlx"
+)
+
+// GetTeamByID returns the team with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
+func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
+	var m entity.Team
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM team WHERE team_id = $1`, teamID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return football.Team{}, fmt.Errorf("%w: team_id %d", football.ErrRecordNotFound, teamID)
+		}
+
+		return football.Team{}, err
+	}
+
+	return m.ToDomain(), nil
+}
+
+// SaveTeam stores the team; a row that already exists is left untouched.
+func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
+	m := entity.NewTeam(team)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO team (team_id, country_code, association_code, confederation_code, name, display_name, short_name, gender, type, created_at, updated_at)
+		VALUES (:team_id, :country_code, :association_code, :confederation_code, :name, :display_name, :short_name, :gender, :type, now(), now())
+		ON CONFLICT (team_id) DO NOTHING`, m)
+
+	return err
+}
+
+// GetPlayerByID returns the player with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
+func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
+	var m entity.Player
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM player WHERE player_id = $1`, playerID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return football.Player{}, fmt.Errorf("%w: player_id %d", football.ErrRecordNotFound, playerID)
+		}
+
+		return football.Player{}, err
+	}
+
+	return m.ToDomain(), nil
+}
+
+// SavePlayer stores the player; a row that already exists is left untouched.
+func (p Postgres) SavePlayer(ctx context.Context, player football.Player) error {
+	m := entity.NewPlayer(player)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO player (player_id, name, short_name, birth_date, weight, height, created_at, updated_at)
+		VALUES (:player_id, :name, :short_name, :birth_date, :weight, :height, now(), now())
+		ON CONFLICT (player_id) DO NOTHING`, m)
+
+	return err
+}
+
+// SavePlayers stores players in a single transaction; rows that already exist
+// are left untouched.
+func (p Postgres) SavePlayers(ctx context.Context, players []football.Player) error {
+	if len(players) == 0 {
+		return nil
+	}
+
+	rows := make([]entity.Player, len(players))
+	for i, pl := range players {
+		rows[i] = entity.NewPlayer(pl)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO player (player_id, name, short_name, birth_date, weight, height, created_at, updated_at)
+			VALUES (:player_id, :name, :short_name, :birth_date, :weight, :height, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+			ON CONFLICT (player_id) DO NOTHING`, rows)
+	})
+}
+
+// GetRefereeByID returns the referee with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
+func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.Referee, error) {
+	var m entity.Referee
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM referee WHERE referee_id = $1`, refereeID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return football.Referee{}, fmt.Errorf("%w: referee_id %d", football.ErrRecordNotFound, refereeID)
+		}
+
+		return football.Referee{}, err
+	}
+
+	return m.ToDomain(), nil
+}
+
+// SaveReferee stores the referee; a row that already exists is left untouched.
+func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) error {
+	m := entity.NewReferee(referee)
+	_, err := p.db.NamedExecContext(ctx, `
+		INSERT INTO referee (referee_id, association_code, name, country_code, birth_date, role, height, weight, created_at, updated_at)
+		VALUES (:referee_id, :association_code, :name, :country_code, :birth_date, :role, :height, :weight, now(), now())
+		ON CONFLICT (referee_id) DO NOTHING`, m)
+
+	return err
+}
+
+// ListSeasonTeams returns the teams that played a season, ordered by group,
+// position and name, each with its line in the stored group table when it has
+// one. An unknown season returns an empty slice.
+func (p Postgres) ListSeasonTeams(ctx context.Context, seasonID uint) ([]football.SeasonTeam, error) {
+	var teamIDs []uint
+	if err := p.db.SelectContext(ctx, &teamIDs, `
+		SELECT home_team_id FROM match WHERE season_id = $1 AND home_team_id > 0
+		UNION
+		SELECT away_team_id FROM match WHERE season_id = $1 AND away_team_id > 0`, seasonID); err != nil {
+		return nil, err
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Standing
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT s.* FROM standing s
+		JOIN stage st ON st.stage_id = s.stage_id
+		WHERE s.season_id = $1
+		ORDER BY st."order" DESC`, seasonID); err != nil {
+		return nil, err
+	}
+
+	standings := make(map[uint]football.Standing, len(rows))
+	for _, row := range rows {
+		standings[row.TeamID] = row.ToDomain()
+	}
+
+	var championRow sql.NullInt64
+	if err := p.db.GetContext(ctx, &championRow,
+		`SELECT champion_team_id FROM season WHERE season_id = $1`, seasonID); err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return nil, err
+	}
+
+	championID, hasChampion := nullID(championRow)
+
+	result := make([]football.SeasonTeam, 0, len(teams))
+
+	for _, team := range teams {
+		standing := standings[team.TeamID]
+		result = append(result, football.SeasonTeam{
+			Team:         team,
+			GroupID:      standing.GroupID,
+			Position:     standing.Position,
+			Played:       standing.Played,
+			Won:          standing.Won,
+			Drawn:        standing.Drawn,
+			Lost:         standing.Lost,
+			GoalsFor:     standing.GoalsFor,
+			GoalsAgainst: standing.GoalsAgainst,
+			Points:       standing.Points,
+			Champion:     hasChampion && championID == team.TeamID,
+		})
+	}
+
+	sort.Slice(result, func(i, j int) bool {
+		a, b := result[i], result[j]
+
+		switch {
+		case (a.GroupID == nil) != (b.GroupID == nil):
+			return a.GroupID != nil
+		case a.GroupID != nil && *a.GroupID != *b.GroupID:
+			return *a.GroupID < *b.GroupID
+		case a.Position != b.Position:
+			return a.Position < b.Position
+		case a.Name != b.Name:
+			return a.Name < b.Name
+		default:
+			return a.TeamID < b.TeamID
+		}
+	})
+
+	return result, nil
+}
+
+// teamsByID returns the stored teams among ids, by ID. An ID with no team is
+// absent from the result.
+func (p Postgres) teamsByID(ctx context.Context, ids []uint) (map[uint]football.Team, error) {
+	teams := make(map[uint]football.Team, len(ids))
+	if len(ids) == 0 {
+		return teams, nil
+	}
+
+	query, args, err := sqlx.In(`SELECT * FROM team WHERE team_id IN (?)`, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Team
+	if err := p.db.SelectContext(ctx, &rows, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		teams[row.TeamID] = row.ToDomain()
+	}
+
+	return teams, nil
+}
+
+// playersByID returns the stored players among ids, by ID. An ID with no
+// player is absent from the result.
+func (p Postgres) playersByID(ctx context.Context, ids []uint) (map[uint]football.Player, error) {
+	players := make(map[uint]football.Player, len(ids))
+	if len(ids) == 0 {
+		return players, nil
+	}
+
+	query, args, err := sqlx.In(`SELECT * FROM player WHERE player_id IN (?)`, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Player
+	if err := p.db.SelectContext(ctx, &rows, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	for _, row := range rows {
+		players[row.PlayerID] = row.ToDomain()
+	}
+
+	return players, nil
+}

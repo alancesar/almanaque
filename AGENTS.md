@@ -34,7 +34,8 @@ import `pkg/football`, never the reverse.
 `sqlx` is the one exception to zero-dependency for database access;
 otherwise keep it that way unless there's a strong reason. There is no ORM: `internal/database/entity` structs are plain,
 schema-shaped structs scanned via `db:"..."` tags, and every query is
-hand-written SQL in `internal/database/repository.go`. This was a deliberate
+hand-written SQL in `internal/database/` (split by dimensional role across
+`dimension_*.go`, `bridge.go`, `fact_*.go`, and `repository.go`). This was a deliberate
 move away from GORM — its `AutoMigrate` had a real, reproduced bug where its
 relation-direction guesser gets the FK's `ALTER TABLE` backwards whenever a
 child's FK column shares its literal name with the parent's own PK column,
@@ -165,9 +166,11 @@ func (p Player) ToDomain() football.Player { ... } // entity -> domain
   now()`) and are stamped explicitly with `now()` in INSERT SQL.
 - Enforce `NOT NULL` + sensible `DEFAULT`s, `DOUBLE PRECISION` for floats,
   domain-invariant `CHECK` constraints, and B-tree indexes strictly for real
-  FK/query paths in `repository.go` (no speculative indexes).
+  FK/query paths in `internal/database` (no speculative indexes).
 - `Postgres` in `internal/database/repository.go` is the repository — one
-  struct wrapping `*sqlx.DB`, thin methods per query (`GetPlayerByID`) that
+  struct wrapping `*sqlx.DB`, with its methods organized across `dimension_*.go`,
+  `bridge.go`, and `fact_*.go` (plus shared transaction/batch helpers and
+  `SaveFailedEvent` in `repository.go`). Thin methods per query (`GetPlayerByID`)
   convert to/from `entity` and return `football` types. Reads use
   `GetContext`/`SelectContext` against `entity` structs; writes use
   `NamedExecContext` with `:field` placeholders bound to an `entity` struct's
