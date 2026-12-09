@@ -3,43 +3,33 @@ package fifa
 import "fifa-dataset/pkg/football"
 
 type (
-	// TopAttemptsResponse is FIFA's season top attempts payload.
-	TopAttemptsResponse struct {
-		IDSeason        string `json:"IdSeason"`
-		PlayerStatsList []struct {
-			PlayerInfo              PlayerInfoResponse `json:"PlayerInfo"`
-			Rank                    uint               `json:"Rank"`
-			MatchesPlayed           uint               `json:"MatchesPlayed"`
-			ActualMinutesPlayed     uint               `json:"ActualMinutesPlayed"`
-			TotalAttempts           uint               `json:"TotalAttempts"`
-			AttemptsOnTarget        uint               `json:"AttemptsOnTarget"`
-			AttemptsOffTarget       uint               `json:"AttemptsOffTarget"`
-			AttemptsAgainstWoodwork uint               `json:"AttemptsAgainstWoodwork"`
-			AttemptsBlocked         uint               `json:"AttemptsBlocked"`
-		} `json:"PlayerStatsList"`
+	// TopAttemptResponse is a player entry in FIFA's season top attempts payload.
+	TopAttemptResponse struct {
+		PlayerInfo              PlayerInfoResponse `json:"PlayerInfo"`
+		Rank                    uint               `json:"Rank"`
+		MatchesPlayed           uint               `json:"MatchesPlayed"`
+		ActualMinutesPlayed     uint               `json:"ActualMinutesPlayed"`
+		TotalAttempts           uint               `json:"TotalAttempts"`
+		AttemptsOnTarget        uint               `json:"AttemptsOnTarget"`
+		AttemptsOffTarget       uint               `json:"AttemptsOffTarget"`
+		AttemptsAgainstWoodwork uint               `json:"AttemptsAgainstWoodwork"`
+		AttemptsBlocked         uint               `json:"AttemptsBlocked"`
 	}
 )
 
-// ToDomain maps the response to its domain entities, one per player.
-func (tr TopAttemptsResponse) ToDomain() []football.TopAttempt {
-	seasonID := stringToUint(tr.IDSeason)
-
-	attempts := make([]football.TopAttempt, len(tr.PlayerStatsList))
-	for i, p := range tr.PlayerStatsList {
-		attempts[i] = football.TopAttempt{
-			SeasonID:          seasonID,
-			PlayerID:          stringToUint(p.PlayerInfo.IDPlayer),
-			TeamID:            stringToUint(p.PlayerInfo.IDTeam),
-			Rank:              p.Rank,
-			MatchesPlayed:     p.MatchesPlayed,
-			MinutesPlayed:     p.ActualMinutesPlayed,
-			Attempts:          p.TotalAttempts,
-			AttemptsOnTarget:  p.AttemptsOnTarget,
-			AttemptsOffTarget: p.AttemptsOffTarget,
-			AttemptsWoodwork:  p.AttemptsAgainstWoodwork,
-			AttemptsBlocked:   p.AttemptsBlocked,
-		}
+// ToDomain maps the response entry to its domain entity.
+func (tr TopAttemptResponse) ToDomain(seasonID uint) football.TopAttempt {
+	return football.TopAttempt{
+		SeasonID:          seasonID,
+		PlayerID:          stringToUint(tr.PlayerInfo.IDPlayer),
+		TeamID:            stringToUint(tr.PlayerInfo.IDTeam),
+		Rank:              tr.Rank,
+		MatchesPlayed:     tr.MatchesPlayed,
+		MinutesPlayed:     tr.ActualMinutesPlayed,
+		Attempts:          tr.TotalAttempts,
+		AttemptsOnTarget:  tr.AttemptsOnTarget,
+		AttemptsOffTarget: tr.AttemptsOffTarget,
+		AttemptsWoodwork:  tr.AttemptsAgainstWoodwork,
+		AttemptsBlocked:   tr.AttemptsBlocked,
 	}
-
-	return attempts
 }

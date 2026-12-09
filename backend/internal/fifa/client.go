@@ -64,6 +64,13 @@ type (
 		Results T `json:"Results"`
 	}
 
+	// StatsResponse is the envelope FIFA wraps seasonal player ranking
+	// endpoints in (topscorers, topattempts, topcards, topsaver).
+	StatsResponse[T any] struct {
+		IDSeason        string `json:"IdSeason"`
+		PlayerStatsList []T    `json:"PlayerStatsList"`
+	}
+
 	// StatusError is the error a Client method returns when FIFA answers with
 	// a status outside 2xx. Use errors.As to tell a 404 from a 5xx.
 	StatusError struct {
@@ -360,12 +367,12 @@ func (c Client) GetStandings(ctx context.Context, seasonID, stageID uint) ([]foo
 func (c Client) GetTopScorers(ctx context.Context, seasonID uint) ([]football.TopScorer, error) {
 	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topscorers", c.BasePath, seasonID)
 
-	var response TopScorersResponse
+	var response StatsResponse[TopScorerResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.ToDomain(), nil
+	return mapPlayerStats[football.TopScorer](response), nil
 }
 
 // GetTopAttempts returns a season's attempts table per player.
@@ -376,12 +383,12 @@ func (c Client) GetTopScorers(ctx context.Context, seasonID uint) ([]football.To
 func (c Client) GetTopAttempts(ctx context.Context, seasonID uint) ([]football.TopAttempt, error) {
 	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topattempts", c.BasePath, seasonID)
 
-	var response TopAttemptsResponse
+	var response StatsResponse[TopAttemptResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.ToDomain(), nil
+	return mapPlayerStats[football.TopAttempt](response), nil
 }
 
 // GetTopCards returns a season's disciplinary cards table per player.
@@ -391,12 +398,12 @@ func (c Client) GetTopAttempts(ctx context.Context, seasonID uint) ([]football.T
 func (c Client) GetTopCards(ctx context.Context, seasonID uint) ([]football.TopCard, error) {
 	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topcards", c.BasePath, seasonID)
 
-	var response TopCardsResponse
+	var response StatsResponse[TopCardResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.ToDomain(), nil
+	return mapPlayerStats[football.TopCard](response), nil
 }
 
 // GetTopSavers returns a season's goalkeeper saves table.
@@ -407,12 +414,12 @@ func (c Client) GetTopCards(ctx context.Context, seasonID uint) ([]football.TopC
 func (c Client) GetTopSavers(ctx context.Context, seasonID uint) ([]football.TopSaver, error) {
 	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topsaver", c.BasePath, seasonID)
 
-	var response TopSaversResponse
+	var response StatsResponse[TopSaverResponse]
 	if err := c.doGet(ctx, url, &response); err != nil {
 		return nil, err
 	}
 
-	return response.ToDomain(), nil
+	return mapPlayerStats[football.TopSaver](response), nil
 }
 
 // GetSeasonChampionID returns the ID of the team that won the season, or nil
@@ -555,4 +562,15 @@ func stringToUintPtr(value string) *uint {
 	}
 
 	return new(stringToUint(value))
+}
+
+func mapPlayerStats[D any, R interface{ ToDomain(seasonID uint) D }](response StatsResponse[R]) []D {
+	seasonID := stringToUint(response.IDSeason)
+
+	items := make([]D, len(response.PlayerStatsList))
+	for i, item := range response.PlayerStatsList {
+		items[i] = item.ToDomain(seasonID)
+	}
+
+	return items
 }
