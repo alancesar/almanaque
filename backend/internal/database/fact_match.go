@@ -1,0 +1,190 @@
+package database
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"fifa-dataset/internal/database/entity"
+	"fifa-dataset/pkg/football"
+
+	"github.com/jmoiron/sqlx"
+)
+
+// GetMatchByID returns the match with the given ID, or an error wrapping
+// football.ErrRecordNotFound when there is none.
+func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
+	var m entity.Match
+	if err := p.db.GetContext(ctx, &m, `SELECT * FROM match WHERE match_id = $1`, matchID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return football.Match{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
+		}
+
+		return football.Match{}, err
+	}
+
+	return m.ToDomain(), nil
+}
+
+// ListMatches returns a season's matches in kickoff order, each with its
+// teams, stadium, stage and group, narrowed by the filter, or an error wrapping
+// football.ErrRecordNotFound when the season is unknown. A season whose
+// matches the filter excludes returns an empty slice.
+func (p Postgres) ListMatches(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error) {
+	if _, err := p.GetSeasonByID(ctx, filter.SeasonID); err != nil {
+		return nil, err
+	}
+
+	var rows []entity.Match
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT * FROM match
+		WHERE season_id = $1
+		  AND ($2::bigint IS NULL OR stage_id = $2)
+		  AND ($3::bigint IS NULL OR group_id = $3)
+		  AND ($4::bigint IS NULL OR home_team_id = $4 OR away_team_id = $4)
+		ORDER BY date, match_number, match_id`,
+		filter.SeasonID, filter.StageID, filter.GroupID, filter.TeamID); err != nil {
+		return nil, err
+	}
+
+	teamIDs := make([]uint, 0, 2*len(rows))
+	stadiumIDs := make([]uint, 0, len(rows))
+
+	for _, row := range rows {
+		teamIDs = append(teamIDs, row.HomeTeamID, row.AwayTeamID)
+		stadiumIDs = append(stadiumIDs, row.StadiumID)
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	stadiums, err := p.stadiumsByID(ctx, stadiumIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	stageList, err := p.listStages(ctx, filter.SeasonID)
+	if err != nil {
+		return nil, err
+	}
+
+	stages := make(map[uint]football.Stage, len(stageList))
+	for _, stage := range stageList {
+		stages[stage.StageID] = stage
+	}
+
+	groups, err := p.groupsBySeason(ctx, filter.SeasonID)
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]football.MatchEntry, len(rows))
+
+	for i, row := range rows {
+		match := row.ToDomain()
+		if stadium, ok := stadiums[row.StadiumID]; ok {
+			match.Stadium = stadium
+		}
+
+		entries[i] = football.MatchEntry{
+			Match: match,
+			Home:  teams[row.HomeTeamID],
+			Away:  teams[row.AwayTeamID],
+			Stage: stages[row.StageID],
+		}
+
+		if groupID, ok := nullID(row.GroupID); ok {
+			if group, ok := groups[groupID]; ok {
+				entries[i].Group = &group
+			}
+		}
+	}
+
+	return entries, nil
+}
+
+// ListKnockoutStages returns a season's knockout stages in playing order, each
+// with its matches by match number. A season with no knockout stage returns an
+// empty slice.
+func (p Postgres) ListKnockoutStages(ctx context.Context, seasonID uint) ([]football.KnockoutStage, error) {
+	var stages []entity.Stage
+	if err := p.db.SelectContext(ctx, &stages,
+		`SELECT * FROM stage WHERE season_id = $1 AND type = $2 ORDER BY "order", stage_id`,
+		seasonID, football.Knockout.String()); err != nil {
+		return nil, err
+	}
+
+	var matches []entity.Match
+	if err := p.db.SelectContext(ctx, &matches, `
+		SELECT m.* FROM match m
+		JOIN stage st ON st.stage_id = m.stage_id
+		WHERE m.season_id = $1 AND st.type = $2
+		ORDER BY m.match_number, m.date, m.match_id`, seasonID, football.Knockout.String()); err != nil {
+		return nil, err
+	}
+
+	bracket := make([]football.KnockoutStage, len(stages))
+	index := make(map[uint]int, len(stages))
+
+	for i, stage := range stages {
+		bracket[i] = football.KnockoutStage{Stage: stage.ToDomain(), Matches: []football.Match{}}
+		index[stage.StageID] = i
+	}
+
+	for _, match := range matches {
+		i := index[match.StageID]
+		bracket[i].Matches = append(bracket[i].Matches, match.ToDomain())
+	}
+
+	return bracket, nil
+}
+
+// SaveMatch stores the match; a row that already exists is updated so
+// scheduled matches pick up scores, attendance and status on re-runs.
+func (p Postgres) SaveMatch(ctx context.Context, match football.Match) error {
+	return p.SaveMatches(ctx, []football.Match{match})
+}
+
+// SaveMatches stores matches in a single transaction; rows that already exist
+// are updated.
+func (p Postgres) SaveMatches(ctx context.Context, matches []football.Match) error {
+	if len(matches) == 0 {
+		return nil
+	}
+
+	rows := dedupeByKey(matches, func(m football.Match) uint { return m.MatchID }, entity.NewMatch)
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO match (
+				match_id, competition_id, season_id, stage_id, group_id, attendance, date, local_date,
+				home_team_id, home_team_tactics, away_team_id, away_team_tactics,
+				regular_score_home, regular_score_away, penalty_shootout_score_home, penalty_shootout_score_away,
+				stadium_id, match_time, winner_id, place_holder_home, place_holder_away,
+				match_status, result_type, match_number, created_at, updated_at
+			) VALUES (
+				:match_id, :competition_id, :season_id, :stage_id, :group_id, :attendance, :date, :local_date,
+				:home_team_id, :home_team_tactics, :away_team_id, :away_team_tactics,
+				:regular_score_home, :regular_score_away, :penalty_shootout_score_home, :penalty_shootout_score_away,
+				:stadium_id, :match_time, :winner_id, :place_holder_home, :place_holder_away,
+				:match_status, :result_type, :match_number, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+			)
+			ON CONFLICT (match_id) DO UPDATE SET
+				competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+				stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
+				attendance = EXCLUDED.attendance, date = EXCLUDED.date, local_date = EXCLUDED.local_date,
+				home_team_id = EXCLUDED.home_team_id, home_team_tactics = EXCLUDED.home_team_tactics,
+				away_team_id = EXCLUDED.away_team_id, away_team_tactics = EXCLUDED.away_team_tactics,
+				regular_score_home = EXCLUDED.regular_score_home, regular_score_away = EXCLUDED.regular_score_away,
+				penalty_shootout_score_home = EXCLUDED.penalty_shootout_score_home,
+				penalty_shootout_score_away = EXCLUDED.penalty_shootout_score_away,
+				stadium_id = EXCLUDED.stadium_id, match_time = EXCLUDED.match_time,
+				winner_id = EXCLUDED.winner_id, place_holder_home = EXCLUDED.place_holder_home,
+				place_holder_away = EXCLUDED.place_holder_away, match_status = EXCLUDED.match_status,
+				result_type = EXCLUDED.result_type, match_number = EXCLUDED.match_number,
+				updated_at = CURRENT_TIMESTAMP`, rows)
+	})
+}
