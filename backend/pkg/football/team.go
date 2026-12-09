@@ -36,6 +36,13 @@ type (
 		Gender    Gender   `json:"gender"`
 		Type      TeamType `json:"type"`
 	}
+
+	// TeamFilter narrows stored teams. Optional fields are pointers because
+	// TeamType 0 is Club, a real value, and they combine with AND.
+	TeamFilter struct {
+		Gender *Gender   `json:"gender,omitempty"`
+		Type   *TeamType `json:"type,omitempty"`
+	}
 )
 
 func (t TeamType) String() string {

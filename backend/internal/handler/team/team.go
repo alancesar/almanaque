@@ -1,5 +1,5 @@
-// Package team serves the team endpoints: a team's record, its squad in one
-// edition, and head-to-head history against another team.
+// Package team serves the team endpoints: listing stored teams, a team's record,
+// its squad in one edition, and head-to-head history against another team.
 package team
 
 import (
@@ -13,6 +13,11 @@ import (
 )
 
 type (
+	// Lister is the usecase behind listing stored teams.
+	Lister interface {
+		Execute(ctx context.Context, filter football.TeamFilter) ([]football.Team, error)
+	}
+
 	// Getter is the usecase behind a team record.
 	Getter interface {
 		Execute(ctx context.Context, teamID uint) (football.Team, error)
@@ -32,6 +37,7 @@ type (
 	// Handler serves the team endpoints.
 	Handler struct {
 		responder  *handler.Responder
+		teams      Lister
 		team       Getter
 		squad      SquadGetter
 		headToHead HeadToHeadGetter
@@ -39,9 +45,10 @@ type (
 )
 
 // NewHandler returns a Handler backed by the given usecases.
-func NewHandler(responder *handler.Responder, team Getter, squad SquadGetter, headToHead HeadToHeadGetter) *Handler {
+func NewHandler(responder *handler.Responder, teams Lister, team Getter, squad SquadGetter, headToHead HeadToHeadGetter) *Handler {
 	return &Handler{
 		responder:  responder,
+		teams:      teams,
 		team:       team,
 		squad:      squad,
 		headToHead: headToHead,
@@ -51,11 +58,25 @@ func NewHandler(responder *handler.Responder, team Getter, squad SquadGetter, he
 // Routes returns the team routes, to be mounted at /teams.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
+	r.Get("/", h.List)
 	r.Get("/{teamID}", h.Get)
 	r.Get("/{teamID}/seasons/{seasonID}/squad", h.Squad)
 	r.Get("/{teamID}/head-to-head/{opponentID}", h.HeadToHead)
 
 	return r
+}
+
+// List serves stored teams, optionally narrowed by gender and type query
+// parameters.
+func (h Handler) List(w http.ResponseWriter, r *http.Request) {
+	filter, err := teamFilterFromRequest(r)
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	teams, err := h.teams.Execute(r.Context(), filter)
+	handler.RespondList(h.responder, w, r, teams, err)
 }
 
 // Get serves a team record.
@@ -123,6 +144,32 @@ func headToHeadFilterFromRequest(r *http.Request) (football.HeadToHeadFilter, er
 
 	if filter.RecentLimit, err = handler.QueryUint(r, "limit"); err != nil {
 		return football.HeadToHeadFilter{}, err
+	}
+
+	return filter, nil
+}
+
+func teamFilterFromRequest(r *http.Request) (football.TeamFilter, error) {
+	var filter football.TeamFilter
+
+	rawGender, err := handler.QueryUint(r, "gender")
+	if err != nil {
+		return football.TeamFilter{}, err
+	}
+
+	if rawGender != nil {
+		gender := football.Gender(*rawGender)
+		filter.Gender = &gender
+	}
+
+	rawType, err := handler.QueryUint(r, "type")
+	if err != nil {
+		return football.TeamFilter{}, err
+	}
+
+	if rawType != nil {
+		teamType := football.TeamType(*rawType)
+		filter.Type = &teamType
 	}
 
 	return filter, nil
