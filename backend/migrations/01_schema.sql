@@ -398,6 +398,54 @@ CREATE TABLE season_top_scorer (
 
 ALTER TABLE season_top_scorer ADD CONSTRAINT season_top_scorer_pkey PRIMARY KEY (season_id, player_id);
 
+-- FIFA's season top attempts per player (available from 2018 onwards).
+CREATE TABLE season_top_attempt (
+    season_id bigint NOT NULL,
+    player_id bigint NOT NULL,
+    team_id bigint NOT NULL,
+    rank bigint NOT NULL DEFAULT 0 CHECK (rank >= 0),
+    matches_played bigint NOT NULL DEFAULT 0 CHECK (matches_played >= 0),
+    minutes_played bigint NOT NULL DEFAULT 0 CHECK (minutes_played >= 0),
+    attempts bigint NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    attempts_on_target bigint NOT NULL DEFAULT 0 CHECK (attempts_on_target >= 0),
+    attempts_off_target bigint NOT NULL DEFAULT 0 CHECK (attempts_off_target >= 0),
+    attempts_woodwork bigint NOT NULL DEFAULT 0 CHECK (attempts_woodwork >= 0),
+    attempts_blocked bigint NOT NULL DEFAULT 0 CHECK (attempts_blocked >= 0)
+);
+
+ALTER TABLE season_top_attempt ADD CONSTRAINT season_top_attempt_pkey PRIMARY KEY (season_id, player_id);
+
+-- FIFA's season disciplinary cards per player.
+CREATE TABLE season_top_card (
+    season_id bigint NOT NULL,
+    player_id bigint NOT NULL,
+    team_id bigint NOT NULL,
+    rank bigint NOT NULL DEFAULT 0 CHECK (rank >= 0),
+    matches_played bigint NOT NULL DEFAULT 0 CHECK (matches_played >= 0),
+    minutes_played bigint NOT NULL DEFAULT 0 CHECK (minutes_played >= 0),
+    yellow_cards bigint NOT NULL DEFAULT 0 CHECK (yellow_cards >= 0),
+    double_yellow_cards bigint NOT NULL DEFAULT 0 CHECK (double_yellow_cards >= 0),
+    red_cards bigint NOT NULL DEFAULT 0 CHECK (red_cards >= 0),
+    fouls_committed bigint NOT NULL DEFAULT 0 CHECK (fouls_committed >= 0),
+    fouls_suffered bigint NOT NULL DEFAULT 0 CHECK (fouls_suffered >= 0)
+);
+
+ALTER TABLE season_top_card ADD CONSTRAINT season_top_card_pkey PRIMARY KEY (season_id, player_id);
+
+-- FIFA's season goalkeeper saves table (available for 2018 and 2022).
+CREATE TABLE season_top_saver (
+    season_id bigint NOT NULL,
+    player_id bigint NOT NULL,
+    team_id bigint NOT NULL,
+    rank bigint NOT NULL DEFAULT 0 CHECK (rank >= 0),
+    matches_played bigint NOT NULL DEFAULT 0 CHECK (matches_played >= 0),
+    minutes_played bigint NOT NULL DEFAULT 0 CHECK (minutes_played >= 0),
+    saves bigint NOT NULL DEFAULT 0 CHECK (saves >= 0),
+    saves_rate double precision NOT NULL DEFAULT 0 CHECK (saves_rate >= 0)
+);
+
+ALTER TABLE season_top_saver ADD CONSTRAINT season_top_saver_pkey PRIMARY KEY (season_id, player_id);
+
 -- Foreign keys, parent tables before their children.
 
 ALTER TABLE city ADD CONSTRAINT fk_city_country
@@ -583,6 +631,27 @@ ALTER TABLE season_top_scorer ADD CONSTRAINT fk_season_top_scorer_player
 ALTER TABLE season_top_scorer ADD CONSTRAINT fk_season_top_scorer_team
     FOREIGN KEY (team_id) REFERENCES team (team_id);
 
+ALTER TABLE season_top_attempt ADD CONSTRAINT fk_season_top_attempt_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE season_top_attempt ADD CONSTRAINT fk_season_top_attempt_player
+    FOREIGN KEY (player_id) REFERENCES player (player_id);
+ALTER TABLE season_top_attempt ADD CONSTRAINT fk_season_top_attempt_team
+    FOREIGN KEY (team_id) REFERENCES team (team_id);
+
+ALTER TABLE season_top_card ADD CONSTRAINT fk_season_top_card_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE season_top_card ADD CONSTRAINT fk_season_top_card_player
+    FOREIGN KEY (player_id) REFERENCES player (player_id);
+ALTER TABLE season_top_card ADD CONSTRAINT fk_season_top_card_team
+    FOREIGN KEY (team_id) REFERENCES team (team_id);
+
+ALTER TABLE season_top_saver ADD CONSTRAINT fk_season_top_saver_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE season_top_saver ADD CONSTRAINT fk_season_top_saver_player
+    FOREIGN KEY (player_id) REFERENCES player (player_id);
+ALTER TABLE season_top_saver ADD CONSTRAINT fk_season_top_saver_team
+    FOREIGN KEY (team_id) REFERENCES team (team_id);
+
 -- Indexes for the FK and filter paths queried by internal/database/repository.go.
 -- PostgreSQL does not auto-index foreign key columns; match_* detail lookups by
 -- match_id already use the leftmost prefix of their primary keys.
@@ -595,6 +664,7 @@ CREATE INDEX idx_match_competition ON match (competition_id);
 CREATE INDEX idx_match_stadium ON match (stadium_id);
 CREATE INDEX idx_match_teams ON match (home_team_id, away_team_id);
 CREATE INDEX idx_match_goal_competition ON match_goal (competition_id);
+CREATE INDEX idx_match_assist_season ON match_assist (season_id);
 CREATE INDEX idx_standing_season ON standing (season_id);
 CREATE INDEX idx_squad_player_team_season ON squad_player (team_id, season_id);
 

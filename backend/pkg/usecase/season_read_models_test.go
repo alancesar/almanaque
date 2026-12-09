@@ -69,8 +69,35 @@ func TestSeasonReadModels_RoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if err := repository.SaveTopAttempts(ctx, []football.TopAttempt{
+		{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690, Attempts: 32, AttemptsOnTarget: 19, AttemptsOffTarget: 10, AttemptsBlocked: 3},
+		{SeasonID: seasonID, PlayerID: 11, TeamID: 2, Rank: 2, MatchesPlayed: 7, MinutesPlayed: 597, Attempts: 31, AttemptsOnTarget: 13},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	// Includes a non-player ID (999999, e.g. a booked coach) that must be
+	// skipped without failing the player FK.
+	if err := repository.SaveTopCards(ctx, []football.TopCard{
+		{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690, YellowCards: 1, RedCards: 0, FoulsCommitted: 10},
+		{SeasonID: seasonID, PlayerID: 999999, TeamID: 2, Rank: 2, MatchesPlayed: 1, YellowCards: 1},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := repository.SaveTopSavers(ctx, []football.TopSaver{
+		{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690, Saves: 25, SavesRate: 83.3},
+	}); err != nil {
+		t.Fatal(err)
+	}
+
 	assertReadModelStandings(t, NewGetGroupStandings(repository), seasonID)
 	assertReadModelScorers(t, NewListTopScorers(repository), seasonID)
+	assertReadModelAssistsFallback(t, NewListTopAssists(repository), seasonID)
+	assertReadModelAssistsTimeline(t, repository, NewListTopAssists(repository), seasonID, finalStg)
+	assertReadModelAttempts(t, NewListTopAttempts(repository), seasonID)
+	assertReadModelCards(t, NewListTopCards(repository), seasonID)
+	assertReadModelSavers(t, NewListTopSavers(repository), seasonID)
 	assertReadModelBracket(t, NewGetKnockoutBracket(repository), seasonID)
 	assertReadModelOverview(t, NewGetSeasonOverview(repository), seasonID)
 }
@@ -174,5 +201,87 @@ func assertReadModelOverview(t *testing.T, uc *GetSeasonOverview, seasonID uint)
 
 	if _, err := uc.Execute(context.Background(), 999); !errors.Is(err, football.ErrRecordNotFound) {
 		t.Errorf("unknown season err = %v, want ErrRecordNotFound", err)
+	}
+}
+
+func assertReadModelAssistsFallback(t *testing.T, uc *ListTopAssists, seasonID uint) {
+	t.Helper()
+
+	got, err := uc.Execute(context.Background(), seasonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// Without match_assist rows, ListTopAssists falls back to season_top_scorer.
+	if len(got) != 2 || got[0].PlayerID != 10 || got[0].Assists != 3 || got[1].PlayerID != 11 || got[1].Assists != 2 {
+		t.Fatalf("fallback top assists = %+v, want Messi (3) then Mbappé (2)", got)
+	}
+}
+
+func assertReadModelAssistsTimeline(
+	t *testing.T,
+	repository *database.Postgres,
+	uc *ListTopAssists,
+	seasonID, stageID uint,
+) {
+	t.Helper()
+
+	timeline := football.MatchTimeline{
+		MatchKey: football.MatchKey{MatchID: 3, CompetitionID: 17, SeasonID: seasonID, StageID: stageID},
+		Assists: []football.MatchAssist{
+			{EventID: 1, TeamID: 2, ScorerID: 10, AssistPlayerID: 11, Minute: "36'", Period: football.FirstHalf},
+			{EventID: 2, TeamID: 2, ScorerID: 10, AssistPlayerID: 11, Minute: "81'", Period: football.SecondHalf},
+		},
+	}
+	if err := repository.SaveMatchTimeline(context.Background(), timeline); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := uc.Execute(context.Background(), seasonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 || got[0].PlayerID != 11 || got[0].Assists != 2 || got[0].Rank != 1 || got[0].Team.Name != "France" {
+		t.Fatalf("timeline top assists = %+v, want Mbappé (France, 2 assists, rank 1)", got)
+	}
+}
+
+func assertReadModelAttempts(t *testing.T, uc *ListTopAttempts, seasonID uint) {
+	t.Helper()
+
+	got, err := uc.Execute(context.Background(), seasonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 2 || got[0].PlayerID != 10 || got[0].Attempts != 32 || got[0].AttemptsOnTarget != 19 {
+		t.Fatalf("top attempts = %+v, want Messi (32 attempts, 19 on target) first", got)
+	}
+}
+
+func assertReadModelCards(t *testing.T, uc *ListTopCards, seasonID uint) {
+	t.Helper()
+
+	got, err := uc.Execute(context.Background(), seasonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 || got[0].PlayerID != 10 || got[0].YellowCards != 1 || got[0].FoulsCommitted != 10 {
+		t.Fatalf("top cards = %+v, want only Messi (unknown player skipped)", got)
+	}
+}
+
+func assertReadModelSavers(t *testing.T, uc *ListTopSavers, seasonID uint) {
+	t.Helper()
+
+	got, err := uc.Execute(context.Background(), seasonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 || got[0].PlayerID != 10 || got[0].Saves != 25 || got[0].SavesRate != 83.3 {
+		t.Fatalf("top savers = %+v, want 25 saves at 83.3%%", got)
 	}
 }
