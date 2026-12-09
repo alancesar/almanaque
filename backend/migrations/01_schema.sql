@@ -1,6 +1,5 @@
--- Full schema: tables, primary keys, and foreign keys, replacing GORM's
--- AutoMigrate entirely (see migrations/historical_0001_enum_columns_to_text.sql
--- for why enum columns are text rather than bigint).
+-- Full schema: tables, primary keys, foreign keys, check constraints and
+-- indexes for the read queries in internal/database/repository.go.
 --
 -- No sequences/defaults on the primary keys: every row's ID is FIFA's own
 -- ID, always supplied explicitly on insert, so there's nothing for
@@ -15,153 +14,153 @@
 
 CREATE TABLE city (
     city_id bigint NOT NULL,
-    name text,
-    country_code text,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    name text NOT NULL,
+    country_code text NOT NULL,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE city ADD CONSTRAINT city_pkey PRIMARY KEY (city_id);
 
 CREATE TABLE competition (
     competition_id bigint NOT NULL,
-    name text,
-    gender text,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    name text NOT NULL,
+    gender text NOT NULL DEFAULT '',
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE competition ADD CONSTRAINT competition_pkey PRIMARY KEY (competition_id);
 
 CREATE TABLE confederation (
     confederation_code text NOT NULL,
-    name text,
-    acronym text,
-    country_code text,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    name text NOT NULL,
+    acronym text NOT NULL DEFAULT '',
+    country_code text NOT NULL,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE confederation ADD CONSTRAINT confederation_pkey PRIMARY KEY (confederation_code);
 
 CREATE TABLE country (
     country_code text NOT NULL,
-    name text,
-    alias text,
-    iso2_code text,
-    iso3_code text,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    name text NOT NULL,
+    alias text NOT NULL DEFAULT '',
+    iso2_code text NOT NULL DEFAULT '',
+    iso3_code text NOT NULL DEFAULT '',
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE country ADD CONSTRAINT country_pkey PRIMARY KEY (country_code);
 
 CREATE TABLE failed_event (
     event_id text NOT NULL,
-    event_type text,
-    payload text,
-    reason text,
-    created_at timestamp with time zone
+    event_type text NOT NULL,
+    payload text NOT NULL,
+    reason text NOT NULL,
+    created_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE failed_event ADD CONSTRAINT failed_event_pkey PRIMARY KEY (event_id);
 
 CREATE TABLE "group" (
     group_id bigint NOT NULL,
-    season_id bigint,
-    competition_id bigint,
-    stage_id bigint,
-    name text,
+    season_id bigint NOT NULL,
+    competition_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
+    name text NOT NULL,
     start_date timestamp with time zone,
     end_date timestamp with time zone,
-    "order" bigint,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    "order" bigint NOT NULL DEFAULT 0,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE "group" ADD CONSTRAINT group_pkey PRIMARY KEY (group_id);
 
 CREATE TABLE player (
     player_id bigint NOT NULL,
-    name text,
-    short_name text,
+    name text NOT NULL,
+    short_name text NOT NULL DEFAULT '',
     birth_date timestamp with time zone,
-    weight numeric,
-    height numeric,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    weight double precision NOT NULL DEFAULT 0,
+    height double precision NOT NULL DEFAULT 0,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE player ADD CONSTRAINT player_pkey PRIMARY KEY (player_id);
 
 CREATE TABLE referee (
     referee_id bigint NOT NULL,
-    association_code text,
-    name text,
-    country_code text,
+    association_code text NOT NULL DEFAULT '',
+    name text NOT NULL,
+    country_code text NOT NULL,
     birth_date timestamp with time zone,
-    role text,
-    height bigint,
-    weight bigint,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    role text NOT NULL DEFAULT '',
+    height bigint NOT NULL DEFAULT 0,
+    weight bigint NOT NULL DEFAULT 0,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE referee ADD CONSTRAINT referee_pkey PRIMARY KEY (referee_id);
 
 CREATE TABLE season (
     season_id bigint NOT NULL,
-    competition_id bigint,
-    name text,
-    abbreviation text,
+    competition_id bigint NOT NULL,
+    name text NOT NULL,
+    abbreviation text NOT NULL DEFAULT '',
     start_date timestamp with time zone,
     end_date timestamp with time zone,
     -- Filled once the season's matches are in, from FIFA's season bracket;
     -- null while the season has no winner yet.
     champion_team_id bigint,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE season ADD CONSTRAINT season_pkey PRIMARY KEY (season_id);
 
 CREATE TABLE stage (
     stage_id bigint NOT NULL,
-    season_id bigint,
-    competition_id bigint,
-    name text,
+    season_id bigint NOT NULL,
+    competition_id bigint NOT NULL,
+    name text NOT NULL,
     start_date timestamp with time zone,
     end_date timestamp with time zone,
-    type text,
-    "order" bigint,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    type text NOT NULL DEFAULT '',
+    "order" bigint NOT NULL DEFAULT 0,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE stage ADD CONSTRAINT stage_pkey PRIMARY KEY (stage_id);
 
 CREATE TABLE stadium (
     stadium_id bigint NOT NULL,
-    name text,
+    name text NOT NULL,
     city_id bigint,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE stadium ADD CONSTRAINT stadium_pkey PRIMARY KEY (stadium_id);
 
 CREATE TABLE team (
     team_id bigint NOT NULL,
-    country_code text,
-    association_code text,
-    confederation_code text,
-    name text,
-    display_name text,
-    short_name text,
-    gender text,
-    type text,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    country_code text NOT NULL,
+    association_code text NOT NULL DEFAULT '',
+    confederation_code text NOT NULL,
+    name text NOT NULL,
+    display_name text NOT NULL DEFAULT '',
+    short_name text NOT NULL DEFAULT '',
+    gender text NOT NULL DEFAULT '',
+    type text NOT NULL DEFAULT '',
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
 );
 
 ALTER TABLE team ADD CONSTRAINT team_pkey PRIMARY KEY (team_id);
@@ -171,94 +170,95 @@ CREATE TABLE squad_player (
     player_id bigint NOT NULL,
     season_id bigint NOT NULL,
     jersey_num bigint,
-    "position" text
+    "position" text NOT NULL DEFAULT ''
 );
 
 ALTER TABLE squad_player ADD CONSTRAINT squad_player_pkey PRIMARY KEY (team_id, player_id, season_id);
 
 CREATE TABLE match (
     match_id bigint NOT NULL,
-    competition_id bigint,
-    season_id bigint,
-    stage_id bigint,
+    competition_id bigint NOT NULL,
+    season_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
     group_id bigint,
-    attendance bigint,
-    date timestamp with time zone,
-    local_date timestamp with time zone,
-    home_team_id bigint,
+    attendance bigint NOT NULL DEFAULT 0 CHECK (attendance >= 0),
+    date timestamp with time zone NOT NULL,
+    local_date timestamp with time zone NOT NULL,
+    home_team_id bigint NOT NULL,
     home_team_tactics text,
-    away_team_id bigint,
+    away_team_id bigint NOT NULL,
     away_team_tactics text,
-    regular_score_home bigint,
-    regular_score_away bigint,
-    penalty_shootout_score_home bigint,
-    penalty_shootout_score_away bigint,
-    stadium_id bigint,
+    regular_score_home bigint NOT NULL DEFAULT 0 CHECK (regular_score_home >= 0),
+    regular_score_away bigint NOT NULL DEFAULT 0 CHECK (regular_score_away >= 0),
+    penalty_shootout_score_home bigint CHECK (penalty_shootout_score_home >= 0),
+    penalty_shootout_score_away bigint CHECK (penalty_shootout_score_away >= 0),
+    stadium_id bigint NOT NULL,
     match_time text,
     winner_id bigint,
     place_holder_home text,
     place_holder_away text,
-    match_status text,
-    result_type text,
-    match_number bigint,
-    created_at timestamp with time zone,
-    updated_at timestamp with time zone
+    match_status text NOT NULL DEFAULT '',
+    result_type text NOT NULL DEFAULT '',
+    match_number bigint NOT NULL DEFAULT 0,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT match_shootout_score_pair CHECK ((penalty_shootout_score_home IS NULL) = (penalty_shootout_score_away IS NULL))
 );
 
 ALTER TABLE match ADD CONSTRAINT match_pkey PRIMARY KEY (match_id);
 
 CREATE TABLE match_player (
     match_id bigint NOT NULL,
-    competition_id bigint,
-    season_id bigint,
-    stage_id bigint,
+    competition_id bigint NOT NULL,
+    season_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
     group_id bigint,
     team_id bigint NOT NULL,
     sequence bigint NOT NULL,
     player_id bigint NOT NULL,
-    shirt_number bigint,
-    status text,
-    captain boolean,
-    "position" text,
-    field_status text,
-    lineup_x real,
-    lineup_y real
+    shirt_number bigint NOT NULL DEFAULT 0,
+    status text NOT NULL DEFAULT '',
+    captain boolean NOT NULL DEFAULT false,
+    "position" text NOT NULL DEFAULT '',
+    field_status text NOT NULL DEFAULT '',
+    lineup_x double precision NOT NULL DEFAULT 0,
+    lineup_y double precision NOT NULL DEFAULT 0
 );
 
 ALTER TABLE match_player ADD CONSTRAINT match_player_pkey PRIMARY KEY (match_id, team_id, sequence, player_id);
 
 CREATE TABLE match_goal (
     match_id bigint NOT NULL,
-    competition_id bigint,
-    season_id bigint,
-    stage_id bigint,
+    competition_id bigint NOT NULL,
+    season_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
     group_id bigint,
     team_id bigint NOT NULL,
     sequence bigint NOT NULL,
-    player_id bigint,
-    player_team_id bigint,
-    type text,
+    player_id bigint NOT NULL,
+    player_team_id bigint NOT NULL,
+    type text NOT NULL DEFAULT '',
     -- FIFA's IdAssistPlayer on a goal: the goalkeeper who conceded it in 2022,
     -- null in 2026. Not an assist; real assists live in match_assist.
     conceded_goalkeeper_id bigint,
-    minute text,
-    period text
+    minute text NOT NULL DEFAULT '',
+    period text NOT NULL DEFAULT ''
 );
 
 ALTER TABLE match_goal ADD CONSTRAINT match_goal_pkey PRIMARY KEY (match_id, team_id, sequence);
 
 CREATE TABLE match_booking (
     match_id bigint NOT NULL,
-    competition_id bigint,
-    season_id bigint,
-    stage_id bigint,
+    competition_id bigint NOT NULL,
+    season_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
     group_id bigint,
     team_id bigint NOT NULL,
     sequence bigint NOT NULL,
     player_id bigint,
-    card text,
-    minute text,
-    period text
+    card text NOT NULL DEFAULT '',
+    minute text NOT NULL DEFAULT '',
+    period text NOT NULL DEFAULT ''
 );
 
 ALTER TABLE match_booking ADD CONSTRAINT match_booking_pkey PRIMARY KEY (match_id, team_id, sequence);
@@ -267,18 +267,18 @@ ALTER TABLE match_booking ADD CONSTRAINT match_booking_pkey PRIMARY KEY (match_i
 -- of old matches, and 0 would wrongly read as a real player ID.
 CREATE TABLE match_substitution (
     match_id bigint NOT NULL,
-    competition_id bigint,
-    season_id bigint,
-    stage_id bigint,
+    competition_id bigint NOT NULL,
+    season_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
     group_id bigint,
     team_id bigint NOT NULL,
     sequence bigint NOT NULL,
-    player_off_id bigint,
+    player_off_id bigint NOT NULL,
     player_on_id bigint,
-    minute text,
-    period text,
-    reason text,
-    substitute_position text
+    minute text NOT NULL DEFAULT '',
+    period text NOT NULL DEFAULT '',
+    reason text NOT NULL DEFAULT '',
+    substitute_position text NOT NULL DEFAULT ''
 );
 
 ALTER TABLE match_substitution ADD CONSTRAINT match_substitution_pkey PRIMARY KEY (match_id, team_id, sequence);
@@ -296,20 +296,20 @@ ALTER TABLE match_substitution ADD CONSTRAINT match_substitution_pkey PRIMARY KE
 -- shootout score right after the kick, 0-0 for kicks taken in play.
 CREATE TABLE match_penalty (
     match_id bigint NOT NULL,
-    competition_id bigint,
-    season_id bigint,
-    stage_id bigint,
+    competition_id bigint NOT NULL,
+    season_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
     group_id bigint,
     team_id bigint NOT NULL,
     event_id bigint NOT NULL,
     sequence bigint NOT NULL,
-    player_id bigint,
+    player_id bigint NOT NULL,
     goalkeeper_id bigint,
-    outcome text,
-    minute text,
-    period text,
-    shootout_score_home bigint,
-    shootout_score_away bigint
+    outcome text NOT NULL DEFAULT '',
+    minute text NOT NULL DEFAULT '',
+    period text NOT NULL DEFAULT '',
+    shootout_score_home bigint NOT NULL DEFAULT 0 CHECK (shootout_score_home >= 0),
+    shootout_score_away bigint NOT NULL DEFAULT 0 CHECK (shootout_score_away >= 0)
 );
 
 ALTER TABLE match_penalty ADD CONSTRAINT match_penalty_pkey PRIMARY KEY (match_id, event_id);
@@ -318,16 +318,16 @@ ALTER TABLE match_penalty ADD CONSTRAINT match_penalty_pkey PRIMARY KEY (match_i
 -- goal's.
 CREATE TABLE match_assist (
     match_id bigint NOT NULL,
-    competition_id bigint,
-    season_id bigint,
-    stage_id bigint,
+    competition_id bigint NOT NULL,
+    season_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
     group_id bigint,
     team_id bigint NOT NULL,
     event_id bigint NOT NULL,
-    scorer_id bigint,
-    assist_player_id bigint,
-    minute text,
-    period text
+    scorer_id bigint NOT NULL,
+    assist_player_id bigint NOT NULL,
+    minute text NOT NULL DEFAULT '',
+    period text NOT NULL DEFAULT ''
 );
 
 ALTER TABLE match_assist ADD CONSTRAINT match_assist_pkey PRIMARY KEY (match_id, event_id);
@@ -343,14 +343,14 @@ ALTER TABLE season_host_team ADD CONSTRAINT season_host_team_pkey PRIMARY KEY (s
 -- FIFA's per-season aggregate numbers (competition statistics endpoint).
 CREATE TABLE season_stats (
     season_id bigint NOT NULL,
-    avg_attendance bigint,
-    avg_total_attempts double precision,
-    goals_per_match double precision,
-    goals_scored bigint,
-    matches_played bigint,
-    qualified_teams bigint,
-    red_cards_per_match double precision,
-    yellow_cards_per_match double precision,
+    avg_attendance bigint NOT NULL DEFAULT 0 CHECK (avg_attendance >= 0),
+    avg_total_attempts double precision NOT NULL DEFAULT 0,
+    goals_per_match double precision NOT NULL DEFAULT 0,
+    goals_scored bigint NOT NULL DEFAULT 0 CHECK (goals_scored >= 0),
+    matches_played bigint NOT NULL DEFAULT 0 CHECK (matches_played >= 0),
+    qualified_teams bigint NOT NULL DEFAULT 0 CHECK (qualified_teams >= 0),
+    red_cards_per_match double precision NOT NULL DEFAULT 0,
+    yellow_cards_per_match double precision NOT NULL DEFAULT 0,
     start_date timestamp with time zone,
     end_date timestamp with time zone
 );
@@ -361,22 +361,22 @@ ALTER TABLE season_stats ADD CONSTRAINT season_stats_pkey PRIMARY KEY (season_id
 -- group_id is null for a stage without groups.
 CREATE TABLE standing (
     season_id bigint NOT NULL,
-    competition_id bigint,
+    competition_id bigint NOT NULL,
     stage_id bigint NOT NULL,
     group_id bigint,
     team_id bigint NOT NULL,
-    position bigint,
-    played bigint,
-    won bigint,
-    drawn bigint,
-    lost bigint,
-    goals_for bigint,
-    goals_against bigint,
-    goal_difference bigint,
-    points bigint,
-    qualification_status text,
-    fair_play_coefficient double precision,
-    team_conduct_score bigint
+    position bigint NOT NULL DEFAULT 0 CHECK (position >= 0),
+    played bigint NOT NULL DEFAULT 0 CHECK (played >= 0),
+    won bigint NOT NULL DEFAULT 0 CHECK (won >= 0),
+    drawn bigint NOT NULL DEFAULT 0 CHECK (drawn >= 0),
+    lost bigint NOT NULL DEFAULT 0 CHECK (lost >= 0),
+    goals_for bigint NOT NULL DEFAULT 0 CHECK (goals_for >= 0),
+    goals_against bigint NOT NULL DEFAULT 0 CHECK (goals_against >= 0),
+    goal_difference bigint NOT NULL DEFAULT 0,
+    points bigint NOT NULL DEFAULT 0 CHECK (points >= 0),
+    qualification_status text NOT NULL DEFAULT '',
+    fair_play_coefficient double precision NOT NULL DEFAULT 0,
+    team_conduct_score bigint NOT NULL DEFAULT 0
 );
 
 ALTER TABLE standing ADD CONSTRAINT standing_pkey PRIMARY KEY (stage_id, team_id);
@@ -385,15 +385,15 @@ ALTER TABLE standing ADD CONSTRAINT standing_pkey PRIMARY KEY (stage_id, team_id
 CREATE TABLE season_top_scorer (
     season_id bigint NOT NULL,
     player_id bigint NOT NULL,
-    team_id bigint,
-    rank bigint,
-    matches_played bigint,
-    minutes_played bigint,
-    goals bigint,
-    assists bigint,
-    penalty_goals bigint,
-    attempts bigint,
-    attempts_on_target bigint
+    team_id bigint NOT NULL,
+    rank bigint NOT NULL DEFAULT 0 CHECK (rank >= 0),
+    matches_played bigint NOT NULL DEFAULT 0 CHECK (matches_played >= 0),
+    minutes_played bigint NOT NULL DEFAULT 0 CHECK (minutes_played >= 0),
+    goals bigint NOT NULL DEFAULT 0 CHECK (goals >= 0),
+    assists bigint NOT NULL DEFAULT 0 CHECK (assists >= 0),
+    penalty_goals bigint NOT NULL DEFAULT 0 CHECK (penalty_goals >= 0),
+    attempts bigint NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    attempts_on_target bigint NOT NULL DEFAULT 0 CHECK (attempts_on_target >= 0)
 );
 
 ALTER TABLE season_top_scorer ADD CONSTRAINT season_top_scorer_pkey PRIMARY KEY (season_id, player_id);
@@ -455,7 +455,6 @@ ALTER TABLE match ADD CONSTRAINT fk_match_stadium
     FOREIGN KEY (stadium_id) REFERENCES stadium (stadium_id);
 ALTER TABLE match ADD CONSTRAINT fk_match_winner_team
     FOREIGN KEY (winner_id) REFERENCES team (team_id);
-
 
 ALTER TABLE match_player ADD CONSTRAINT fk_match_player_match
     FOREIGN KEY (match_id) REFERENCES match (match_id);
@@ -583,6 +582,20 @@ ALTER TABLE season_top_scorer ADD CONSTRAINT fk_season_top_scorer_player
     FOREIGN KEY (player_id) REFERENCES player (player_id);
 ALTER TABLE season_top_scorer ADD CONSTRAINT fk_season_top_scorer_team
     FOREIGN KEY (team_id) REFERENCES team (team_id);
+
+-- Indexes for the FK and filter paths queried by internal/database/repository.go.
+-- PostgreSQL does not auto-index foreign key columns; match_* detail lookups by
+-- match_id already use the leftmost prefix of their primary keys.
+
+CREATE INDEX idx_season_competition ON season (competition_id);
+CREATE INDEX idx_stage_season ON stage (season_id);
+CREATE INDEX idx_group_season ON "group" (season_id);
+CREATE INDEX idx_match_season ON match (season_id);
+CREATE INDEX idx_match_competition ON match (competition_id);
+CREATE INDEX idx_match_stadium ON match (stadium_id);
+CREATE INDEX idx_match_goal_competition ON match_goal (competition_id);
+CREATE INDEX idx_standing_season ON standing (season_id);
+CREATE INDEX idx_squad_player_team_season ON squad_player (team_id, season_id);
 
 -- Player 58666 (referenced by match_player/match_goal for match 1150,
 -- Brazil 6-5 Poland, 1938-06-05) is missing from the squad endpoint this

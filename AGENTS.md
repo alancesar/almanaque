@@ -136,37 +136,36 @@ for one to do. Where an entity's file lives is enforced by `layout`:
 ```go
 type (
 	Player struct {
-		PlayerID  uint      `db:"player_id"`
-		Name      string    `db:"name"`
-		ShortName string    `db:"short_name"`
-		BirthDate time.Time `db:"birth_date"`
-		Weight    float32   `db:"weight"`
-		Height    float32   `db:"height"`
-		CreatedAt time.Time `db:"created_at"`
-		UpdatedAt time.Time `db:"updated_at"`
+		PlayerID  uint         `db:"player_id"`
+		Name      string       `db:"name"`
+		ShortName string       `db:"short_name"`
+		BirthDate sql.NullTime `db:"birth_date"`
+		Weight    float64      `db:"weight"`
+		Height    float64      `db:"height"`
+		CreatedAt time.Time    `db:"created_at"`
+		UpdatedAt time.Time    `db:"updated_at"`
 	}
 )
 
 func NewPlayer(p football.Player) Player { ... }  // domain -> entity
-
-func (p Player) TableName() string {
-	return "player"
-}
 
 func (p Player) ToDomain() football.Player { ... } // entity -> domain
 ```
 
 - Every field gets an explicit `db:"snake_case"` tag — sqlx's default mapper
   only lowercases field names, it doesn't snake_case them.
-- `TableName()` on every entity — repository.go methods reference it rather
-  than hardcoding table names inline (composite-key detail tables embed
-  `MatchDetailsKey` for the shared match/competition/season/stage/group/team
-  columns, same as before).
-- `CreatedAt`/`UpdatedAt` are set with a literal `now()` in the INSERT SQL,
-  not populated on the Go struct before saving — there's no ORM hook to do
-  it automatically anymore.
-- No indexes, unique constraints, or nullability tags unless a real query
-  needs one. Don't add them speculatively.
+- Nullable columns and `LEFT JOIN` columns use `sql.NullInt64`,
+  `sql.NullString`, `sql.NullFloat64` and `sql.NullTime` (via the conversion
+  helpers in `internal/database/entity/null.go`), never Go pointers, so reads
+  avoid per-field heap allocations and `COALESCE(...)` wrappers while keeping
+  `database/sql` out of `pkg/football`.
+- Shared column groups are embedded (e.g. `MatchDetailsKey` for composite-key
+  detail tables, `StadiumMetadata` for `LEFT JOIN stadium_metadata`).
+- `CreatedAt`/`UpdatedAt` default to `now()` in Postgres (`NOT NULL DEFAULT
+  now()`) and are stamped explicitly with `now()` in INSERT SQL.
+- Enforce `NOT NULL` + sensible `DEFAULT`s, `DOUBLE PRECISION` for floats,
+  domain-invariant `CHECK` constraints, and B-tree indexes strictly for real
+  FK/query paths in `repository.go` (no speculative indexes).
 - `Postgres` in `internal/database/repository.go` is the repository — one
   struct wrapping `*sqlx.DB`, thin methods per query (`GetPlayerByID`) that
   convert to/from `entity` and return `football` types. Reads use
