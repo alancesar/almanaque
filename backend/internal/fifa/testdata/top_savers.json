@@ -1,0 +1,38 @@
+{
+  "IdSeason": "255711",
+  "IdCompetition": "17",
+  "PlayerStatsList": [
+    {
+      "PlayerInfo": {
+        "IdPlayer": "269746",
+        "IdCountry": "POL",
+        "PlayerName": [{"Locale": "en-GB", "Description": "Wojciech SZCZESNY"}],
+        "ShortName": [],
+        "IdTeam": "43962",
+        "TeamType": 1
+      },
+      "Total": 0,
+      "Rank": 1,
+      "MatchesPlayed": 4,
+      "ActualMinutesPlayed": 360,
+      "Saves": 25,
+      "SavesRate": 83.3
+    },
+    {
+      "PlayerInfo": {
+        "IdPlayer": "369029",
+        "IdCountry": "CRO",
+        "PlayerName": [{"Locale": "en-GB", "Description": "Dominik LIVAKOVIC"}],
+        "ShortName": [],
+        "IdTeam": "43938",
+        "TeamType": 1
+      },
+      "Total": 0,
+      "Rank": 2,
+      "MatchesPlayed": 7,
+      "ActualMinutesPlayed": 690,
+      "Saves": 25,
+      "SavesRate": 78.1
+    }
+  ]
+}

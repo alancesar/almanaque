@@ -1,0 +1,43 @@
+{
+  "IdSeason": "255711",
+  "PlayerStatsList": [
+    {
+      "PlayerInfo": {
+        "IdPlayer": "229397",
+        "IdCountry": "ARG",
+        "PlayerName": [{"Locale": "en-GB", "Description": "Lionel MESSI"}],
+        "ShortName": [],
+        "IdTeam": "43922",
+        "TeamType": 1
+      },
+      "Total": 0,
+      "Rank": 1,
+      "MatchesPlayed": 7,
+      "ActualMinutesPlayed": 690,
+      "TotalAttempts": 32,
+      "AttemptsOnTarget": 19,
+      "AttemptsOffTarget": 10,
+      "AttemptsAgainstWoodwork": 0,
+      "AttemptsBlocked": 3
+    },
+    {
+      "PlayerInfo": {
+        "IdPlayer": "389867",
+        "IdCountry": "FRA",
+        "PlayerName": [{"Locale": "en-GB", "Description": "Kylian MBAPPE"}],
+        "ShortName": [],
+        "IdTeam": "43946",
+        "TeamType": 1
+      },
+      "Total": 0,
+      "Rank": 2,
+      "MatchesPlayed": 7,
+      "ActualMinutesPlayed": 597,
+      "TotalAttempts": 31,
+      "AttemptsOnTarget": 13,
+      "AttemptsOffTarget": 7,
+      "AttemptsAgainstWoodwork": null,
+      "AttemptsBlocked": 11
+    }
+  ]
+}

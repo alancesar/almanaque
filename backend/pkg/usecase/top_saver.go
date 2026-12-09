@@ -1,0 +1,74 @@
+package usecase
+
+import (
+	"context"
+
+	"fifa-dataset/pkg/football"
+)
+
+type (
+	// TopSaverClient fetches a season's goalkeeper saves table from the FIFA API.
+	TopSaverClient interface {
+		GetTopSavers(ctx context.Context, seasonID uint) ([]football.TopSaver, error)
+	}
+
+	// TopSaverRepository saves a season's goalkeeper saves table.
+	TopSaverRepository interface {
+		SaveTopSavers(ctx context.Context, savers []football.TopSaver) error
+	}
+
+	// TopSaverReader reads a season's stored goalkeeper saves table.
+	TopSaverReader interface {
+		ListTopSavers(ctx context.Context, seasonID uint) ([]football.TopSaverEntry, error)
+	}
+
+	// FetchTopSavers saves the goalkeeper saves table of a season.
+	FetchTopSavers struct {
+		c TopSaverClient
+		r TopSaverRepository
+	}
+
+	// ListTopSavers reads a season's stored goalkeeper saves table.
+	ListTopSavers struct {
+		r TopSaverReader
+	}
+)
+
+// NewFetchTopSavers wires a FetchTopSavers from its client and repository.
+func NewFetchTopSavers(c TopSaverClient, r TopSaverRepository) *FetchTopSavers {
+	return &FetchTopSavers{
+		c: c,
+		r: r,
+	}
+}
+
+// NewListTopSavers wires a ListTopSavers from its repository.
+func NewListTopSavers(r TopSaverReader) *ListTopSavers {
+	return &ListTopSavers{
+		r: r,
+	}
+}
+
+// Execute fetches and saves the goalkeeper saves table of the season, keeping
+// only goalkeepers who recorded at least one save.
+func (uc FetchTopSavers) Execute(ctx context.Context, season football.Season) error {
+	players, err := uc.c.GetTopSavers(ctx, season.SeasonID)
+	if err != nil {
+		return err
+	}
+
+	savers := make([]football.TopSaver, 0, len(players))
+
+	for _, player := range players {
+		if player.Saves > 0 {
+			savers = append(savers, player)
+		}
+	}
+
+	return uc.r.SaveTopSavers(ctx, savers)
+}
+
+// Execute returns the stored goalkeeper saves table of a season by FIFA's rank.
+func (uc ListTopSavers) Execute(ctx context.Context, seasonID uint) ([]football.TopSaverEntry, error) {
+	return uc.r.ListTopSavers(ctx, seasonID)
+}

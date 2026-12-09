@@ -14,6 +14,10 @@ import type {
   StadiumSummary,
   Squad,
   Team,
+  TopAssistEntry,
+  TopAttemptEntry,
+  TopCardEntry,
+  TopSaverEntry,
   TopScorerEntry,
 } from './types'
 
@@ -31,8 +35,16 @@ export const useCompetitions = () => useGet<CompetitionSummary[]>(['competitions
 export const useSeasons = (competitionId: number) =>
   useGet<SeasonSummary[]>(['seasons', competitionId], `/competitions/${competitionId}/seasons`)
 export const useOverview = (id: number) => useGet<SeasonOverview>(['overview', id], `/seasons/${id}/overview`)
-export const useTopScorers = (id: number) =>
-  useGet<TopScorerEntry[]>(['top-scorers', id], `/seasons/${id}/top-scorers`)
+export const useTopScorers = (id: number, enabled = true) =>
+  useGet<TopScorerEntry[]>(['top-scorers', id], `/seasons/${id}/top-scorers`, enabled)
+export const useTopAssists = (id: number, enabled = true) =>
+  useGet<TopAssistEntry[]>(['top-assists', id], `/seasons/${id}/top-assists`, enabled)
+export const useTopAttempts = (id: number, enabled = true) =>
+  useGet<TopAttemptEntry[]>(['top-attempts', id], `/seasons/${id}/top-attempts`, enabled)
+export const useTopCards = (id: number, enabled = true) =>
+  useGet<TopCardEntry[]>(['top-cards', id], `/seasons/${id}/top-cards`, enabled)
+export const useTopSavers = (id: number, enabled = true) =>
+  useGet<TopSaverEntry[]>(['top-savers', id], `/seasons/${id}/top-savers`, enabled)
 export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings', id], `/seasons/${id}/standings`)
 export const useBracket = (id: number) => useGet<KnockoutStage[]>(['bracket', id], `/seasons/${id}/bracket`)
 export const useSeasonTeams = (id: number) => useGet<SeasonTeam[]>(['season-teams', id], `/seasons/${id}/teams`)

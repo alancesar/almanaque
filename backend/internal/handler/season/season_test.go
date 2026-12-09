@@ -24,6 +24,14 @@ type (
 
 	fakeTopScorers struct{}
 
+	fakeTopAssists struct{}
+
+	fakeTopAttempts struct{}
+
+	fakeTopCards struct{}
+
+	fakeTopSavers struct{}
+
 	fakeStandings struct{}
 
 	fakeBracket struct{}
@@ -43,6 +51,22 @@ func (f *fakeOverview) Execute(_ context.Context, seasonID uint) (football.Seaso
 }
 
 func (fakeTopScorers) Execute(context.Context, uint) ([]football.TopScorerEntry, error) {
+	return nil, nil
+}
+
+func (fakeTopAssists) Execute(context.Context, uint) ([]football.TopAssistEntry, error) {
+	return nil, nil
+}
+
+func (fakeTopAttempts) Execute(context.Context, uint) ([]football.TopAttemptEntry, error) {
+	return nil, nil
+}
+
+func (fakeTopCards) Execute(context.Context, uint) ([]football.TopCardEntry, error) {
+	return nil, nil
+}
+
+func (fakeTopSavers) Execute(context.Context, uint) ([]football.TopSaverEntry, error) {
 	return nil, nil
 }
 
@@ -116,7 +140,10 @@ func TestHandler_Overview(t *testing.T) {
 func TestHandler_Lists_RenderEmptyArray(t *testing.T) {
 	t.Parallel()
 
-	for _, path := range []string{"top-scorers", "standings", "bracket", "matches", "teams", "stadiums"} {
+	for _, path := range []string{
+		"top-scorers", "top-assists", "top-attempts", "top-cards", "top-savers",
+		"standings", "bracket", "matches", "teams", "stadiums",
+	} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 
@@ -170,7 +197,7 @@ func TestHandler_Matches_Filter(t *testing.T) {
 func TestHandler_TeamsAndStadiums_BadID(t *testing.T) {
 	t.Parallel()
 
-	for _, path := range []string{"teams", "stadiums"} {
+	for _, path := range []string{"top-assists", "top-attempts", "top-cards", "top-savers", "teams", "stadiums"} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 
@@ -185,7 +212,19 @@ func TestHandler_TeamsAndStadiums_BadID(t *testing.T) {
 func newServer(overview *fakeOverview, matches *fakeMatches) http.Handler {
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	return season.NewHandler(responder, overview, fakeTopScorers{}, fakeStandings{}, fakeBracket{}, matches, fakeTeams{}, fakeStadiums{}).Routes()
+	return season.NewHandler(responder, season.Usecases{
+		Overview:    overview,
+		TopScorers:  fakeTopScorers{},
+		TopAssists:  fakeTopAssists{},
+		TopAttempts: fakeTopAttempts{},
+		TopCards:    fakeTopCards{},
+		TopSavers:   fakeTopSavers{},
+		Standings:   fakeStandings{},
+		Bracket:     fakeBracket{},
+		Matches:     matches,
+		Teams:       fakeTeams{},
+		Stadiums:    fakeStadiums{},
+	}).Routes()
 }
 
 func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {

@@ -7,6 +7,13 @@ import (
 )
 
 type (
+	// PlayerInfoResponse is FIFA's PlayerSimpleInfo block nested inside
+	// seasonal player statistics responses.
+	PlayerInfoResponse struct {
+		IDPlayer string `json:"IdPlayer"`
+		IDTeam   string `json:"IdTeam"`
+	}
+
 	// PlayerSquadResponse is FIFA's player squad payload.
 	PlayerSquadResponse struct {
 		IDTeam     string          `json:"IdTeam"`
