@@ -80,9 +80,9 @@ func TestListAvailableCompetitions_Execute(t *testing.T) {
 		}
 
 		want := []football.AvailableCompetition{
-			{CompetitionID: 101, Name: "FIFA Confederations Cup™", Gender: football.Male, AgeType: football.Main, Ingested: false, Seasons: 0},
-			{CompetitionID: 103, Name: "FIFA Women's World Cup™", Gender: football.Female, AgeType: football.Main, Ingested: false, Seasons: 0},
-			{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male, AgeType: football.Main, Ingested: true, Seasons: 23},
+			{Competition: football.Competition{CompetitionID: 101, Name: "FIFA Confederations Cup™", Gender: football.Male, AgeType: football.Main}, Ingested: false, Seasons: 0},
+			{Competition: football.Competition{CompetitionID: 103, Name: "FIFA Women's World Cup™", Gender: football.Female, AgeType: football.Main}, Ingested: false, Seasons: 0},
+			{Competition: football.Competition{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male, AgeType: football.Main}, Ingested: true, Seasons: 23},
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("got %+v, want %+v", got, want)
