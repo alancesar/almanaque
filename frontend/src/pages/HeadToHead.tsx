@@ -15,6 +15,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCompetitions, useHeadToHead, useTeams } from '@/lib/api'
 import {
+  ageTypeLabel,
   competitionName,
   fmtDateShort,
   fmtDec,
@@ -228,6 +229,7 @@ function TeamPickerDialog({
   otherId,
   gender,
   type,
+  ageType,
   onSelect,
 }: {
   open: boolean
@@ -237,9 +239,10 @@ function TeamPickerDialog({
   otherId: number
   gender?: number
   type?: number
+  ageType?: number
   onSelect: (teamId: number) => void
 }) {
-  const teams = useTeams({ gender, type }, open)
+  const teams = useTeams({ gender, type, ageType }, open)
   const sorted = useMemo(
     () =>
       [...(teams.data ?? [])].sort((a, b) =>
@@ -350,17 +353,29 @@ function HeadToHeadContent({
         ? teamB.gender
         : undefined
   const matchupType = teamA.type === teamB.type ? teamA.type : undefined
+  const matchupAgeType =
+    teamA.age_type >= 1 && teamA.age_type <= 14
+      ? teamA.age_type
+      : teamB.age_type >= 1 && teamB.age_type <= 14
+        ? teamB.age_type
+        : undefined
+  const categoryParts = [
+    matchupGender ? genderLabel(matchupGender) : '',
+    matchupAgeType ? ageTypeLabel(matchupAgeType) : '',
+  ].filter(Boolean)
 
   const competitionOptions = useMemo(() => {
     const stored = competitionsQuery.data ?? []
     const matching = stored.filter(
-      (c) => !matchupGender || (c.Gender !== 1 && c.Gender !== 2) || c.Gender === matchupGender,
+      (c) =>
+        (!matchupGender || (c.Gender !== 1 && c.Gender !== 2) || c.Gender === matchupGender) &&
+        (!matchupAgeType || !c.age_type || c.age_type === matchupAgeType),
     )
     const map = new Map<number, string>()
     for (const c of matching) map.set(c.competition_id, competitionName(c.name))
     for (const c of data.competitions) map.set(c.competition_id, competitionName(c.name))
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
-  }, [competitionsQuery.data, data.competitions, matchupGender])
+  }, [competitionsQuery.data, data.competitions, matchupGender, matchupAgeType])
 
   const aLeads = sideA.wins > sideB.wins
   const bLeads = sideB.wins > sideA.wins
@@ -385,10 +400,10 @@ function HeadToHeadContent({
               ]}
             />
             <div className="flex flex-wrap items-center gap-2.5">
-              {matchupGender && (
+              {categoryParts.length > 0 && (
                 <div className="flex items-center gap-1.5 rounded-sm border border-[#2A2D34] bg-[#1A1C20] px-3 py-1.5 text-xs">
                   <span className="text-[#9A9EA6]">Categoria</span>
-                  <span className="font-semibold text-accent">{genderLabel(matchupGender)}</span>
+                  <span className="font-semibold text-accent">{categoryParts.join(' · ')}</span>
                 </div>
               )}
 
@@ -845,6 +860,7 @@ function HeadToHeadContent({
         otherId={pickerSide === 'a' ? teamB.team_id : teamA.team_id}
         gender={matchupGender}
         type={matchupType}
+        ageType={matchupAgeType}
         onSelect={(id) => {
           if (pickerSide) onPickTeam(pickerSide, id)
         }}

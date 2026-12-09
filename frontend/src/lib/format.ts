@@ -135,6 +135,27 @@ export function genderLabel(gender: number): string {
   return '—'
 }
 
+const AGE_TYPES_PT: Record<number, string> = {
+  1: 'Sub-17',
+  2: 'Sub-18',
+  3: 'Sub-19',
+  4: 'Sub-20',
+  5: 'Olímpico',
+  6: 'Olímpico Juvenil',
+  7: 'Principal',
+  8: 'Sub-13',
+  9: 'Sub-14',
+  10: 'Sub-15',
+  11: 'Sub-16',
+  12: 'Sub-21',
+  13: 'Sub-22',
+  14: 'Sub-23',
+}
+
+export function ageTypeLabel(ageType: number): string {
+  return AGE_TYPES_PT[ageType] ?? ''
+}
+
 // Dates arrive with the local offset; read the wall-clock part so the
 // browser's timezone does not shift the match day.
 export function wall(iso: string): Date {

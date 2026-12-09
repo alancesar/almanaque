@@ -10,6 +10,7 @@ export type Team = {
   short_name: string
   gender: number
   type: number
+  age_type: number
 }
 
 export type Country = {
@@ -24,6 +25,7 @@ export type CompetitionSummary = {
   competition_id: number
   name: string
   Gender: number // untagged on the Go side
+  age_type: number
   seasons: number
   matches: number
   goals: number
