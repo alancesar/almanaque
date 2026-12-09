@@ -26,11 +26,6 @@ func NewCity(c football.City) City {
 	}
 }
 
-// TableName returns the name of the table the row is stored in.
-func (c City) TableName() string {
-	return "city"
-}
-
 // ToDomain maps the database row back to its domain entity.
 func (c City) ToDomain() football.City {
 	return football.City{

@@ -39,8 +39,3 @@ func (ma MatchAssist) ToDomain() football.MatchAssist {
 		Period:         football.ParseMatchPeriod(ma.Period),
 	}
 }
-
-// TableName returns the name of the table the row is stored in.
-func (ma MatchAssist) TableName() string {
-	return "match_assist"
-}

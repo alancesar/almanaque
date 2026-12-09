@@ -1,7 +1,7 @@
 package entity
 
 import (
-	"time"
+	"database/sql"
 
 	"fifa-dataset/pkg/football"
 )
@@ -9,17 +9,17 @@ import (
 type (
 	// SeasonStats is the database row of the season stats table.
 	SeasonStats struct {
-		SeasonID            uint      `db:"season_id"`
-		AvgAttendance       uint      `db:"avg_attendance"`
-		AvgTotalAttempts    float64   `db:"avg_total_attempts"`
-		GoalsPerMatch       float64   `db:"goals_per_match"`
-		GoalsScored         uint      `db:"goals_scored"`
-		MatchesPlayed       uint      `db:"matches_played"`
-		QualifiedTeams      uint      `db:"qualified_teams"`
-		RedCardsPerMatch    float64   `db:"red_cards_per_match"`
-		YellowCardsPerMatch float64   `db:"yellow_cards_per_match"`
-		StartDate           time.Time `db:"start_date"`
-		EndDate             time.Time `db:"end_date"`
+		SeasonID            uint         `db:"season_id"`
+		AvgAttendance       uint         `db:"avg_attendance"`
+		AvgTotalAttempts    float64      `db:"avg_total_attempts"`
+		GoalsPerMatch       float64      `db:"goals_per_match"`
+		GoalsScored         uint         `db:"goals_scored"`
+		MatchesPlayed       uint         `db:"matches_played"`
+		QualifiedTeams      uint         `db:"qualified_teams"`
+		RedCardsPerMatch    float64      `db:"red_cards_per_match"`
+		YellowCardsPerMatch float64      `db:"yellow_cards_per_match"`
+		StartDate           sql.NullTime `db:"start_date"`
+		EndDate             sql.NullTime `db:"end_date"`
 	}
 )
 
@@ -35,14 +35,9 @@ func NewSeasonStats(s football.SeasonStats) SeasonStats {
 		QualifiedTeams:      s.QualifiedTeams,
 		RedCardsPerMatch:    s.RedCardsPerMatch,
 		YellowCardsPerMatch: s.YellowCardsPerMatch,
-		StartDate:           s.StartDate,
-		EndDate:             s.EndDate,
+		StartDate:           nullTime(s.StartDate),
+		EndDate:             nullTime(s.EndDate),
 	}
-}
-
-// TableName returns the name of the table the row is stored in.
-func (s SeasonStats) TableName() string {
-	return "season_stats"
 }
 
 // ToDomain maps the database row back to its domain entity. The season's name
@@ -58,7 +53,7 @@ func (s SeasonStats) ToDomain() football.SeasonStats {
 		QualifiedTeams:      s.QualifiedTeams,
 		RedCardsPerMatch:    s.RedCardsPerMatch,
 		YellowCardsPerMatch: s.YellowCardsPerMatch,
-		StartDate:           s.StartDate,
-		EndDate:             s.EndDate,
+		StartDate:           s.StartDate.Time,
+		EndDate:             s.EndDate.Time,
 	}
 }

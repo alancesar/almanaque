@@ -11,14 +11,14 @@
 -- Arena Pantanal coordinates, opening years and photos).
 CREATE TABLE stadium_metadata (
     stadium_id bigint NOT NULL,
-    capacity bigint,
-    opened_year integer,
-    latitude double precision,
-    longitude double precision,
-    photo_url text
+    capacity bigint CHECK (capacity > 0),
+    opened_year integer CHECK (opened_year BETWEEN 1850 AND 2100),
+    latitude double precision CHECK (latitude BETWEEN -90 AND 90),
+    longitude double precision CHECK (longitude BETWEEN -180 AND 180),
+    photo_url text,
+    CONSTRAINT stadium_metadata_pkey PRIMARY KEY (stadium_id),
+    CONSTRAINT stadium_metadata_coords_pair CHECK ((latitude IS NULL) = (longitude IS NULL))
 );
-
-ALTER TABLE stadium_metadata ADD CONSTRAINT stadium_metadata_pkey PRIMARY KEY (stadium_id);
 
 INSERT INTO stadium_metadata (stadium_id, capacity, opened_year, latitude, longitude, photo_url) VALUES
     -- Los Angeles Stadium (Los Angeles, USA; 2026)

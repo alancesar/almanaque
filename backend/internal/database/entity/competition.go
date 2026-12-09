@@ -26,11 +26,6 @@ func NewCompetition(c football.Competition) Competition {
 	}
 }
 
-// TableName returns the name of the table the row is stored in.
-func (c Competition) TableName() string {
-	return "competition"
-}
-
 // ToDomain maps the database row back to its domain entity.
 func (c Competition) ToDomain() football.Competition {
 	return football.Competition{

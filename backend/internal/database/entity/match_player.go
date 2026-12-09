@@ -16,8 +16,8 @@ type (
 		Captain     bool    `db:"captain"`
 		Position    string  `db:"position"`
 		FieldStatus string  `db:"field_status"`
-		LineupX     float32 `db:"lineup_x"`
-		LineupY     float32 `db:"lineup_y"`
+		LineupX     float64 `db:"lineup_x"`
+		LineupY     float64 `db:"lineup_y"`
 	}
 )
 
@@ -32,8 +32,8 @@ func NewMatchPlayer(key MatchDetailsKey, p football.MatchPlayerDetails) MatchPla
 		Captain:         p.Captain,
 		Position:        p.Position.String(),
 		FieldStatus:     p.FieldStatus.String(),
-		LineupX:         p.LineupX,
-		LineupY:         p.LineupY,
+		LineupX:         float64(p.LineupX),
+		LineupY:         float64(p.LineupY),
 	}
 }
 
@@ -47,14 +47,9 @@ func (mp MatchPlayer) ToDomain() football.MatchPlayerDetails {
 		Captain:     mp.Captain,
 		Position:    football.ParsePlayerPosition(mp.Position),
 		FieldStatus: football.ParsePlayerFieldStatus(mp.FieldStatus),
-		LineupX:     mp.LineupX,
-		LineupY:     mp.LineupY,
+		LineupX:     float32(mp.LineupX),
+		LineupY:     float32(mp.LineupY),
 	}
-}
-
-// TableName returns the name of the table the row is stored in.
-func (mp MatchPlayer) TableName() string {
-	return "match_player"
 }
 
 // InitTeamSheet returns an empty team sheet for team, with every list allocated

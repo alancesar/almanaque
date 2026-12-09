@@ -13,8 +13,3 @@ type (
 		CreatedAt time.Time `db:"created_at"`
 	}
 )
-
-// TableName returns the name of the table the row is stored in.
-func (f FailedEvent) TableName() string {
-	return "failed_event"
-}

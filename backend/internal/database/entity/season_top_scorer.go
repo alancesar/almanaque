@@ -36,11 +36,6 @@ func NewSeasonTopScorer(t football.TopScorer) SeasonTopScorer {
 	}
 }
 
-// TableName returns the name of the table the row is stored in.
-func (t SeasonTopScorer) TableName() string {
-	return "season_top_scorer"
-}
-
 // ToDomain maps the database row back to its domain entity.
 func (t SeasonTopScorer) ToDomain() football.TopScorer {
 	return football.TopScorer{

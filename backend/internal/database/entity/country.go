@@ -30,11 +30,6 @@ func NewCountry(c football.Country) Country {
 	}
 }
 
-// TableName returns the name of the table the row is stored in.
-func (c Country) TableName() string {
-	return "country"
-}
-
 // ToDomain maps the database row back to its domain entity.
 func (c Country) ToDomain() football.Country {
 	return football.Country{

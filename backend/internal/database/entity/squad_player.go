@@ -1,15 +1,19 @@
 package entity
 
-import "fifa-dataset/pkg/football"
+import (
+	"database/sql"
+
+	"fifa-dataset/pkg/football"
+)
 
 type (
 	// SquadPlayer is the database row of the squad player table.
 	SquadPlayer struct {
-		TeamID    uint   `db:"team_id"`
-		PlayerID  uint   `db:"player_id"`
-		SeasonID  uint   `db:"season_id"`
-		JerseyNum *uint  `db:"jersey_num"`
-		Position  string `db:"position"`
+		TeamID    uint          `db:"team_id"`
+		PlayerID  uint          `db:"player_id"`
+		SeasonID  uint          `db:"season_id"`
+		JerseyNum sql.NullInt64 `db:"jersey_num"`
+		Position  string        `db:"position"`
 	}
 )
 
@@ -19,14 +23,9 @@ func NewSquadPlayer(s football.SquadPlayer) SquadPlayer {
 		PlayerID:  s.PlayerID,
 		TeamID:    s.TeamID,
 		SeasonID:  s.SeasonID,
-		JerseyNum: s.JerseyNum,
+		JerseyNum: nullUintPtr(s.JerseyNum),
 		Position:  s.Position.String(),
 	}
-}
-
-// TableName returns the name of the table the row is stored in.
-func (s SquadPlayer) TableName() string {
-	return "squad_player"
 }
 
 // ToDomain maps the database row back to its domain entity.
@@ -37,7 +36,7 @@ func (s SquadPlayer) ToDomain() football.SquadPlayer {
 		},
 		TeamID:    s.TeamID,
 		SeasonID:  s.SeasonID,
-		JerseyNum: s.JerseyNum,
+		JerseyNum: uintPtr(s.JerseyNum),
 		Position:  football.ParsePlayerPosition(s.Position),
 	}
 }
