@@ -74,20 +74,14 @@ in the mapping layer — the domain never sees a stringly-typed ID.
 ### `ToDomain()` Does All Mapping
 
 Every `*Response` type has a `ToDomain()` returning its `football` entity. This
-is the only place FIFA's shape is allowed to leak. Slice types get their own
-`ToDomain()` that loops:
+is the only place FIFA's shape is allowed to leak. Plain lists map through the
+generic `mapSlice` / `mapIndexed` / `mapPlayerStats` helpers in `client.go`;
+only list types with custom mapping rules (e.g. `CompetitionsResponse` filtering
+non-numeric IDs, `BookingsResponse` promoting second yellows) define their own
+slice type and `ToDomain()`.
 
 ```go
 func (sr StadiumResponse) ToDomain() football.Stadium { ... }
-
-func (sr StadiumsResponse) ToDomain() []football.Stadium {
-	stadiums := make([]football.Stadium, len(sr))
-	for i, s := range sr {
-		stadiums[i] = s.ToDomain()
-	}
-
-	return stadiums
-}
 ```
 
 `Client` methods stay thin: build URL → `doGet` → `ToDomain()`. No logic.
@@ -124,7 +118,8 @@ In `internal/fifa/client.go` — don't reinvent these:
 - `stringToUint` — string ID → `uint`.
 - `stringPtrToUintPtr` — `*string` ID → `*uint`, nil-safe. For FIFA fields
   that are optional string IDs (e.g. `Winner`, `IDPlayer` on a booking).
-- `SearchResponse[T]` — the `{ContinuationToken, Results}` paged envelope.
+- `SearchResponse[T]` — the `{ContinuationToken, Results: []T}` paged envelope
+  (and `StatsResponse[T]` for `{IdSeason, PlayerStatsList: []T}`).
 
 ### Database Entities
 
@@ -195,8 +190,7 @@ a new script manually via `psql` is required when updating an existing database.
 1. Check `docs/swagger_v1.json` for the shape, then **verify against the live API** —
    swagger and reality diverge (nullable fields especially).
 2. Domain entity in `pkg/football/<entity>.go`.
-3. `<Entity>Response` (+ `<Entity>sResponse` if a list) with `ToDomain()` in
-   `internal/fifa/<entity>.go`.
+3. `<Entity>Response` with `ToDomain()` in `internal/fifa/<entity>.go`.
 4. Thin `Get<Entity>` on `Client`.
 
 Reference IDs for manual checks: competition `17` (FIFA World Cup), season
