@@ -12,6 +12,7 @@ type (
 		CompetitionID uint   `db:"competition_id"`
 		Name          string `db:"name"`
 		Gender        string `db:"gender"`
+		AgeType       string `db:"age_type"`
 		SeasonCount   uint   `db:"season_count"`
 		MatchCount    uint   `db:"match_count"`
 		GoalCount     uint   `db:"goal_count"`
@@ -25,6 +26,7 @@ func (c CompetitionSummary) ToDomain() football.CompetitionSummary {
 			CompetitionID: c.CompetitionID,
 			Name:          c.Name,
 			Gender:        football.ParseGender(c.Gender),
+			AgeType:       football.ParseAgeType(c.AgeType),
 		},
 		Seasons: c.SeasonCount,
 		Matches: c.MatchCount,

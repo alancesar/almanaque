@@ -34,6 +34,27 @@ function formatGender(gender: number): string {
   }
 }
 
+const AGE_TYPES_PT: Record<number, string> = {
+  1: 'Sub-17',
+  2: 'Sub-18',
+  3: 'Sub-19',
+  4: 'Sub-20',
+  5: 'Olímpico',
+  6: 'Olímpico Juvenil',
+  7: 'Principal',
+  8: 'Sub-13',
+  9: 'Sub-14',
+  10: 'Sub-15',
+  11: 'Sub-16',
+  12: 'Sub-21',
+  13: 'Sub-22',
+  14: 'Sub-23',
+}
+
+function formatAgeType(ageType: number): string {
+  return AGE_TYPES_PT[ageType] ?? '—'
+}
+
 function formatSeasons(count: number): string {
   return count === 1 ? '1 edição' : `${count} edições`
 }
@@ -183,6 +204,7 @@ export function App() {
                 <TableHead className="w-24">ID</TableHead>
                 <TableHead>Competição</TableHead>
                 <TableHead className="w-32">Gênero</TableHead>
+                <TableHead className="w-32">Categoria</TableHead>
                 <TableHead className="w-44">Status</TableHead>
                 <TableHead className="w-36 text-right">Ação</TableHead>
               </TableRow>
@@ -190,7 +212,7 @@ export function App() {
             <TableBody>
               {loading ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                     <span className="inline-flex items-center gap-2">
                       <Loader2 className="size-4 animate-spin" />
                       Carregando competições da API da FIFA...
@@ -199,7 +221,7 @@ export function App() {
                 </TableRow>
               ) : filtered.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
+                  <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
                     Nenhuma competição encontrada.
                   </TableCell>
                 </TableRow>
@@ -216,6 +238,9 @@ export function App() {
                       <TableCell className="font-medium">{competition.name}</TableCell>
                       <TableCell className="text-muted-foreground">
                         {formatGender(competition.gender)}
+                      </TableCell>
+                      <TableCell className="text-muted-foreground">
+                        {formatAgeType(competition.age_type)}
                       </TableCell>
                       <TableCell>
                         {competition.ingested ? (

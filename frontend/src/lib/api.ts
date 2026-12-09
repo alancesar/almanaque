@@ -46,13 +46,16 @@ export const useMatch = (id: number) => useGet<Match>(['match', id], `/matches/$
 export const useMatchDetails = (id: number) => useGet<MatchDetails>(['details', id], `/matches/${id}/details`)
 export const useTimeline = (id: number) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`)
 export const useTeam = (id: number) => useGet<Team>(['team', id], `/teams/${id}`)
-export const useTeams = (filter?: { gender?: number; type?: number }, enabled = true) => {
+export const useTeams = (filter?: { gender?: number; type?: number; ageType?: number }, enabled = true) => {
   const params = new URLSearchParams()
   if (filter?.gender === 1 || filter?.gender === 2) params.set('gender', String(filter.gender))
   if (filter?.type !== undefined && filter.type >= 0 && filter.type <= 3) params.set('type', String(filter.type))
+  if (filter?.ageType !== undefined && filter.ageType >= 1 && filter.ageType <= 14) {
+    params.set('age_type', String(filter.ageType))
+  }
   const qs = params.toString()
   return useGet<Team[]>(
-    ['teams', filter?.gender ?? 'all', filter?.type ?? 'all'],
+    ['teams', filter?.gender ?? 'all', filter?.type ?? 'all', filter?.ageType ?? 'all'],
     `/teams${qs ? `?${qs}` : ''}`,
     enabled,
   )

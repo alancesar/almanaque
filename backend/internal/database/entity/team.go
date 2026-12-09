@@ -18,6 +18,7 @@ type (
 		ShortName         string    `db:"short_name"`
 		Gender            string    `db:"gender"`
 		Type              string    `db:"type"`
+		AgeType           string    `db:"age_type"`
 		CreatedAt         time.Time `db:"created_at"`
 		UpdatedAt         time.Time `db:"updated_at"`
 	}
@@ -35,6 +36,7 @@ func NewTeam(t football.Team) Team {
 		ShortName:         t.ShortName,
 		Gender:            t.Gender.String(),
 		Type:              t.Type.String(),
+		AgeType:           t.AgeType.String(),
 	}
 }
 
@@ -50,5 +52,6 @@ func (t Team) ToDomain() football.Team {
 		ShortName:         t.ShortName,
 		Gender:            football.ParseGender(t.Gender),
 		Type:              football.ParseTeamType(t.Type),
+		AgeType:           football.ParseAgeType(t.AgeType),
 	}
 }

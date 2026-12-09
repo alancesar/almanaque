@@ -22,6 +22,7 @@ type (
 		CompetitionID uint   `json:"competition_id"`
 		Name          string `json:"name"`
 		Gender        Gender
+		AgeType       AgeType `json:"age_type"`
 	}
 
 	// CompetitionSummary is a Competition with the headline numbers a listing
@@ -37,11 +38,12 @@ type (
 	// AvailableCompetition is a FIFA competition that can be selected for
 	// ingestion, enriched with whether it is already stored locally.
 	AvailableCompetition struct {
-		CompetitionID uint   `json:"competition_id"`
-		Name          string `json:"name"`
-		Gender        Gender `json:"gender"`
-		Ingested      bool   `json:"ingested"`
-		Seasons       uint   `json:"seasons"`
+		CompetitionID uint    `json:"competition_id"`
+		Name          string  `json:"name"`
+		Gender        Gender  `json:"gender"`
+		AgeType       AgeType `json:"age_type"`
+		Ingested      bool    `json:"ingested"`
+		Seasons       uint    `json:"seasons"`
 	}
 
 	// SeasonSummary is a Season with the headline facts a listing shows. The

@@ -66,8 +66,8 @@ func (h Handler) Routes() chi.Router {
 	return r
 }
 
-// List serves stored teams, optionally narrowed by gender and type query
-// parameters.
+// List serves stored teams, optionally narrowed by gender, type and age_type
+// query parameters.
 func (h Handler) List(w http.ResponseWriter, r *http.Request) {
 	filter, err := teamFilterFromRequest(r)
 	if err != nil {
@@ -170,6 +170,16 @@ func teamFilterFromRequest(r *http.Request) (football.TeamFilter, error) {
 	if rawType != nil {
 		teamType := football.TeamType(*rawType)
 		filter.Type = &teamType
+	}
+
+	rawAgeType, err := handler.QueryUint(r, "age_type")
+	if err != nil {
+		return football.TeamFilter{}, err
+	}
+
+	if rawAgeType != nil {
+		ageType := football.AgeType(*rawAgeType)
+		filter.AgeType = &ageType
 	}
 
 	return filter, nil

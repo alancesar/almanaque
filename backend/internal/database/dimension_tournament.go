@@ -32,8 +32,8 @@ func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (f
 func (p Postgres) SaveCompetition(ctx context.Context, competition football.Competition) error {
 	m := entity.NewCompetition(competition)
 	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO competition (competition_id, name, gender, created_at, updated_at)
-		VALUES (:competition_id, :name, :gender, now(), now())
+		INSERT INTO competition (competition_id, name, gender, age_type, created_at, updated_at)
+		VALUES (:competition_id, :name, :gender, :age_type, now(), now())
 		ON CONFLICT (competition_id) DO NOTHING`, m)
 
 	return err
@@ -46,7 +46,7 @@ func (p Postgres) SaveCompetition(ctx context.Context, competition football.Comp
 func (p Postgres) ListCompetitions(ctx context.Context) ([]football.CompetitionSummary, error) {
 	var rows []entity.CompetitionSummary
 	if err := p.db.SelectContext(ctx, &rows, `
-		SELECT c.competition_id, c.name, c.gender,
+		SELECT c.competition_id, c.name, c.gender, c.age_type,
 			(SELECT count(*) FROM season s WHERE s.competition_id = c.competition_id) AS season_count,
 			(SELECT count(*) FROM match m WHERE m.competition_id = c.competition_id) AS match_count,
 			(SELECT count(*) FROM match_goal g

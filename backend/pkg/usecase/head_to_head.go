@@ -26,7 +26,7 @@ type (
 	HeadToHeadReader interface {
 		GetTeamByID(ctx context.Context, teamID uint) (football.Team, error)
 		GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error)
-		ListHeadToHeadMatches(ctx context.Context, teamAID, teamBID uint, competitionID *uint, gender football.Gender) ([]football.HeadToHeadMatch, error)
+		ListHeadToHeadMatches(ctx context.Context, teamAID, teamBID uint, competitionID *uint, gender football.Gender, ageType football.AgeType) ([]football.HeadToHeadMatch, error)
 		ListHeadToHeadTopScorers(ctx context.Context, matchIDs []uint, limit uint) ([]football.HeadToHeadTopScorer, error)
 	}
 
@@ -71,11 +71,16 @@ func (uc GetHeadToHead) Execute(ctx context.Context, filter football.HeadToHeadF
 		return football.HeadToHead{}, err
 	}
 
-	if err := uc.validateCompetition(ctx, filter.CompetitionID, gender); err != nil {
+	ageType, err := resolveMatchupAgeType(teamA.AgeType, teamB.AgeType)
+	if err != nil {
 		return football.HeadToHead{}, err
 	}
 
-	matches, err := uc.r.ListHeadToHeadMatches(ctx, filter.TeamAID, filter.TeamBID, filter.CompetitionID, gender)
+	if err := uc.validateCompetition(ctx, filter.CompetitionID, gender, ageType); err != nil {
+		return football.HeadToHead{}, err
+	}
+
+	matches, err := uc.r.ListHeadToHeadMatches(ctx, filter.TeamAID, filter.TeamBID, filter.CompetitionID, gender, ageType)
 	if err != nil {
 		return football.HeadToHead{}, err
 	}
@@ -88,7 +93,12 @@ func (uc GetHeadToHead) Execute(ctx context.Context, filter football.HeadToHeadF
 	return buildHeadToHead(teamA, teamB, matches, topScorers, recentLimit), nil
 }
 
-func (uc GetHeadToHead) validateCompetition(ctx context.Context, competitionID *uint, teamGender football.Gender) error {
+func (uc GetHeadToHead) validateCompetition(
+	ctx context.Context,
+	competitionID *uint,
+	teamGender football.Gender,
+	teamAgeType football.AgeType,
+) error {
 	if competitionID == nil {
 		return nil
 	}
@@ -101,6 +111,11 @@ func (uc GetHeadToHead) validateCompetition(ctx context.Context, competitionID *
 	if isKnownGender(teamGender) && isKnownGender(comp.Gender) && comp.Gender != teamGender {
 		return fmt.Errorf("%w: competition gender %s does not match teams gender %s",
 			football.ErrInvalidInput, comp.Gender, teamGender)
+	}
+
+	if teamAgeType.IsKnown() && comp.AgeType.IsKnown() && comp.AgeType != teamAgeType {
+		return fmt.Errorf("%w: competition age type %s does not match teams age type %s",
+			football.ErrInvalidInput, comp.AgeType, teamAgeType)
 	}
 
 	return nil
@@ -149,6 +164,22 @@ func resolveMatchupGender(a, b football.Gender) (football.Gender, error) {
 
 func isKnownGender(g football.Gender) bool {
 	return g == football.Male || g == football.Female
+}
+
+func resolveMatchupAgeType(a, b football.AgeType) (football.AgeType, error) {
+	aKnown := a.IsKnown()
+	bKnown := b.IsKnown()
+
+	switch {
+	case aKnown && bKnown && a != b:
+		return football.UnknownAgeType, fmt.Errorf("%w: teams have different age types (%s vs %s)", football.ErrInvalidInput, a, b)
+	case aKnown:
+		return a, nil
+	case bKnown:
+		return b, nil
+	default:
+		return football.UnknownAgeType, nil
+	}
 }
 
 func buildHeadToHead(

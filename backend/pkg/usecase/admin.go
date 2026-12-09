@@ -73,6 +73,7 @@ func (uc ListAvailableCompetitions) Execute(ctx context.Context) ([]football.Ava
 			CompetitionID: c.CompetitionID,
 			Name:          c.Name,
 			Gender:        c.Gender,
+			AgeType:       c.AgeType,
 			Ingested:      ok,
 			Seasons:       summary.Seasons,
 		}

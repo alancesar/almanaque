@@ -12,6 +12,7 @@ type (
 		IDCompetition string          `json:"IdCompetition"`
 		Name          LocalizedString `json:"Name"`
 		Gender        int             `json:"Gender"`
+		AgeType       uint            `json:"AgeType"`
 	}
 
 	// CompetitionsResponse is a slice of FIFA competition payloads.
@@ -24,6 +25,7 @@ func (cr CompetitionResponse) ToDomain() football.Competition {
 		CompetitionID: stringToUint(cr.IDCompetition),
 		Name:          cr.Name.Value(),
 		Gender:        football.Gender(cr.Gender),
+		AgeType:       football.AgeType(cr.AgeType),
 	}
 }
 

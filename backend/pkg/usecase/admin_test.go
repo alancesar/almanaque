@@ -60,15 +60,15 @@ func TestListAvailableCompetitions_Execute(t *testing.T) {
 
 		client := fakeAvailableCompetitionClient{
 			competitions: []football.Competition{
-				{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male},
-				{CompetitionID: 103, Name: "FIFA Women's World Cup™", Gender: football.Female},
-				{CompetitionID: 101, Name: "FIFA Confederations Cup™", Gender: football.Male},
+				{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male, AgeType: football.Main},
+				{CompetitionID: 103, Name: "FIFA Women's World Cup™", Gender: football.Female, AgeType: football.Main},
+				{CompetitionID: 101, Name: "FIFA Confederations Cup™", Gender: football.Male, AgeType: football.Main},
 			},
 		}
 		repo := fakeCompetitionLister{
 			summaries: []football.CompetitionSummary{
 				{
-					Competition: football.Competition{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male},
+					Competition: football.Competition{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male, AgeType: football.Main},
 					Seasons:     23,
 				},
 			},
@@ -80,9 +80,9 @@ func TestListAvailableCompetitions_Execute(t *testing.T) {
 		}
 
 		want := []football.AvailableCompetition{
-			{CompetitionID: 101, Name: "FIFA Confederations Cup™", Gender: football.Male, Ingested: false, Seasons: 0},
-			{CompetitionID: 103, Name: "FIFA Women's World Cup™", Gender: football.Female, Ingested: false, Seasons: 0},
-			{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male, Ingested: true, Seasons: 23},
+			{CompetitionID: 101, Name: "FIFA Confederations Cup™", Gender: football.Male, AgeType: football.Main, Ingested: false, Seasons: 0},
+			{CompetitionID: 103, Name: "FIFA Women's World Cup™", Gender: football.Female, AgeType: football.Main, Ingested: false, Seasons: 0},
+			{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male, AgeType: football.Main, Ingested: true, Seasons: 23},
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("got %+v, want %+v", got, want)

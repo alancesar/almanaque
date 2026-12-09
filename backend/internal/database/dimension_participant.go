@@ -28,8 +28,8 @@ func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, 
 	return m.ToDomain(), nil
 }
 
-// ListTeams returns stored teams ordered by name, optionally narrowed by gender
-// and team type.
+// ListTeams returns stored teams ordered by name, optionally narrowed by
+// gender, team type and age type.
 func (p Postgres) ListTeams(ctx context.Context, filter football.TeamFilter) ([]football.Team, error) {
 	var genderFilter string
 	if filter.Gender != nil && (*filter.Gender == football.Male || *filter.Gender == football.Female) {
@@ -41,12 +41,18 @@ func (p Postgres) ListTeams(ctx context.Context, filter football.TeamFilter) ([]
 		typeFilter = filter.Type.String()
 	}
 
+	var ageTypeFilter string
+	if filter.AgeType != nil && filter.AgeType.IsKnown() {
+		ageTypeFilter = filter.AgeType.String()
+	}
+
 	var rows []entity.Team
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT * FROM team
 		WHERE ($1 = '' OR gender = $1)
 		  AND ($2 = '' OR type = $2)
-		ORDER BY name, team_id`, genderFilter, typeFilter); err != nil {
+		  AND ($3 = '' OR age_type = $3)
+		ORDER BY name, team_id`, genderFilter, typeFilter, ageTypeFilter); err != nil {
 		return nil, err
 	}
 
@@ -62,8 +68,8 @@ func (p Postgres) ListTeams(ctx context.Context, filter football.TeamFilter) ([]
 func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 	m := entity.NewTeam(team)
 	_, err := p.db.NamedExecContext(ctx, `
-		INSERT INTO team (team_id, country_code, association_code, confederation_code, name, display_name, short_name, gender, type, created_at, updated_at)
-		VALUES (:team_id, :country_code, :association_code, :confederation_code, :name, :display_name, :short_name, :gender, :type, now(), now())
+		INSERT INTO team (team_id, country_code, association_code, confederation_code, name, display_name, short_name, gender, type, age_type, created_at, updated_at)
+		VALUES (:team_id, :country_code, :association_code, :confederation_code, :name, :display_name, :short_name, :gender, :type, :age_type, now(), now())
 		ON CONFLICT (team_id) DO NOTHING`, m)
 
 	return err

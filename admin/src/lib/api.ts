@@ -2,6 +2,7 @@ export type AvailableCompetition = {
   competition_id: number
   name: string
   gender: number
+  age_type: number
   ingested: boolean
   seasons: number
 }

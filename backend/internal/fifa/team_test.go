@@ -26,5 +26,6 @@ func TestClient_GetTeam(t *testing.T) {
 		ShortName:         "Palmeiras",
 		Gender:            football.Male,
 		Type:              football.Club,
+		AgeType:           football.Main,
 	})
 }

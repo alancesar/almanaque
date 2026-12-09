@@ -59,9 +59,10 @@ func TestHandler_Routes(t *testing.T) {
 		status int
 	}{
 		{"/", http.StatusOK},
-		{"/?gender=1&type=1", http.StatusOK},
+		{"/?gender=1&type=1&age_type=7", http.StatusOK},
 		{"/?gender=x", http.StatusBadRequest},
 		{"/?type=x", http.StatusBadRequest},
+		{"/?age_type=x", http.StatusBadRequest},
 		{"/1903518", http.StatusOK},
 		{"/1903518/seasons/255711/squad", http.StatusOK},
 		{"/43924/head-to-head/43922", http.StatusOK},
@@ -94,7 +95,7 @@ func TestHandler_List_PassesFilter(t *testing.T) {
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 	team.NewHandler(responder, lister, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}).Routes().
-		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?gender=1&type=0", nil))
+		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?gender=1&type=0&age_type=7", nil))
 
 	if lister.filter.Gender == nil || *lister.filter.Gender != football.Male {
 		t.Errorf("gender = %v, want Male", lister.filter.Gender)
@@ -102,6 +103,10 @@ func TestHandler_List_PassesFilter(t *testing.T) {
 
 	if lister.filter.Type == nil || *lister.filter.Type != football.Club {
 		t.Errorf("type = %v, want Club", lister.filter.Type)
+	}
+
+	if lister.filter.AgeType == nil || *lister.filter.AgeType != football.Main {
+		t.Errorf("age_type = %v, want Main", lister.filter.AgeType)
 	}
 }
 

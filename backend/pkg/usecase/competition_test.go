@@ -33,9 +33,9 @@ func TestListCompetitions_Execute(t *testing.T) {
 	mustExec(t, db, `INSERT INTO player (player_id, name) VALUES (1, 'Player')`)
 
 	// Inserted out of name order on purpose: listing must sort by name.
-	mustExec(t, db, `INSERT INTO competition (competition_id, name, gender) VALUES (17, 'FIFA World Cup', 'Male')`)
-	mustExec(t, db, `INSERT INTO competition (competition_id, name, gender) VALUES (103, 'Copa America', 'Male')`)
-	mustExec(t, db, `INSERT INTO competition (competition_id, name, gender) VALUES (300, 'Empty Cup', 'Female')`)
+	mustExec(t, db, `INSERT INTO competition (competition_id, name, gender, age_type) VALUES (17, 'FIFA World Cup', 'Male', 'Main')`)
+	mustExec(t, db, `INSERT INTO competition (competition_id, name, gender, age_type) VALUES (103, 'Copa America', 'Male', 'Main')`)
+	mustExec(t, db, `INSERT INTO competition (competition_id, name, gender, age_type) VALUES (300, 'Empty Cup', 'Female', 'Under20')`)
 
 	mustExec(t, db, `INSERT INTO season (season_id, competition_id, name) VALUES (255711, 17, 'Qatar 2022')`)
 	mustExec(t, db, `INSERT INTO season (season_id, competition_id, name) VALUES (285023, 17, '2026')`)
@@ -92,8 +92,8 @@ func TestListCompetitions_Execute(t *testing.T) {
 		}
 	}
 
-	if got[1].Gender != football.Female {
-		t.Errorf("competitions[1].Gender = %v, want Female", got[1].Gender)
+	if got[1].Gender != football.Female || got[1].AgeType != football.Under20 {
+		t.Errorf("competitions[1] = (Gender:%v, AgeType:%v), want (Female, Under20)", got[1].Gender, got[1].AgeType)
 	}
 }
 

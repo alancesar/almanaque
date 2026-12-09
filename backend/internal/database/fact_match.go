@@ -144,16 +144,23 @@ func (p Postgres) ListKnockoutStages(ctx context.Context, seasonID uint) ([]foot
 
 // ListHeadToHeadMatches returns every played match between teamA and teamB,
 // newest first, enriched with competition, season, stage, stadium and team
-// names. Optional competitionID and gender (Male or Female) narrow the query.
+// names. Optional competitionID, gender (Male or Female) and known ageType
+// narrow the query.
 func (p Postgres) ListHeadToHeadMatches(
 	ctx context.Context,
 	teamAID, teamBID uint,
 	competitionID *uint,
 	gender football.Gender,
+	ageType football.AgeType,
 ) ([]football.HeadToHeadMatch, error) {
 	var genderFilter string
 	if gender == football.Male || gender == football.Female {
 		genderFilter = gender.String()
+	}
+
+	var ageTypeFilter string
+	if ageType.IsKnown() {
+		ageTypeFilter = ageType.String()
 	}
 
 	var rows []entity.HeadToHeadMatch
@@ -177,8 +184,9 @@ func (p Postgres) ListHeadToHeadMatches(
 		  AND m.match_status = $3
 		  AND ($4::bigint IS NULL OR m.competition_id = $4)
 		  AND ($5 = '' OR c.gender = $5)
+		  AND ($6 = '' OR c.age_type = $6 OR c.age_type IN ('', 'Unknown'))
 		ORDER BY m.date DESC, m.match_number DESC, m.match_id DESC`,
-		teamAID, teamBID, football.MatchStatusPlayed.String(), competitionID, genderFilter); err != nil {
+		teamAID, teamBID, football.MatchStatusPlayed.String(), competitionID, genderFilter, ageTypeFilter); err != nil {
 		return nil, err
 	}
 
