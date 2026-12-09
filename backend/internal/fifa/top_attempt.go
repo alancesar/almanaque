@@ -7,18 +7,15 @@ type (
 	TopAttemptsResponse struct {
 		IDSeason        string `json:"IdSeason"`
 		PlayerStatsList []struct {
-			PlayerInfo struct {
-				IDPlayer string `json:"IdPlayer"`
-				IDTeam   string `json:"IdTeam"`
-			} `json:"PlayerInfo"`
-			Rank                    uint `json:"Rank"`
-			MatchesPlayed           uint `json:"MatchesPlayed"`
-			ActualMinutesPlayed     uint `json:"ActualMinutesPlayed"`
-			TotalAttempts           uint `json:"TotalAttempts"`
-			AttemptsOnTarget        uint `json:"AttemptsOnTarget"`
-			AttemptsOffTarget       uint `json:"AttemptsOffTarget"`
-			AttemptsAgainstWoodwork uint `json:"AttemptsAgainstWoodwork"`
-			AttemptsBlocked         uint `json:"AttemptsBlocked"`
+			PlayerInfo              PlayerInfoResponse `json:"PlayerInfo"`
+			Rank                    uint               `json:"Rank"`
+			MatchesPlayed           uint               `json:"MatchesPlayed"`
+			ActualMinutesPlayed     uint               `json:"ActualMinutesPlayed"`
+			TotalAttempts           uint               `json:"TotalAttempts"`
+			AttemptsOnTarget        uint               `json:"AttemptsOnTarget"`
+			AttemptsOffTarget       uint               `json:"AttemptsOffTarget"`
+			AttemptsAgainstWoodwork uint               `json:"AttemptsAgainstWoodwork"`
+			AttemptsBlocked         uint               `json:"AttemptsBlocked"`
 		} `json:"PlayerStatsList"`
 	}
 )

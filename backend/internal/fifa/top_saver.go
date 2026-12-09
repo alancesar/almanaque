@@ -7,15 +7,12 @@ type (
 	TopSaversResponse struct {
 		IDSeason        string `json:"IdSeason"`
 		PlayerStatsList []struct {
-			PlayerInfo struct {
-				IDPlayer string `json:"IdPlayer"`
-				IDTeam   string `json:"IdTeam"`
-			} `json:"PlayerInfo"`
-			Rank                uint    `json:"Rank"`
-			MatchesPlayed       uint    `json:"MatchesPlayed"`
-			ActualMinutesPlayed uint    `json:"ActualMinutesPlayed"`
-			Saves               uint    `json:"Saves"`
-			SavesRate           float64 `json:"SavesRate"`
+			PlayerInfo          PlayerInfoResponse `json:"PlayerInfo"`
+			Rank                uint               `json:"Rank"`
+			MatchesPlayed       uint               `json:"MatchesPlayed"`
+			ActualMinutesPlayed uint               `json:"ActualMinutesPlayed"`
+			Saves               uint               `json:"Saves"`
+			SavesRate           float64            `json:"SavesRate"`
 		} `json:"PlayerStatsList"`
 	}
 )

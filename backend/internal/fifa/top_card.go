@@ -7,18 +7,15 @@ type (
 	TopCardsResponse struct {
 		IDSeason        string `json:"IdSeason"`
 		PlayerStatsList []struct {
-			PlayerInfo struct {
-				IDPlayer string `json:"IdPlayer"`
-				IDTeam   string `json:"IdTeam"`
-			} `json:"PlayerInfo"`
-			Rank                uint `json:"Rank"`
-			MatchesPlayed       uint `json:"MatchesPlayed"`
-			ActualMinutesPlayed uint `json:"ActualMinutesPlayed"`
-			YellowCards         uint `json:"YellowCards"`
-			DoubleYellowCards   uint `json:"DoubleYellowCards"`
-			RedCards            uint `json:"RedCards"`
-			FoulsCommitted      uint `json:"FoulsCommitted"`
-			FoulsSuffered       uint `json:"FoulsSuffered"`
+			PlayerInfo          PlayerInfoResponse `json:"PlayerInfo"`
+			Rank                uint               `json:"Rank"`
+			MatchesPlayed       uint               `json:"MatchesPlayed"`
+			ActualMinutesPlayed uint               `json:"ActualMinutesPlayed"`
+			YellowCards         uint               `json:"YellowCards"`
+			DoubleYellowCards   uint               `json:"DoubleYellowCards"`
+			RedCards            uint               `json:"RedCards"`
+			FoulsCommitted      uint               `json:"FoulsCommitted"`
+			FoulsSuffered       uint               `json:"FoulsSuffered"`
 		} `json:"PlayerStatsList"`
 	}
 )
