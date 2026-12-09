@@ -24,6 +24,26 @@ type (
 		Execute(ctx context.Context, seasonID uint) ([]football.TopScorerEntry, error)
 	}
 
+	// TopAssistLister is the usecase behind a season's top assisters.
+	TopAssistLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.TopAssistEntry, error)
+	}
+
+	// TopAttemptLister is the usecase behind a season's top attempts.
+	TopAttemptLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.TopAttemptEntry, error)
+	}
+
+	// TopCardLister is the usecase behind a season's top cards.
+	TopCardLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.TopCardEntry, error)
+	}
+
+	// TopSaverLister is the usecase behind a season's top goalkeeper saves.
+	TopSaverLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.TopSaverEntry, error)
+	}
+
 	// StandingsGetter is the usecase behind a season's group tables.
 	StandingsGetter interface {
 		Execute(ctx context.Context, seasonID uint) ([]football.GroupStanding, error)
@@ -49,39 +69,33 @@ type (
 		Execute(ctx context.Context, seasonID uint) ([]football.StadiumSummary, error)
 	}
 
+	// Usecases groups the read usecases served by Handler.
+	Usecases struct {
+		Overview    OverviewGetter
+		TopScorers  TopScorerLister
+		TopAssists  TopAssistLister
+		TopAttempts TopAttemptLister
+		TopCards    TopCardLister
+		TopSavers   TopSaverLister
+		Standings   StandingsGetter
+		Bracket     BracketGetter
+		Matches     MatchLister
+		Teams       TeamLister
+		Stadiums    StadiumLister
+	}
+
 	// Handler serves the season endpoints.
 	Handler struct {
-		responder  *handler.Responder
-		overview   OverviewGetter
-		topScorers TopScorerLister
-		standings  StandingsGetter
-		bracket    BracketGetter
-		matches    MatchLister
-		teams      TeamLister
-		stadiums   StadiumLister
+		responder *handler.Responder
+		usecases  Usecases
 	}
 )
 
 // NewHandler returns a Handler backed by the given usecases.
-func NewHandler(
-	responder *handler.Responder,
-	overview OverviewGetter,
-	topScorers TopScorerLister,
-	standings StandingsGetter,
-	bracket BracketGetter,
-	matches MatchLister,
-	teams TeamLister,
-	stadiums StadiumLister,
-) *Handler {
+func NewHandler(responder *handler.Responder, usecases Usecases) *Handler {
 	return &Handler{
-		responder:  responder,
-		overview:   overview,
-		topScorers: topScorers,
-		standings:  standings,
-		bracket:    bracket,
-		matches:    matches,
-		teams:      teams,
-		stadiums:   stadiums,
+		responder: responder,
+		usecases:  usecases,
 	}
 }
 
@@ -90,6 +104,10 @@ func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
 	r.Get("/{seasonID}/overview", h.Overview)
 	r.Get("/{seasonID}/top-scorers", h.TopScorers)
+	r.Get("/{seasonID}/top-assists", h.TopAssists)
+	r.Get("/{seasonID}/top-attempts", h.TopAttempts)
+	r.Get("/{seasonID}/top-cards", h.TopCards)
+	r.Get("/{seasonID}/top-savers", h.TopSavers)
 	r.Get("/{seasonID}/standings", h.Standings)
 	r.Get("/{seasonID}/bracket", h.Bracket)
 	r.Get("/{seasonID}/matches", h.Matches)
@@ -107,7 +125,7 @@ func (h Handler) Overview(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	overview, err := h.overview.Execute(r.Context(), seasonID)
+	overview, err := h.usecases.Overview.Execute(r.Context(), seasonID)
 	h.responder.Respond(w, r, overview, err)
 }
 
@@ -119,8 +137,56 @@ func (h Handler) TopScorers(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	scorers, err := h.topScorers.Execute(r.Context(), seasonID)
+	scorers, err := h.usecases.TopScorers.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, scorers, err)
+}
+
+// TopAssists serves a season's top assisters.
+func (h Handler) TopAssists(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	assists, err := h.usecases.TopAssists.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, assists, err)
+}
+
+// TopAttempts serves a season's top attempts.
+func (h Handler) TopAttempts(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	attempts, err := h.usecases.TopAttempts.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, attempts, err)
+}
+
+// TopCards serves a season's disciplinary cards ranking.
+func (h Handler) TopCards(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	cards, err := h.usecases.TopCards.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, cards, err)
+}
+
+// TopSavers serves a season's goalkeeper saves ranking.
+func (h Handler) TopSavers(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	savers, err := h.usecases.TopSavers.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, savers, err)
 }
 
 // Standings serves a season's group tables.
@@ -131,7 +197,7 @@ func (h Handler) Standings(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	standings, err := h.standings.Execute(r.Context(), seasonID)
+	standings, err := h.usecases.Standings.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, standings, err)
 }
 
@@ -143,7 +209,7 @@ func (h Handler) Bracket(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	bracket, err := h.bracket.Execute(r.Context(), seasonID)
+	bracket, err := h.usecases.Bracket.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, bracket, err)
 }
 
@@ -156,7 +222,7 @@ func (h Handler) Matches(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	matches, err := h.matches.Execute(r.Context(), filter)
+	matches, err := h.usecases.Matches.Execute(r.Context(), filter)
 	handler.RespondList(h.responder, w, r, matches, err)
 }
 
@@ -168,7 +234,7 @@ func (h Handler) Teams(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	teams, err := h.teams.Execute(r.Context(), seasonID)
+	teams, err := h.usecases.Teams.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, teams, err)
 }
 
@@ -180,7 +246,7 @@ func (h Handler) Stadiums(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	stadiums, err := h.stadiums.Execute(r.Context(), seasonID)
+	stadiums, err := h.usecases.Stadiums.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, stadiums, err)
 }
 
