@@ -22,7 +22,7 @@ the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml` and
 | `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
-| `migrations/`            | Hand-written SQL schema migrations, run by `golang-migrate` from `bootstrap.go` at startup. |
+| `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `docs/`                  | Design docs and plans.                                                                      |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
@@ -31,9 +31,8 @@ database's oddities stay in `internal/database`, and `pkg/football` stays
 clean. Dependencies point one way — `internal/fifa` and `internal/database`
 import `pkg/football`, never the reverse.
 
-`sqlx` is the one exception to zero-dependency (plus `golang-migrate` for
-schema migrations); otherwise keep it that way unless there's a strong
-reason. There is no ORM: `internal/database/entity` structs are plain,
+`sqlx` is the one exception to zero-dependency for database access;
+otherwise keep it that way unless there's a strong reason. There is no ORM: `internal/database/entity` structs are plain,
 schema-shaped structs scanned via `db:"..."` tags, and every query is
 hand-written SQL in `internal/database/repository.go`. This was a deliberate
 move away from GORM — its `AutoMigrate` had a real, reproduced bug where its
@@ -179,14 +178,15 @@ func (p Player) ToDomain() football.Player { ... } // entity -> domain
 
 ### Migrations
 
-`migrations/1_schema.up.sql` is the single source of truth for the
-schema: every table, primary key, and foreign key, hand-written (no
-`AutoMigrate`). `migrations/migrations.go` embeds the directory via
-`go:embed` so `bootstrap.go` can run `golang-migrate` against it at startup
-without depending on the directory existing on disk. While the app is in
-development, edit `1_schema.up.sql` / `1_schema.down.sql` in place instead of
-adding new migrations; any database that already ran version 1 must be
-recreated.
+`migrations/01_schema.sql` is the single source of truth for the schema
+(every table, primary key, and foreign key, hand-written — no `AutoMigrate`),
+followed by `migrations/02_stadium_metadata.sql` for curated secondary stadium
+attributes. Both are mounted read-only into Postgres's
+`/docker-entrypoint-initdb.d/` in `compose.yml` so a fresh database volume is
+initialized automatically on first boot (integration tests apply them from disk
+when creating `fifa_test`). Because Postgres only runs init scripts against an
+empty data volume, recreating the volume (`docker compose down -v`) or applying
+a new script manually via `psql` is required when updating an existing database.
 
 ## Adding an Endpoint
 
