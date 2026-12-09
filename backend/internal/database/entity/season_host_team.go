@@ -7,8 +7,3 @@ type (
 		TeamID   uint `db:"team_id"`
 	}
 )
-
-// TableName returns the name of the table the row is stored in.
-func (h SeasonHostTeam) TableName() string {
-	return "season_host_team"
-}

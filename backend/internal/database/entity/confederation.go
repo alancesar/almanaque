@@ -28,11 +28,6 @@ func NewConfederation(c football.Confederation) Confederation {
 	}
 }
 
-// TableName returns the name of the table the row is stored in.
-func (c Confederation) TableName() string {
-	return "confederation"
-}
-
 // ToDomain maps the database row back to its domain entity.
 func (c Confederation) ToDomain() football.Confederation {
 	return football.Confederation{

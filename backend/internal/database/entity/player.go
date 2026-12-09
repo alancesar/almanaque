@@ -1,6 +1,7 @@
 package entity
 
 import (
+	"database/sql"
 	"time"
 
 	"fifa-dataset/pkg/football"
@@ -9,14 +10,14 @@ import (
 type (
 	// Player is the database row of the player table.
 	Player struct {
-		PlayerID  uint      `db:"player_id"`
-		Name      string    `db:"name"`
-		ShortName string    `db:"short_name"`
-		BirthDate time.Time `db:"birth_date"`
-		Weight    float32   `db:"weight"`
-		Height    float32   `db:"height"`
-		CreatedAt time.Time `db:"created_at"`
-		UpdatedAt time.Time `db:"updated_at"`
+		PlayerID  uint         `db:"player_id"`
+		Name      string       `db:"name"`
+		ShortName string       `db:"short_name"`
+		BirthDate sql.NullTime `db:"birth_date"`
+		Weight    float64      `db:"weight"`
+		Height    float64      `db:"height"`
+		CreatedAt time.Time    `db:"created_at"`
+		UpdatedAt time.Time    `db:"updated_at"`
 	}
 )
 
@@ -26,15 +27,10 @@ func NewPlayer(p football.Player) Player {
 		PlayerID:  p.PlayerID,
 		Name:      p.Name,
 		ShortName: p.ShortName,
-		BirthDate: p.BirthDate,
-		Weight:    p.Weight,
-		Height:    p.Height,
+		BirthDate: nullTime(p.BirthDate),
+		Weight:    float64(p.Weight),
+		Height:    float64(p.Height),
 	}
-}
-
-// TableName returns the name of the table the row is stored in.
-func (p Player) TableName() string {
-	return "player"
 }
 
 // ToDomain maps the database row back to its domain entity.
@@ -43,8 +39,8 @@ func (p Player) ToDomain() football.Player {
 		PlayerID:  p.PlayerID,
 		Name:      p.Name,
 		ShortName: p.ShortName,
-		BirthDate: p.BirthDate,
-		Weight:    p.Weight,
-		Height:    p.Height,
+		BirthDate: p.BirthDate.Time,
+		Weight:    float32(p.Weight),
+		Height:    float32(p.Height),
 	}
 }

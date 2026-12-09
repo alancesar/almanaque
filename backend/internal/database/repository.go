@@ -173,9 +173,8 @@ func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.
 func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
 	var m entity.Stadium
 	if err := p.db.GetContext(ctx, &m, `
-		SELECT s.stadium_id, coalesce(s.name, '') AS name, coalesce(s.city_id, 0) AS city_id,
-			coalesce(sm.capacity, 0) AS capacity, coalesce(sm.opened_year, 0) AS opened_year,
-			sm.latitude, sm.longitude, coalesce(sm.photo_url, '') AS photo_url,
+		SELECT s.stadium_id, s.name, s.city_id,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
 			s.created_at, s.updated_at
 		FROM stadium s
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
@@ -258,8 +257,8 @@ func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]footba
 
 	championIDs := make([]uint, 0, len(rows))
 	for _, row := range rows {
-		if row.ChampionTeamID != nil {
-			championIDs = append(championIDs, *row.ChampionTeamID)
+		if id, ok := nullID(row.ChampionTeamID); ok {
+			championIDs = append(championIDs, id)
 		}
 	}
 
@@ -275,8 +274,8 @@ func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]footba
 			seasons[i].Hosts = []football.Country{}
 		}
 
-		if row.ChampionTeamID != nil {
-			if team, ok := teams[*row.ChampionTeamID]; ok {
+		if id, ok := nullID(row.ChampionTeamID); ok {
+			if team, ok := teams[id]; ok {
 				seasons[i].Champion = &team
 			}
 		}
@@ -390,11 +389,13 @@ func (p Postgres) ListSeasonTeams(ctx context.Context, seasonID uint) ([]footbal
 		standings[row.TeamID] = row.ToDomain()
 	}
 
-	var championID *uint
-	if err := p.db.GetContext(ctx, &championID,
+	var championRow sql.NullInt64
+	if err := p.db.GetContext(ctx, &championRow,
 		`SELECT champion_team_id FROM season WHERE season_id = $1`, seasonID); err != nil && !errors.Is(err, sql.ErrNoRows) {
 		return nil, err
 	}
+
+	championID, hasChampion := nullID(championRow)
 
 	result := make([]football.SeasonTeam, 0, len(teams))
 
@@ -411,7 +412,7 @@ func (p Postgres) ListSeasonTeams(ctx context.Context, seasonID uint) ([]footbal
 			GoalsFor:     standing.GoalsFor,
 			GoalsAgainst: standing.GoalsAgainst,
 			Points:       standing.Points,
-			Champion:     championID != nil && *championID == team.TeamID,
+			Champion:     hasChampion && championID == team.TeamID,
 		})
 	}
 
@@ -442,11 +443,9 @@ func (p Postgres) ListSeasonTeams(ctx context.Context, seasonID uint) ([]footbal
 func (p Postgres) ListStadiumSummaries(ctx context.Context, seasonID uint) ([]football.StadiumSummary, error) {
 	var rows []entity.StadiumSummary
 	if err := p.db.SelectContext(ctx, &rows, `
-		SELECT s.stadium_id, coalesce(s.name, '') AS name, coalesce(s.city_id, 0) AS city_id,
-			coalesce(sm.capacity, 0) AS capacity, coalesce(sm.opened_year, 0) AS opened_year,
-			sm.latitude, sm.longitude, coalesce(sm.photo_url, '') AS photo_url,
-			coalesce(c.name, '') AS city_name,
-			coalesce(co.country_code, '') AS country_code, coalesce(co.name, '') AS country_name,
+		SELECT s.stadium_id, s.name, s.city_id,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			c.name AS city_name, co.country_code, co.name AS country_name,
 			count(*) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
 		FROM match m
 		JOIN stadium s ON s.stadium_id = m.stadium_id
@@ -505,8 +504,8 @@ func (p Postgres) ListGroupStandings(ctx context.Context, seasonID uint) ([]foot
 		last := len(standings) - 1
 		if last < 0 || !sameGroup(standings[last].Group, row) {
 			var group football.Group
-			if row.GroupID != nil {
-				group = groupByID[*row.GroupID]
+			if groupID, ok := nullID(row.GroupID); ok {
+				group = groupByID[groupID]
 			}
 
 			standings = append(standings, football.GroupStanding{Group: group})
@@ -588,8 +587,8 @@ func (p Postgres) ListMatches(ctx context.Context, filter football.MatchFilter) 
 			Stage: stages[row.StageID],
 		}
 
-		if row.GroupID != nil {
-			if group, ok := groups[*row.GroupID]; ok {
+		if groupID, ok := nullID(row.GroupID); ok {
+			if group, ok := groups[groupID]; ok {
 				entries[i].Group = &group
 			}
 		}
@@ -1328,9 +1327,8 @@ func (p Postgres) stadiumsByID(ctx context.Context, ids []uint) (map[uint]footba
 	}
 
 	query, args, err := sqlx.In(`
-		SELECT s.stadium_id, coalesce(s.name, '') AS name, coalesce(s.city_id, 0) AS city_id,
-			coalesce(sm.capacity, 0) AS capacity, coalesce(sm.opened_year, 0) AS opened_year,
-			sm.latitude, sm.longitude, coalesce(sm.photo_url, '') AS photo_url,
+		SELECT s.stadium_id, s.name, s.city_id,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
 			s.created_at, s.updated_at
 		FROM stadium s
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
@@ -1416,14 +1414,24 @@ func (p Postgres) countriesByCode(ctx context.Context, codes []string) (map[stri
 	return countries, nil
 }
 
+// nullID extracts a non-negative uint from a nullable bigint column.
+func nullID(v sql.NullInt64) (uint, bool) {
+	if !v.Valid || v.Int64 < 0 {
+		return 0, false
+	}
+
+	return uint(v.Int64), true
+}
+
 // sameGroup reports whether a standing row belongs to the group already
 // started in the result: both without a group, or the same group.
 func sameGroup(group football.Group, row entity.Standing) bool {
-	if row.GroupID == nil {
+	groupID, ok := nullID(row.GroupID)
+	if !ok {
 		return group.GroupID == 0
 	}
 
-	return group.GroupID == *row.GroupID
+	return group.GroupID == groupID
 }
 
 func appendPlayersInTeamSheet(players []entity.MatchPlayer, details *football.MatchDetails) {

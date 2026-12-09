@@ -38,11 +38,6 @@ func NewTeam(t football.Team) Team {
 	}
 }
 
-// TableName returns the name of the table the row is stored in.
-func (t Team) TableName() string {
-	return "team"
-}
-
 // ToDomain maps the database row back to its domain entity.
 func (t Team) ToDomain() football.Team {
 	return football.Team{

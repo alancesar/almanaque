@@ -1,27 +1,31 @@
 package entity
 
-import "fifa-dataset/pkg/football"
+import (
+	"database/sql"
+
+	"fifa-dataset/pkg/football"
+)
 
 type (
 	// Standing is the database row of the standing table.
 	Standing struct {
-		SeasonID            uint    `db:"season_id"`
-		CompetitionID       uint    `db:"competition_id"`
-		StageID             uint    `db:"stage_id"`
-		GroupID             *uint   `db:"group_id"`
-		TeamID              uint    `db:"team_id"`
-		Position            uint    `db:"position"`
-		Played              uint    `db:"played"`
-		Won                 uint    `db:"won"`
-		Drawn               uint    `db:"drawn"`
-		Lost                uint    `db:"lost"`
-		GoalsFor            uint    `db:"goals_for"`
-		GoalsAgainst        uint    `db:"goals_against"`
-		GoalDifference      int     `db:"goal_difference"`
-		Points              uint    `db:"points"`
-		QualificationStatus string  `db:"qualification_status"`
-		FairPlayCoefficient float64 `db:"fair_play_coefficient"`
-		TeamConductScore    int     `db:"team_conduct_score"`
+		SeasonID            uint          `db:"season_id"`
+		CompetitionID       uint          `db:"competition_id"`
+		StageID             uint          `db:"stage_id"`
+		GroupID             sql.NullInt64 `db:"group_id"`
+		TeamID              uint          `db:"team_id"`
+		Position            uint          `db:"position"`
+		Played              uint          `db:"played"`
+		Won                 uint          `db:"won"`
+		Drawn               uint          `db:"drawn"`
+		Lost                uint          `db:"lost"`
+		GoalsFor            uint          `db:"goals_for"`
+		GoalsAgainst        uint          `db:"goals_against"`
+		GoalDifference      int           `db:"goal_difference"`
+		Points              uint          `db:"points"`
+		QualificationStatus string        `db:"qualification_status"`
+		FairPlayCoefficient float64       `db:"fair_play_coefficient"`
+		TeamConductScore    int           `db:"team_conduct_score"`
 	}
 )
 
@@ -31,7 +35,7 @@ func NewStanding(s football.Standing) Standing {
 		SeasonID:            s.SeasonID,
 		CompetitionID:       s.CompetitionID,
 		StageID:             s.StageID,
-		GroupID:             s.GroupID,
+		GroupID:             nullUintPtr(s.GroupID),
 		TeamID:              s.TeamID,
 		Position:            s.Position,
 		Played:              s.Played,
@@ -48,18 +52,13 @@ func NewStanding(s football.Standing) Standing {
 	}
 }
 
-// TableName returns the name of the table the row is stored in.
-func (s Standing) TableName() string {
-	return "standing"
-}
-
 // ToDomain maps the database row back to its domain entity.
 func (s Standing) ToDomain() football.Standing {
 	return football.Standing{
 		SeasonID:            s.SeasonID,
 		CompetitionID:       s.CompetitionID,
 		StageID:             s.StageID,
-		GroupID:             s.GroupID,
+		GroupID:             uintPtr(s.GroupID),
 		TeamID:              s.TeamID,
 		Position:            s.Position,
 		Played:              s.Played,
