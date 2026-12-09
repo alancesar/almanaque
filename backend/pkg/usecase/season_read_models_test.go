@@ -51,8 +51,8 @@ func TestSeasonReadModels_RoundTrip(t *testing.T) {
 	}
 
 	scorers := []football.TopScorer{
-		{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 2, Goals: 7, Assists: 3},
-		{SeasonID: seasonID, PlayerID: 11, TeamID: 2, Rank: 1, Goals: 8, Assists: 2},
+		{PlayerRanking: football.PlayerRanking{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 2}, Goals: 7, Assists: 3},
+		{PlayerRanking: football.PlayerRanking{SeasonID: seasonID, PlayerID: 11, TeamID: 2, Rank: 1}, Goals: 8, Assists: 2},
 	}
 	if err := repository.SaveTopScorers(ctx, scorers); err != nil {
 		t.Fatal(err)
@@ -70,8 +70,8 @@ func TestSeasonReadModels_RoundTrip(t *testing.T) {
 	}
 
 	if err := repository.SaveTopAttempts(ctx, []football.TopAttempt{
-		{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690, Attempts: 32, AttemptsOnTarget: 19, AttemptsOffTarget: 10, AttemptsBlocked: 3},
-		{SeasonID: seasonID, PlayerID: 11, TeamID: 2, Rank: 2, MatchesPlayed: 7, MinutesPlayed: 597, Attempts: 31, AttemptsOnTarget: 13},
+		{PlayerRanking: football.PlayerRanking{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690}, Attempts: 32, AttemptsOnTarget: 19, AttemptsOffTarget: 10, AttemptsBlocked: 3},
+		{PlayerRanking: football.PlayerRanking{SeasonID: seasonID, PlayerID: 11, TeamID: 2, Rank: 2, MatchesPlayed: 7, MinutesPlayed: 597}, Attempts: 31, AttemptsOnTarget: 13},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -79,14 +79,14 @@ func TestSeasonReadModels_RoundTrip(t *testing.T) {
 	// Includes a non-player ID (999999, e.g. a booked coach) that must be
 	// skipped without failing the player FK.
 	if err := repository.SaveTopCards(ctx, []football.TopCard{
-		{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690, YellowCards: 1, RedCards: 0, FoulsCommitted: 10},
-		{SeasonID: seasonID, PlayerID: 999999, TeamID: 2, Rank: 2, MatchesPlayed: 1, YellowCards: 1},
+		{PlayerRanking: football.PlayerRanking{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690}, YellowCards: 1, RedCards: 0, FoulsCommitted: 10},
+		{PlayerRanking: football.PlayerRanking{SeasonID: seasonID, PlayerID: 999999, TeamID: 2, Rank: 2, MatchesPlayed: 1}, YellowCards: 1},
 	}); err != nil {
 		t.Fatal(err)
 	}
 
 	if err := repository.SaveTopSavers(ctx, []football.TopSaver{
-		{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690, Saves: 25, SavesRate: 83.3},
+		{PlayerRanking: football.PlayerRanking{SeasonID: seasonID, PlayerID: 10, TeamID: 1, Rank: 1, MatchesPlayed: 7, MinutesPlayed: 690}, Saves: 25, SavesRate: 83.3},
 	}); err != nil {
 		t.Fatal(err)
 	}

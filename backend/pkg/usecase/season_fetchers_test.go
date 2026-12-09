@@ -219,11 +219,11 @@ func TestFetchStandings_Execute(t *testing.T) {
 func TestFetchTopScorers_Execute(t *testing.T) {
 	t.Parallel()
 
-	scorer := football.TopScorer{PlayerID: 11, Goals: 8}
+	scorer := football.TopScorer{PlayerRanking: football.PlayerRanking{PlayerID: 11}, Goals: 8}
 	r := &fakeTopScorerRepository{}
 
 	// FIFA lists every player of the tournament, scorers or not.
-	c := fakeTopScorerClient{scorers: []football.TopScorer{scorer, {PlayerID: 12, Goals: 0}}}
+	c := fakeTopScorerClient{scorers: []football.TopScorer{scorer, {PlayerRanking: football.PlayerRanking{PlayerID: 12}, Goals: 0}}}
 	if err := NewFetchTopScorers(c, r).Execute(t.Context(), football.Season{SeasonID: 255711}); err != nil {
 		t.Fatal(err)
 	}
@@ -236,10 +236,10 @@ func TestFetchTopScorers_Execute(t *testing.T) {
 func TestFetchTopAttempts_Execute(t *testing.T) {
 	t.Parallel()
 
-	attempt := football.TopAttempt{PlayerID: 10, Attempts: 32}
+	attempt := football.TopAttempt{PlayerRanking: football.PlayerRanking{PlayerID: 10}, Attempts: 32}
 	r := &fakeTopAttemptRepository{}
 
-	c := fakeTopAttemptClient{attempts: []football.TopAttempt{attempt, {PlayerID: 12, Attempts: 0}}}
+	c := fakeTopAttemptClient{attempts: []football.TopAttempt{attempt, {PlayerRanking: football.PlayerRanking{PlayerID: 12}, Attempts: 0}}}
 	if err := NewFetchTopAttempts(c, r).Execute(t.Context(), football.Season{SeasonID: 255711}); err != nil {
 		t.Fatal(err)
 	}
@@ -252,10 +252,10 @@ func TestFetchTopAttempts_Execute(t *testing.T) {
 func TestFetchTopCards_Execute(t *testing.T) {
 	t.Parallel()
 
-	card := football.TopCard{PlayerID: 10, RedCards: 1}
+	card := football.TopCard{PlayerRanking: football.PlayerRanking{PlayerID: 10}, RedCards: 1}
 	r := &fakeTopCardRepository{}
 
-	c := fakeTopCardClient{cards: []football.TopCard{card, {PlayerID: 12}}}
+	c := fakeTopCardClient{cards: []football.TopCard{card, {PlayerRanking: football.PlayerRanking{PlayerID: 12}}}}
 	if err := NewFetchTopCards(c, r).Execute(t.Context(), football.Season{SeasonID: 255711}); err != nil {
 		t.Fatal(err)
 	}
@@ -268,10 +268,10 @@ func TestFetchTopCards_Execute(t *testing.T) {
 func TestFetchTopSavers_Execute(t *testing.T) {
 	t.Parallel()
 
-	saver := football.TopSaver{PlayerID: 1, Saves: 25, SavesRate: 83.3}
+	saver := football.TopSaver{PlayerRanking: football.PlayerRanking{PlayerID: 1}, Saves: 25, SavesRate: 83.3}
 	r := &fakeTopSaverRepository{}
 
-	c := fakeTopSaverClient{savers: []football.TopSaver{saver, {PlayerID: 2, Saves: 0}}}
+	c := fakeTopSaverClient{savers: []football.TopSaver{saver, {PlayerRanking: football.PlayerRanking{PlayerID: 2}, Saves: 0}}}
 	if err := NewFetchTopSavers(c, r).Execute(t.Context(), football.Season{SeasonID: 255711}); err != nil {
 		t.Fatal(err)
 	}

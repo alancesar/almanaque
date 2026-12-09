@@ -61,3 +61,14 @@ func (pr PlayerSquadResponse) ToDomain(seasonID uint) football.SquadPlayer {
 
 	return sp
 }
+
+func (ps PlayerStatResponse) toRanking(seasonID uint) football.PlayerRanking {
+	return football.PlayerRanking{
+		SeasonID:      seasonID,
+		PlayerID:      stringToUint(ps.PlayerInfo.IDPlayer),
+		TeamID:        stringToUint(ps.PlayerInfo.IDTeam),
+		Rank:          ps.Rank,
+		MatchesPlayed: ps.MatchesPlayed,
+		MinutesPlayed: ps.ActualMinutesPlayed,
+	}
+}
