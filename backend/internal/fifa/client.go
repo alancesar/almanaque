@@ -368,6 +368,53 @@ func (c Client) GetTopScorers(ctx context.Context, seasonID uint) ([]football.To
 	return response.ToDomain(), nil
 }
 
+// GetTopAttempts returns a season's attempts table per player.
+//
+// GET /topseasonplayerstatistics/season/{idSeason}/topattempts. Answers with a
+// bare object, or JSON null for editions without attempts tracking (2014 and
+// earlier), which decodes to an empty slice.
+func (c Client) GetTopAttempts(ctx context.Context, seasonID uint) ([]football.TopAttempt, error) {
+	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topattempts", c.BasePath, seasonID)
+
+	var response TopAttemptsResponse
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.ToDomain(), nil
+}
+
+// GetTopCards returns a season's disciplinary cards table per player.
+//
+// GET /topseasonplayerstatistics/season/{idSeason}/topcards. Answers with a
+// bare object across all World Cup editions.
+func (c Client) GetTopCards(ctx context.Context, seasonID uint) ([]football.TopCard, error) {
+	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topcards", c.BasePath, seasonID)
+
+	var response TopCardsResponse
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.ToDomain(), nil
+}
+
+// GetTopSavers returns a season's goalkeeper saves table.
+//
+// GET /topseasonplayerstatistics/season/{idSeason}/topsaver. Answers with a
+// bare object, or JSON null for editions without saves tracking (2014 and
+// earlier), which decodes to an empty slice.
+func (c Client) GetTopSavers(ctx context.Context, seasonID uint) ([]football.TopSaver, error) {
+	url := fmt.Sprintf("%s/topseasonplayerstatistics/season/%d/topsaver", c.BasePath, seasonID)
+
+	var response TopSaversResponse
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.ToDomain(), nil
+}
+
 // GetSeasonChampionID returns the ID of the team that won the season, or nil
 // while it has none (a season in progress, or an old edition without a bracket
 // winner).

@@ -1,0 +1,46 @@
+{
+  "IdSeason": "255711",
+  "IdCompetition": "17",
+  "PlayerStatsList": [
+    {
+      "PlayerInfo": {
+        "IdPlayer": "299601",
+        "IdCountry": "WAL",
+        "PlayerName": [{"Locale": "en-GB", "Description": "Wayne HENNESSEY"}],
+        "ShortName": [],
+        "IdTeam": "43974",
+        "TeamType": 1
+      },
+      "Total": 1,
+      "Rank": 1,
+      "MatchesPlayed": 2,
+      "ActualMinutesPlayed": 180,
+      "YellowCards": 0,
+      "DoubleYellowCards": 0,
+      "RedCards": 1,
+      "FoulsCommitted": 1,
+      "FoulsSuffered": 0,
+      "PenaltyFouls": null
+    },
+    {
+      "PlayerInfo": {
+        "IdPlayer": "436612",
+        "IdCountry": "NED",
+        "PlayerName": [{"Locale": "en-GB", "Description": "Denzel DUMFRIES"}],
+        "ShortName": [],
+        "IdTeam": "43960",
+        "TeamType": 1
+      },
+      "Total": 3,
+      "Rank": 2,
+      "MatchesPlayed": 5,
+      "ActualMinutesPlayed": null,
+      "YellowCards": 2,
+      "DoubleYellowCards": 1,
+      "RedCards": 0,
+      "FoulsCommitted": 17,
+      "FoulsSuffered": 6,
+      "PenaltyFouls": null
+    }
+  ]
+}
