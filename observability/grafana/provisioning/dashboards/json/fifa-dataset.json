@@ -30,7 +30,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "fifa_dataset_stream_pending{stream=~\"SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
+          "expr": "fifa_dataset_stream_pending{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
           "legendFormat": "{{stream}} pending"
         },
         {
@@ -38,7 +38,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "fifa_dataset_stream_lag{stream=~\"SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
+          "expr": "fifa_dataset_stream_lag{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
           "legendFormat": "{{stream}} lag"
         }
       ],
@@ -64,7 +64,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "fifa_dataset_stream_length{stream=~\"SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
+          "expr": "fifa_dataset_stream_length{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
           "legendFormat": "{{stream}}"
         }
       ],
