@@ -80,6 +80,60 @@ export function groupName(name: string): string {
 }
 
 const dayMonth = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' })
+const day2Month = new Intl.DateTimeFormat('pt-BR', { day: '2-digit', month: 'short' })
+
+const COMPETITIONS_PT: Record<string, string> = {
+  'FIFA World Cup': 'Copa do Mundo FIFA',
+  "FIFA Women's World Cup": 'Copa do Mundo Feminina FIFA',
+  'FIFA Confederations Cup': 'Copa das Confederações FIFA',
+  'FIFA Club World Cup': 'Mundial de Clubes FIFA',
+}
+
+const HOST_PT: Record<string, string> = {
+  'South Africa': 'África do Sul',
+  Brazil: 'Brasil',
+  Germany: 'Alemanha',
+  'West Germany': 'Alemanha Ocidental',
+  Mexico: 'México',
+  Italy: 'Itália',
+  England: 'Inglaterra',
+  Sweden: 'Suécia',
+  France: 'França',
+  Russia: 'Rússia',
+  Spain: 'Espanha',
+  Qatar: 'Catar',
+  Uruguay: 'Uruguai',
+  Switzerland: 'Suíça',
+  USA: 'EUA',
+  'Korea/Japan': 'Coreia/Japão',
+}
+
+export function competitionName(name: string): string {
+  const clean = name.replace(/™/g, '').trim()
+  return COMPETITIONS_PT[clean] ?? clean
+}
+
+export function seasonShortLabel(seasonName: string, compName: string): string {
+  const cleanSeason = seasonName.replace(/™/g, '').trim()
+  const cleanComp = compName.replace(/™/g, '').trim()
+  const stripped = cleanComp
+    ? cleanSeason.replace(cleanComp, '').replace(/\s+/g, ' ').trim()
+    : cleanSeason
+  if (!stripped) return cleanSeason
+  const yearFirst = stripped.match(/^(\d{4})\s+(.+)$/)
+  const host = yearFirst ? yearFirst[2] : stripped.replace(/\s+\d{4}$/, '')
+  const year = yearFirst ? yearFirst[1] : stripped.match(/(\d{4})$/)?.[1]
+  if (year && host && host !== year) {
+    return `${HOST_PT[host] ?? host} ${year}`
+  }
+  return HOST_PT[stripped] ?? stripped
+}
+
+export function genderLabel(gender: number): string {
+  if (gender === 1) return 'Masculino'
+  if (gender === 2) return 'Feminino'
+  return '—'
+}
 
 // Dates arrive with the local offset; read the wall-clock part so the
 // browser's timezone does not shift the match day.
@@ -91,6 +145,8 @@ export function wall(iso: string): Date {
 
 export const fmtDayMonth = (iso: string) => dayMonth.format(wall(iso)).replace('.', '').replace(' de ', ' ')
 export const fmtDayMonthYear = (iso: string) => `${fmtDayMonth(iso)} ${wall(iso).getFullYear()}`
+export const fmtDateShort = (iso: string) =>
+  `${day2Month.format(wall(iso)).replace('.', '').replace(' de ', ' ')} ${wall(iso).getFullYear()}`
 export const fmtTime = (iso: string) =>
   wall(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
 export const fmtWeekday = (iso: string) =>

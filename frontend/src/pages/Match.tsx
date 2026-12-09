@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
@@ -243,11 +243,21 @@ export default function MatchPage() {
             </div>
             {sideBlock('away')}
           </div>
-          <div className="mt-8 flex gap-8 border-t border-nav-border pt-4 text-sm text-nav-muted">
-            <span>{fmtWeekday(m.local_date)} {season && seasonYear(season.start_date)} · {fmtTime(m.local_date)} local</span>
-            {m.stadium.name && <span>{m.stadium.name}</span>}
-            {m.attendance > 0 && <span>Público {fmtInt(m.attendance)}</span>}
-            <span>Jogo nº {m.match_number}</span>
+          <div className="mt-8 flex items-center justify-between gap-6 border-t border-nav-border pt-4 text-sm text-nav-muted">
+            <div className="flex flex-wrap gap-8">
+              <span>{fmtWeekday(m.local_date)} {season && seasonYear(season.start_date)} · {fmtTime(m.local_date)} local</span>
+              {m.stadium.name && <span>{m.stadium.name}</span>}
+              {m.attendance > 0 && <span>Público {fmtInt(m.attendance)}</span>}
+              <span>Jogo nº {m.match_number}</span>
+            </div>
+            {m.home_team.team_id > 0 && m.away_team.team_id > 0 && (
+              <Link
+                to={`/teams/${m.home_team.team_id}/head-to-head/${m.away_team.team_id}`}
+                className="inline-flex shrink-0 items-center gap-1.5 font-medium text-accent hover:underline"
+              >
+                Confronto direto →
+              </Link>
+            )}
           </div>
         </div>
       </section>

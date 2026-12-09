@@ -98,6 +98,7 @@ func main() {
 			usecase.NewGetMatchTimeline(repository),
 		).Routes(),
 		Teams: team.NewHandler(responder,
+			usecase.NewListStoredTeams(repository),
 			usecase.NewGetTeam(repository),
 			usecase.NewGetSquad(repository),
 			usecase.NewGetHeadToHead(repository),

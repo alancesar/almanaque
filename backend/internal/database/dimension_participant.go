@@ -28,6 +28,36 @@ func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, 
 	return m.ToDomain(), nil
 }
 
+// ListTeams returns stored teams ordered by name, optionally narrowed by gender
+// and team type.
+func (p Postgres) ListTeams(ctx context.Context, filter football.TeamFilter) ([]football.Team, error) {
+	var genderFilter string
+	if filter.Gender != nil && (*filter.Gender == football.Male || *filter.Gender == football.Female) {
+		genderFilter = filter.Gender.String()
+	}
+
+	var typeFilter string
+	if filter.Type != nil {
+		typeFilter = filter.Type.String()
+	}
+
+	var rows []entity.Team
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT * FROM team
+		WHERE ($1 = '' OR gender = $1)
+		  AND ($2 = '' OR type = $2)
+		ORDER BY name, team_id`, genderFilter, typeFilter); err != nil {
+		return nil, err
+	}
+
+	teams := make([]football.Team, len(rows))
+	for i, row := range rows {
+		teams[i] = row.ToDomain()
+	}
+
+	return teams, nil
+}
+
 // SaveTeam stores the team; a row that already exists is left untouched.
 func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 	m := entity.NewTeam(team)

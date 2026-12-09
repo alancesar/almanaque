@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"fmt"
 
 	"fifa-dataset/pkg/football"
 )
@@ -44,6 +45,11 @@ type (
 		GetTeamByID(ctx context.Context, teamID uint) (football.Team, error)
 	}
 
+	// TeamLister lists stored teams narrowed by filter.
+	TeamLister interface {
+		ListTeams(ctx context.Context, filter football.TeamFilter) ([]football.Team, error)
+	}
+
 	// SquadReader reads a team's stored squad for a season.
 	SquadReader interface {
 		GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error)
@@ -65,6 +71,12 @@ type (
 	// GetTeam reads a stored team.
 	GetTeam struct {
 		r TeamReader
+	}
+
+	// ListStoredTeams returns stored teams narrowed by optional gender and type
+	// filters.
+	ListStoredTeams struct {
+		r TeamLister
 	}
 
 	// GetSquad reads a team's stored squad for a season.
@@ -89,6 +101,13 @@ func NewGetTeam(r TeamReader) *GetTeam {
 	}
 }
 
+// NewListStoredTeams wires a ListStoredTeams from its repository.
+func NewListStoredTeams(r TeamLister) *ListStoredTeams {
+	return &ListStoredTeams{
+		r: r,
+	}
+}
+
 // NewGetSquad wires a GetSquad from its repository.
 func NewGetSquad(r SquadReader) *GetSquad {
 	return &GetSquad{
@@ -100,6 +119,21 @@ func NewGetSquad(r SquadReader) *GetSquad {
 // when it is unknown.
 func (uc GetTeam) Execute(ctx context.Context, teamID uint) (football.Team, error) {
 	return uc.r.GetTeamByID(ctx, teamID)
+}
+
+// Execute validates the optional gender and type filters and returns the
+// matching stored teams ordered by name.
+func (uc ListStoredTeams) Execute(ctx context.Context, filter football.TeamFilter) ([]football.Team, error) {
+	if filter.Gender != nil && *filter.Gender != football.Male && *filter.Gender != football.Female {
+		return nil, fmt.Errorf("%w: gender must be Male (%d) or Female (%d)",
+			football.ErrInvalidInput, football.Male, football.Female)
+	}
+
+	if filter.Type != nil && *filter.Type > football.Other {
+		return nil, fmt.Errorf("%w: unknown team type %d", football.ErrInvalidInput, *filter.Type)
+	}
+
+	return uc.r.ListTeams(ctx, filter)
 }
 
 // Execute returns the team's squad for the season.
