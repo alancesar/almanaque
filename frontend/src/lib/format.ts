@@ -91,10 +91,15 @@ const COMPETITIONS_PT: Record<string, string> = {
 
 const HOST_PT: Record<string, string> = {
   'South Africa': 'África do Sul',
+  'Australia & New Zealand': 'Austrália e Nova Zelândia',
   Brazil: 'Brasil',
+  Canada: 'Canadá',
+  China: 'China',
+  'China PR': 'China',
   Germany: 'Alemanha',
   'West Germany': 'Alemanha Ocidental',
   Mexico: 'México',
+  Norway: 'Noruega',
   Italy: 'Itália',
   England: 'Inglaterra',
   Sweden: 'Suécia',
@@ -108,14 +113,18 @@ const HOST_PT: Record<string, string> = {
   'Korea/Japan': 'Coreia/Japão',
 }
 
+function normalizeName(name: string): string {
+  return name.replace(/™/g, '').replace(/\u2019/g, "'").trim()
+}
+
 export function competitionName(name: string): string {
-  const clean = name.replace(/™/g, '').trim()
+  const clean = normalizeName(name)
   return COMPETITIONS_PT[clean] ?? clean
 }
 
 export function seasonShortLabel(seasonName: string, compName: string): string {
-  const cleanSeason = seasonName.replace(/™/g, '').trim()
-  const cleanComp = compName.replace(/™/g, '').trim()
+  const cleanSeason = normalizeName(seasonName)
+  const cleanComp = normalizeName(compName)
   const stripped = cleanComp
     ? cleanSeason.replace(cleanComp, '').replace(/\s+/g, ' ').trim()
     : cleanSeason
@@ -154,6 +163,12 @@ const AGE_TYPES_PT: Record<number, string> = {
 
 export function ageTypeLabel(ageType: number): string {
   return AGE_TYPES_PT[ageType] ?? ''
+}
+
+export function competitionMeta(gender: number, ageType: number): string {
+  const g = gender === 1 || gender === 2 ? genderLabel(gender) : ''
+  const a = ageTypeLabel(ageType)
+  return [g, a].filter(Boolean).join(' · ')
 }
 
 // Dates arrive with the local offset; read the wall-clock part so the

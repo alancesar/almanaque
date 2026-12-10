@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { EditionHeader } from '@/components/EditionHeader'
+import { EditionHeader, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -94,6 +94,7 @@ function Podium({ items }: { items: RankingRow[] }) {
 
 export default function SeasonTopScorers() {
   const seasonId = Number(useParams().seasonId)
+  const { competition } = useEdition(seasonId)
   const [criterion, setCriterion] = useState<Criterion>('goals')
   const [teamId, setTeamId] = useState(ALL)
 
@@ -189,6 +190,7 @@ export default function SeasonTopScorers() {
   const unfiltered = effectiveTeamId === ALL
   const podium = unfiltered ? all.slice(0, 3) : []
   const rows = unfiltered ? all.slice(3, 10) : all.filter((s) => String(s.team_id) === effectiveTeamId)
+  const isFemale = competition?.gender === 2 || all[0]?.team.gender === 2
 
   return (
     <main className="pb-16">
@@ -236,10 +238,10 @@ export default function SeasonTopScorers() {
             {podium.length > 0 && <Podium items={podium} />}
             {rows.length > 0 && (
               <div className={podium.length > 0 ? 'mt-10' : ''}>
-                <SectionHeading title={config.title} note={`${all.length} jogadores`} />
+                <SectionHeading title={config.title} note={`${all.length} ${isFemale ? 'jogadoras' : 'jogadores'}`} />
                 <div className={`${config.gridCols} border-b border-border py-3 text-xs font-semibold text-muted-foreground`}>
                   <span>#</span>
-                  <span>Jogador</span>
+                  <span>{isFemale ? 'Jogadora' : 'Jogador'}</span>
                   {[...config.headers, config.primaryHeader].map((h) => (
                     <span key={h} className="text-center">{h}</span>
                   ))}

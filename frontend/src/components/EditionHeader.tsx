@@ -1,11 +1,9 @@
 import { NavLink, useNavigate } from 'react-router-dom'
 import { Crumbs } from './Crumbs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useSeasons } from '@/lib/api'
-import { fmtDayMonth, regionName, seasonYear } from '@/lib/format'
+import { useCompetitions, useOverview, useSeasons } from '@/lib/api'
+import { competitionName, fmtDayMonth, regionName, seasonYear } from '@/lib/format'
 import type { SeasonSummary } from '@/lib/types'
-
-export const COMPETITION_ID = 17
 
 export function editionTitle(s: SeasonSummary): string {
   const year = seasonYear(s.start_date)
@@ -23,15 +21,19 @@ const TABS = [
 ] as const
 
 export function useEdition(seasonId: number) {
-  const seasons = useSeasons(COMPETITION_ID)
+  const overview = useOverview(seasonId)
+  const competitionId = overview.data?.season.competition_id ?? 0
+  const competitions = useCompetitions()
+  const competition = competitions.data?.find((c) => c.competition_id === competitionId)
+  const seasons = useSeasons(competitionId)
   const list = seasons.data ? [...seasons.data].sort((a, b) => a.start_date.localeCompare(b.start_date)) : []
   const idx = list.findIndex((s) => s.season_id === seasonId)
-  return { seasons: list, season: idx >= 0 ? list[idx] : undefined, ordinal: idx + 1 }
+  return { competition, seasons: list, season: idx >= 0 ? list[idx] : undefined, ordinal: idx + 1 }
 }
 
 export function EditionHeader({ seasonId }: { seasonId: number }) {
   const navigate = useNavigate()
-  const { seasons, season, ordinal } = useEdition(seasonId)
+  const { competition, seasons, season, ordinal } = useEdition(seasonId)
   const base = `/seasons/${seasonId}`
 
   return (
@@ -40,7 +42,10 @@ export function EditionHeader({ seasonId }: { seasonId: number }) {
         <Crumbs
           items={[
             { label: 'Competições', to: '/' },
-            { label: 'Copa do Mundo FIFA', to: `/competitions/${COMPETITION_ID}` },
+            {
+              label: competition ? competitionName(competition.name) : '…',
+              to: competition ? `/competitions/${competition.competition_id}` : '/',
+            },
             { label: season ? editionTitle(season) : '…' },
           ]}
         />
