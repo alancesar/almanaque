@@ -9,9 +9,12 @@ The repo has two apps: `backend/` (everything Go: module `fifa-dataset`, the
 paths in the table below, and `docs/`, `migrations/`, `.golangci.yml`) and
 `frontend/` (React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR). Run Go
 commands from `backend/`; the API is served under `/api` (`/healthz` stays at
-the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml` and
-`observability/` stay at the root. Paths in the table are relative to
-`backend/`.
+the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml`, `observability/`, and `Makefile` stay at the root. Use
+`Makefile` (`make help`) to orchestrate the full local stack (`make up` starts
+Docker, waits for Postgres/Redis, and runs `api`, `consumer`, `frontend`, and
+`admin`; `make down` / `make reset` manage containers/volumes; `make test`,
+`make test-all`, `make lint`, and `make build` cover checks across all apps).
+Paths in the table are relative to `backend/`.
 
 | Path                     | Holds                                                                                       |
 |--------------------------|---------------------------------------------------------------------------------------------|
@@ -45,7 +48,7 @@ and for a schema this size (simple CRUD over ~19 tables), sqlx is enough.
 
 ## Lint Is the Source of Truth
 
-`golangci-lint run ./...` (`backend/.golangci.yml`) and `go run ./cmd/layout ./...` (both from `backend/`)
+`golangci-lint run ./...` (`backend/.golangci.yml`) and `go run ./cmd/layout ./...` (both from `backend/`, or `make lint-backend` / `make lint` from the root)
 enforce formatting, import grouping, declaration grouping (`type ( )`,
 `const ( )`) and order, function order, constructor naming, and where
 db entities live. Those rules are not repeated here: deterministic checks win

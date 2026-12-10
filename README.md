@@ -73,6 +73,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 | [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions and trigger ingestion. |
 | [observability](observability) | Prometheus scrape config, Loki config, and pre-provisioned Grafana datasources and dashboards. |
 | [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis, Prometheus, Grafana, Loki). |
+| [Makefile](Makefile) | Task runner to start the full stack (`make up`), manage Docker/DB, and run tests, linters, and builds across `backend/`, `frontend/`, and `admin/`. |
 | [AGENTS.md](AGENTS.md) | Architecture conventions, lint standards, and contributor guidelines. |
 | [FE-TODOS.md](FE-TODOS.md) | Frontend design map, API findings, and remaining UI roadmap. |
 | [TODO.md](TODO.md) | Open backend/data engineering follow-ups and historical data findings. |
@@ -86,6 +87,25 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 - **Go** `1.26+`
 - **Node.js** & **npm**
 - **Docker** & **Docker Compose**
+
+### Quick Start (`Makefile`)
+
+Start the entire local stack (Docker services, PostgreSQL/Redis readiness check, `cmd/api`, `cmd/consumer`, `frontend/`, and `admin/`) with a single command from the repository root:
+
+```bash
+make up        # aliases: make dev, make start
+```
+
+Other common targets (run `make help` for the full list):
+
+```bash
+make backend   # Docker + API (:8080) + consumer (:2112)
+make down      # Stop Docker containers
+make reset     # Stop containers and wipe volumes (re-runs DB migrations on next boot)
+make db-psql   # Open a psql shell in the Postgres container
+```
+
+Or run each component manually as shown below.
 
 ### 1. Start Infrastructure
 
@@ -217,6 +237,15 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 ---
 
 ## Development, Testing & Linting
+
+From the repository root, the [Makefile](Makefile) wraps the common workflows across `backend/`, `frontend/`, and `admin/`:
+
+```bash
+make test      # Backend unit tests (no Postgres required)
+make test-all  # Starts Postgres and runs full backend suite (including integration tests)
+make lint      # golangci-lint + cmd/layout + oxlint (frontend & admin)
+make build     # Build backend, frontend, and admin
+```
 
 ### Backend (`backend/`)
 
