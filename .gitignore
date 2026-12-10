@@ -1,6 +1,4 @@
 .idea
 .DS_Store
-.agents/
-.claude/skills
 frontend/node_modules
 frontend/dist
