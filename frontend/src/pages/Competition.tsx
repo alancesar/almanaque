@@ -4,8 +4,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
-import { useBracket, useOverview, useSeasons, useTeam } from '@/lib/api'
-import { fmtInt, regionName, seasonYear, teamName, winnerOf } from '@/lib/format'
+import { useBracket, useCompetitions, useOverview, useSeasons, useTeam } from '@/lib/api'
+import { competitionName, fmtInt, regionName, seasonYear, teamName, winnerOf } from '@/lib/format'
 import type { SeasonSummary } from '@/lib/types'
 
 const COLS = 'grid grid-cols-[110px_372px_240px_150px_200px_80px_80px_48px] items-center'
@@ -60,7 +60,10 @@ function Row({ s, first }: { s: SeasonSummary; first: boolean }) {
 
 export default function Competition() {
   const { competitionId } = useParams()
-  const seasons = useSeasons(Number(competitionId))
+  const id = Number(competitionId)
+  const competitions = useCompetitions()
+  const competition = competitions.data?.find((c) => c.competition_id === id)
+  const seasons = useSeasons(id)
   const [all, setAll] = useState(false)
   const list = seasons.data ?? []
   const shown = all ? list : list.slice(0, 7)
@@ -72,17 +75,19 @@ export default function Competition() {
     titles.set(s.champion.country_code, { n: (cur?.n ?? 0) + 1, team: s.champion })
   }
   const ranking = [...titles.values()].sort((a, b) => b.n - a.n).slice(0, 6)
-  const firstYear = list.length ? seasonYear(list[list.length - 1].start_date) : 1930
+  const firstYear = list.length ? seasonYear(list[list.length - 1].start_date) : undefined
   const lastHiddenYear = list.length > 7 ? seasonYear(list[7].start_date) : firstYear
   const lastChampionYear = list.find((s) => s.champion)
+  const compTitle = competition ? competitionName(competition.name) : 'Competição'
+  const championHeader = competition?.gender === 2 ? 'Campeã' : 'Campeão'
 
   return (
     <main className="page-x pb-16">
       <div className="pt-6">
-        <Crumbs items={[{ label: 'Competições', to: '/' }, { label: 'Copa do Mundo FIFA' }]} />
+        <Crumbs items={[{ label: 'Competições', to: '/' }, { label: compTitle }]} />
       </div>
       <div className="flex items-end justify-between pb-8 pt-4">
-        <h1 className="font-display-title text-[88px] leading-[88px]">Copa do Mundo</h1>
+        <h1 className="font-display-title text-[88px] leading-[88px]">{compTitle}</h1>
         <div>
           <div className="flex gap-4">
             {ranking.map((r) => (
@@ -99,7 +104,7 @@ export default function Competition() {
       </div>
 
       <div className={`${COLS} border-b-2 border-foreground pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground`}>
-        <span>Ano</span><span>Sede</span><span>Campeão</span><span>Final</span><span>Vice</span><span>Gols</span><span>Jogos</span><span />
+        <span>Ano</span><span>Sede</span><span>{championHeader}</span><span>Final</span><span>Vice</span><span>Gols</span><span>Jogos</span><span />
       </div>
       {shown.map((s, i) => (
         <Row key={s.season_id} s={s} first={i === 0} />

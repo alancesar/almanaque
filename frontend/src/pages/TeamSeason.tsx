@@ -5,10 +5,11 @@ import { Crumbs } from '@/components/Crumbs'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { useMatches, useSquad, useTeam } from '@/lib/api'
-import { groupName, SHOOTOUT, teamName } from '@/lib/format'
+import { competitionName, groupName, SHOOTOUT, teamName } from '@/lib/format'
 import type { MatchDetails } from '@/lib/types'
 
-const POSITIONS: [number, string][] = [[0, 'Goleiros'], [1, 'Defensores'], [2, 'Meio-campistas'], [3, 'Atacantes']]
+const POSITIONS_M: [number, string][] = [[0, 'Goleiros'], [1, 'Defensores'], [2, 'Meio-campistas'], [3, 'Atacantes']]
+const POSITIONS_F: [number, string][] = [[0, 'Goleiras'], [1, 'Defensoras'], [2, 'Meio-campistas'], [3, 'Atacantes']]
 
 export default function TeamSeason() {
   const { seasonId: sid, teamId: tid } = useParams()
@@ -17,7 +18,7 @@ export default function TeamSeason() {
   const team = useTeam(teamId)
   const squad = useSquad(teamId, seasonId)
   const matches = useMatches(seasonId, teamId)
-  const { season } = useEdition(seasonId)
+  const { competition, season } = useEdition(seasonId)
   const list = [...(matches.data ?? [])].sort((a, b) => a.date.localeCompare(b.date))
 
   const details = useQueries({
@@ -58,6 +59,8 @@ export default function TeamSeason() {
   }
 
   const t = team.data
+  const isFemale = t?.gender === 2 || competition?.gender === 2
+  const positions = isFemale ? POSITIONS_F : POSITIONS_M
   const final = list.find((m) => m.stage.name === 'Final')
   const champion = season?.champion?.team_id === teamId
   const group = list.find((m) => m.group)?.group
@@ -75,7 +78,10 @@ export default function TeamSeason() {
       <div className="pt-6">
         <Crumbs
           items={[
-            { label: 'Copa do Mundo FIFA', to: '/competitions/17' },
+            {
+              label: competition ? competitionName(competition.name) : '…',
+              to: competition ? `/competitions/${competition.competition_id}` : '/',
+            },
             { label: season ? editionTitle(season) : '…', to: `/seasons/${seasonId}` },
             { label: 'Times' },
             { label: teamName(t) },
@@ -105,10 +111,12 @@ export default function TeamSeason() {
         <section className="w-[836px]">
           <div className="flex items-baseline justify-between border-b-2 border-foreground pb-3">
             <h2 className="font-display-title text-2xl leading-none">Elenco</h2>
-            <span className="text-sm text-muted-foreground">{players.length} jogadores · em negrito, titulares {final ? 'na final' : 'no último jogo'}</span>
+            <span className="text-sm text-muted-foreground">
+              {players.length} {isFemale ? 'jogadoras' : 'jogadores'} · em negrito, titulares {final ? 'na final' : 'no último jogo'}
+            </span>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-x-12 gap-y-6">
-            {POSITIONS.map(([pos, label]) => {
+            {positions.map(([pos, label]) => {
               const rows = players.filter((p) => p.position === pos).sort((a, b) => (a.jersey_num ?? 99) - (b.jersey_num ?? 99))
               return (
                 <div key={pos}>

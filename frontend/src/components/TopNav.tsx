@@ -2,15 +2,18 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
-import { useSeasons } from '@/lib/api'
-import { seasonYear } from '@/lib/format'
-
-const COMPETITION_ID = 17
+import { useCompetitions, useCompetitionSeasons } from '@/lib/api'
+import { competitionName, seasonYear } from '@/lib/format'
 
 export function TopNav() {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
-  const seasons = useSeasons(COMPETITION_ID)
+  const competitions = useCompetitions()
+  const compList = competitions.data ?? []
+  const seasonQueries = useCompetitionSeasons(
+    compList.map((c) => c.competition_id),
+    open,
+  )
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -57,14 +60,29 @@ export function TopNav() {
         <CommandInput placeholder="Buscar edição…" />
         <CommandList>
           <CommandEmpty>Nada encontrado.</CommandEmpty>
-          <CommandGroup heading="Copa do Mundo FIFA">
-            <CommandItem onSelect={() => go(`/competitions/${COMPETITION_ID}`)}>Todas as edições</CommandItem>
-            {seasons.data?.map((s) => (
-              <CommandItem key={s.season_id} value={`copa ${seasonYear(s.start_date)}`} onSelect={() => go(`/seasons/${s.season_id}`)}>
-                Copa {seasonYear(s.start_date)}
-              </CommandItem>
-            ))}
-          </CommandGroup>
+          {compList.map((c, idx) => {
+            const title = competitionName(c.name)
+            const seasons = seasonQueries[idx]?.data ?? []
+            return (
+              <CommandGroup key={c.competition_id} heading={title}>
+                <CommandItem value={`${title} todas as edições`} onSelect={() => go(`/competitions/${c.competition_id}`)}>
+                  Todas as edições
+                </CommandItem>
+                {seasons.map((s) => {
+                  const year = seasonYear(s.start_date)
+                  return (
+                    <CommandItem
+                      key={s.season_id}
+                      value={`${title} edição ${year} ${s.name}`}
+                      onSelect={() => go(`/seasons/${s.season_id}`)}
+                    >
+                      Edição {year}
+                    </CommandItem>
+                  )
+                })}
+              </CommandGroup>
+            )
+          })}
         </CommandList>
       </CommandDialog>
     </header>

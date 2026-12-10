@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import type {
   CompetitionSummary,
   HeadToHead,
@@ -33,8 +33,16 @@ function useGet<T>(key: unknown[], path: string, enabled = true) {
 
 export const useCompetitions = () => useGet<CompetitionSummary[]>(['competitions'], '/competitions')
 export const useSeasons = (competitionId: number) =>
-  useGet<SeasonSummary[]>(['seasons', competitionId], `/competitions/${competitionId}/seasons`)
-export const useOverview = (id: number) => useGet<SeasonOverview>(['overview', id], `/seasons/${id}/overview`)
+  useGet<SeasonSummary[]>(['seasons', competitionId], `/competitions/${competitionId}/seasons`, competitionId > 0)
+export const useCompetitionSeasons = (competitionIds: number[], enabled = true) =>
+  useQueries({
+    queries: competitionIds.map((id) => ({
+      queryKey: ['seasons', id],
+      queryFn: () => get<SeasonSummary[]>(`/competitions/${id}/seasons`),
+      enabled: enabled && id > 0,
+    })),
+  })
+export const useOverview = (id: number) => useGet<SeasonOverview>(['overview', id], `/seasons/${id}/overview`, id > 0)
 export const useTopScorers = (id: number, enabled = true) =>
   useGet<TopScorerEntry[]>(['top-scorers', id], `/seasons/${id}/top-scorers`, enabled)
 export const useTopAssists = (id: number, enabled = true) =>
@@ -57,7 +65,7 @@ export const useMatches = (id: number, teamId?: number) =>
 export const useMatch = (id: number) => useGet<Match>(['match', id], `/matches/${id}`)
 export const useMatchDetails = (id: number) => useGet<MatchDetails>(['details', id], `/matches/${id}/details`)
 export const useTimeline = (id: number) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`)
-export const useTeam = (id: number) => useGet<Team>(['team', id], `/teams/${id}`)
+export const useTeam = (id: number) => useGet<Team>(['team', id], `/teams/${id}`, id > 0)
 export const useTeams = (filter?: { gender?: number; type?: number; ageType?: number }, enabled = true) => {
   const params = new URLSearchParams()
   if (filter?.gender === 1 || filter?.gender === 2) params.set('gender', String(filter.gender))
