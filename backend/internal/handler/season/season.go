@@ -1,5 +1,5 @@
 // Package season serves the endpoints scoped to one edition: its overview,
-// top scorers, group standings, knockout bracket, matches, teams and
+// top scorers, awards, group standings, knockout bracket, matches, teams and
 // stadiums.
 package season
 
@@ -44,6 +44,11 @@ type (
 		Execute(ctx context.Context, seasonID uint) ([]football.TopSaverEntry, error)
 	}
 
+	// AwardLister is the usecase behind a season's individual awards.
+	AwardLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.AwardEntry, error)
+	}
+
 	// StandingsGetter is the usecase behind a season's group tables.
 	StandingsGetter interface {
 		Execute(ctx context.Context, seasonID uint) ([]football.GroupStanding, error)
@@ -77,6 +82,7 @@ type (
 		TopAttempts TopAttemptLister
 		TopCards    TopCardLister
 		TopSavers   TopSaverLister
+		Awards      AwardLister
 		Standings   StandingsGetter
 		Bracket     BracketGetter
 		Matches     MatchLister
@@ -108,6 +114,7 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/{seasonID}/top-attempts", h.TopAttempts)
 	r.Get("/{seasonID}/top-cards", h.TopCards)
 	r.Get("/{seasonID}/top-savers", h.TopSavers)
+	r.Get("/{seasonID}/awards", h.Awards)
 	r.Get("/{seasonID}/standings", h.Standings)
 	r.Get("/{seasonID}/bracket", h.Bracket)
 	r.Get("/{seasonID}/matches", h.Matches)
@@ -175,6 +182,18 @@ func (h Handler) TopCards(w http.ResponseWriter, r *http.Request) {
 
 	cards, err := h.usecases.TopCards.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, cards, err)
+}
+
+// Awards serves a season's individual awards.
+func (h Handler) Awards(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	awards, err := h.usecases.Awards.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, awards, err)
 }
 
 // TopSavers serves a season's goalkeeper saves ranking.

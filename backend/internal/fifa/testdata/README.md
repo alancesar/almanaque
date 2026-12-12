@@ -41,6 +41,8 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 | `top_scorers.json` | `/topseasonplayerstatistics/season/255711/topscorers` | `PlayerStatsList` trimmed to the first 3 of 117 | 2 K |
 | `season_bracket.json` | `/seasonbracket/season/255711` | last stage of each of `KnockoutStages`/`GroupsStages`, one match each, `Groups` emptied; `Winner` (Argentina) untouched | 4 K |
 | `season_bracket_open.json` | `/seasonbracket/season/255711` | `Winner` set to `null` and both stage lists emptied, standing in for a season without a winner | 1 K |
+| `awards_255711.json` | `/award/season/255711?count=100` | only `AGB`, `FFP`, `GGA`, `AGS`, `1ST`; `Winners[:6]`; names, descriptions and `AdditionalInfo` emptied | 4 K |
+| `awards_21.json` | `/award/season/21?count=100` | only `BYP`, `AGS`, `1ST`; `Winners[:6]` (the 1962 Golden Boot has six winners); names and `AdditionalInfo` emptied | 9 K |
 
 ## Notes
 

@@ -26,6 +26,7 @@ func TestNew(t *testing.T) {
 		Stadiums:     resource("stadiums"),
 		Matches:      resource("matches"),
 		Teams:        resource("teams"),
+		Players:      resource("players"),
 	})
 
 	tests := []struct {
@@ -37,6 +38,7 @@ func TestNew(t *testing.T) {
 		{"/api/seasons/1/overview", "seasons"},
 		{"/api/stadiums/1", "stadiums"},
 		{"/api/matches/1", "matches"},
+		{"/api/players/awards", "players"},
 		{"/api/teams/1", "teams"},
 		{"/healthz", ""},
 	}

@@ -448,6 +448,19 @@ CREATE TABLE season_top_saver (
 
 ALTER TABLE season_top_saver ADD CONSTRAINT season_top_saver_pkey PRIMARY KEY (season_id, player_id);
 
+-- FIFA's individual season awards (Golden Ball, Golden Boot, Golden Glove, Young
+-- Player and their silver and bronze versions). One row per winner, so a shared
+-- award has several. Team awards are not stored.
+CREATE TABLE season_award (
+    season_id bigint NOT NULL,
+    kind text NOT NULL,
+    player_id bigint NOT NULL,
+    team_id bigint NOT NULL,
+    position bigint NOT NULL DEFAULT 1 CHECK (position >= 1)
+);
+
+ALTER TABLE season_award ADD CONSTRAINT season_award_pkey PRIMARY KEY (season_id, kind, player_id);
+
 -- Foreign keys, parent tables before their children.
 
 ALTER TABLE city ADD CONSTRAINT fk_city_country
@@ -654,6 +667,13 @@ ALTER TABLE season_top_saver ADD CONSTRAINT fk_season_top_saver_player
 ALTER TABLE season_top_saver ADD CONSTRAINT fk_season_top_saver_team
     FOREIGN KEY (team_id) REFERENCES team (team_id);
 
+ALTER TABLE season_award ADD CONSTRAINT fk_season_award_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE season_award ADD CONSTRAINT fk_season_award_player
+    FOREIGN KEY (player_id) REFERENCES player (player_id);
+ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
+    FOREIGN KEY (team_id) REFERENCES team (team_id);
+
 -- Indexes for the FK and filter paths queried by internal/database/repository.go.
 -- PostgreSQL does not auto-index foreign key columns; match_* detail lookups by
 -- match_id already use the leftmost prefix of their primary keys.
@@ -668,6 +688,7 @@ CREATE INDEX idx_match_teams ON match (home_team_id, away_team_id);
 CREATE INDEX idx_match_goal_competition ON match_goal (competition_id);
 CREATE INDEX idx_match_assist_season ON match_assist (season_id);
 CREATE INDEX idx_standing_season ON standing (season_id);
+CREATE INDEX idx_season_award_player ON season_award (player_id);
 CREATE INDEX idx_squad_player_team_season ON squad_player (team_id, season_id);
 
 -- Player 58666 (referenced by match_player/match_goal for match 1150,

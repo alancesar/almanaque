@@ -438,6 +438,24 @@ func (c Client) GetSeasonChampionID(ctx context.Context, seasonID uint) (*uint, 
 	return response.ChampionID(), nil
 }
 
+// GetSeasonAwards returns the awards a season gave to players: Golden Ball,
+// Golden Boot, Golden Glove, Young Player and their silver and bronze
+// versions, where FIFA has them.
+//
+// GET /award/season/{idSeason}?count=100. Team awards and final standings come
+// in the same payload and are dropped. FIFA has no Young Player award for 2022
+// and 2026, no Golden Ball before 1978 and no Golden Glove before 2010.
+func (c Client) GetSeasonAwards(ctx context.Context, seasonID uint) ([]football.SeasonAward, error) {
+	url := fmt.Sprintf("%s/award/season/%d?count=100", c.BasePath, seasonID)
+
+	var response SearchResponse[AwardResponse]
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return AwardsResponse(response.Results).ToDomain(seasonID), nil
+}
+
 // GetMatchTimeline returns the penalties and real assists of a match, taken
 // from its event-by-event timeline. The rest of the timeline (passes,
 // throw-ins, cards, substitutions) is dropped: cards and substitutions already

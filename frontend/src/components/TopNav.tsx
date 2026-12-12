@@ -48,7 +48,9 @@ export function TopNav() {
           <NavLink to="/teams" className={({ isActive }) => (isActive ? 'text-white' : 'text-nav-muted hover:text-white')}>
             Times
           </NavLink>
-          <span className="text-nav-muted">Jogadores</span>
+          <NavLink to="/players" className={({ isActive }) => (isActive ? 'text-white' : 'text-nav-muted hover:text-white')}>
+            Jogadores
+          </NavLink>
         </nav>
         <button
           type="button"

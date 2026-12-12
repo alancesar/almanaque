@@ -38,6 +38,7 @@ type (
 		GetTopAttempts(ctx context.Context, seasonID uint) ([]football.TopAttempt, error)
 		GetTopCards(ctx context.Context, seasonID uint) ([]football.TopCard, error)
 		GetTopSavers(ctx context.Context, seasonID uint) ([]football.TopSaver, error)
+		GetSeasonAwards(ctx context.Context, seasonID uint) ([]football.SeasonAward, error)
 		GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error)
 		GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error)
 	}

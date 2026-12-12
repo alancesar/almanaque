@@ -16,6 +16,7 @@ import (
 	"fifa-dataset/internal/handler/admin"
 	"fifa-dataset/internal/handler/competition"
 	"fifa-dataset/internal/handler/match"
+	"fifa-dataset/internal/handler/player"
 	"fifa-dataset/internal/handler/season"
 	"fifa-dataset/internal/handler/stadium"
 	"fifa-dataset/internal/handler/team"
@@ -93,6 +94,7 @@ func main() {
 			TopAttempts: usecase.NewListTopAttempts(repository),
 			TopCards:    usecase.NewListTopCards(repository),
 			TopSavers:   usecase.NewListTopSavers(repository),
+			Awards:      usecase.NewListSeasonAwards(repository),
 			Standings:   usecase.NewGetGroupStandings(repository),
 			Bracket:     usecase.NewGetKnockoutBracket(repository),
 			Matches:     usecase.NewListMatches(repository),
@@ -112,6 +114,11 @@ func main() {
 			usecase.NewGetHeadToHead(repository),
 			usecase.NewListTeamSummaries(repository),
 			usecase.NewGetTeamHistory(repository),
+		).Routes(),
+		Players: player.NewHandler(responder,
+			usecase.NewListAwards(repository),
+			usecase.NewGetPlayerProfile(repository),
+			usecase.NewSearchPlayers(repository),
 		).Routes(),
 	})
 
