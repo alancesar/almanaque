@@ -1,0 +1,7 @@
+docs
+migrations
+Dockerfile
+.dockerignore
+.golangci.yml
+**/*_test.go
+**/testdata
