@@ -43,6 +43,8 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 | `season_bracket_open.json` | `/seasonbracket/season/255711` | `Winner` set to `null` and both stage lists emptied, standing in for a season without a winner | 1 K |
 | `awards_255711.json` | `/award/season/255711?count=100` | only `AGB`, `FFP`, `GGA`, `AGS`, `1ST`; `Winners[:6]`; names, descriptions and `AdditionalInfo` emptied | 4 K |
 | `awards_21.json` | `/award/season/21?count=100` | only `BYP`, `AGS`, `1ST`; `Winners[:6]` (the 1962 Golden Boot has six winners); names and `AdditionalInfo` emptied | 9 K |
+| `matches_upcoming.json` | `/calendar/matches?idSeason=289120` | Women's World Cup 2027 (competition `103`): results `[0, 3, 15, 48, 63]` of 64 (both teams known, only `Home`, only `Away`, neither); captured 2026-12-12 | 15 K |
+| `standings_upcoming.json` | `/standings/season/289120/stage/289127` | `Results` filtered to Group A, which includes the playoff slot `"A4 - PO 1 (AUT/SLV)"` in `IdTeam`; captured 2026-12-12 | 9 K |
 
 ## Notes
 

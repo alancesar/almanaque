@@ -116,3 +116,23 @@ func TestClient_GetSeasonChampionID_NoWinner(t *testing.T) {
 		t.Errorf("champion = %d, want nil for a season without a winner", *got)
 	}
 }
+
+func TestClient_GetStandings_PlayoffPlaceholder(t *testing.T) {
+	t.Parallel()
+
+	c := newClientTestClient(t, "/standings/season/289120/stage/289127?count=500", "standings_upcoming.json")
+
+	got, err := c.GetStandings(t.Context(), 289120, 289127)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 4 {
+		t.Fatalf("len(standings) = %d, want 4", len(got))
+	}
+
+	// FIFA lists a team still to be decided by a playoff under a label such
+	// as "A4 - PO 1 (AUT/SLV)" instead of an ID, which maps to team 0.
+	assertEqual(t, got[0].TeamID, uint(0))
+	assertEqual(t, got[1].TeamID, uint(1882881))
+}

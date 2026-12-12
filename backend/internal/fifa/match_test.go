@@ -100,3 +100,42 @@ func TestClient_GetMatches(t *testing.T) {
 		t.Errorf("Winner = %v, want nil", *got[9].WinnerID)
 	}
 }
+
+func TestClient_GetMatches_Upcoming(t *testing.T) {
+	t.Parallel()
+
+	c := newClientTestClient(t, "/calendar/matches?idSeason=289120&count=500", "matches_upcoming.json")
+
+	got, err := c.GetMatchesBySeasonID(t.Context(), 289120)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 5 {
+		t.Fatalf("len = %d, want 5", len(got))
+	}
+
+	for _, m := range got {
+		assertEqual(t, m.MatchStatus, football.MatchStatusToBePlayed)
+		assertEqual(t, m.Attendance, uint(0))
+		assertEqual(t, m.RegularScore, football.Score{})
+		assertEqual(t, m.WinnerID, (*uint)(nil))
+		assertEqual(t, m.PenaltyShootoutScore, (*football.Score)(nil))
+	}
+
+	// Both sides known: Brazil v New Zealand, the Women's World Cup 2027 opener.
+	assertEqual(t, got[0].HomeTeam.TeamID, uint(1882881))
+	assertEqual(t, got[0].AwayTeam.TeamID, uint(1883725))
+
+	// A playoff slot: Home is known, Away is null and only the placeholder says
+	// who will play there.
+	assertEqual(t, got[1].HomeTeam.TeamID, uint(1883726))
+	assertEqual(t, got[1].AwayTeam.TeamID, uint(0))
+	assertEqual(t, *got[1].PlaceHolderAway, "A4 - PO 1 (AUT/SLV)")
+
+	// Knockout rounds have neither side yet.
+	assertEqual(t, got[4].HomeTeam.TeamID, uint(0))
+	assertEqual(t, got[4].AwayTeam.TeamID, uint(0))
+	assertEqual(t, *got[4].PlaceHolderHome, "W61")
+	assertEqual(t, *got[4].PlaceHolderAway, "W62")
+}
