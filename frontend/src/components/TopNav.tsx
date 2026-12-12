@@ -42,7 +42,9 @@ export function TopNav() {
           <NavLink to="/" end className={({ isActive }) => (isActive ? 'text-white' : 'text-nav-muted hover:text-white')}>
             Competições
           </NavLink>
-          <span className="text-nav-muted">Edições</span>
+          <NavLink to="/editions" className={({ isActive }) => (isActive ? 'text-white' : 'text-nav-muted hover:text-white')}>
+            Edições
+          </NavLink>
           <span className="text-nav-muted">Times</span>
           <span className="text-nav-muted">Jogadores</span>
         </nav>
