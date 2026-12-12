@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMatch, useMatchDetails, useOverview, useTeam, useTimeline } from '@/lib/api'
 import { fmtInt, fmtTime, fmtWeekday, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
 import { usePlayerNames } from '@/lib/players'
@@ -48,14 +50,18 @@ function buildEvents(d: MatchDetails, tl: MatchTimeline | undefined, names: Name
   return out.sort((a, b) => a.period - b.period || minuteValue(a.minute) - minuteValue(b.minute) || a.order - b.order)
 }
 
-function EventCell({ ev }: { ev: Ev }) {
-  const icon = {
+function eventIcon(kind: Ev['kind']) {
+  return {
     goal: <span className="size-2.5 rounded-full bg-foreground" />,
     yellow: <span className="h-3.5 w-2.5 rounded-[1px] bg-accent" />,
     red: <span className="h-3.5 w-2.5 rounded-[1px] bg-destructive" />,
     sub: <span className="text-success">⇅</span>,
     miss: <span className="text-destructive">✕</span>,
-  }[ev.kind]
+  }[kind]
+}
+
+function EventCell({ ev }: { ev: Ev }) {
+  const icon = eventIcon(ev.kind)
   return (
     <span className={`flex items-center gap-2 text-sm ${ev.side === 'home' ? 'justify-end text-right' : ''}`}>
       {ev.side === 'away' && icon}
@@ -65,7 +71,7 @@ function EventCell({ ev }: { ev: Ev }) {
   )
 }
 
-function Timeline({ d, tl, names, homeId }: { d: MatchDetails; tl?: MatchTimeline; names: Names; homeId: number }) {
+function Timeline({ d, tl, names, homeId, codes }: { d: MatchDetails; tl?: MatchTimeline; names: Names; homeId: number; codes: Record<Side, string | undefined> }) {
   const events = buildEvents(d, tl, names)
   const groups = new Map<number, Ev[]>()
   for (const e of events) groups.set(e.period === 9 ? 7 : e.period, [...(groups.get(e.period === 9 ? 7 : e.period) ?? []), e])
@@ -74,7 +80,7 @@ function Timeline({ d, tl, names, homeId }: { d: MatchDetails; tl?: MatchTimelin
 
   return (
     <section>
-      <SectionHeading title="Linha do tempo" note="● Gol  ▮ Cartão  ⇅ Substituição" />
+      <div className="hidden md:block"><SectionHeading title="Linha do tempo" note="● Gol  ▮ Cartão  ⇅ Substituição" /></div>
       {[...groups.entries()].sort((x, y) => x[0] - y[0]).map(([period, evs]) => {
         const upTo = events.slice(0, events.indexOf(evs[evs.length - 1]) + 1).filter((e) => e.kind === 'goal')
         const h = upTo.filter((e) => e.side === 'home').length
@@ -86,10 +92,21 @@ function Timeline({ d, tl, names, homeId }: { d: MatchDetails; tl?: MatchTimelin
               <span>{h} – {a}</span>
             </div>
             {evs.map((e, i) => (
-              <div key={i} className="grid h-11 grid-cols-[1fr_72px_1fr] items-center border-b border-border">
-                {e.side === 'home' ? <EventCell ev={e} /> : <span />}
-                <span className="text-center font-mono text-xs text-muted-foreground">{e.minute}</span>
-                {e.side === 'away' ? <EventCell ev={e} /> : <span />}
+              <div key={i}>
+                <div className="hidden h-11 grid-cols-[1fr_72px_1fr] items-center border-b border-border md:grid">
+                  {e.side === 'home' ? <EventCell ev={e} /> : <span />}
+                  <span className="text-center font-mono text-xs text-muted-foreground">{e.minute}</span>
+                  {e.side === 'away' ? <EventCell ev={e} /> : <span />}
+                </div>
+                <div className="grid min-h-12 grid-cols-[44px_20px_20px_1fr] items-center gap-x-2 border-b border-border py-1.5 text-sm md:hidden">
+                  <span className="font-mono text-xs text-muted-foreground">{e.minute}</span>
+                  <span className="flex justify-center">{eventIcon(e.kind)}</span>
+                  {codes[e.side] ? <Flag code={codes[e.side]!} w={20} h={14} /> : <span />}
+                  <span className="min-w-0">
+                    <span className="block truncate font-medium">{e.text}</span>
+                    {e.sub && <span className="block truncate text-xs text-muted-foreground">{e.sub}</span>}
+                  </span>
+                </div>
               </div>
             ))}
           </div>
@@ -152,7 +169,7 @@ function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names:
         <span>Mandante {homeTactics}</span>
         <span>Visitante {awayTactics}</span>
       </div>
-      <div className="relative h-[640px] w-full overflow-hidden rounded-lg bg-muted">
+      <div className="relative h-[520px] w-full overflow-hidden rounded-lg bg-muted md:h-[640px]">
         <div className="absolute inset-x-0 top-1/2 h-px bg-border" />
         <div className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border" />
         {sides.flatMap(([side, sheet]) =>
@@ -190,6 +207,7 @@ export default function MatchPage() {
   const away = useTeam(m?.away_team.team_id ?? 0)
   const { names } = usePlayerNames(seasonId, m ? [m.home_team.team_id, m.away_team.team_id] : [])
   const stage = overview.data?.stages.find((s) => s.stage_id === m?.stage_id)
+  const [tab, setTab] = useState<'timeline' | 'lineups'>('timeline')
 
   if (!m) return <main className="page-x py-16 text-muted-foreground">Carregando…</main>
 
@@ -205,13 +223,12 @@ export default function MatchPage() {
       lines.set(g.player_id, [...(lines.get(g.player_id) ?? []), `${g.minute}${tag}`])
     }
     return (
-      <div className={`flex flex-1 flex-col gap-2 ${side === 'home' ? 'items-start' : 'items-end text-right'}`}>
-        <div className="flex items-center gap-3">
-          {side === 'home' && t && <Flag code={t.country_code} w={48} h={32} />}
-          <span className="font-display-title text-5xl leading-none">{teamName(t)}</span>
-          {side === 'away' && t && <Flag code={t.country_code} w={48} h={32} />}
+      <div className={`flex flex-1 flex-col items-center gap-2 text-center md:text-left ${side === 'home' ? 'md:items-start' : 'md:items-end md:text-right'}`}>
+        <div className={`flex flex-col items-center gap-2 md:flex-row md:gap-3 ${side === 'away' ? 'md:flex-row-reverse' : ''}`}>
+          {t && <Flag code={t.country_code} w={48} h={32} />}
+          <span className="font-display-title text-xl leading-none md:text-5xl">{teamName(t)}</span>
         </div>
-        <p className="text-sm text-nav-muted">
+        <p className="hidden text-sm text-nav-muted md:block">
           {[...lines.entries()].map(([id, mins]) => `${names.get(id)?.short ?? '—'} ${mins.join(', ')}`).join(' · ')}
         </p>
       </div>
@@ -221,8 +238,8 @@ export default function MatchPage() {
   return (
     <main className="pb-16">
       <section className="bg-foreground text-white">
-        <div className="page-x pb-8">
-          <div className="flex items-center justify-between pt-2">
+        <div className="page-x pb-6 md:pb-8">
+          <div className="flex items-center justify-between gap-3 pt-4 md:pt-2">
             <Crumbs
               dark
               items={[
@@ -233,18 +250,18 @@ export default function MatchPage() {
             />
             <span className="rounded-full border border-nav-border px-3 py-1 text-xs font-semibold uppercase tracking-wide">{status}</span>
           </div>
-          <div className="mt-8 flex items-center">
+          <div className="mt-6 flex items-center md:mt-8">
             {sideBlock('home')}
-            <div className="px-10 text-center">
-              <div className="font-display-title text-[146px] leading-[120px]">
+            <div className="px-2 text-center md:px-10">
+              <div className="font-display-title text-[64px] leading-[56px] md:text-[146px] md:leading-[120px]">
                 <span className={w === m.home_team.team_id ? 'text-accent' : ''}>{m.regular_score.home}</span> – <span className={w === m.away_team.team_id ? 'text-accent' : ''}>{m.regular_score.away}</span>
               </div>
               {pen && <p className="mt-2 text-sm text-nav-muted">Pênaltis {pen.home} – {pen.away}</p>}
             </div>
             {sideBlock('away')}
           </div>
-          <div className="mt-8 flex items-center justify-between gap-6 border-t border-nav-border pt-4 text-sm text-nav-muted">
-            <div className="flex flex-wrap gap-8">
+          <div className="mt-6 flex items-center justify-between gap-6 pt-4 text-sm text-nav-muted md:mt-8 md:border-t md:border-nav-border">
+            <div className="flex flex-wrap gap-x-8 gap-y-1 text-xs md:text-sm">
               <span>{fmtWeekday(m.local_date)} {season && seasonYear(season.start_date)} · {fmtTime(m.local_date)} local</span>
               {m.stadium.name && <span>{m.stadium.name}</span>}
               {m.attendance > 0 && <span>Público {fmtInt(m.attendance)}</span>}
@@ -260,14 +277,20 @@ export default function MatchPage() {
             )}
           </div>
         </div>
+        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="md:hidden">
+          <TabsList variant="line" className="h-12 w-full border-b border-nav-border text-nav-muted">
+            <TabsTrigger value="timeline" className="text-sm text-nav-muted data-[state=active]:text-white">Linha do tempo</TabsTrigger>
+            <TabsTrigger value="lineups" className="text-sm text-nav-muted data-[state=active]:text-white">Escalações</TabsTrigger>
+          </TabsList>
+        </Tabs>
       </section>
 
-      <div className="page-x mt-10 flex gap-12">
-        <div className="w-[776px]">
-          {details.data ? <Timeline d={details.data} tl={timeline.data} names={names} homeId={m.home_team.team_id} /> : null}
+      <div className="page-x mt-6 flex flex-col gap-12 md:mt-10 md:flex-row">
+        <div className={`md:block md:w-[776px] ${tab === 'timeline' ? '' : 'hidden'}`}>
+          {details.data ? <Timeline d={details.data} tl={timeline.data} names={names} homeId={m.home_team.team_id} codes={{ home: home.data?.country_code, away: away.data?.country_code }} /> : null}
         </div>
-        <section className="w-[440px]">
-          <SectionHeading title="Escalações" />
+        <section className={`md:block md:w-[440px] ${tab === 'lineups' ? '' : 'hidden'}`}>
+          <div className="hidden md:block"><SectionHeading title="Escalações" /></div>
           <div className="mt-4">
             {details.data && <Pitch d={details.data} names={names} homeTactics={m.home_team.tactics} awayTactics={m.away_team.tactics} />}
           </div>

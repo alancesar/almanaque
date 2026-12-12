@@ -1,30 +1,44 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { useStandings } from '@/lib/api'
 import { groupName, teamName } from '@/lib/format'
 
-const COLS = 'grid grid-cols-[1fr_repeat(7,32px)_44px] items-center'
+const COLS = 'grid grid-cols-[1fr_32px_40px_44px] items-center md:grid-cols-[1fr_repeat(7,32px)_44px]'
+// Below md only J, SG and PTS are shown (indexes into the 8 stat columns).
+const MOBILE_COLS = new Set([0, 6, 7])
 
 export default function SeasonGroups() {
   const seasonId = Number(useParams().seasonId)
   const standings = useStandings(seasonId)
+  const [selected, setSelected] = useState<number | null>(null)
   const groups = [...(standings.data ?? [])].sort((a, b) => a.group.order - b.group.order)
+  const chip = (active: boolean) =>
+    `h-8 shrink-0 rounded-full border px-3.5 text-xs font-semibold ${active ? 'border-foreground bg-foreground text-white' : 'border-border'}`
 
   return (
     <main className="pb-16">
       <EditionHeader seasonId={seasonId} />
-      <div className="page-x mt-6 flex items-center gap-6 text-xs text-muted-foreground">
+      <div className="page-x mt-6 hidden items-center gap-6 text-xs text-muted-foreground md:flex">
         <span className="flex items-center gap-2"><span className="h-3 w-[3px] bg-success" /> Classificado às oitavas</span>
         <span>J jogos · V vitórias · E empates · D derrotas · GP gols pró · GC gols contra · SG saldo</span>
       </div>
-      <div className="page-x mt-6 grid grid-cols-2 gap-x-16 gap-y-10">
+      <div className="page-x mt-5 flex gap-2 overflow-x-auto [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+        <button type="button" className={chip(selected === null)} onClick={() => setSelected(null)}>Todos</button>
+        {groups.map(({ group }) => (
+          <button key={group.group_id} type="button" className={chip(selected === group.group_id)} onClick={() => setSelected(group.group_id)}>
+            {groupName(group.name).replace(/^Grupo\s+/i, '')}
+          </button>
+        ))}
+      </div>
+      <div className="page-x mt-6 grid grid-cols-1 gap-x-16 gap-y-10 md:grid-cols-2">
         {groups.map(({ group, entries }) => (
-          <section key={group.group_id}>
+          <section key={group.group_id} className={selected !== null && selected !== group.group_id ? 'hidden md:block' : undefined}>
             <div className={`${COLS} border-b-2 border-foreground pb-2`}>
               <h2 className="font-display-title text-2xl leading-none">{groupName(group.name)}</h2>
-              {['J', 'V', 'E', 'D', 'GP', 'GC', 'SG', 'PTS'].map((h) => (
-                <span key={h} className="text-center text-xs font-semibold text-muted-foreground">{h}</span>
+              {['J', 'V', 'E', 'D', 'GP', 'GC', 'SG', 'PTS'].map((h, i) => (
+                <span key={h} className={`text-center text-xs font-semibold text-muted-foreground ${MOBILE_COLS.has(i) ? '' : 'hidden md:block'}`}>{h}</span>
               ))}
             </div>
             {[...entries].sort((a, b) => a.position - b.position).map((e) => (
@@ -38,7 +52,7 @@ export default function SeasonGroups() {
                   <Link to={`/seasons/${seasonId}/teams/${e.team_id}`} className="font-medium hover:underline">{teamName(e.team)}</Link>
                 </span>
                 {[e.played, e.won, e.drawn, e.lost, e.goals_for, e.goals_against, e.goal_difference > 0 ? `+${e.goal_difference}` : e.goal_difference].map((v, i) => (
-                  <span key={i} className="text-center text-muted-foreground">{v}</span>
+                  <span key={i} className={`text-center text-muted-foreground ${MOBILE_COLS.has(i) ? '' : 'hidden md:block'}`}>{v}</span>
                 ))}
                 <span className="text-center font-display text-xl font-extrabold">{e.points}</span>
               </div>

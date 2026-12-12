@@ -25,30 +25,30 @@ function FinalCard({ final, seasonId, championId }: { final: MatchEntry; seasonI
   const winner = winnerOf(final)
   const champ = championId ?? winner
   const side = (t: MatchEntry['home'], goals: GoalDetails[]) => (
-    <div className="flex flex-1 flex-col items-center gap-3">
+    <div className="flex flex-1 flex-col items-center gap-2 md:gap-3">
       <Flag code={t.country_code} w={64} h={44} />
-      <Link to={`/seasons/${seasonId}/teams/${t.team_id}`} className="font-display-title text-[28px] leading-none hover:underline">{teamName(t)}</Link>
+      <Link to={`/seasons/${seasonId}/teams/${t.team_id}`} className="font-display-title text-lg leading-none hover:underline md:text-[28px]">{teamName(t)}</Link>
       <span className={`text-xs font-semibold tracking-wide ${t.team_id === champ ? 'rounded-full bg-accent px-2 py-0.5 text-accent-foreground' : 'text-nav-muted'}`}>
         {t.team_id === champ ? 'CAMPEÃ' : 'VICE'}
       </span>
-      <p className="min-h-10 text-center text-sm text-nav-muted">
+      <p className="hidden min-h-10 text-center text-sm text-nav-muted md:block">
         {scorerLine(goals, names)}
       </p>
     </div>
   )
   return (
-    <div className="rounded-lg bg-foreground p-10 text-white">
-      <div className="mb-8 flex items-center justify-between text-sm text-nav-muted">
+    <div className="rounded-lg bg-foreground p-5 text-white md:p-10">
+      <div className="mb-6 flex items-center justify-between text-sm text-nav-muted md:mb-8">
         <span className="flex items-center gap-3">
           <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Final</span>
-          {fmtDayMonthYear(final.local_date)} · {final.stadium.name} · {fmtInt(final.attendance)} pessoas
+          {fmtDayMonthYear(final.local_date)} · {final.stadium.name}<span className="hidden md:inline"> · {fmtInt(final.attendance)} pessoas</span>
         </span>
-        <Link to={`/matches/${final.match_id}`} className="font-medium text-white">Ver súmula →</Link>
+        <Link to={`/matches/${final.match_id}`} className="hidden font-medium text-white md:block">Ver súmula →</Link>
       </div>
       <div className="flex items-start">
         {side(final.home, details.data?.home_team.goals ?? [])}
-        <div className="px-8 text-center">
-          <div className="font-display-title text-[96px] leading-[88px]">
+        <div className="px-3 text-center md:px-8">
+          <div className="font-display-title text-[64px] leading-[56px] md:text-[96px] md:leading-[88px]">
             <span className={final.home.team_id === champ ? 'text-accent' : ''}>{final.regular_score.home}</span> – <span className={final.away.team_id === champ ? 'text-accent' : ''}>{final.regular_score.away}</span>
           </div>
           <p className="mt-2 text-sm text-nav-muted">
@@ -58,6 +58,7 @@ function FinalCard({ final, seasonId, championId }: { final: MatchEntry; seasonI
         </div>
         {side(final.away, details.data?.away_team.goals ?? [])}
       </div>
+      <Link to={`/matches/${final.match_id}`} className="mt-5 block border-t border-nav-border pt-4 text-sm font-medium text-white md:hidden">Ver súmula →</Link>
     </div>
   )
 }
@@ -92,25 +93,30 @@ export default function SeasonOverview() {
   return (
     <main className="pb-16">
       <EditionHeader seasonId={seasonId} />
-      <div className="page-x mt-10 flex gap-12">
-        <div className="w-[852px]">{final && <FinalCard final={final} seasonId={seasonId} championId={championId} />}</div>
+      <div className="page-x mt-6 flex flex-col gap-8 md:mt-10 md:flex-row md:gap-12">
+        <div className="md:w-[852px]">{final && <FinalCard final={final} seasonId={seasonId} championId={championId} />}</div>
         <section className="flex-1">
           <SectionHeading title="A edição em números" />
-          {numbers.map(([label, value]) => (
-            <div key={label} className="flex items-baseline justify-between border-b border-border py-3">
-              <span className="text-sm text-muted-foreground">{label}</span>
-              <span className="font-display-title text-[40px] leading-none">{value}</span>
-            </div>
-          ))}
+          <div className="grid grid-cols-2 md:block">
+            {numbers.map(([label, value], i) => (
+              <div
+                key={label}
+                className={`flex flex-col-reverse justify-end gap-1 border-b border-border py-4 md:flex-row md:items-baseline md:justify-between md:gap-0 md:py-3 ${i % 2 === 1 ? 'border-l pl-4 md:border-l-0 md:pl-0' : ''} ${i === numbers.length - 1 ? 'hidden md:flex' : ''}`}
+              >
+                <span className="text-sm text-muted-foreground">{label}</span>
+                <span className="font-display-title text-[40px] leading-none">{value}</span>
+              </div>
+            ))}
+          </div>
         </section>
       </div>
 
-      <div className="page-x mt-12 flex gap-12">
-        <section className="w-[402px]">
-          <SectionHeading title="Artilharia" />
+      <div className="page-x mt-10 flex flex-col gap-10 md:mt-12 md:flex-row md:gap-12">
+        <section className="md:w-[402px]">
+          <SectionHeading title="Artilharia" note={<Link to={`/seasons/${seasonId}/top-scorers`} className="md:hidden">Ver todos</Link>} />
           <ol>
             {(scorers.data ?? []).slice(0, 5).map((s, i) => (
-              <li key={s.player_id} className="flex h-14 items-center gap-3 border-b border-border">
+              <li key={s.player_id} className={`h-14 items-center gap-3 border-b border-border ${i >= 3 ? 'hidden md:flex' : 'flex'}`}>
                 <span className="w-5 text-sm text-muted-foreground">{i + 1}</span>
                 <Flag code={s.team.country_code} />
                 <div className="flex-1">
@@ -122,7 +128,7 @@ export default function SeasonOverview() {
             ))}
           </ol>
         </section>
-        <section className="w-[402px]">
+        <section className="md:w-[402px]">
           <SectionHeading title="Fases" note={`${phases.length} fases`} />
           <ul>
             {phases.map(({ st, count }) => (

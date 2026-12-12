@@ -33,12 +33,12 @@ export function TopNav() {
 
   return (
     <header className="bg-foreground text-white">
-      <div className="page-x flex h-16 items-center justify-between">
+      <div className="page-x flex h-[52px] items-center justify-between md:h-16">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="size-[22px] rounded-[3px] bg-accent" />
           <span className="font-display-title text-[26px] leading-none tracking-[0.02em]">Súmula</span>
         </Link>
-        <nav className="flex items-center gap-8 text-sm font-medium">
+        <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
           <NavLink to="/" end className={({ isActive }) => (isActive ? 'text-white' : 'text-nav-muted hover:text-white')}>
             Competições
           </NavLink>
@@ -49,11 +49,12 @@ export function TopNav() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="flex h-9 w-[300px] items-center gap-2 rounded-md border border-nav-border bg-nav-search px-3 text-sm text-nav-muted"
+          aria-label="Buscar"
+          className="flex size-9 items-center justify-center text-white md:w-[300px] md:justify-start md:gap-2 md:rounded-md md:border md:border-nav-border md:bg-nav-search md:px-3 md:text-sm md:text-nav-muted"
         >
-          <Search className="size-4" />
-          <span className="flex-1 text-left">Buscar time, jogador, edição…</span>
-          <kbd className="rounded-sm border border-nav-border px-1.5 font-mono text-xs">⌘K</kbd>
+          <Search className="size-5 md:size-4" />
+          <span className="hidden flex-1 text-left md:block">Buscar time, jogador, edição…</span>
+          <kbd className="hidden rounded-sm border border-nav-border px-1.5 font-mono text-xs md:block">⌘K</kbd>
         </button>
       </div>
       <CommandDialog open={open} onOpenChange={setOpen}>
