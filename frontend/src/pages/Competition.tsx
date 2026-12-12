@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/badge'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
 import { useBracket, useCompetitions, useOverview, useSeasons, useTeam } from '@/lib/api'
-import { competitionName, fmtInt, hostName, seasonYear, teamName, winnerOf } from '@/lib/format'
+import { competitionName, fmtInt, hostName, isUpcoming, seasonYear, teamName, winnerOf } from '@/lib/format'
 import type { SeasonSummary } from '@/lib/types'
 
 const COLS = 'grid grid-cols-[110px_372px_240px_150px_200px_80px_80px_48px] items-center'
@@ -11,7 +11,8 @@ const COLS = 'grid grid-cols-[110px_372px_240px_150px_200px_80px_80px_48px] item
 function Row({ s, first }: { s: SeasonSummary; first: boolean }) {
   const overview = useOverview(s.season_id)
   const bracket = useBracket(s.season_id)
-  const final = bracket.data?.find((st) => st.stage.name === 'Final')?.matches[0]
+  const finalMatch = bracket.data?.find((st) => st.stage.name === 'Final')?.matches[0]
+  const final = finalMatch && !isUpcoming(finalMatch) ? finalMatch : undefined
   const winner = final ? winnerOf(final) : null
   const viceId = final ? (final.home_team.team_id === winner ? final.away_team.team_id : final.home_team.team_id) : 0
   const vice = useTeam(viceId)
@@ -26,6 +27,7 @@ function Row({ s, first }: { s: SeasonSummary; first: boolean }) {
       <span className="flex items-center gap-2 text-sm">
         {s.hosts.map((h) => hostName(h)).join(', ')}
         {first && <Badge className="bg-accent text-accent-foreground">Mais recente</Badge>}
+        {s.upcoming && <Badge variant="secondary">Em breve</Badge>}
       </span>
       <span className="flex items-center gap-2 text-sm font-semibold">
         {s.champion ? (
@@ -72,6 +74,8 @@ export default function Competition() {
   }
   const ranking = [...titles.values()].sort((a, b) => b.n - a.n).slice(0, 6)
   const lastChampionYear = list.find((s) => s.champion)
+  // The most recent edition is the latest one that has started, not an upcoming one.
+  const latestStartedId = list.find((s) => !s.upcoming)?.season_id
   const compTitle = competition ? competitionName(competition.name) : 'Competição'
   const championHeader = competition?.gender === 2 ? 'Campeã' : 'Campeão'
 
@@ -100,8 +104,8 @@ export default function Competition() {
       <div className={`${COLS} border-b-2 border-foreground pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground`}>
         <span>Ano</span><span>Sede</span><span>{championHeader}</span><span>Final</span><span>Vice</span><span>Gols</span><span>Jogos</span><span />
       </div>
-      {list.map((s, i) => (
-        <Row key={s.season_id} s={s} first={i === 0} />
+      {list.map((s) => (
+        <Row key={s.season_id} s={s} first={s.season_id === latestStartedId} />
       ))}
     </main>
   )

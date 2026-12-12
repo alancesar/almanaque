@@ -43,6 +43,8 @@ export type Season = {
 export type SeasonSummary = Season & {
   champion: Team | null
   hosts: Country[]
+  // true while the season has not started (calendar published, nothing played).
+  upcoming?: boolean
 }
 
 export type SeasonStats = {

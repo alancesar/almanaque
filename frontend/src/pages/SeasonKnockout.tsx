@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { useMatches } from '@/lib/api'
-import { fmtDayMonth, isThirdPlace, stageName, teamName, winnerOf } from '@/lib/format'
+import { fmtDayMonth, isThirdPlace, isUpcoming, sideLabel, stageName, winnerOf } from '@/lib/format'
 import type { MatchEntry } from '@/lib/types'
 
 // Order each round so the matches feeding the same next-round match sit next
@@ -33,8 +33,8 @@ function TeamLine({ m, side }: { m: MatchEntry; side: 'home' | 'away' }) {
   return (
     <div className={`flex h-9 items-center gap-2 px-3 text-sm ${win ? 'font-semibold' : 'text-muted-foreground'}`}>
       <Flag code={t.country_code} w={20} h={14} />
-      <span className="flex-1 truncate">{teamName(t)}</span>
-      <span className="font-display text-lg font-extrabold">{score}{pen !== undefined && <span className="text-sm"> ({pen})</span>}</span>
+      <span className="flex-1 truncate">{sideLabel(m, side)}</span>
+      <span className="font-display text-lg font-extrabold">{isUpcoming(m) ? '' : score}{pen !== undefined && <span className="text-sm"> ({pen})</span>}</span>
     </div>
   )
 }
@@ -83,9 +83,9 @@ export default function SeasonKnockout() {
                       {(['home', 'away'] as const).map((side) => (
                         <div key={side} className="flex items-center gap-2 py-1.5">
                           <Flag code={final[side].country_code} w={28} h={19} />
-                          <span className="flex-1 font-display-title text-xl">{teamName(final[side])}</span>
+                          <span className="flex-1 font-display-title text-xl">{sideLabel(final, side)}</span>
                           <span className="font-display text-3xl font-extrabold">
-                            {final.regular_score[side]}
+                            {isUpcoming(final) ? '' : final.regular_score[side]}
                             {final.penalty_shootout_score && <span className="text-lg"> ({final.penalty_shootout_score[side]})</span>}
                           </span>
                         </div>

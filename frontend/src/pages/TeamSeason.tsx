@@ -5,7 +5,7 @@ import { Crumbs } from '@/components/Crumbs'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { useMatches, useSquad, useTeam } from '@/lib/api'
-import { competitionName, groupName, SHOOTOUT, teamName } from '@/lib/format'
+import { competitionName, groupName, isUpcoming, SHOOTOUT, teamName } from '@/lib/format'
 import type { MatchDetails } from '@/lib/types'
 
 const POSITIONS_M: [number, string][] = [[0, 'Goleiros'], [1, 'Defensores'], [2, 'Meio-campistas'], [3, 'Atacantes']]
@@ -20,9 +20,11 @@ export default function TeamSeason() {
   const matches = useMatches(seasonId, teamId)
   const { competition, season } = useEdition(seasonId)
   const list = [...(matches.data ?? [])].sort((a, b) => a.date.localeCompare(b.date))
+  // Matches still to be played have no result, goals or team sheets yet.
+  const played = list.filter((m) => !isUpcoming(m))
 
   const details = useQueries({
-    queries: list.map((m) => ({
+    queries: played.map((m) => ({
       queryKey: ['details', m.match_id],
       queryFn: async () => {
         const res = await fetch(`/api/matches/${m.match_id}/details`)
@@ -48,7 +50,7 @@ export default function TeamSeason() {
   const captain = lastSheet?.players.find((p) => p.captain)?.player_id
 
   let w = 0, d = 0, l = 0, gf = 0, ga = 0
-  for (const m of list) {
+  for (const m of played) {
     const r = pathResult(m, teamId)
     if (r === 'V') w++
     else if (r === 'E') d++
