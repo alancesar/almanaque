@@ -189,6 +189,20 @@ when creating `fifa_test`). Because Postgres only runs init scripts against an
 empty data volume, recreating the volume (`docker compose down -v`) or applying
 a new script manually via `psql` is required when updating an existing database.
 
+Fixtures not yet played are stored in `match` itself (no fixtures table):
+`home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
+(an undecided side or an unplayed score is NULL, never `0`). A database created
+before that change needs:
+
+```sql
+ALTER TABLE match
+    ALTER COLUMN home_team_id DROP NOT NULL,
+    ALTER COLUMN away_team_id DROP NOT NULL,
+    ALTER COLUMN attendance DROP NOT NULL, ALTER COLUMN attendance DROP DEFAULT,
+    ALTER COLUMN regular_score_home DROP NOT NULL, ALTER COLUMN regular_score_home DROP DEFAULT,
+    ALTER COLUMN regular_score_away DROP NOT NULL, ALTER COLUMN regular_score_away DROP DEFAULT;
+```
+
 ## Adding an Endpoint
 
 1. Check `docs/swagger_v1.json` for the shape, then **verify against the live API** —

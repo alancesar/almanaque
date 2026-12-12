@@ -52,7 +52,10 @@ func (p Postgres) ListMatches(ctx context.Context, filter football.MatchFilter) 
 	stadiumIDs := make([]uint, 0, len(rows))
 
 	for _, row := range rows {
-		teamIDs = append(teamIDs, row.HomeTeamID, row.AwayTeamID)
+		homeID, _ := nullID(row.HomeTeamID)
+		awayID, _ := nullID(row.AwayTeamID)
+
+		teamIDs = append(teamIDs, homeID, awayID)
 		stadiumIDs = append(stadiumIDs, row.StadiumID)
 	}
 
@@ -91,8 +94,8 @@ func (p Postgres) ListMatches(ctx context.Context, filter football.MatchFilter) 
 
 		entries[i] = football.MatchEntry{
 			Match: match,
-			Home:  teams[row.HomeTeamID],
-			Away:  teams[row.AwayTeamID],
+			Home:  teams[match.HomeTeam.TeamID],
+			Away:  teams[match.AwayTeam.TeamID],
 			Stage: stages[row.StageID],
 		}
 
