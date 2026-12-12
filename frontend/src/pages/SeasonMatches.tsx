@@ -33,7 +33,10 @@ export function MatchRow({ m }: { m: MatchEntry }) {
   const pen = m.penalty_shootout_score
   const cls = (id: number) => (w === null || w === id ? 'font-semibold' : 'text-muted-foreground')
   return (
-    <div className="grid h-14 grid-cols-[56px_252px_112px_252px_132px_1fr_auto] items-center gap-0 border-b border-border text-sm">
+    <Link
+      to={`/matches/${m.match_id}`}
+      className="grid h-14 grid-cols-[56px_252px_112px_252px_132px_1fr_24px] items-center gap-0 border-b border-border text-sm hover:bg-muted/50"
+    >
       <span className="text-muted-foreground">{fmtTime(m.local_date)}</span>
       <span className={`flex items-center justify-end gap-2 ${cls(m.home_team.team_id)}`}>
         {teamName(m.home)} <Flag code={m.home.country_code} />
@@ -47,19 +50,8 @@ export function MatchRow({ m }: { m: MatchEntry }) {
       </span>
       <span className="pl-4"><Badge variant="secondary">{m.group ? groupName(m.group.name) : stageShort(m.stage)}</Badge></span>
       <span className="truncate text-muted-foreground">{m.stadium.name}</span>
-      <span className="flex items-center justify-end gap-4 pl-4">
-        {m.home_team.team_id > 0 && m.away_team.team_id > 0 && (
-          <Link
-            to={`/teams/${m.home_team.team_id}/head-to-head/${m.away_team.team_id}`}
-            className="text-muted-foreground hover:text-foreground"
-            title="Confronto direto"
-          >
-            Confronto
-          </Link>
-        )}
-        <Link to={`/matches/${m.match_id}`} className="font-medium hover:underline">Súmula →</Link>
-      </span>
-    </div>
+      <span className="text-right text-muted-foreground">→</span>
+    </Link>
   )
 }
 

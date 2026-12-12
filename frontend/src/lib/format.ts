@@ -232,6 +232,9 @@ export function winnerOf(m: Match): number | null {
   const { home, away } = m.regular_score
   if (home > away) return m.home_team.team_id
   if (away > home) return m.away_team.team_id
+  const pen = m.penalty_shootout_score
+  if (pen && pen.home > pen.away) return m.home_team.team_id
+  if (pen && pen.away > pen.home) return m.away_team.team_id
   return null
 }
 
@@ -268,3 +271,21 @@ export function periodOf(period: number, minute: string): number {
 }
 
 export const SHOOTOUT = 11
+
+// The API serves the stadium photos it stored; a stadium without a source
+// photo has nothing to ask for.
+export function stadiumPhotoUrl(s: { stadium_id: number; photo_url?: string }): string | undefined {
+  return s.photo_url ? `/api/stadiums/${s.stadium_id}/photo` : undefined
+}
+
+export const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase())
+
+export function fmtCoord(loc: { latitude: number; longitude: number }): string {
+  const lat = `${fmtDec(Math.abs(loc.latitude), 4)}° ${loc.latitude >= 0 ? 'N' : 'S'}`
+  const lon = `${fmtDec(Math.abs(loc.longitude), 4)}° ${loc.longitude >= 0 ? 'E' : 'O'}`
+  return `${lat}, ${lon}`
+}
+
+export function mapUrl(loc: { latitude: number; longitude: number }): string {
+  return `https://www.openstreetmap.org/?mlat=${loc.latitude}&mlon=${loc.longitude}#map=15/${loc.latitude}/${loc.longitude}`
+}

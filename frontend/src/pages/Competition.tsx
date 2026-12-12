@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
 import { useBracket, useCompetitions, useOverview, useSeasons, useTeam } from '@/lib/api'
@@ -64,9 +62,7 @@ export default function Competition() {
   const competitions = useCompetitions()
   const competition = competitions.data?.find((c) => c.competition_id === id)
   const seasons = useSeasons(id)
-  const [all, setAll] = useState(false)
   const list = seasons.data ?? []
-  const shown = all ? list : list.slice(0, 7)
 
   const titles = new Map<string, { n: number; team: NonNullable<SeasonSummary['champion']> }>()
   for (const s of list) {
@@ -75,8 +71,6 @@ export default function Competition() {
     titles.set(s.champion.country_code, { n: (cur?.n ?? 0) + 1, team: s.champion })
   }
   const ranking = [...titles.values()].sort((a, b) => b.n - a.n).slice(0, 6)
-  const firstYear = list.length ? seasonYear(list[list.length - 1].start_date) : undefined
-  const lastHiddenYear = list.length > 7 ? seasonYear(list[7].start_date) : firstYear
   const lastChampionYear = list.find((s) => s.champion)
   const compTitle = competition ? competitionName(competition.name) : 'Competição'
   const championHeader = competition?.gender === 2 ? 'Campeã' : 'Campeão'
@@ -106,16 +100,9 @@ export default function Competition() {
       <div className={`${COLS} border-b-2 border-foreground pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground`}>
         <span>Ano</span><span>Sede</span><span>{championHeader}</span><span>Final</span><span>Vice</span><span>Gols</span><span>Jogos</span><span />
       </div>
-      {shown.map((s, i) => (
+      {list.map((s, i) => (
         <Row key={s.season_id} s={s} first={i === 0} />
       ))}
-      {!all && list.length > 7 && (
-        <div className="pt-6">
-          <Button variant="outline" onClick={() => setAll(true)}>
-            Mostrar edições de {firstYear} a {lastHiddenYear}
-          </Button>
-        </div>
-      )}
     </main>
   )
 }

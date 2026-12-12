@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"fifa-dataset/internal/database"
@@ -51,6 +52,7 @@ func TestSeasonTabs_RoundTrip(t *testing.T) {
 
 	assertSeasonTeams(t, NewListTeams(repository), seasonID)
 	assertSeasonStadiums(t, NewListStadiums(repository), seasonID)
+	assertStadiumDetails(t, NewGetStadium(repository), seasonID)
 }
 
 func assertSeasonTeams(t *testing.T, uc *ListTeams, seasonID uint) {
@@ -113,5 +115,29 @@ func assertUnknownStadium(t *testing.T, got football.StadiumSummary) {
 
 	if got.Name != "Unknown Venue" || got.Capacity != 0 || got.OpenedYear != 0 || got.Location != nil || got.PhotoURL != "" {
 		t.Errorf("unknown = %+v, want zero/nil metadata when stadium_metadata has no row", got)
+	}
+}
+
+func assertStadiumDetails(t *testing.T, uc *GetStadium, seasonID uint) {
+	t.Helper()
+
+	got, err := uc.Execute(context.Background(), 400090323)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	assertLusailStadium(t, got.StadiumSummary)
+
+	if len(got.Seasons) != 1 || got.Seasons[0].SeasonID != seasonID || got.Seasons[0].Matches != 2 || got.Seasons[0].TotalAttendance != 150001 {
+		t.Errorf("lusail seasons = %+v, want one season with 2 matches and 150001 attendance", got.Seasons)
+	}
+
+	idle, err := uc.Execute(context.Background(), 5)
+	if err != nil || idle.Matches != 1 || len(idle.Seasons) != 1 {
+		t.Errorf("unknown venue = %+v, %v, want its single match and season", idle, err)
+	}
+
+	if _, err := uc.Execute(context.Background(), 999); !errors.Is(err, football.ErrRecordNotFound) {
+		t.Errorf("unknown stadium error = %v, want ErrRecordNotFound", err)
 	}
 }

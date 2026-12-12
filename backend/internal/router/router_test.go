@@ -23,6 +23,7 @@ func TestNew(t *testing.T) {
 		Admin:        resource("admin"),
 		Competitions: resource("competitions"),
 		Seasons:      resource("seasons"),
+		Stadiums:     resource("stadiums"),
 		Matches:      resource("matches"),
 		Teams:        resource("teams"),
 	})
@@ -34,6 +35,7 @@ func TestNew(t *testing.T) {
 		{"/api/admin/competitions", "admin"},
 		{"/api/competitions", "competitions"},
 		{"/api/seasons/1/overview", "seasons"},
+		{"/api/stadiums/1", "stadiums"},
 		{"/api/matches/1", "matches"},
 		{"/api/teams/1", "teams"},
 		{"/healthz", ""},

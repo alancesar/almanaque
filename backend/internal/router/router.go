@@ -23,6 +23,7 @@ type (
 		Admin        http.Handler
 		Competitions http.Handler
 		Seasons      http.Handler
+		Stadiums     http.Handler
 		Matches      http.Handler
 		Teams        http.Handler
 	}
@@ -48,6 +49,7 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 		api.Mount("/admin", routes.Admin)
 		api.Mount("/competitions", routes.Competitions)
 		api.Mount("/seasons", routes.Seasons)
+		api.Mount("/stadiums", routes.Stadiums)
 		api.Mount("/matches", routes.Matches)
 		api.Mount("/teams", routes.Teams)
 	})
