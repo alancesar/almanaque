@@ -11,5 +11,8 @@ type (
 		GroupID *uint `json:"group_id,omitempty"`
 		// TeamID keeps the matches the team plays, home or away.
 		TeamID *uint `json:"team_id,omitempty"`
+		// Status keeps only the matches in that status (e.g. ToBePlayed for
+		// the upcoming fixtures). Nil keeps them all.
+		Status *MatchStatus `json:"status,omitempty"`
 	}
 )

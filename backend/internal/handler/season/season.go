@@ -5,6 +5,7 @@ package season
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"fifa-dataset/internal/handler"
@@ -287,6 +288,15 @@ func filterFromRequest(r *http.Request) (football.MatchFilter, error) {
 
 	if filter.TeamID, err = handler.QueryUint(r, "team_id"); err != nil {
 		return football.MatchFilter{}, err
+	}
+
+	if raw := r.URL.Query().Get("status"); raw != "" {
+		status := football.ParseMatchStatus(raw)
+		if status == football.MatchStatusUnknown {
+			return football.MatchFilter{}, fmt.Errorf("%w: status %q is not a match status", handler.ErrInvalidParam, raw)
+		}
+
+		filter.Status = &status
 	}
 
 	return filter, nil

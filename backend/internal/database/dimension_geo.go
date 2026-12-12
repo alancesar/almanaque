@@ -194,7 +194,7 @@ func (p Postgres) ListStadiumSummaries(ctx context.Context, seasonID uint) ([]fo
 		SELECT s.stadium_id, s.name, s.city_id,
 			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
 			c.name AS city_name, co.country_code, co.name AS country_name,
-			count(*) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
+			count(*) FILTER (WHERE m.match_status = $2) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
 		FROM match m
 		JOIN stadium s ON s.stadium_id = m.stadium_id
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
@@ -204,7 +204,7 @@ func (p Postgres) ListStadiumSummaries(ctx context.Context, seasonID uint) ([]fo
 		GROUP BY s.stadium_id, s.name, s.city_id,
 			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
 			c.name, co.country_code, co.name
-		ORDER BY s.name, s.stadium_id`, seasonID); err != nil {
+		ORDER BY s.name, s.stadium_id`, seasonID, football.MatchStatusPlayed.String()); err != nil {
 		return nil, err
 	}
 
@@ -226,7 +226,7 @@ func (p Postgres) GetStadiumDetails(ctx context.Context, stadiumID uint) (footba
 		SELECT s.stadium_id, s.name, s.city_id,
 			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
 			c.name AS city_name, co.country_code, co.name AS country_name,
-			count(m.match_id) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
+			count(m.match_id) FILTER (WHERE m.match_status = $2) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
 		FROM stadium s
 		LEFT JOIN match m ON m.stadium_id = s.stadium_id
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
@@ -235,7 +235,7 @@ func (p Postgres) GetStadiumDetails(ctx context.Context, stadiumID uint) (footba
 		WHERE s.stadium_id = $1
 		GROUP BY s.stadium_id, s.name, s.city_id,
 			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
-			c.name, co.country_code, co.name`, stadiumID); err != nil {
+			c.name, co.country_code, co.name`, stadiumID, football.MatchStatusPlayed.String()); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.StadiumDetails{}, fmt.Errorf("%w: stadium_id %d", football.ErrRecordNotFound, stadiumID)
 		}
@@ -246,12 +246,12 @@ func (p Postgres) GetStadiumDetails(ctx context.Context, stadiumID uint) (footba
 	var seasonRows []entity.StadiumSeason
 	if err := p.db.SelectContext(ctx, &seasonRows, `
 		SELECT se.season_id, se.competition_id, se.name, se.start_date,
-			count(*) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
+			count(*) FILTER (WHERE m.match_status = $2) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
 		FROM match m
 		JOIN season se ON se.season_id = m.season_id
 		WHERE m.stadium_id = $1
 		GROUP BY se.season_id, se.competition_id, se.name, se.start_date
-		ORDER BY se.start_date, se.season_id`, stadiumID); err != nil {
+		ORDER BY se.start_date, se.season_id`, stadiumID, football.MatchStatusPlayed.String()); err != nil {
 		return football.StadiumDetails{}, err
 	}
 

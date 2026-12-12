@@ -54,6 +54,9 @@ type (
 		// Hosts are the countries holding the season's matches, the one with
 		// the most matches first. Empty when no match has a stadium.
 		Hosts []Country `json:"hosts"`
+		// Upcoming is true while the season has not started: its calendar is
+		// published but nothing has been played.
+		Upcoming bool `json:"upcoming"`
 	}
 
 	// Season is one edition of a Competition: the 2026 World Cup

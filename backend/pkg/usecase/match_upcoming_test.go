@@ -8,6 +8,8 @@ import (
 
 	"fifa-dataset/internal/database"
 	"fifa-dataset/pkg/football"
+
+	"github.com/jmoiron/sqlx"
 )
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
@@ -55,7 +57,59 @@ func TestSaveMatches_UpcomingWithUndecidedTeams(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := repository.GetMatchByID(context.Background(), upcoming.MatchID)
+	assertUpcomingRow(t, db, repository, upcoming.MatchID, knownHome)
+	assertUpcomingReads(t, db, repository, seasonID, upcoming.MatchID, knownHome)
+}
+
+func assertUpcomingReads(t *testing.T, db *sqlx.DB, repository *database.Postgres, seasonID, upcomingID, knownHome uint) {
+	t.Helper()
+
+	entries, err := repository.ListMatches(context.Background(), football.MatchFilter{SeasonID: seasonID})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(entries) != 2 {
+		t.Fatalf("len(ListMatches) = %d, want 2", len(entries))
+	}
+
+	toBePlayed := football.MatchStatusToBePlayed
+
+	entries, err = repository.ListMatches(context.Background(), football.MatchFilter{SeasonID: seasonID, Status: &toBePlayed})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(entries) != 1 || entries[0].MatchID != upcomingID || entries[0].Home.TeamID != knownHome || entries[0].Away.TeamID != 0 {
+		t.Errorf("ListMatches(ToBePlayed) = %+v, want only the upcoming match with an undecided away side", entries)
+	}
+
+	// Counts only see matches that were played.
+	competitions, err := repository.ListCompetitions(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(competitions) != 1 || competitions[0].Matches != 1 {
+		t.Errorf("ListCompetitions = %+v, want one competition with 1 played match", competitions)
+	}
+
+	mustExec(t, db, `UPDATE season SET start_date = now() + interval '30 days' WHERE season_id = $1`, seasonID)
+
+	seasons, err := repository.ListSeasons(context.Background(), 103)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(seasons) != 1 || !seasons[0].Upcoming {
+		t.Errorf("ListSeasons = %+v, want the season flagged Upcoming", seasons)
+	}
+}
+
+func assertUpcomingRow(t *testing.T, db *sqlx.DB, repository *database.Postgres, upcomingID, knownHome uint) {
+	t.Helper()
+
+	got, err := repository.GetMatchByID(context.Background(), upcomingID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +123,7 @@ func TestSaveMatches_UpcomingWithUndecidedTeams(t *testing.T) {
 	}
 
 	var scoreNull, awayNull sql.NullBool
-	if err := db.QueryRow(`SELECT regular_score_home IS NULL, away_team_id IS NULL FROM match WHERE match_id = 1`).Scan(&scoreNull, &awayNull); err != nil {
+	if err := db.QueryRowContext(context.Background(), `SELECT regular_score_home IS NULL, away_team_id IS NULL FROM match WHERE match_id = 1`).Scan(&scoreNull, &awayNull); err != nil {
 		t.Fatal(err)
 	}
 
@@ -78,20 +132,11 @@ func TestSaveMatches_UpcomingWithUndecidedTeams(t *testing.T) {
 	}
 
 	var playedScoreNull bool
-	if err := db.QueryRow(`SELECT regular_score_home IS NULL FROM match WHERE match_id = 2`).Scan(&playedScoreNull); err != nil {
+	if err := db.QueryRowContext(context.Background(), `SELECT regular_score_home IS NULL FROM match WHERE match_id = 2`).Scan(&playedScoreNull); err != nil {
 		t.Fatal(err)
 	}
 
 	if playedScoreNull {
 		t.Error("played match stored a NULL score, want 0")
-	}
-
-	entries, err := repository.ListMatches(context.Background(), football.MatchFilter{SeasonID: seasonID})
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if len(entries) != 2 {
-		t.Fatalf("len(ListMatches) = %d, want 2", len(entries))
 	}
 }

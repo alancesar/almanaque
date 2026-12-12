@@ -49,15 +49,6 @@ type (
 	BackfillOption func(*Backfill)
 )
 
-// WithUpcoming makes Backfill load seasons that have not started yet, such as
-// the Women's World Cup 2027, whose calendar FIFA already publishes. Without
-// it, only started seasons are loaded.
-func WithUpcoming(include bool) BackfillOption {
-	return func(b *Backfill) {
-		b.includeUpcoming = include
-	}
-}
-
 // NewBackfill wires a Backfill from the client, repository, season publisher and
 // logger it needs. By default it loads only seasons that have started.
 func NewBackfill(c BackfillClient, r BackfillRepository, p SeasonEventPublisher, l Logger, opts ...BackfillOption) *Backfill {
@@ -115,4 +106,13 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 // the upcoming ones only when WithUpcoming asked for them.
 func (uc Backfill) wants(stat football.SeasonStats) bool {
 	return uc.includeUpcoming || !stat.StartDate.After(time.Now())
+}
+
+// WithUpcoming makes Backfill load seasons that have not started yet, such as
+// the Women's World Cup 2027, whose calendar FIFA already publishes. Without
+// it, only started seasons are loaded.
+func WithUpcoming(include bool) BackfillOption {
+	return func(b *Backfill) {
+		b.includeUpcoming = include
+	}
 }

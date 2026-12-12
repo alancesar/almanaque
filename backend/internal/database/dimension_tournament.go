@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"fifa-dataset/internal/database/entity"
 	"fifa-dataset/pkg/football"
@@ -48,12 +49,12 @@ func (p Postgres) ListCompetitions(ctx context.Context) ([]football.CompetitionS
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT c.competition_id, c.name, c.gender, c.age_type,
 			(SELECT count(*) FROM season s WHERE s.competition_id = c.competition_id) AS season_count,
-			(SELECT count(*) FROM match m WHERE m.competition_id = c.competition_id) AS match_count,
+			(SELECT count(*) FROM match m WHERE m.competition_id = c.competition_id AND m.match_status = $2) AS match_count,
 			(SELECT count(*) FROM match_goal g
 				WHERE g.competition_id = c.competition_id
 				AND g.period IS DISTINCT FROM $1) AS goal_count
 		FROM competition c
-		ORDER BY c.name, c.competition_id`, football.PenaltyShootout.String()); err != nil {
+		ORDER BY c.name, c.competition_id`, football.PenaltyShootout.String(), football.MatchStatusPlayed.String()); err != nil {
 		return nil, err
 	}
 
@@ -135,6 +136,7 @@ func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]footba
 	seasons := make([]football.SeasonSummary, len(rows))
 	for i, row := range rows {
 		seasons[i] = football.SeasonSummary{Season: row.ToDomain(), Hosts: hosts[row.SeasonID]}
+		seasons[i].Upcoming = seasons[i].StartDate.After(time.Now())
 		if seasons[i].Hosts == nil {
 			seasons[i].Hosts = []football.Country{}
 		}

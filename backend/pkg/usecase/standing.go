@@ -77,6 +77,11 @@ func (uc FetchStandings) Execute(ctx context.Context, season football.Season) er
 	return nil
 }
 
+// Execute returns the stored group tables of a season, each ordered by position.
+func (uc GetGroupStandings) Execute(ctx context.Context, seasonID uint) ([]football.GroupStanding, error) {
+	return uc.r.ListGroupStandings(ctx, seasonID)
+}
+
 // withTeams drops the lines of a team that is not decided yet: FIFA lists a
 // playoff berth under a label such as "A4 - PO 1 (AUT/SLV)" instead of a team
 // ID, which maps to team 0 and has no team row to reference.
@@ -90,9 +95,4 @@ func withTeams(standings []football.Standing) []football.Standing {
 	}
 
 	return kept
-}
-
-// Execute returns the stored group tables of a season, each ordered by position.
-func (uc GetGroupStandings) Execute(ctx context.Context, seasonID uint) ([]football.GroupStanding, error) {
-	return uc.r.ListGroupStandings(ctx, seasonID)
 }

@@ -28,12 +28,17 @@ func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Matc
 }
 
 // ListMatches returns a season's matches in kickoff order, each with its
-// teams, stadium, stage and group, narrowed by the filter, or an error wrapping
+// teams, stadium, stage and group, narrowed by the filter (all statuses unless it names one), or an error wrapping
 // football.ErrRecordNotFound when the season is unknown. A season whose
 // matches the filter excludes returns an empty slice.
 func (p Postgres) ListMatches(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error) {
 	if _, err := p.GetSeasonByID(ctx, filter.SeasonID); err != nil {
 		return nil, err
+	}
+
+	var statusFilter string
+	if filter.Status != nil {
+		statusFilter = filter.Status.String()
 	}
 
 	var rows []entity.Match
@@ -43,8 +48,9 @@ func (p Postgres) ListMatches(ctx context.Context, filter football.MatchFilter) 
 		  AND ($2::bigint IS NULL OR stage_id = $2)
 		  AND ($3::bigint IS NULL OR group_id = $3)
 		  AND ($4::bigint IS NULL OR home_team_id = $4 OR away_team_id = $4)
+		  AND ($5 = '' OR match_status = $5)
 		ORDER BY date, match_number, match_id`,
-		filter.SeasonID, filter.StageID, filter.GroupID, filter.TeamID); err != nil {
+		filter.SeasonID, filter.StageID, filter.GroupID, filter.TeamID, statusFilter); err != nil {
 		return nil, err
 	}
 
