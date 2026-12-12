@@ -319,6 +319,17 @@ export type StadiumSummary = Stadium & {
   average_attendance: number
 }
 
+export type StadiumSeason = {
+  season_id: number
+  competition_id: number
+  name: string
+  start_date: string
+  matches: number
+  total_attendance: number
+}
+
+export type StadiumDetails = StadiumSummary & { seasons: StadiumSeason[] }
+
 export type HeadToHeadMatch = Match & {
   competition_name: string
   season_name: string

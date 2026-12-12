@@ -75,7 +75,7 @@ export default function SeasonKnockout() {
           {rounds.map((round, i) => {
             const isFinal = i === rounds.length - 1
             return (
-              <div key={roundStages[i]?.stage_id ?? i} className="flex w-[284px] shrink-0 flex-col justify-around gap-4">
+              <div key={roundStages[i]?.stage_id ?? i} className={`flex w-[284px] shrink-0 flex-col gap-4 ${isFinal ? 'justify-center gap-8' : 'justify-around'}`}>
                 {isFinal && final ? (
                   <>
                     <Link to={`/matches/${final.match_id}`} className="block w-[284px] rounded-lg bg-foreground p-4 text-white">

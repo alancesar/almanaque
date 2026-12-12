@@ -336,32 +336,35 @@ Notes taken while browsing the running frontend, checked against the code:
 
 ### UX (manual review)
 
-- [ ] Knockout: third-place match as a card under the final in the same column
+- [x] Knockout: third-place match as a card under the final in the same column
       (final highlighted on top); label "Disputa de 3º lugar", not "bronze final"
-- [ ] Champion path: drop the "F" for the final; use V/E/D like the other rows
+- [x] Champion path: drop the "F" for the final; use V/E/D like the other rows
       (V when won on penalties)
-- [ ] Edition › Jogos: remove the "Súmula" button and "Confronto" link; make the
+- [x] Edition › Jogos: remove the "Súmula" button and "Confronto" link; make the
       row/score clickable to the match page; head-to-head only inside the match page
-- [ ] Match › timeline: substitutions on two lines with arrows (→ in, ← out);
+- [x] Match › timeline: substitutions on two lines with arrows (→ in, ← out);
       goals with assist on two lines (ball icon for the scorer, boot icon for the
       assister; use the icon library already in use)
-- [ ] Match › lineup: keep the team colour on the dot and add a card icon next
+- [x] Match › lineup: keep the team colour on the dot and add a card icon next
       to the name (yellow, red; two yellows when sent off for a second yellow, plus
       a red for a straight red); sent-off players get a disabled look; the timeline
       keeps the red card
-- [ ] Head-to-head: "goleada" rule = margin ≥ 3 and winner scored ≥ 4 (3–0 is not,
+- [x] Head-to-head: "goleada" rule = margin ≥ 3 and winner scored ≥ 4 (3–0 is not,
       4–1 is); only label "Maior goleada" when it holds
-- [ ] Head-to-head: same colour per team on the header and on the comparison bars
+- [x] Head-to-head: same colour per team on the header and on the comparison bars
       (today black/blue vs blue/yellow). One fixed colour per team, not derived from
       the flag; the match kit is no use since this is historical data
-- [ ] Replace the J/V/E/D/GP legend with a tooltip on each abbreviation
-- [ ] Competition page: remove "show previous editions" and list all of them
-- [ ] Edition › Artilharia: rename to "Estatísticas de jogadores"; the "Gols" tab
+- [x] Replace the J/V/E/D/GP legend with a tooltip on each abbreviation
+- [x] Competition page: remove "show previous editions" and list all of them
+- [x] Edition › Artilharia: rename to "Estatísticas de jogadores"; the "Gols" tab
       becomes "Artilharia"; keep Assistências, Finalizações, Cartões, Defesas
-- [ ] Stadium images come from Wikipedia: store them on our side (local storage
-      served by the API, a home-made CDN, no S3 dependency)
-- [ ] Stadium detail page (clickable from Estádios): map from the coordinates (open
-      map service or Google), plus the matches and editions it hosted
+- [x] Stadium images come from Wikipedia: store them on our side (local storage
+      served by the API, a home-made CDN, no S3 dependency). `make stadium-images`
+      (`backend/cmd/stadium-images`) downloads every `stadium_metadata.photo_url` into
+      `backend/data/stadiums` (`STADIUM_IMAGES_DIR`); the API serves
+      `/api/stadiums/{id}/photo`. Run it once per environment
+- [x] Stadium detail page (clickable from Estádios): map from the coordinates (OpenStreetMap embed), plus the matches and editions it hosted
+      (`GET /api/stadiums/{id}`, `frontend/src/pages/Stadium.tsx`)
 
 ### New screens and features (manual review)
 

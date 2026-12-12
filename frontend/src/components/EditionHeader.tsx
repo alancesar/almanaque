@@ -17,7 +17,7 @@ const TABS = [
   { label: 'Mata-mata', to: '/knockout' },
   { label: 'Times', to: '/teams' },
   { label: 'Estádios', to: '/stadiums' },
-  { label: 'Artilharia', to: '/top-scorers' },
+  { label: 'Estatísticas de jogadores', to: '/top-scorers' },
 ] as const
 
 export function useEdition(seasonId: number) {

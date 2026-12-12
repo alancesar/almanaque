@@ -42,6 +42,19 @@ function scoreMargin(m: HeadToHeadMatch): number {
   return Math.abs(m.regular_score.home - m.regular_score.away)
 }
 
+// A "goleada" is a win by at least 3 goals in which the winner scored at
+// least 4: 4–1 is one, 3–0 is not.
+function isRout(m: HeadToHeadMatch): boolean {
+  const { home, away } = m.regular_score
+  return Math.abs(home - away) >= 3 && Math.max(home, away) >= 4
+}
+
+// One fixed colour per side, so the header, the bars and the tables agree.
+const SIDE_A_BAR = 'bg-[#74ACDF]'
+const SIDE_B_BAR = 'bg-accent'
+const SIDE_A_TEXT = 'text-[#74ACDF]'
+const SIDE_B_TEXT = 'text-accent'
+
 function teamCode(t: Team): string {
   return t.country_code || t.display_name || t.short_name || t.name.slice(0, 3).toUpperCase()
 }
@@ -91,12 +104,10 @@ function CompareBar({
   label,
   left,
   right,
-  accentSingle = false,
 }: {
   label: string
   left: number
   right: number
-  accentSingle?: boolean
 }) {
   const total = left + right
   return (
@@ -114,13 +125,13 @@ function CompareBar({
         {total === 0 ? (
           <div className="h-full w-full rounded-full bg-muted" />
         ) : left === 0 ? (
-          <div className={`h-full w-full rounded-full ${accentSingle ? 'bg-accent' : 'bg-foreground'}`} />
+          <div className={`h-full w-full rounded-full ${SIDE_B_BAR}`} />
         ) : right === 0 ? (
-          <div className="h-full w-full rounded-full bg-[#74ACDF]" />
+          <div className={`h-full w-full rounded-full ${SIDE_A_BAR}`} />
         ) : (
           <>
-            <div className="h-full rounded-full bg-[#74ACDF]" style={{ flexGrow: left }} />
-            <div className="h-full rounded-full bg-foreground" style={{ flexGrow: right }} />
+            <div className={`h-full rounded-full ${SIDE_A_BAR}`} style={{ flexGrow: left }} />
+            <div className={`h-full rounded-full ${SIDE_B_BAR}`} style={{ flexGrow: right }} />
           </>
         )}
       </div>
@@ -377,8 +388,6 @@ function HeadToHeadContent({
     return [...map.entries()].sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))
   }, [competitionsQuery.data, data.competitions, matchupGender, matchupAgeType])
 
-  const aLeads = sideA.wins > sideB.wins
-  const bLeads = sideB.wins > sideA.wins
 
   const shootoutParts: string[] = []
   if (sideA.penalty_shootout_wins > 0) shootoutParts.push(`${sideA.penalty_shootout_wins} pên. ${codeA}`)
@@ -461,10 +470,10 @@ function HeadToHeadContent({
 
             <div className="flex flex-1 items-start justify-center gap-11">
               <div className="flex w-24 shrink-0 flex-col items-center gap-1">
-                <span className={`font-display-title text-[88px] leading-[80px] tracking-tight ${aLeads ? 'text-accent' : 'text-white'}`}>
+                <span className={`font-display-title text-[88px] leading-[80px] tracking-tight ${SIDE_A_TEXT}`}>
                   {sideA.wins}
                 </span>
-                <span className={`text-[11px] font-semibold uppercase tracking-wide ${aLeads ? 'text-accent' : 'text-[#9A9EA6]'}`}>
+                <span className={`text-[11px] font-semibold uppercase tracking-wide ${SIDE_A_TEXT}`}>
                   {sideA.wins === 1 ? 'Vitória' : 'Vitórias'} {codeA}
                 </span>
               </div>
@@ -484,10 +493,10 @@ function HeadToHeadContent({
               </div>
 
               <div className="flex w-24 shrink-0 flex-col items-center gap-1">
-                <span className={`font-display-title text-[88px] leading-[80px] tracking-tight ${bLeads ? 'text-accent' : 'text-white'}`}>
+                <span className={`font-display-title text-[88px] leading-[80px] tracking-tight ${SIDE_B_TEXT}`}>
                   {sideB.wins}
                 </span>
-                <span className={`text-[11px] font-semibold uppercase tracking-wide ${bLeads ? 'text-accent' : 'text-[#9A9EA6]'}`}>
+                <span className={`text-[11px] font-semibold uppercase tracking-wide ${SIDE_B_TEXT}`}>
                   {sideB.wins === 1 ? 'Vitória' : 'Vitórias'} {codeB}
                 </span>
               </div>
@@ -523,13 +532,13 @@ function HeadToHeadContent({
               ) : (
                 <>
                   {sideA.wins > 0 && (
-                    <div className="h-full rounded-full bg-[#74ACDF]" style={{ flexGrow: sideA.wins }} />
+                    <div className={`h-full rounded-full ${SIDE_A_BAR}`} style={{ flexGrow: sideA.wins }} />
                   )}
                   {data.draws > 0 && (
                     <div className="h-full rounded-full bg-[#4A4E57]" style={{ flexGrow: data.draws }} />
                   )}
                   {sideB.wins > 0 && (
-                    <div className="h-full rounded-full bg-accent" style={{ flexGrow: sideB.wins }} />
+                    <div className={`h-full rounded-full ${SIDE_B_BAR}`} style={{ flexGrow: sideB.wins }} />
                   )}
                 </>
               )}
@@ -615,7 +624,7 @@ function HeadToHeadContent({
 
                 <div>
                   {data.recent_matches.map((m) => {
-                    const isBiggest = biggestId !== undefined && m.match_id === biggestId
+                    const isBiggest = biggestId !== undefined && m.match_id === biggestId && isRout(m)
                     const home = resolveSideName(m.home_team.team_id, m.home_team_name, teamA, teamB)
                     const away = resolveSideName(m.away_team.team_id, m.away_team_name, teamA, teamB)
                     const { home: hs, away: as } = m.regular_score
@@ -746,7 +755,7 @@ function HeadToHeadContent({
         <aside className="flex w-[416px] shrink-0 flex-col gap-9">
           <section className="flex flex-col gap-4">
             <div className="flex items-baseline justify-between border-b-2 border-foreground pb-2.5">
-              <h2 className="font-display-title text-2xl leading-none tracking-[-0.01em]">Maiores goleadas</h2>
+              <h2 className="font-display-title text-2xl leading-none tracking-[-0.01em]">Maiores vitórias</h2>
               <span className="text-xs text-muted-foreground">Saldo de gols</span>
             </div>
 
@@ -757,7 +766,7 @@ function HeadToHeadContent({
               >
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
-                    Maior goleada geral
+                    {isRout(data.biggest_win) ? 'Maior goleada geral' : 'Maior vitória geral'}
                   </span>
                   <span className="rounded-sm bg-accent px-[7px] py-0.5 font-mono text-[11px] font-bold text-accent-foreground">
                     +{scoreMargin(data.biggest_win)} {scoreMargin(data.biggest_win) === 1 ? 'gol' : 'gols'}
@@ -810,7 +819,6 @@ function HeadToHeadContent({
               label="Vitórias nos pênaltis"
               left={sideA.penalty_shootout_wins}
               right={sideB.penalty_shootout_wins}
-              accentSingle
             />
           </section>
 

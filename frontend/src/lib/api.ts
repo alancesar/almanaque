@@ -11,6 +11,7 @@ import type {
   SeasonOverview,
   SeasonSummary,
   SeasonTeam,
+  StadiumDetails,
   StadiumSummary,
   Squad,
   Team,
@@ -57,6 +58,7 @@ export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings'
 export const useBracket = (id: number) => useGet<KnockoutStage[]>(['bracket', id], `/seasons/${id}/bracket`)
 export const useSeasonTeams = (id: number) => useGet<SeasonTeam[]>(['season-teams', id], `/seasons/${id}/teams`)
 export const useStadiums = (id: number) => useGet<StadiumSummary[]>(['stadiums', id], `/seasons/${id}/stadiums`)
+export const useStadium = (id: number) => useGet<StadiumDetails>(['stadium', id], `/stadiums/${id}`, id > 0)
 export const useMatches = (id: number, teamId?: number) =>
   useGet<MatchEntry[]>(
     ['matches', id, teamId ?? 0],

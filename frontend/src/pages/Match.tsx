@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
+import { ArrowLeft, ArrowRight, Footprints, Volleyball } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Crumbs } from '@/components/Crumbs'
@@ -12,15 +13,23 @@ import type { MatchDetails, MatchTimeline, PlayerDetails, TeamSheet } from '@/li
 
 type Names = Map<number, { name: string; short: string; number: number | null; position: number }>
 type Side = 'home' | 'away'
+type Line = { icon: ReactNode; text: string; sub?: string; muted?: boolean }
 type Ev = {
   side: Side
   minute: string
   period: number
   order: number
   kind: 'goal' | 'yellow' | 'red' | 'sub' | 'miss'
-  text: string
-  sub?: string
+  lines: Line[]
 }
+
+const CARD_YELLOW = 1
+const CARD_RED = 2
+const CARD_DOUBLE_YELLOW = 3
+
+const cardIcon = (kind: 'yellow' | 'red') => (
+  <span className={`block h-3.5 w-2.5 shrink-0 rounded-[1px] ${kind === 'yellow' ? 'bg-accent' : 'bg-destructive'}`} />
+)
 
 const PERIOD_LABEL: Record<number, string> = { 3: '1º tempo', 5: '2º tempo', 7: 'Prorrogação', 9: 'Prorrogação' }
 
@@ -31,42 +40,71 @@ function buildEvents(d: MatchDetails, tl: MatchTimeline | undefined, names: Name
     for (const g of sheet.goals) {
       if (g.period === SHOOTOUT) continue
       const assist = (tl?.assists ?? []).find((a) => a.scorer_id === g.player_id && a.minute === g.minute)
-      const tag = g.type === 1 || g.type === 4 ? 'pênalti' : g.type === 3 ? 'contra' : assist ? `assist. ${nm(assist.assist_player_id)}` : ''
-      out.push({ side, minute: g.minute, period: periodOf(g.period, g.minute), order: g.order, kind: 'goal', text: nm(g.player_id), sub: tag })
+      const tag = g.type === 1 || g.type === 4 ? 'pênalti' : g.type === 3 ? 'contra' : ''
+      const lines: Line[] = [{ icon: <Volleyball className="size-3.5" />, text: nm(g.player_id), sub: tag }]
+      if (assist && !tag) {
+        lines.push({ icon: <Footprints className="size-3.5" />, text: nm(assist.assist_player_id), muted: true })
+      }
+      out.push({ side, minute: g.minute, period: periodOf(g.period, g.minute), order: g.order, kind: 'goal', lines })
     }
     for (const b of sheet.bookings) {
       if (!b.player_id) continue
-      out.push({ side, minute: b.minute, period: periodOf(b.period, b.minute), order: b.order, kind: b.card === 1 ? 'yellow' : 'red', text: nm(b.player_id) })
+      const red = b.card === CARD_RED || b.card === CARD_DOUBLE_YELLOW
+      out.push({
+        side,
+        minute: b.minute,
+        period: periodOf(b.period, b.minute),
+        order: b.order,
+        kind: red ? 'red' : 'yellow',
+        lines: [{ icon: cardIcon(red ? 'red' : 'yellow'), text: nm(b.player_id), sub: b.card === CARD_DOUBLE_YELLOW ? '2º amarelo' : '' }],
+      })
     }
     for (const s of sheet.substitutions) {
-      out.push({ side, minute: s.minute, period: periodOf(s.period, s.minute), order: s.order, kind: 'sub', text: `entra ${nm(s.player_on_id)}`, sub: `sai ${nm(s.player_off_id)}` })
+      out.push({
+        side,
+        minute: s.minute,
+        period: periodOf(s.period, s.minute),
+        order: s.order,
+        kind: 'sub',
+        lines: [
+          { icon: <ArrowRight className="size-3.5 text-success" />, text: nm(s.player_on_id) },
+          { icon: <ArrowLeft className="size-3.5 text-destructive" />, text: nm(s.player_off_id), muted: true },
+        ],
+      })
     }
   })
   for (const p of tl?.penalties ?? []) {
     if (p.period === SHOOTOUT || p.outcome === 41) continue
     const side: Side = p.team_id === d.home_team.team_id ? 'home' : 'away'
-    out.push({ side, minute: p.minute, period: periodOf(p.period, p.minute), order: 1000 + p.order, kind: 'miss', text: nm(p.player_id), sub: 'pênalti perdido' })
+    out.push({
+      side,
+      minute: p.minute,
+      period: periodOf(p.period, p.minute),
+      order: 1000 + p.order,
+      kind: 'miss',
+      lines: [{ icon: <span className="text-destructive">✕</span>, text: nm(p.player_id), sub: 'pênalti perdido' }],
+    })
   }
   return out.sort((a, b) => a.period - b.period || minuteValue(a.minute) - minuteValue(b.minute) || a.order - b.order)
 }
 
-function eventIcon(kind: Ev['kind']) {
-  return {
-    goal: <span className="size-2.5 rounded-full bg-foreground" />,
-    yellow: <span className="h-3.5 w-2.5 rounded-[1px] bg-accent" />,
-    red: <span className="h-3.5 w-2.5 rounded-[1px] bg-destructive" />,
-    sub: <span className="text-success">⇅</span>,
-    miss: <span className="text-destructive">✕</span>,
-  }[kind]
+function LineView({ line, reverse }: { line: Line; reverse?: boolean }) {
+  return (
+    <span className={`flex items-center gap-1.5 ${reverse ? 'flex-row-reverse' : ''}`}>
+      <span className="flex w-3.5 shrink-0 justify-center">{line.icon}</span>
+      <span className={`min-w-0 ${line.muted ? 'text-muted-foreground' : ''}`}>
+        <span className={line.muted ? '' : 'font-medium'}>{line.text}</span>
+        {line.sub && <span className="text-muted-foreground"> · {line.sub}</span>}
+      </span>
+    </span>
+  )
 }
 
 function EventCell({ ev }: { ev: Ev }) {
-  const icon = eventIcon(ev.kind)
+  const home = ev.side === 'home'
   return (
-    <span className={`flex items-center gap-2 text-sm ${ev.side === 'home' ? 'justify-end text-right' : ''}`}>
-      {ev.side === 'away' && icon}
-      <span><span className="font-medium">{ev.text}</span>{ev.sub && <span className="text-muted-foreground"> · {ev.sub}</span>}</span>
-      {ev.side === 'home' && icon}
+    <span className={`flex flex-col gap-0.5 py-1.5 text-sm ${home ? 'items-end text-right' : 'items-start'}`}>
+      {ev.lines.map((l, i) => <LineView key={i} line={l} reverse={home} />)}
     </span>
   )
 }
@@ -80,7 +118,7 @@ function Timeline({ d, tl, names, homeId, codes }: { d: MatchDetails; tl?: Match
 
   return (
     <section>
-      <div className="hidden md:block"><SectionHeading title="Linha do tempo" note="● Gol  ▮ Cartão  ⇅ Substituição" /></div>
+      <div className="hidden md:block"><SectionHeading title="Linha do tempo" note="Gol · Assistência · ▮ Cartão · → Entra · ← Sai" /></div>
       {[...groups.entries()].sort((x, y) => x[0] - y[0]).map(([period, evs]) => {
         const upTo = events.slice(0, events.indexOf(evs[evs.length - 1]) + 1).filter((e) => e.kind === 'goal')
         const h = upTo.filter((e) => e.side === 'home').length
@@ -93,18 +131,16 @@ function Timeline({ d, tl, names, homeId, codes }: { d: MatchDetails; tl?: Match
             </div>
             {evs.map((e, i) => (
               <div key={i}>
-                <div className="hidden h-11 grid-cols-[1fr_72px_1fr] items-center border-b border-border md:grid">
+                <div className="hidden min-h-11 grid-cols-[1fr_72px_1fr] items-center border-b border-border md:grid">
                   {e.side === 'home' ? <EventCell ev={e} /> : <span />}
                   <span className="text-center font-mono text-xs text-muted-foreground">{e.minute}</span>
                   {e.side === 'away' ? <EventCell ev={e} /> : <span />}
                 </div>
-                <div className="grid min-h-12 grid-cols-[44px_20px_20px_1fr] items-center gap-x-2 border-b border-border py-1.5 text-sm md:hidden">
+                <div className="grid min-h-12 grid-cols-[44px_20px_1fr] items-center gap-x-2 border-b border-border py-1.5 text-sm md:hidden">
                   <span className="font-mono text-xs text-muted-foreground">{e.minute}</span>
-                  <span className="flex justify-center">{eventIcon(e.kind)}</span>
                   {codes[e.side] ? <Flag code={codes[e.side]!} w={20} h={14} /> : <span />}
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{e.text}</span>
-                    {e.sub && <span className="block truncate text-xs text-muted-foreground">{e.sub}</span>}
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    {e.lines.map((l, i) => <LineView key={i} line={l} />)}
                   </span>
                 </div>
               </div>
@@ -161,8 +197,26 @@ function placeStarters(sheet: TeamSheet, side: Side): Spot[] {
   })
 }
 
+type Discipline = { yellows: number; red: boolean; sentOff: boolean }
+
+// Cards per player. FIFA stores a second yellow as DoubleYellow, so it counts
+// as the second yellow and sends the player off; a straight red adds the red.
+function disciplineOf(sheet: TeamSheet): Map<number, Discipline> {
+  const out = new Map<number, Discipline>()
+  for (const b of sheet.bookings) {
+    if (!b.player_id) continue
+    const cur = out.get(b.player_id) ?? { yellows: 0, red: false, sentOff: false }
+    if (b.card === CARD_YELLOW || b.card === CARD_DOUBLE_YELLOW) cur.yellows++
+    if (b.card === CARD_RED) cur.red = true
+    if (b.card === CARD_RED || b.card === CARD_DOUBLE_YELLOW) cur.sentOff = true
+    out.set(b.player_id, cur)
+  }
+  return out
+}
+
 function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names: Names; homeTactics?: string; awayTactics?: string }) {
   const sides: [Side, TeamSheet][] = [['home', d.home_team], ['away', d.away_team]]
+  const disciplines = { home: disciplineOf(d.home_team), away: disciplineOf(d.away_team) }
   return (
     <div>
       <div className="mb-2 flex justify-between text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -175,16 +229,30 @@ function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names:
         {sides.flatMap(([side, sheet]) =>
           placeStarters(sheet, side).map(({ p, left, top }) => {
             const n = names.get(p.player_id)
+            const dis = disciplines[side].get(p.player_id)
             return (
-              <div key={`${side}-${p.player_id}`} className="absolute flex w-16 -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${left}%`, top: `${top}%` }}>
+              <div
+                key={`${side}-${p.player_id}`}
+                className={`absolute flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center ${dis?.sentOff ? 'opacity-50 grayscale' : ''}`}
+                style={{ left: `${left}%`, top: `${top}%` }}
+              >
                 <span
                   className={`flex size-7 items-center justify-center rounded-full border text-xs font-bold ${
-                    p.captain ? 'border-foreground bg-accent text-accent-foreground' : side === 'home' ? 'border-foreground bg-foreground text-white' : 'border-foreground bg-white text-foreground'
-                  }`}
+                    side === 'home' ? 'border-foreground bg-foreground text-white' : 'border-foreground bg-white text-foreground'
+                  } ${p.captain ? 'ring-2 ring-accent ring-offset-1' : ''}`}
+                  title={p.captain ? 'Capitão' : undefined}
                 >
                   {p.shirt_number || n?.number || ''}
                 </span>
-                <span className="mt-0.5 max-w-full truncate text-[11px] font-medium">{n?.short ?? ''}</span>
+                <span className="mt-0.5 flex max-w-full items-center gap-0.5 text-[11px] font-medium">
+                  <span className={`truncate ${dis?.sentOff ? 'line-through' : ''}`}>{n?.short ?? ''}</span>
+                  {dis && (
+                    <span className="flex shrink-0 gap-px">
+                      {Array.from({ length: dis.yellows }, (_, i) => <span key={i}>{cardIcon('yellow')}</span>)}
+                      {dis.red && cardIcon('red')}
+                    </span>
+                  )}
+                </span>
               </div>
             )
           }),

@@ -26,7 +26,7 @@ type RankingRow = {
 const CRITERIA: { key: Criterion; label: string; title: string; headers: string[]; primaryHeader: string; gridCols: string }[] = [
   {
     key: 'goals',
-    label: 'Gols',
+    label: 'Artilharia',
     title: 'Artilharia',
     headers: ['Jogos', 'Min.', 'Fin.', 'No alvo', 'Assist.'],
     primaryHeader: 'Gols',

@@ -2,12 +2,24 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useStandings } from '@/lib/api'
 import { groupName, teamName } from '@/lib/format'
 
 const COLS = 'grid grid-cols-[1fr_32px_40px_44px] items-center md:grid-cols-[1fr_repeat(7,32px)_44px]'
 // Below md only J, SG and PTS are shown (indexes into the 8 stat columns).
 const MOBILE_COLS = new Set([0, 6, 7])
+
+const HEADERS: [string, string][] = [
+  ['J', 'Jogos'],
+  ['V', 'Vitórias'],
+  ['E', 'Empates'],
+  ['D', 'Derrotas'],
+  ['GP', 'Gols pró'],
+  ['GC', 'Gols contra'],
+  ['SG', 'Saldo de gols'],
+  ['PTS', 'Pontos'],
+]
 
 export default function SeasonGroups() {
   const seasonId = Number(useParams().seasonId)
@@ -22,7 +34,6 @@ export default function SeasonGroups() {
       <EditionHeader seasonId={seasonId} />
       <div className="page-x mt-6 hidden items-center gap-6 text-xs text-muted-foreground md:flex">
         <span className="flex items-center gap-2"><span className="h-3 w-[3px] bg-success" /> Classificado às oitavas</span>
-        <span>J jogos · V vitórias · E empates · D derrotas · GP gols pró · GC gols contra · SG saldo</span>
       </div>
       <div className="page-x mt-5 flex gap-2 overflow-x-auto [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
         <button type="button" className={chip(selected === null)} onClick={() => setSelected(null)}>Todos</button>
@@ -37,8 +48,15 @@ export default function SeasonGroups() {
           <section key={group.group_id} className={selected !== null && selected !== group.group_id ? 'hidden md:block' : undefined}>
             <div className={`${COLS} border-b-2 border-foreground pb-2`}>
               <h2 className="font-display-title text-2xl leading-none">{groupName(group.name)}</h2>
-              {['J', 'V', 'E', 'D', 'GP', 'GC', 'SG', 'PTS'].map((h, i) => (
-                <span key={h} className={`text-center text-xs font-semibold text-muted-foreground ${MOBILE_COLS.has(i) ? '' : 'hidden md:block'}`}>{h}</span>
+              {HEADERS.map(([h, label], i) => (
+                <span key={h} className={`text-center ${MOBILE_COLS.has(i) ? '' : 'hidden md:block'}`}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <button type="button" aria-label={label} className="cursor-help text-xs font-semibold text-muted-foreground">{h}</button>
+                    </TooltipTrigger>
+                    <TooltipContent>{label}</TooltipContent>
+                  </Tooltip>
+                </span>
               ))}
             </div>
             {[...entries].sort((a, b) => a.position - b.position).map((e) => (
