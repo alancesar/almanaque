@@ -49,6 +49,7 @@ type (
 		SaveTopAttempts(ctx context.Context, attempts []football.TopAttempt) error
 		SaveTopCards(ctx context.Context, cards []football.TopCard) error
 		SaveTopSavers(ctx context.Context, savers []football.TopSaver) error
+		SaveSeasonAwards(ctx context.Context, awards []football.SeasonAward) error
 		HasMatchDetails(ctx context.Context, matchID uint) (bool, error)
 		SaveMatchDetails(ctx context.Context, details football.MatchDetails) error
 		SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error

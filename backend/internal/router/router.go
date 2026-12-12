@@ -26,6 +26,7 @@ type (
 		Stadiums     http.Handler
 		Matches      http.Handler
 		Teams        http.Handler
+		Players      http.Handler
 	}
 )
 
@@ -52,6 +53,7 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 		api.Mount("/stadiums", routes.Stadiums)
 		api.Mount("/matches", routes.Matches)
 		api.Mount("/teams", routes.Teams)
+		api.Mount("/players", routes.Players)
 	})
 
 	return r

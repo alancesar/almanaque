@@ -32,6 +32,8 @@ type (
 
 	fakeTopSavers struct{}
 
+	fakeAwards struct{}
+
 	fakeStandings struct{}
 
 	fakeBracket struct{}
@@ -67,6 +69,10 @@ func (fakeTopCards) Execute(context.Context, uint) ([]football.TopCardEntry, err
 }
 
 func (fakeTopSavers) Execute(context.Context, uint) ([]football.TopSaverEntry, error) {
+	return nil, nil
+}
+
+func (fakeAwards) Execute(context.Context, uint) ([]football.AwardEntry, error) {
 	return nil, nil
 }
 
@@ -141,7 +147,7 @@ func TestHandler_Lists_RenderEmptyArray(t *testing.T) {
 	t.Parallel()
 
 	for _, path := range []string{
-		"top-scorers", "top-assists", "top-attempts", "top-cards", "top-savers",
+		"top-scorers", "top-assists", "top-attempts", "top-cards", "top-savers", "awards",
 		"standings", "bracket", "matches", "teams", "stadiums",
 	} {
 		t.Run(path, func(t *testing.T) {
@@ -197,7 +203,7 @@ func TestHandler_Matches_Filter(t *testing.T) {
 func TestHandler_TeamsAndStadiums_BadID(t *testing.T) {
 	t.Parallel()
 
-	for _, path := range []string{"top-assists", "top-attempts", "top-cards", "top-savers", "teams", "stadiums"} {
+	for _, path := range []string{"top-assists", "top-attempts", "top-cards", "top-savers", "awards", "teams", "stadiums"} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 
@@ -219,6 +225,7 @@ func newServer(overview *fakeOverview, matches *fakeMatches) http.Handler {
 		TopAttempts: fakeTopAttempts{},
 		TopCards:    fakeTopCards{},
 		TopSavers:   fakeTopSavers{},
+		Awards:      fakeAwards{},
 		Standings:   fakeStandings{},
 		Bracket:     fakeBracket{},
 		Matches:     matches,
