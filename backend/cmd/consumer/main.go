@@ -160,7 +160,10 @@ func pipelineBindings(
 	eventPublisher *eventadapter.Publisher,
 	logger *slog.Logger,
 ) []consumerBinding {
-	backfill := usecase.NewBackfill(client, cachedRepo, eventPublisher, internallog.NewAdapter(logger))
+	// INGEST_INCLUDE_UPCOMING=true also loads seasons that have not started.
+	includeUpcoming := envOrDefault("INGEST_INCLUDE_UPCOMING", "false") == "true"
+	backfill := usecase.NewBackfill(client, cachedRepo, eventPublisher, internallog.NewAdapter(logger),
+		usecase.WithUpcoming(includeUpcoming))
 
 	return []consumerBinding{
 		{"backfill_on_ingestion_requested", event.IngestionRequested, "fifa-dataset-backfill",

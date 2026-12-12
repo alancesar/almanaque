@@ -89,8 +89,14 @@ func (uc ListMatches) Execute(ctx context.Context, filter football.MatchFilter) 
 }
 
 // Execute saves the season's matches in bulk and publishes a match-saved event
-// for every one of them, then a matches-fetched event for the season: whatever
-// needs the season's teams and matches stored waits on it.
+// for every one that has details to fetch, then a matches-fetched event for the
+// season: whatever needs the season's teams and matches stored waits on it.
+//
+// A match still ToBePlayed or Live is saved but not published: its team sheets,
+// goals and timeline do not exist yet (or are partial), and a details fetch
+// that stored them half-done would never be redone, since FetchMatchDetails
+// skips matches that already have details. The next run publishes it once it
+// has been played.
 func (uc FetchMatches) Execute(ctx context.Context, season football.Season) error {
 	matches, err := uc.c.GetMatchesBySeasonID(ctx, season.SeasonID)
 	if err != nil {
@@ -102,6 +108,10 @@ func (uc FetchMatches) Execute(ctx context.Context, season football.Season) erro
 	}
 
 	for _, m := range matches {
+		if m.MatchStatus == football.MatchStatusToBePlayed || m.MatchStatus == football.MatchStatusLive {
+			continue
+		}
+
 		// Published even when the match already existed, so a pipeline re-run
 		// re-drives the details consumer (which is idempotent).
 		if err := uc.p.PublishMatchSaved(ctx, m); err != nil {

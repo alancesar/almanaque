@@ -216,6 +216,25 @@ func TestFetchStandings_Execute(t *testing.T) {
 	}
 }
 
+func TestFetchStandings_Execute_DropsUndecidedTeams(t *testing.T) {
+	t.Parallel()
+
+	c := &fakeStandingClient{
+		standings: map[uint][]football.Standing{
+			1: {{StageID: 1, TeamID: 0}, {StageID: 1, TeamID: 10}},
+		},
+	}
+	r := &fakeStandingRepository{stages: []football.Stage{{StageID: 1, Type: football.GroupStage}}}
+
+	if err := NewFetchStandings(c, r).Execute(t.Context(), football.Season{SeasonID: 289120}); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(r.saved) != 1 || r.saved[0].TeamID != 10 {
+		t.Errorf("saved = %+v, want only team 10 (team 0 is a playoff placeholder)", r.saved)
+	}
+}
+
 func TestFetchTopScorers_Execute(t *testing.T) {
 	t.Parallel()
 

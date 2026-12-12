@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"fifa-dataset/internal/database"
 	"fifa-dataset/internal/fifa"
@@ -329,5 +330,32 @@ func assertBackfillRows(t *testing.T, db *sqlx.DB) {
 	}
 	if homeTeamID == 0 || awayTeamID == 0 {
 		t.Errorf("match has zero-value team IDs: home=%d away=%d", homeTeamID, awayTeamID)
+	}
+}
+
+func TestBackfill_wants(t *testing.T) {
+	t.Parallel()
+
+	past := football.SeasonStats{StartDate: time.Now().Add(-24 * time.Hour)}
+	future := football.SeasonStats{StartDate: time.Now().Add(24 * time.Hour)}
+
+	for name, tc := range map[string]struct {
+		uc           Backfill
+		past, future bool
+	}{
+		"default skips upcoming seasons":      {Backfill{}, true, false},
+		"WithUpcoming loads upcoming seasons": {Backfill{includeUpcoming: true}, true, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.uc.wants(past); got != tc.past {
+				t.Errorf("wants(past) = %v, want %v", got, tc.past)
+			}
+
+			if got := tc.uc.wants(future); got != tc.future {
+				t.Errorf("wants(future) = %v, want %v", got, tc.future)
+			}
+		})
 	}
 }
