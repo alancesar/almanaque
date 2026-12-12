@@ -186,9 +186,9 @@ Notes taken while browsing the running frontend, checked against the code:
   `GDR`), so the flag renders as a neutral box. `NAMES_PT` already has `FRG`
   ("Alemanha Ocidental"), so the missing name on the 1974 edition screen comes
   from another path (find where the name is read).
-- `STAGES_PT` / `stageShort` have no `Round of 32` (2026), so it shows in English.
-- `SeasonKnockout.tsx` already splits the third-place match, but lays it out as a
-  column to the right of the final (reads as a stage before the final).
+- `STAGES_PT` / `stageShort` had no `Round of 32` (2026). FIFA names the third-place
+  stage `Bronze final` in 2026, so `SeasonKnockout.tsx` did not recognise it and
+  laid it out as a column to the right of the final (the layout itself is still a UX TODO).
 - `ChampionPath.tsx` hardcodes `Ved k='F'` for the final; `pathResult` returns `E`
   when `winnerOf` is null, which ignores shootouts.
 - `SeasonMatches.tsx` has separate "Confronto" and "Súmula →" links per row.
@@ -308,24 +308,31 @@ Notes taken while browsing the running frontend, checked against the code:
 
 ### Bugs (manual review)
 
-- [ ] Home: the competition card wraps ("Estados Unidos 4×" in the women's
-      competition, Brasil too) and breaks the grid; fix the stat row layout
-- [ ] Edition 2026 shows 0 goals, 0 matches and 0 average (attendance is fine):
-      fall back to SQL over `match`/`match_goal` when `season_stats` comes back
-      zeroed, and check which FIFA endpoint/filter returns nothing
-- [ ] Top scorers 2026 show no penalty goals (Mbappé, Messi, Bellingham): derive
-      from `match_penalty`/`match_goal` when FIFA's `penalty_goals` is 0/null;
-      audit the other FIFA-stored aggregates for the same gap
-- [ ] Saves tab empty for 2026: check whether FIFA returns `topsaver` for it;
-      otherwise derive it or hide the tab
-- [ ] Missing flags: Congo, Bosnia and extinct countries (Yugoslavia,
-      Czechoslovakia, USSR, East Germany). Extend the mapping or use
-      `country.iso2_code`, and add a fallback for extinct countries (own SVGs or
-      Wikimedia); check whether FIFA offers anything
-- [ ] West Germany (1974) shows the German flag but no name: map `FRG` → name
-      everywhere teams are rendered
-- [ ] Knockout: translate `Round of 32` (2026) in `STAGES_PT` and `stageShort`
-      (confirm wording: "16-avos" vs "32-avos de final")
+- [x] Home: competition card no longer wraps badly (`min-h` instead of a fixed
+      height, stats wrap, champion stat is `nowrap`)
+- [ ] Edition 2026 shows 0 goals, 0 matches and 0 average (attendance is fine).
+      Checked live: FIFA's `/competitionstatistics/competition/17` returns
+      `MatchesPlayed 0`, `GoalsScored 0`, `AverageAttendance 0` for season
+      `285023` (2022: 64 / 172 / 53191). Nothing to fix on our side; no SQL
+      fallback by decision. Re-run `FetchSeasonSummary` once FIFA updates it
+- [ ] Top scorers 2026 show no penalty goals. Checked live: `/topscorers` sends
+      `GoalsScoredOnPenalty: null` for every player of `285023`. Same: FIFA gap,
+      no fallback by decision
+- [x] Saves tab empty for 2026: confirmed FIFA's `/topsaver` returns an empty
+      `PlayerStatsList` for `285023` (2018 and 2022 have data); the tab now says
+      FIFA has not published it instead of a generic message
+- [x] Missing flags: `COD` and `BIH` added to `FLAGS`; extinct countries (`YUG`,
+      `TCH`, `URS`, `GDR`) are served from `frontend/public/flags/*.svg`
+      (simplified drawings: replace with the official Wikimedia SVGs if more
+      fidelity is wanted). FIFA has no ISO code for them
+- [x] West Germany (1974): the edition list resolved the host by
+      `iso_2_code`, and FIFA's `/countries/FRG` sends alpha-2 `FR` (France). Now
+      `hostName` prefers the FIFA code (`NAMES_PT`)
+- [x] Knockout: `Round of 32` translated ("16 avos de final"); FIFA's third-place
+      stage is named `Bronze final` in 2026, `Play-off for third place` and
+      `Match for third place` elsewhere, so `isThirdPlace` covers all three (it
+      is why the match showed up as a column in 2026). Legacy stage names
+      (`1st Round`, `Group Stage`...) also mapped
 
 ### UX (manual review)
 

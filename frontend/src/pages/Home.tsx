@@ -15,7 +15,7 @@ const FEATURED_PLACEHOLDERS = [
 function Stat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
   return (
     <div>
-      <div className={`font-display-title text-[56px] leading-none ${accent ? 'text-accent' : ''}`}>{value}</div>
+      <div className={`font-display-title whitespace-nowrap text-[56px] leading-none ${accent ? 'text-accent' : ''}`}>{value}</div>
       <div className="mt-1 text-sm text-nav-muted">{label}</div>
     </div>
   )
@@ -108,14 +108,14 @@ export default function Home() {
               <Link
                 key={c.competition_id}
                 to={`/competitions/${c.competition_id}`}
-                className={`flex h-[252px] flex-col justify-between rounded-lg bg-foreground p-8 text-white ${singleWithPlaceholder ? 'flex-[2]' : ''}`}
+                className={`flex min-h-[252px] flex-col justify-between gap-6 rounded-lg bg-foreground p-8 text-white ${singleWithPlaceholder ? 'flex-[2]' : ''}`}
               >
                 <div>
                   {meta && <p className="text-xs font-semibold uppercase tracking-wide text-accent">{meta}</p>}
                   <h3 className="font-display-title mt-2 text-[44px] leading-none">{competitionName(c.name)}</h3>
                 </div>
-                <div className="flex items-end justify-between">
-                  <div className="flex gap-10">
+                <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
+                  <div className="flex flex-wrap gap-x-10 gap-y-4">
                     <Stat value={fmtInt(c.seasons)} label={c.seasons === 1 ? 'edição' : 'edições'} />
                     <Stat value={fmtInt(c.matches)} label={c.matches === 1 ? 'jogo' : 'jogos'} />
                     <Stat value={fmtInt(c.goals)} label={c.goals === 1 ? 'gol' : 'gols'} />

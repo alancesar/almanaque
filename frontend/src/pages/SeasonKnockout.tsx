@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router-dom'
 import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { useMatches } from '@/lib/api'
-import { fmtDayMonth, stageName, teamName, winnerOf } from '@/lib/format'
+import { fmtDayMonth, isThirdPlace, stageName, teamName, winnerOf } from '@/lib/format'
 import type { MatchEntry } from '@/lib/types'
 
 // Order each round so the matches feeding the same next-round match sit next
@@ -54,7 +54,7 @@ export default function SeasonKnockout() {
   const ko = (matches.data ?? []).filter((m) => m.stage.type === 0)
   const stageMap = new Map(ko.map((m) => [m.stage_id, m.stage]))
   const stages = [...stageMap.values()].sort((a, b) => a.order - b.order)
-  const isThird = (s: { name: string }) => s.name === 'Play-off for third place'
+  const isThird = isThirdPlace
   const roundStages = stages.filter((s) => !isThird(s))
   const third = ko.find((m) => isThird(m.stage))
   const rounds = orderRounds(roundStages.map((s) => ko.filter((m) => m.stage_id === s.stage_id)))

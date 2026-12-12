@@ -11,18 +11,22 @@ const FLAGS: Record<string, string> = {
   PAR: 'py', PER: 'pe', POL: 'pl', POR: 'pt', PRK: 'kp', QAT: 'qa', ROU: 'ro', RSA: 'za', RUS: 'ru',
   SCO: 'gb-sct', SEN: 'sn', SLV: 'sv', SRB: 'rs', SUI: 'ch', SVK: 'sk', SVN: 'si', SWE: 'se', TOG: 'tg',
   TRI: 'tt', TUN: 'tn', TUR: 'tr', UAE: 'ae', UKR: 'ua', URU: 'uy', USA: 'us', UZB: 'uz', WAL: 'gb-wls',
-  ZAI: 'cd',
+  ZAI: 'cd', COD: 'cd', BIH: 'ba',
 }
+
+// Extinct countries have no flagcdn entry; their flags are served from public/flags.
+const HISTORIC_FLAGS = new Set(['YUG', 'TCH', 'URS', 'GDR'])
 
 const NAMES_PT: Record<string, string> = {
   ENG: 'Inglaterra', SCO: 'Escócia', WAL: 'País de Gales', NIR: 'Irlanda do Norte', FRG: 'Alemanha Ocidental',
   GER: 'Alemanha', TCH: 'Tchecoslováquia', URS: 'União Soviética', YUG: 'Iugoslávia', GDR: 'Alemanha Oriental',
-  ZAI: 'Zaire', TRI: 'Trinidad e Tobago', USA: 'EUA', KOR: 'Coreia do Sul', PRK: 'Coreia do Norte',
+  ZAI: 'Zaire', TRI: 'Trinidad e Tobago', COD: 'RD Congo', BIH: 'Bósnia e Herzegovina', USA: 'EUA', KOR: 'Coreia do Sul', PRK: 'Coreia do Norte',
 }
 
 const regionNames = new Intl.DisplayNames(['pt-BR'], { type: 'region' })
 
 export function flagUrl(code: string, width = 80): string | null {
+  if (HISTORIC_FLAGS.has(code)) return `/flags/${code}.svg`
   const iso = FLAGS[code]
   return iso ? `https://flagcdn.com/w${width}/${iso}.png` : null
 }
@@ -41,6 +45,13 @@ export function teamName(t?: Team | null): string {
   return t.name
 }
 
+// Host countries come from FIFA's country table, where an extinct country can carry
+// another country's alpha-2 (FRG is "FR"), so the FIFA code wins over the ISO code.
+export function hostName(c: { country_code: string; iso_2_code: string }): string {
+  if (NAMES_PT[c.country_code]) return NAMES_PT[c.country_code]
+  return regionName(c.iso_2_code)
+}
+
 export function regionName(iso2: string): string {
   try {
     return regionNames.of(iso2.toUpperCase()) ?? iso2
@@ -55,9 +66,25 @@ const STAGES_PT: Record<string, string> = {
   'Round of 16': 'Oitavas de final',
   'Quarter-final': 'Quartas de final',
   'Semi-final': 'Semifinais',
+  'Round of 32': '16 avos de final',
   'Play-off for third place': 'Disputa de 3º lugar',
+  'Match for third place': 'Disputa de 3º lugar',
+  'Bronze final': 'Disputa de 3º lugar',
   Final: 'Final',
   'Final round': 'Fase final',
+  'Final Round': 'Fase final',
+  'First Stage': 'Fase de grupos',
+  'Group Stage': 'Fase de grupos',
+  'Group Matches': 'Fase de grupos',
+  '1st Round': 'Primeira fase',
+  'Second Round': 'Segunda fase',
+  'Preliminary Round': 'Fase preliminar',
+}
+
+const THIRD_PLACE = new Set(['Play-off for third place', 'Match for third place', 'Bronze final'])
+
+export function isThirdPlace(s: Pick<Stage, 'name'>): boolean {
+  return THIRD_PLACE.has(s.name)
 }
 
 export function stageName(s: Pick<Stage, 'name'>): string {
@@ -66,11 +93,16 @@ export function stageName(s: Pick<Stage, 'name'>): string {
 
 export function stageShort(s: Pick<Stage, 'name'>): string {
   const map: Record<string, string> = {
+    'Round of 32': '16 avos',
     'Round of 16': 'Oitavas',
     'Quarter-final': 'Quartas',
     'Semi-final': 'Semifinal',
     'Play-off for third place': 'Disputa de 3º',
+    'Match for third place': 'Disputa de 3º',
+    'Bronze final': 'Disputa de 3º',
     'First stage': 'Grupos',
+    'First Stage': 'Grupos',
+    'Group Stage': 'Grupos',
   }
   return map[s.name] ?? stageName(s)
 }

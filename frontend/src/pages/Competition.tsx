@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
 import { useBracket, useCompetitions, useOverview, useSeasons, useTeam } from '@/lib/api'
-import { competitionName, fmtInt, regionName, seasonYear, teamName, winnerOf } from '@/lib/format'
+import { competitionName, fmtInt, hostName, seasonYear, teamName, winnerOf } from '@/lib/format'
 import type { SeasonSummary } from '@/lib/types'
 
 const COLS = 'grid grid-cols-[110px_372px_240px_150px_200px_80px_80px_48px] items-center'
@@ -26,7 +26,7 @@ function Row({ s, first }: { s: SeasonSummary; first: boolean }) {
     <Link to={`/seasons/${s.season_id}`} className={`${COLS} h-[68px] border-b border-border hover:bg-muted/50`}>
       <span className="font-display-title text-[34px]">{seasonYear(s.start_date)}</span>
       <span className="flex items-center gap-2 text-sm">
-        {s.hosts.map((h) => regionName(h.iso_2_code)).join(', ')}
+        {s.hosts.map((h) => hostName(h)).join(', ')}
         {first && <Badge className="bg-accent text-accent-foreground">Mais recente</Badge>}
       </span>
       <span className="flex items-center gap-2 text-sm font-semibold">
