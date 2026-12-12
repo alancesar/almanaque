@@ -232,7 +232,7 @@ export default function SeasonTopScorers() {
         {isLoading ? (
           <p className="py-12 text-sm text-muted-foreground">Carregando…</p>
         ) : all.length === 0 ? (
-          <p className="py-12 text-sm text-muted-foreground">Sem dados disponíveis para esta edição.</p>
+          <p className="py-12 text-sm text-muted-foreground">A FIFA não publicou {config.title.toLowerCase()} desta edição.</p>
         ) : (
           <>
             {podium.length > 0 && <Podium items={podium} />}

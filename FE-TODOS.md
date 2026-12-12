@@ -177,6 +177,35 @@ season `255711`):
   would need an external source; `Properties.IdIFES` (e.g. `5047372`) could be
   its key.
 
+## Findings From Manual Review
+
+Notes taken while browsing the running frontend, checked against the code:
+
+- `frontend/src/lib/format.ts`: `FLAGS` is a fixed map of ~80 FIFA codes → ISO.
+  Missing: `COD` (Congo), `BIH` (Bosnia) and extinct teams (`YUG`, `TCH`, `URS`,
+  `GDR`), so the flag renders as a neutral box. `NAMES_PT` already has `FRG`
+  ("Alemanha Ocidental"), so the missing name on the 1974 edition screen comes
+  from another path (find where the name is read).
+- `STAGES_PT` / `stageShort` had no `Round of 32` (2026). FIFA names the third-place
+  stage `Bronze final` in 2026, so `SeasonKnockout.tsx` did not recognise it and
+  laid it out as a column to the right of the final (the layout itself is still a UX TODO).
+- `ChampionPath.tsx` hardcodes `Ved k='F'` for the final; `pathResult` returns `E`
+  when `winnerOf` is null, which ignores shootouts.
+- `SeasonMatches.tsx` has separate "Confronto" and "Súmula →" links per row.
+- `Match.tsx`: timeline kinds are goal/yellow/red/sub, one line each; lineup dots
+  only change colour for the captain, no cards on the pitch.
+- `HeadToHead.tsx`: comparison bars use `bg-foreground`/`bg-accent`, unrelated to
+  the colours in the page header. There is no "goleada" rule; "Maior goleada"
+  shows for any biggest win (Espanha × Argentina, 1–2).
+- `TopNav.tsx`: Edições / Times / Jogadores are disabled `<span>`s; the ⌘K search
+  only lists editions despite the "time, jogador, edição" placeholder.
+- `Competition.tsx:69`: `list.slice(0, 7)` behind a "show previous editions" button.
+- 2026 zeros (goals, matches, average) come from `season_stats`
+  (FIFA `/competitionstatistics`); penalty goals on the top-scorer screen come from
+  `season_top_scorer.penalty_goals` (FIFA). Neither has an SQL fallback, and FIFA
+  likely sends zero/null for 2026. Saves have no 2026 data from
+  `/topseasonplayerstatistics/.../topsaver` (2018 and 2022 only).
+
 ## TODO
 
 ### Bugs (ingestion)
@@ -276,3 +305,74 @@ season `255711`):
 - [ ] Dark theme (tokens already defined)
 - [x] Match screen: fixed France's formation to 4-3-3 in the Paper design
       (fallback lineup done, `MatchTime` is not rendered)
+
+### Bugs (manual review)
+
+- [x] Home: competition card no longer wraps badly (`min-h` instead of a fixed
+      height, stats wrap, champion stat is `nowrap`)
+- [ ] Edition 2026 shows 0 goals, 0 matches and 0 average (attendance is fine).
+      Checked live: FIFA's `/competitionstatistics/competition/17` returns
+      `MatchesPlayed 0`, `GoalsScored 0`, `AverageAttendance 0` for season
+      `285023` (2022: 64 / 172 / 53191). Nothing to fix on our side; no SQL
+      fallback by decision. Re-run `FetchSeasonSummary` once FIFA updates it
+- [ ] Top scorers 2026 show no penalty goals. Checked live: `/topscorers` sends
+      `GoalsScoredOnPenalty: null` for every player of `285023`. Same: FIFA gap,
+      no fallback by decision
+- [x] Saves tab empty for 2026: confirmed FIFA's `/topsaver` returns an empty
+      `PlayerStatsList` for `285023` (2018 and 2022 have data); the tab now says
+      FIFA has not published it instead of a generic message
+- [x] Missing flags: `COD` and `BIH` added to `FLAGS`; extinct countries (`YUG`,
+      `TCH`, `URS`, `GDR`) are served from `frontend/public/flags/*.svg`
+      (simplified drawings: replace with the official Wikimedia SVGs if more
+      fidelity is wanted). FIFA has no ISO code for them
+- [x] West Germany (1974): the edition list resolved the host by
+      `iso_2_code`, and FIFA's `/countries/FRG` sends alpha-2 `FR` (France). Now
+      `hostName` prefers the FIFA code (`NAMES_PT`)
+- [x] Knockout: `Round of 32` translated ("16 avos de final"); FIFA's third-place
+      stage is named `Bronze final` in 2026, `Play-off for third place` and
+      `Match for third place` elsewhere, so `isThirdPlace` covers all three (it
+      is why the match showed up as a column in 2026). Legacy stage names
+      (`1st Round`, `Group Stage`...) also mapped
+
+### UX (manual review)
+
+- [ ] Knockout: third-place match as a card under the final in the same column
+      (final highlighted on top); label "Disputa de 3º lugar", not "bronze final"
+- [ ] Champion path: drop the "F" for the final; use V/E/D like the other rows
+      (V when won on penalties)
+- [ ] Edition › Jogos: remove the "Súmula" button and "Confronto" link; make the
+      row/score clickable to the match page; head-to-head only inside the match page
+- [ ] Match › timeline: substitutions on two lines with arrows (→ in, ← out);
+      goals with assist on two lines (ball icon for the scorer, boot icon for the
+      assister; use the icon library already in use)
+- [ ] Match › lineup: keep the team colour on the dot and add a card icon next
+      to the name (yellow, red; two yellows when sent off for a second yellow, plus
+      a red for a straight red); sent-off players get a disabled look; the timeline
+      keeps the red card
+- [ ] Head-to-head: "goleada" rule = margin ≥ 3 and winner scored ≥ 4 (3–0 is not,
+      4–1 is); only label "Maior goleada" when it holds
+- [ ] Head-to-head: same colour per team on the header and on the comparison bars
+      (today black/blue vs blue/yellow). One fixed colour per team, not derived from
+      the flag; the match kit is no use since this is historical data
+- [ ] Replace the J/V/E/D/GP legend with a tooltip on each abbreviation
+- [ ] Competition page: remove "show previous editions" and list all of them
+- [ ] Edition › Artilharia: rename to "Estatísticas de jogadores"; the "Gols" tab
+      becomes "Artilharia"; keep Assistências, Finalizações, Cartões, Defesas
+- [ ] Stadium images come from Wikipedia: store them on our side (local storage
+      served by the API, a home-made CDN, no S3 dependency)
+- [ ] Stadium detail page (clickable from Estádios): map from the coordinates (open
+      map service or Google), plus the matches and editions it hosted
+
+### New screens and features (manual review)
+
+- [ ] Nav "Edições": clickable page (data already exists)
+- [ ] Nav "Times": every team that played a World Cup, broken down by edition with
+      W/D/L, points and goals
+- [ ] Nav "Jogadores": landing with historic players (top scorers per edition, and
+      FIFA awards: Golden Ball, Golden Glove, Young Player; who won more than once),
+      plus a player search screen. Needs an awards source (investigate FIFA)
+- [ ] ⌘K search: include teams and players (Pelé and Ronaldo return nothing) via a
+      search endpoint
+- [ ] Load competitions with a defined schedule (e.g. Women's World Cup 2027):
+      fixtures table, head-to-head history and win probability for pool/"bolão"
+      use. Check what FIFA already publishes for 2027
