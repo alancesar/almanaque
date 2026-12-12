@@ -2,7 +2,8 @@
 
 The planned frontend (browse competitions → editions → matches) is designed
 in Paper: [FIFA Dataset — Frontend](https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E).
-Desktop screens 01–12 are implemented in `frontend/`; mobile and dark are pending.
+Desktop screens 01–12 are implemented in `frontend/`; mobile (Visão geral, Grupos, Jogo) is
+implemented as responsive classes (`md:` = desktop) on the same pages; dark is pending.
 Stack: React + shadcn/ui + Tailwind v4, UI in PT-BR, light theme first.
 
 | Page          | Holds                                                                                                        |
@@ -270,7 +271,8 @@ season `255711`):
       Finalizações, Cartões, Defesas) are wired end-to-end (`top-assists`,
       `top-attempts`, `top-cards`, `top-savers` endpoints + FIFA ingestion for
       attempts/cards/savers and `match_assist` SQL derivation for assists)
-- [ ] Mobile: Visão geral, Grupos, Jogo
+- [x] Mobile: Visão geral, Grupos, Jogo (responsive on the desktop pages, `md` = 768px;
+      no hamburger menu, since Edições/Times/Jogadores in the nav are placeholders)
 - [ ] Dark theme (tokens already defined)
 - [x] Match screen: fixed France's formation to 4-3-3 in the Paper design
       (fallback lineup done, `MatchTime` is not rendered)

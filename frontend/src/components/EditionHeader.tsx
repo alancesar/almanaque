@@ -38,7 +38,7 @@ export function EditionHeader({ seasonId }: { seasonId: number }) {
 
   return (
     <div className="page-x">
-      <div className="pt-6">
+      <div className="hidden pt-6 md:block">
         <Crumbs
           items={[
             { label: 'Competições', to: '/' },
@@ -50,17 +50,17 @@ export function EditionHeader({ seasonId }: { seasonId: number }) {
           ]}
         />
       </div>
-      <div className="flex items-end justify-between pb-6 pt-4">
-        <div>
+      <div className="flex flex-wrap items-end justify-between gap-y-2 pb-4 pt-5 md:flex-nowrap md:pb-6 md:pt-4">
+        <div className="contents md:block">
           {season && (
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {ordinal}ª edição · {fmtDayMonth(season.start_date)} – {fmtDayMonth(season.end_date)} {seasonYear(season.end_date)}
+            <p className="order-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:mb-2">
+              {competition && <span className="md:hidden">{competitionName(competition.name)} · </span>}{ordinal}ª edição<span className="hidden md:inline"> · {fmtDayMonth(season.start_date)} – {fmtDayMonth(season.end_date)} {seasonYear(season.end_date)}</span>
             </p>
           )}
-          <h1 className="font-display-title text-[88px] leading-[88px]">{season ? editionTitle(season) : ' '}</h1>
+          <h1 className="font-display-title order-3 w-full text-[56px] leading-[56px] md:order-none md:w-auto md:text-[88px] md:leading-[88px]">{season ? editionTitle(season) : ' '}</h1>
         </div>
         <Select value={String(seasonId)} onValueChange={(v) => navigate(`/seasons/${v}`)}>
-          <SelectTrigger className="h-10 w-[147px]">
+          <SelectTrigger className="order-2 h-9 w-[110px] md:order-none md:h-10 md:w-[147px]">
             <SelectValue placeholder="Edição" />
           </SelectTrigger>
           <SelectContent>
@@ -72,14 +72,14 @@ export function EditionHeader({ seasonId }: { seasonId: number }) {
           </SelectContent>
         </Select>
       </div>
-      <nav className="flex gap-8 border-b border-border text-[15px] font-medium">
+      <nav className="-mx-4 flex gap-5 overflow-x-auto whitespace-nowrap border-b border-border px-4 text-[15px] font-medium [scrollbar-width:none] md:mx-0 md:gap-8 md:overflow-visible md:px-0 [&::-webkit-scrollbar]:hidden">
         {TABS.map((t) => (
           <NavLink
             key={t.label}
             to={`${base}${t.to}`}
             end
             className={({ isActive }) =>
-              `-mb-px border-b-2 pb-3 ${isActive ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`
+              `-mb-px shrink-0 border-b-2 pb-3 ${isActive ? 'border-foreground text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground'}`
             }
           >
             {t.label}
