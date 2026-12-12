@@ -34,6 +34,7 @@ new.
 | 09 Edição › Times       | `ListTeams(seasonID)`                                                                             | distinct teams of the season (FIFA `/competitions/teams/{idSeason}`, or `match`/`standing`) + `standing` for the campaign; coach: secondary source                           |
 | 10 Edição › Estádios    | `ListStadiums(seasonID)`                                                                          | `stadium` + `stadium_metadata` (capacity, opened year, lat/long, photo from openfootball/worldcup + Wikidata) + `city` + `country`; matches and attendance aggregated from `match.stadium_id` |
 | 11 Edição › Artilharia  | `ListTopScorers`, `ListTopAssists`, `ListTopAttempts`, `ListTopCards`, `ListTopSavers` | `season_top_scorer`, `match_assist` (+ `season_top_scorer` fallback), `season_top_attempt`, `season_top_card`, `season_top_saver` + `player` + `team`; rank as FIFA returns it; photo, position, age: secondary source |
+| 16 Jogadores            | `ListAwards()`, `GetPlayerProfile(playerID)`, `SearchPlayers(query)`, `ListSeasonAwards(seasonID)` | `season_award` (FIFA `/award/season/{id}`) + `player` + `team` + `season` (year, competition)                                                                              |
 
 ## Findings From the Live API
 
@@ -380,9 +381,18 @@ Notes taken while browsing the running frontend, checked against the code:
       furthest stage played). Women's/youth teams are out because the competition is
       required. FIFA splits some teams in two (West Germany, Germany), so they show up
       as separate rows
-- [ ] Nav "Jogadores": landing with historic players (top scorers per edition, and
-      FIFA awards: Golden Ball, Golden Glove, Young Player; who won more than once),
-      plus a player search screen. Needs an awards source (investigate FIFA)
+- [x] Nav "Jogadores": `/players` lists the repeat winners ("Mais premiados") and the winners
+      per award (Chuteira de Ouro, Bola de Ouro, Luva de Ouro, Melhor Jovem), with a name
+      search; `/players/:id` shows the player's awards. Source: FIFA's
+      `/award/season/{id}?count=100`, stored in `season_award` (one row per winner, so the
+      1962 Golden Boot has six) by `FetchSeasonAwards` on `MATCHES_FETCHED`. Routes:
+      `GET /api/players/awards`, `/api/players/search?q=` (2+ characters, 20 results),
+      `/api/players/{id}` and `/api/seasons/{id}/awards`. FIFA gaps, no fallback: no Golden
+      Ball before 1978, no Golden Glove before 2010 (Yashin), no Young Player in 2022 and
+      2026, and 2022 has no silver/bronze awards. `BYP` and `YBG` are the same Young Player
+      award. Existing databases: apply `season_award` from `01_schema.sql` and re-run the
+      producer. Designed in Paper (desktop 16 and 17, mobile M7); photo, position and age
+      wait for the secondary source item
 - [ ] ⌘K search: include teams and players (Pelé and Ronaldo return nothing) via a
       search endpoint
 - [ ] Load competitions with a defined schedule (e.g. Women's World Cup 2027):

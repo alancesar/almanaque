@@ -152,6 +152,23 @@ export type TopSaverEntry = {
   team: Team
 }
 
+export type AwardEntry = {
+  season_id: number
+  kind: number
+  player_id: number
+  team_id: number
+  position: number
+  competition_id: number
+  year: number
+  player: Player
+  team: Team
+}
+
+export type PlayerProfile = {
+  player: Player & { birth_date: string }
+  awards: AwardEntry[]
+}
+
 export type Score = { home: number; away: number }
 
 export type Location = { latitude: number; longitude: number }

@@ -289,3 +289,19 @@ export function fmtCoord(loc: { latitude: number; longitude: number }): string {
 export function mapUrl(loc: { latitude: number; longitude: number }): string {
   return `https://www.openstreetmap.org/?mlat=${loc.latitude}&mlon=${loc.longitude}#map=15/${loc.latitude}/${loc.longitude}`
 }
+
+// AWARDS mirrors football.AwardKind (backend/pkg/football/award.go).
+export const AWARDS: Record<number, { label: string; short: string }> = {
+  1: { label: 'Bola de Ouro', short: 'Bola de Ouro' },
+  2: { label: 'Bola de Prata', short: 'Bola de Prata' },
+  3: { label: 'Bola de Bronze', short: 'Bola de Bronze' },
+  4: { label: 'Chuteira de Ouro', short: 'Chuteira de Ouro' },
+  5: { label: 'Chuteira de Prata', short: 'Chuteira de Prata' },
+  6: { label: 'Chuteira de Bronze', short: 'Chuteira de Bronze' },
+  7: { label: 'Luva de Ouro', short: 'Luva de Ouro' },
+  8: { label: 'Melhor Jovem', short: 'Melhor Jovem' },
+}
+// MAIN_AWARDS are the awards shown on the players landing, in display order.
+export const MAIN_AWARDS = [4, 1, 7, 8]
+export const awardLabel = (kind: number) => AWARDS[kind]?.label ?? 'Prêmio'
+export const playerName = (p: { name: string; short_name: string }) => titleCase(p.name || p.short_name)

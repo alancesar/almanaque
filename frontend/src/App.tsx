@@ -17,6 +17,8 @@ import MatchPage from '@/pages/Match'
 import Teams from '@/pages/Teams'
 import TeamHistoryPage from '@/pages/TeamHistory'
 import TeamSeason from '@/pages/TeamSeason'
+import Players from '@/pages/Players'
+import PlayerPage from '@/pages/Player'
 import HeadToHeadPage from '@/pages/HeadToHead'
 
 const queryClient = new QueryClient({
@@ -44,6 +46,8 @@ export default function App() {
               <Route path="teams" element={<Teams />} />
               <Route path="teams/:teamId" element={<TeamHistoryPage />} />
               <Route path="teams/:teamId/head-to-head/:opponentId" element={<HeadToHeadPage />} />
+              <Route path="players" element={<Players />} />
+              <Route path="players/:playerId" element={<PlayerPage />} />
               <Route path="stadiums/:stadiumId" element={<Stadium />} />
               <Route path="matches/:matchId" element={<MatchPage />} />
             </Route>

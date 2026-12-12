@@ -1,5 +1,8 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import type {
+  AwardEntry,
+  Player,
+  PlayerProfile,
   CompetitionSummary,
   HeadToHead,
   KnockoutStage,
@@ -56,6 +59,13 @@ export const useTopCards = (id: number, enabled = true) =>
   useGet<TopCardEntry[]>(['top-cards', id], `/seasons/${id}/top-cards`, enabled)
 export const useTopSavers = (id: number, enabled = true) =>
   useGet<TopSaverEntry[]>(['top-savers', id], `/seasons/${id}/top-savers`, enabled)
+export const useSeasonAwards = (id: number) => useGet<AwardEntry[]>(['season-awards', id], `/seasons/${id}/awards`, id > 0)
+export const useAwards = () => useGet<AwardEntry[]>(['awards'], '/players/awards')
+export const usePlayerSearch = (query: string) => {
+  const q = query.trim()
+  return useGet<Player[]>(['player-search', q], `/players/search?q=${encodeURIComponent(q)}`, q.length >= 2)
+}
+export const usePlayer = (id: number) => useGet<PlayerProfile>(['player', id], `/players/${id}`, id > 0)
 export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings', id], `/seasons/${id}/standings`)
 export const useBracket = (id: number) => useGet<KnockoutStage[]>(['bracket', id], `/seasons/${id}/bracket`)
 export const useSeasonTeams = (id: number) => useGet<SeasonTeam[]>(['season-teams', id], `/seasons/${id}/teams`)
