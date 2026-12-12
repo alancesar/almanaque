@@ -4,6 +4,7 @@ package team
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 
 	"fifa-dataset/internal/handler"
@@ -34,6 +35,16 @@ type (
 		Execute(ctx context.Context, filter football.HeadToHeadFilter) (football.HeadToHead, error)
 	}
 
+	// SummaryLister is the usecase behind every team's record in a competition.
+	SummaryLister interface {
+		Execute(ctx context.Context, competitionID uint) ([]football.TeamSummary, error)
+	}
+
+	// HistoryGetter is the usecase behind a team's record edition by edition.
+	HistoryGetter interface {
+		Execute(ctx context.Context, teamID, competitionID uint) (football.TeamHistory, error)
+	}
+
 	// Handler serves the team endpoints.
 	Handler struct {
 		responder  *handler.Responder
@@ -41,17 +52,29 @@ type (
 		team       Getter
 		squad      SquadGetter
 		headToHead HeadToHeadGetter
+		summaries  SummaryLister
+		history    HistoryGetter
 	}
 )
 
 // NewHandler returns a Handler backed by the given usecases.
-func NewHandler(responder *handler.Responder, teams Lister, team Getter, squad SquadGetter, headToHead HeadToHeadGetter) *Handler {
+func NewHandler(
+	responder *handler.Responder,
+	teams Lister,
+	team Getter,
+	squad SquadGetter,
+	headToHead HeadToHeadGetter,
+	summaries SummaryLister,
+	history HistoryGetter,
+) *Handler {
 	return &Handler{
 		responder:  responder,
 		teams:      teams,
 		team:       team,
 		squad:      squad,
 		headToHead: headToHead,
+		summaries:  summaries,
+		history:    history,
 	}
 }
 
@@ -59,7 +82,9 @@ func NewHandler(responder *handler.Responder, teams Lister, team Getter, squad S
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
 	r.Get("/", h.List)
+	r.Get("/summaries", h.Summaries)
 	r.Get("/{teamID}", h.Get)
+	r.Get("/{teamID}/history", h.History)
 	r.Get("/{teamID}/seasons/{seasonID}/squad", h.Squad)
 	r.Get("/{teamID}/head-to-head/{opponentID}", h.HeadToHead)
 
@@ -77,6 +102,38 @@ func (h Handler) List(w http.ResponseWriter, r *http.Request) {
 
 	teams, err := h.teams.Execute(r.Context(), filter)
 	handler.RespondList(h.responder, w, r, teams, err)
+}
+
+// Summaries serves every team's record in the competition given by the
+// required competition_id query parameter.
+func (h Handler) Summaries(w http.ResponseWriter, r *http.Request) {
+	competitionID, err := requiredQueryUint(r, "competition_id")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	summaries, err := h.summaries.Execute(r.Context(), competitionID)
+	handler.RespondList(h.responder, w, r, summaries, err)
+}
+
+// History serves a team's record edition by edition in the competition given
+// by the required competition_id query parameter.
+func (h Handler) History(w http.ResponseWriter, r *http.Request) {
+	teamID, err := handler.URLUint(r, "teamID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	competitionID, err := requiredQueryUint(r, "competition_id")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	history, err := h.history.Execute(r.Context(), teamID, competitionID)
+	h.responder.Respond(w, r, history, err)
 }
 
 // Get serves a team record.
@@ -120,6 +177,19 @@ func (h Handler) HeadToHead(w http.ResponseWriter, r *http.Request) {
 
 	h2h, err := h.headToHead.Execute(r.Context(), filter)
 	h.responder.Respond(w, r, h2h, err)
+}
+
+func requiredQueryUint(r *http.Request, name string) (uint, error) {
+	value, err := handler.QueryUint(r, name)
+	if err != nil {
+		return 0, err
+	}
+
+	if value == nil {
+		return 0, fmt.Errorf("%w: %s is required", handler.ErrInvalidParam, name)
+	}
+
+	return *value, nil
 }
 
 func headToHeadFilterFromRequest(r *http.Request) (football.HeadToHeadFilter, error) {

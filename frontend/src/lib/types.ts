@@ -380,3 +380,31 @@ export type HeadToHead = {
   competitions: HeadToHeadCompetition[]
   top_scorers: HeadToHeadTopScorer[]
 }
+
+export type TeamRecord = {
+  played: number
+  won: number
+  drawn: number
+  lost: number
+  goals_for: number
+  goals_against: number
+  points: number
+}
+
+export type TeamSummary = Team &
+  TeamRecord & {
+    editions: number
+    titles: number
+    last_title_year: number
+  }
+
+export type TeamEdition = TeamRecord & {
+  season_id: number
+  year: number
+  hosts: Country[]
+  stage: string
+  champion: boolean
+  runner_up: boolean
+}
+
+export type TeamHistory = TeamSummary & { seasons: TeamEdition[] }

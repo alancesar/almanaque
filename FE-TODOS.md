@@ -371,8 +371,15 @@ Notes taken while browsing the running frontend, checked against the code:
 - [x] Nav "Edições": `/editions` lists every edition of every competition (newest first,
       grouped by competition) from `ListCompetitions` + `ListSeasons`; designed in Paper
       (desktop screen 13, mobile M4), `frontend/src/pages/Editions.tsx`
-- [ ] Nav "Times": every team that played a World Cup, broken down by edition with
-      W/D/L, points and goals
+- [x] Nav "Times": `/teams` lists every team that played a World Cup (filter by
+      confederation and name, sort by participations/titles/name) and `/teams/:id` breaks
+      the team down by edition (campaign, W/D/L, goals, points). Designed in Paper
+      (desktop 14 and 15, mobile M5 and M6). `GET /api/teams/summaries?competition_id=` and
+      `GET /api/teams/{id}/history?competition_id=` (`ListTeamSummaries`, `GetTeamHistory`
+      over `match`: a shootout win counts as a draw, points are 3/1/0, the campaign is the
+      furthest stage played). Women's/youth teams are out because the competition is
+      required. FIFA splits some teams in two (West Germany, Germany), so they show up
+      as separate rows
 - [ ] Nav "Jogadores": landing with historic players (top scorers per edition, and
       FIFA awards: Golden Ball, Golden Glove, Young Player; who won more than once),
       plus a player search screen. Needs an awards source (investigate FIFA)
