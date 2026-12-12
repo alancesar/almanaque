@@ -203,6 +203,25 @@ ALTER TABLE match
     ALTER COLUMN regular_score_away DROP NOT NULL, ALTER COLUMN regular_score_away DROP DEFAULT;
 ```
 
+## Upcoming Seasons
+
+FIFA publishes calendars before a season starts (Women's World Cup 2027,
+season `289120`): `MatchStatus 1`, null scores, null `Home`/`Away` for slots not
+decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
+`match` rows, with these rules:
+
+- `football.MatchTeam.TeamID == 0` means the side is undecided (`PlaceHolderHome/Away`
+  say which slot); the database stores NULL. Scores are NULL only for `ToBePlayed`.
+- `Backfill` loads only started seasons. `usecase.WithUpcoming(true)` (env
+  `INGEST_INCLUDE_UPCOMING=true` on `cmd/consumer`) also loads upcoming ones. It is
+  off by default and not enabled yet; enabling it also needs the `match` `ALTER`
+  above on existing databases.
+- `FetchMatches` publishes `MATCH_SAVED` only for matches that are neither
+  `ToBePlayed` nor `Live`; `FetchStandings` drops lines whose `IdTeam` is not numeric.
+- Reads: `?status=ToBePlayed` on `/api/seasons/{id}/matches`; match counts (competition
+  list, stadiums) count `Played` only; `SeasonSummary.upcoming` marks a season whose
+  `start_date` is in the future.
+
 ## Adding an Endpoint
 
 1. Check `docs/swagger_v1.json` for the shape, then **verify against the live API** —

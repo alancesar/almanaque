@@ -395,6 +395,22 @@ Notes taken while browsing the running frontend, checked against the code:
       wait for the secondary source item
 - [ ] ⌘K search: include teams and players (Pelé and Ronaldo return nothing) via a
       search endpoint
-- [ ] Load competitions with a defined schedule (e.g. Women's World Cup 2027):
-      fixtures table, head-to-head history and win probability for pool/"bolão"
-      use. Check what FIFA already publishes for 2027
+- [x] Load competitions with a defined schedule (e.g. Women's World Cup 2027,
+      season `289120`): ready, not yet enabled. FIFA already publishes all 64
+      matches (`MatchStatus 1`, null scores, null `Home`/`Away` in the knockout
+      and playoff slots, `PlaceHolderA/B`, standings with a non-numeric `IdTeam`
+      such as `"A4 - PO 1 (AUT/SLV)"`). No fixtures table: fixtures are `match`
+      rows with nullable team/score columns (see AGENTS.md for the `ALTER`).
+      `Backfill` skips upcoming seasons unless `INGEST_INCLUDE_UPCOMING=true`
+      (`usecase.WithUpcoming`); `MATCH_SAVED` is only published for matches that
+      are neither `ToBePlayed` nor `Live`; `GET /api/seasons/{id}/matches?status=ToBePlayed`
+      lists fixtures; counts only see played matches; `SeasonSummary.upcoming`
+      drives the "Em breve" badge and keeps "Mais recente" on the latest started
+      edition; the edition overview lists "Próximos jogos". Enabling it is a
+      separate step: set the flag on `cmd/consumer`, apply the `match` `ALTER`
+      to the database, re-run the producer for competition `103`, then check
+      `failed_event` is empty. Past editions render unchanged (all `Played`).
+- [ ] Pool ("bolão") support on top of the fixtures: head-to-head history already
+      exists (`ListHeadToHeadMatches`); win probability is still pending, as a new
+      read usecase over `ListTeamMatchResults` (win rate, goals, recency) with no
+      new schema; per-user guesses need their own entity and are out of scope
