@@ -244,3 +244,38 @@ func (p Postgres) SaveMatches(ctx context.Context, matches []football.Match) err
 				updated_at = CURRENT_TIMESTAMP`, rows)
 	})
 }
+
+// ListTeamMatchResults returns every played match of the competition once per
+// team that played it, with the stage and the score from that team's side.
+func (p Postgres) ListTeamMatchResults(ctx context.Context, competitionID uint) ([]football.TeamMatchResult, error) {
+	var rows []entity.TeamMatchResult
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT t.*, m.season_id, st.name AS stage_name, st."order" AS stage_order,
+			m.regular_score_home AS goals_for,
+			m.regular_score_away AS goals_against,
+			COALESCE(m.winner_id = m.home_team_id AND m.penalty_shootout_score_home IS NOT NULL, false) AS shootout_won
+		FROM match m
+		JOIN stage st ON st.stage_id = m.stage_id
+		JOIN team t ON t.team_id = m.home_team_id
+		WHERE m.competition_id = $1 AND m.match_status = $2
+		UNION ALL
+		SELECT t.*, m.season_id, st.name, st."order",
+			m.regular_score_away,
+			m.regular_score_home,
+			COALESCE(m.winner_id = m.away_team_id AND m.penalty_shootout_score_away IS NOT NULL, false)
+		FROM match m
+		JOIN stage st ON st.stage_id = m.stage_id
+		JOIN team t ON t.team_id = m.away_team_id
+		WHERE m.competition_id = $1 AND m.match_status = $2
+		ORDER BY season_id, stage_order`,
+		competitionID, football.MatchStatusPlayed.String()); err != nil {
+		return nil, err
+	}
+
+	results := make([]football.TeamMatchResult, len(rows))
+	for i, row := range rows {
+		results[i] = row.ToDomain()
+	}
+
+	return results, nil
+}

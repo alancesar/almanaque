@@ -110,6 +110,8 @@ func main() {
 			usecase.NewGetTeam(repository),
 			usecase.NewGetSquad(repository),
 			usecase.NewGetHeadToHead(repository),
+			usecase.NewListTeamSummaries(repository),
+			usecase.NewGetTeamHistory(repository),
 		).Routes(),
 	})
 

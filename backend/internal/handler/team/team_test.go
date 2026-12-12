@@ -27,7 +27,19 @@ type (
 	fakeHeadToHead struct {
 		filter football.HeadToHeadFilter
 	}
+
+	fakeSummaries struct{}
+
+	fakeHistory struct{}
 )
+
+func (fakeSummaries) Execute(context.Context, uint) ([]football.TeamSummary, error) {
+	return []football.TeamSummary{}, nil
+}
+
+func (fakeHistory) Execute(context.Context, uint, uint) (football.TeamHistory, error) {
+	return football.TeamHistory{}, nil
+}
 
 func (f *fakeLister) Execute(_ context.Context, filter football.TeamFilter) ([]football.Team, error) {
 	f.filter = filter
@@ -52,7 +64,7 @@ func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := team.NewHandler(responder, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}).Routes()
+	h := team.NewHandler(responder, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes()
 
 	tests := []struct {
 		target string
@@ -67,6 +79,11 @@ func TestHandler_Routes(t *testing.T) {
 		{"/1903518/seasons/255711/squad", http.StatusOK},
 		{"/43924/head-to-head/43922", http.StatusOK},
 		{"/43924/head-to-head/43922?limit=5&competition_id=17", http.StatusOK},
+		{"/summaries?competition_id=17", http.StatusOK},
+		{"/summaries", http.StatusBadRequest},
+		{"/summaries?competition_id=x", http.StatusBadRequest},
+		{"/43924/history?competition_id=17", http.StatusOK},
+		{"/43924/history", http.StatusBadRequest},
 		{"/x", http.StatusBadRequest},
 		{"/1903518/seasons/x/squad", http.StatusBadRequest},
 		{"/43924/head-to-head/x", http.StatusBadRequest},
@@ -94,7 +111,7 @@ func TestHandler_List_PassesFilter(t *testing.T) {
 	lister := &fakeLister{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	team.NewHandler(responder, lister, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}).Routes().
+	team.NewHandler(responder, lister, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes().
 		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?gender=1&type=0&age_type=7", nil))
 
 	if lister.filter.Gender == nil || *lister.filter.Gender != football.Male {
@@ -116,7 +133,7 @@ func TestHandler_Squad_PassesIDs(t *testing.T) {
 	squad := &fakeSquad{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	team.NewHandler(responder, &fakeLister{}, fakeGetter{}, squad, &fakeHeadToHead{}).Routes().
+	team.NewHandler(responder, &fakeLister{}, fakeGetter{}, squad, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes().
 		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/1903518/seasons/255711/squad", nil))
 
 	if squad.teamID != 1903518 || squad.seasonID != 255711 {
@@ -130,7 +147,7 @@ func TestHandler_HeadToHead_PassesFilter(t *testing.T) {
 	h2h := &fakeHeadToHead{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	team.NewHandler(responder, &fakeLister{}, fakeGetter{}, &fakeSquad{}, h2h).Routes().
+	team.NewHandler(responder, &fakeLister{}, fakeGetter{}, &fakeSquad{}, h2h, fakeSummaries{}, fakeHistory{}).Routes().
 		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/43924/head-to-head/43922?limit=5&competition_id=17", nil))
 
 	if h2h.filter.TeamAID != 43924 || h2h.filter.TeamBID != 43922 {

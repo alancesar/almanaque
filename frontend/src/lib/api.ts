@@ -15,6 +15,8 @@ import type {
   StadiumSummary,
   Squad,
   Team,
+  TeamHistory,
+  TeamSummary,
   TopAssistEntry,
   TopAttemptEntry,
   TopCardEntry,
@@ -82,6 +84,15 @@ export const useTeams = (filter?: { gender?: number; type?: number; ageType?: nu
     enabled,
   )
 }
+export const WORLD_CUP_ID = 17
+export const useTeamSummaries = (competitionId = WORLD_CUP_ID) =>
+  useGet<TeamSummary[]>(['team-summaries', competitionId], `/teams/summaries?competition_id=${competitionId}`)
+export const useTeamHistory = (teamId: number, competitionId = WORLD_CUP_ID) =>
+  useGet<TeamHistory>(
+    ['team-history', teamId, competitionId],
+    `/teams/${teamId}/history?competition_id=${competitionId}`,
+    teamId > 0,
+  )
 export const useSquad = (teamId: number, seasonId: number) =>
   useGet<Squad>(['squad', teamId, seasonId], `/teams/${teamId}/seasons/${seasonId}/squad`)
 export const useHeadToHead = (
