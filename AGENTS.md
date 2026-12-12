@@ -22,6 +22,7 @@ Paths in the table are relative to `backend/`.
 | `internal/database`      | Persistence. `Postgres` repository (sqlx); db entities in `internal/database/entity`.       |
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
+| `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`): path, download, existence. Filled by `cmd/stadium-images`, served by the stadium handler. |
 | `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |

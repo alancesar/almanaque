@@ -216,6 +216,76 @@ func (p Postgres) ListStadiumSummaries(ctx context.Context, seasonID uint) ([]fo
 	return stadiums, nil
 }
 
+// GetStadiumDetails returns a stadium with its curated metadata, city,
+// country, and the matches and attendance it drew across every season, plus
+// the seasons it hosted, oldest first. An unknown stadium returns an error
+// wrapping football.ErrRecordNotFound.
+func (p Postgres) GetStadiumDetails(ctx context.Context, stadiumID uint) (football.StadiumDetails, error) {
+	var row entity.StadiumSummary
+	if err := p.db.GetContext(ctx, &row, `
+		SELECT s.stadium_id, s.name, s.city_id,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			c.name AS city_name, co.country_code, co.name AS country_name,
+			count(m.match_id) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
+		FROM stadium s
+		LEFT JOIN match m ON m.stadium_id = s.stadium_id
+		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
+		LEFT JOIN city c ON c.city_id = s.city_id
+		LEFT JOIN country co ON co.country_code = c.country_code
+		WHERE s.stadium_id = $1
+		GROUP BY s.stadium_id, s.name, s.city_id,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			c.name, co.country_code, co.name`, stadiumID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return football.StadiumDetails{}, fmt.Errorf("%w: stadium_id %d", football.ErrRecordNotFound, stadiumID)
+		}
+
+		return football.StadiumDetails{}, err
+	}
+
+	var seasonRows []entity.StadiumSeason
+	if err := p.db.SelectContext(ctx, &seasonRows, `
+		SELECT se.season_id, se.competition_id, se.name, se.start_date,
+			count(*) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
+		FROM match m
+		JOIN season se ON se.season_id = m.season_id
+		WHERE m.stadium_id = $1
+		GROUP BY se.season_id, se.competition_id, se.name, se.start_date
+		ORDER BY se.start_date, se.season_id`, stadiumID); err != nil {
+		return football.StadiumDetails{}, err
+	}
+
+	seasons := make([]football.StadiumSeason, len(seasonRows))
+	for i, seasonRow := range seasonRows {
+		seasons[i] = seasonRow.ToDomain()
+	}
+
+	return football.StadiumDetails{StadiumSummary: row.ToDomain(), Seasons: seasons}, nil
+}
+
+// ListStadiumPhotoURLs returns the source photo URL of every stadium that has
+// one, by stadium ID.
+func (p Postgres) ListStadiumPhotoURLs(ctx context.Context) (map[uint]string, error) {
+	var rows []struct {
+		StadiumID uint   `db:"stadium_id"`
+		PhotoURL  string `db:"photo_url"`
+	}
+
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT stadium_id, photo_url
+		FROM stadium_metadata
+		WHERE photo_url IS NOT NULL AND photo_url <> ''`); err != nil {
+		return nil, err
+	}
+
+	urls := make(map[uint]string, len(rows))
+	for _, row := range rows {
+		urls[row.StadiumID] = row.PhotoURL
+	}
+
+	return urls, nil
+}
+
 // countriesByCode returns the stored countries among codes, by code. A code
 // with no country is absent from the result.
 func (p Postgres) countriesByCode(ctx context.Context, codes []string) (map[string]football.Country, error) {

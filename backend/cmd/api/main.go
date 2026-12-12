@@ -17,9 +17,11 @@ import (
 	"fifa-dataset/internal/handler/competition"
 	"fifa-dataset/internal/handler/match"
 	"fifa-dataset/internal/handler/season"
+	"fifa-dataset/internal/handler/stadium"
 	"fifa-dataset/internal/handler/team"
 	internallog "fifa-dataset/internal/log"
 	"fifa-dataset/internal/router"
+	"fifa-dataset/internal/stadiumphoto"
 	"fifa-dataset/pkg/usecase"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
@@ -46,6 +48,7 @@ func main() {
 	apiAddr := envOrDefault("API_ADDR", defaultAPIAddr)
 	lokiPushURL := envOrDefault("LOKI_PUSH_URL", defaultLokiPushURL)
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
+	stadiumImagesDir := envOrDefault("STADIUM_IMAGES_DIR", stadiumphoto.DefaultDir)
 
 	logger := internallog.New("api", lokiPushURL)
 
@@ -96,6 +99,7 @@ func main() {
 			Teams:       usecase.NewListTeams(repository),
 			Stadiums:    usecase.NewListStadiums(repository),
 		}).Routes(),
+		Stadiums: stadium.NewHandler(responder, usecase.NewGetStadium(repository), stadiumImagesDir).Routes(),
 		Matches: match.NewHandler(responder,
 			usecase.NewGetMatch(repository),
 			usecase.NewGetMatchDetails(repository),
