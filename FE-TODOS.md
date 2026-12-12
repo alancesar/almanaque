@@ -368,7 +368,9 @@ Notes taken while browsing the running frontend, checked against the code:
 
 ### New screens and features (manual review)
 
-- [ ] Nav "Edições": clickable page (data already exists)
+- [x] Nav "Edições": `/editions` lists every edition of every competition (newest first,
+      grouped by competition) from `ListCompetitions` + `ListSeasons`; designed in Paper
+      (desktop screen 13, mobile M4), `frontend/src/pages/Editions.tsx`
 - [ ] Nav "Times": every team that played a World Cup, broken down by edition with
       W/D/L, points and goals
 - [ ] Nav "Jogadores": landing with historic players (top scorers per edition, and

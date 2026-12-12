@@ -4,6 +4,7 @@ import { Layout } from '@/components/Layout'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import Home from '@/pages/Home'
 import Competition from '@/pages/Competition'
+import Editions from '@/pages/Editions'
 import SeasonOverview from '@/pages/SeasonOverview'
 import SeasonMatches from '@/pages/SeasonMatches'
 import SeasonGroups from '@/pages/SeasonGroups'
@@ -28,6 +29,7 @@ export default function App() {
           <Routes>
             <Route element={<Layout />}>
               <Route index element={<Home />} />
+              <Route path="editions" element={<Editions />} />
               <Route path="competitions/:competitionId" element={<Competition />} />
               <Route path="seasons/:seasonId" element={<SeasonOverview />} />
               <Route path="seasons/:seasonId/matches" element={<SeasonMatches />} />
