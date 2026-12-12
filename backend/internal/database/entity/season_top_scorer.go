@@ -6,11 +6,12 @@ type (
 	// SeasonTopScorer is the database row of the season top scorer table.
 	SeasonTopScorer struct {
 		SeasonPlayerRanking
-		Goals            uint `db:"goals"`
-		Assists          uint `db:"assists"`
-		PenaltyGoals     uint `db:"penalty_goals"`
-		Attempts         uint `db:"attempts"`
-		AttemptsOnTarget uint `db:"attempts_on_target"`
+		Goals            uint   `db:"goals"`
+		Assists          uint   `db:"assists"`
+		PenaltyGoals     uint   `db:"penalty_goals"`
+		Attempts         uint   `db:"attempts"`
+		AttemptsOnTarget uint   `db:"attempts_on_target"`
+		Source           string `db:"source"`
 	}
 )
 
@@ -23,6 +24,7 @@ func NewSeasonTopScorer(t football.TopScorer) SeasonTopScorer {
 		PenaltyGoals:        t.PenaltyGoals,
 		Attempts:            t.Attempts,
 		AttemptsOnTarget:    t.AttemptsOnTarget,
+		Source:              SourceFIFA,
 	}
 }
 
