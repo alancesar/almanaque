@@ -27,7 +27,7 @@ Paths in the table are relative to `backend/`.
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
-| `docs/`                  | Design docs and plans.                                                                      |
+| `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
 | `cmd/season-stats`       | `make season-stats [SEASON=<id>] [FORCE=1]`: recomputes `season_stats` and `season_top_scorer` from stored matches (use case `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 

@@ -1,27 +1,27 @@
-# Pipeline de Ingestão — Arquitetura, Cache Redis e Fluxos por Handler
+# Ingestion Pipeline — Architecture, Redis Cache and Per-Handler Flows
 
-Este documento descreve o fluxo macro do pipeline de ingestão (`admin/` → `cmd/api` → Redis Streams → `cmd/consumer`), o uso dos decorators de cache Redis (`CachedRepository` e `CachedClient`) com TTL de **30 minutos** (exclusivos da ingestão; `cmd/api` lê diretamente do PostgreSQL sem cache), e o fluxo detalhado dos handlers em `backend/cmd/consumer/main.go`.
+This document describes the macro flow of the ingestion pipeline (`admin/` → `cmd/api` → Redis Streams → `cmd/consumer`), the use of the Redis cache decorators (`CachedRepository` and `CachedClient`) with a **30-minute** TTL (exclusive to ingestion; `cmd/api` reads straight from PostgreSQL with no cache), and the detailed flow of the handlers in `backend/cmd/consumer/main.go`.
 
 ---
 
-## 1. Fluxo Macro do Pipeline
+## 1. Pipeline Macro Flow
 
-A ordem das streams espelha o grafo de chaves estrangeiras de `backend/migrations/01_schema.sql`, garantindo que entidades-pai sempre existam antes de seus filhos. Todos os handlers de `cmd/consumer` rodam sob os middlewares `FailedEventMiddleware` (estaciona em `failed_event` após esgotar retries) e `Retry` (5 tentativas com backoff exponencial de 1s a 30s).
+The order of the streams mirrors the foreign-key graph of `backend/migrations/01_schema.sql`, which guarantees that parent entities always exist before their children. Every `cmd/consumer` handler runs under the `FailedEventMiddleware` (parks the event in `failed_event` once retries are exhausted) and `Retry` (5 attempts with exponential backoff from 1s to 30s) middlewares.
 
 ```mermaid
 flowchart TD
     API["cmd/api (POST /api/admin/competitions/{id}/ingest)"] -->|"publish"| S0(("INGESTION_REQUESTED"))
 
-    subgraph Decorators["Decorators de Ingestão (internal/cache — TTL 30m, fail-open)"]
+    subgraph Decorators["Ingestion Decorators (internal/cache — TTL 30m, fail-open)"]
         CC["CachedClient"]
         CR["CachedRepository"]
     end
 
-    subgraph Infra["Infraestrutura"]
+    subgraph Infra["Infrastructure"]
         FIFA["FIFA Public API v3 (timeout 30s)"]
         REDIS[("Redis (Streams + Cache ingest:*)")]
         PG[("PostgreSQL (batch + TX)")]
-        DLQ["failed_event (após 5 retries)"]
+        DLQ["failed_event (after 5 retries)"]
     end
 
     subgraph Consumer["cmd/consumer (14 Consumer Groups)"]
@@ -44,7 +44,7 @@ flowchart TD
     end
 
     S0 --> H0
-    H0 -->|"publish (por season passada)"| S1(("SEASON_SAVED"))
+    H0 -->|"publish (per past season)"| S1(("SEASON_SAVED"))
     S1 --> H1
     H1 -->|"publish"| S2(("STAGES_FETCHED"))
     S2 --> H2
@@ -55,8 +55,8 @@ flowchart TD
     H4 -->|"publish"| S5(("SQUADS_FETCHED"))
     S5 --> H5
 
-    H5 -->|"publish (1 por season)"| S6(("MATCHES_FETCHED"))
-    H5 -->|"publish (1 por match)"| S7(("MATCH_SAVED"))
+    H5 -->|"publish (1 per season)"| S6(("MATCHES_FETCHED"))
+    H5 -->|"publish (1 per match)"| S7(("MATCH_SAVED"))
 
     S6 --> H6
     S6 --> H7
@@ -70,7 +70,7 @@ flowchart TD
 
     Consumer -.-> CC
     Consumer -.-> CR
-    Consumer -.->|"falha definitiva"| DLQ
+    Consumer -.->|"permanent failure"| DLQ
 
     CC -->|"read/write"| REDIS
     CC -->|"cache miss"| FIFA
@@ -80,28 +80,28 @@ flowchart TD
 
 ---
 
-## 2. Mapa de Chaves Redis (`internal/cache`, TTL = `30m`)
+## 2. Redis Key Map (`internal/cache`, TTL = `30m`)
 
-Todas as chaves usam o prefixo `ingest:` e degradação **fail-open** (falhas no Redis caem silenciosamente no PostgreSQL ou na API FIFA).
+Every key uses the `ingest:` prefix and **fail-open** degradation (Redis failures silently fall back to PostgreSQL or the FIFA API).
 
-| Decorator | Método(s) | Chave Redis | Estratégia |
+| Decorator | Method(s) | Redis key | Strategy |
 |---|---|---|---|
 | `CachedRepository` | `GetCompetitionByID` / `SaveCompetition` | `ingest:competition:{id}` | Read-through + write-through |
 | `CachedRepository` | `GetCityByID` / `SaveCity` | `ingest:city:{id}` | Read-through + write-through |
 | `CachedRepository` | `GetTeamByID` / `SaveTeam` | `ingest:team:{id}` | Read-through + write-through |
-| `CachedRepository` | `GetPlayerByID` / `SavePlayer` / `SavePlayers` | `ingest:player:{id}` | `Get`: read-through; `SavePlayers`: `MGet` filtra já cacheados → batch `INSERT` apenas dos ausentes → pipeline `Set` |
-| `CachedRepository` | `ListStagesBySeasonID` / `SaveStages` | `ingest:season_stages:{seasonID}` | `SaveStages` aquece o cache por season; `FetchStandings` lê direto do Redis |
-| `CachedRepository` | `HasMatchDetails` / `SaveMatchDetails` | `ingest:match_details:{matchID}` | Armazena `"1"` apenas para hits positivos (nunca cacheia `false`) |
-| `CachedClient` | `GetStatsByCompetitionID` | `ingest:fifa:stats:{competitionID}` | Reduz ~23 chamadas (1 no `Backfill` + 22+ no `FetchSeasonSummary`) para 1 |
-| `CachedClient` | `GetCountries` | `ingest:fifa:countries` | Read-through em re-runs do backfill |
-| `CachedClient` | `GetConfederations` | `ingest:fifa:confederations` | Read-through em re-runs do backfill |
-| `CachedClient` | `GetTeam` | `ingest:fifa:team:{teamID}` | Read-through auxiliar em chamadas diretas |
-| `CachedClient` | `GetCity` | `ingest:fifa:city:{cityID}` | Read-through auxiliar em chamadas diretas |
-| `CachedClient` | `GetMatchTimeline` | `ingest:fifa:timeline:{matchID}` | Evita re-fetch de ~1.000+ timelines durante a janela de ingestão |
+| `CachedRepository` | `GetPlayerByID` / `SavePlayer` / `SavePlayers` | `ingest:player:{id}` | `Get`: read-through; `SavePlayers`: `MGet` filters the already cached ones → batch `INSERT` of the missing ones only → pipelined `Set` |
+| `CachedRepository` | `ListStagesBySeasonID` / `SaveStages` | `ingest:season_stages:{seasonID}` | `SaveStages` warms the cache per season; `FetchStandings` reads straight from Redis |
+| `CachedRepository` | `HasMatchDetails` / `SaveMatchDetails` | `ingest:match_details:{matchID}` | Stores `"1"` for positive hits only (never caches `false`) |
+| `CachedClient` | `GetStatsByCompetitionID` | `ingest:fifa:stats:{competitionID}` | Cuts ~23 calls (1 in `Backfill` + 22+ in `FetchSeasonSummary`) down to 1 |
+| `CachedClient` | `GetCountries` | `ingest:fifa:countries` | Read-through on backfill re-runs |
+| `CachedClient` | `GetConfederations` | `ingest:fifa:confederations` | Read-through on backfill re-runs |
+| `CachedClient` | `GetTeam` | `ingest:fifa:team:{teamID}` | Auxiliary read-through for direct calls |
+| `CachedClient` | `GetCity` | `ingest:fifa:city:{cityID}` | Auxiliary read-through for direct calls |
+| `CachedClient` | `GetMatchTimeline` | `ingest:fifa:timeline:{matchID}` | Avoids re-fetching ~1,000+ timelines during the ingestion window |
 
 ---
 
-## 3. Fluxo Detalhado — `backfill_on_ingestion_requested` (`Backfill`)
+## 3. Detailed Flow — `backfill_on_ingestion_requested` (`Backfill`)
 
 ```mermaid
 sequenceDiagram
@@ -131,12 +131,12 @@ sequenceDiagram
     P->>CR: SaveConfederations(confederations)
     CR->>DB: TX + batch INSERT confederation ON CONFLICT DO NOTHING
 
-    Note over P: 2. FetchCompetition (DB/Cache antes da FIFA)
+    Note over P: 2. FetchCompetition (DB/Cache before FIFA)
     P->>CR: GetCompetitionByID(competitionID)
     CR->>R: GET ingest:competition:{id}
     alt Cache Miss
         CR->>DB: SELECT * FROM competition WHERE competition_id = $1
-        alt Encontrado no Postgres
+        alt Found in Postgres
             CR->>R: SET ingest:competition:{id} (30m)
         else ErrRecordNotFound
             P->>CC: GetCompetition(competitionID)
@@ -147,7 +147,7 @@ sequenceDiagram
         end
     end
 
-    Note over P: 3. Estatísticas da competição (aquece cache para FetchSeasonSummary)
+    Note over P: 3. Competition statistics (warms the cache for FetchSeasonSummary)
     P->>CC: GetStatsByCompetitionID(competitionID)
     CC->>R: GET ingest:fifa:stats:{competitionID}
     alt Cache Miss
@@ -155,19 +155,19 @@ sequenceDiagram
         CC->>R: SET ingest:fifa:stats:{competitionID} (30m)
     end
 
-    Note over P: 4. FetchSeason (para cada season com StartDate <= now)
-    loop Cada temporada passada
+    Note over P: 4. FetchSeason (for each season with StartDate <= now)
+    loop Each past season
         P->>CC: GetSeason(seasonID)
         CC->>F: GET /seasons/{seasonID}
         P->>CR: SaveSeason(season)
         CR->>DB: INSERT season ON CONFLICT DO NOTHING
-        P->>R: XADD SEASON_SAVED (payload completo inclui HostTeams)
+        P->>R: XADD SEASON_SAVED (full payload, includes HostTeams)
     end
 ```
 
 ---
 
-## 4. Fluxos Detalhados — Os 10 Handlers de `cmd/consumer`
+## 4. Detailed Flows — The 10 `cmd/consumer` Handlers
 
 ### Handler 1: `fetch_stages_on_season_saved`
 - **Stream**: `SEASON_SAVED` | **Consumer Group**: `fifa-dataset-stages` | **Usecase**: `FetchStages`
@@ -227,17 +227,17 @@ sequenceDiagram
     H->>CC: GetStadiumsBySeasonID(seasonID)
     CC->>F: GET /stadiums/season/{seasonID}
 
-    loop Cada cityID distinto e != 0
+    loop Each distinct cityID != 0
         H->>CR: GetCityByID(cityID)
         CR->>R: GET ingest:city:{cityID}
         alt Cache Miss
             CR->>DB: SELECT * FROM city WHERE city_id = $1
-            alt Encontrado no Postgres
+            alt Found in Postgres
                 CR->>R: SET ingest:city:{cityID} (30m)
             else ErrRecordNotFound
                 H->>CC: GetCity(cityID)
                 CC->>R: GET ingest:fifa:city:{cityID}
-                alt Cache Miss FIFA
+                alt FIFA Cache Miss
                     CC->>F: GET /cities/id/{cityID}
                     CC->>R: SET ingest:fifa:city:{cityID} (30m)
                 end
@@ -270,17 +270,17 @@ sequenceDiagram
     H->>CC: GetSquads(competitionID, seasonID)
     CC->>F: GET /teams/squads/all/{competitionID}/{seasonID}
 
-    loop Cada teamID distinto da season
+    loop Each distinct teamID of the season
         H->>CR: GetTeamByID(teamID)
         CR->>R: GET ingest:team:{teamID}
         alt Cache Miss
             CR->>DB: SELECT * FROM team WHERE team_id = $1
-            alt Encontrado no Postgres
+            alt Found in Postgres
                 CR->>R: SET ingest:team:{teamID} (30m)
             else ErrRecordNotFound
                 H->>CC: GetTeam(teamID)
                 CC->>R: GET ingest:fifa:team:{teamID}
-                alt Cache Miss FIFA
+                alt FIFA Cache Miss
                     CC->>F: GET /teams/{teamID}
                     CC->>R: SET ingest:fifa:team:{teamID} (30m)
                 end
@@ -291,11 +291,11 @@ sequenceDiagram
         end
     end
 
-    Note over H,CR: Jogadores únicos coletados em memória e filtrados via Redis MGet
+    Note over H,CR: Unique players are collected in memory and filtered through Redis MGet
     H->>CR: SavePlayers(uniquePlayers)
     CR->>R: MGET ingest:player:{id1} ... ingest:player:{idN}
-    alt Há jogadores ausentes no cache
-        CR->>DB: TX + batch INSERT player (apenas ausentes) ON CONFLICT DO NOTHING
+    alt Some players are missing from the cache
+        CR->>DB: TX + batch INSERT player (missing ones only) ON CONFLICT DO NOTHING
         CR->>R: PIPELINE SET ingest:player:{id} (30m)
     end
 
@@ -323,7 +323,7 @@ sequenceDiagram
     H->>CR: SaveMatches(matches)
     CR->>DB: TX + batch INSERT match ON CONFLICT (match_id) DO UPDATE
 
-    loop Cada partida salva
+    loop Each saved match
         H->>R: XADD MATCH_SAVED
     end
 
@@ -344,7 +344,7 @@ sequenceDiagram
     participant F as FIFA API
     participant DB as PostgreSQL
 
-    Note over H: Usa season.HostTeams já presente no payload do evento (0 GET /seasons)
+    Note over H: Uses the season.HostTeams already in the event payload (0 GET /seasons)
     H->>CR: SaveSeasonHostTeams(seasonID, season.HostTeams)
     CR->>DB: TX + batch INSERT season_host_team ON CONFLICT DO NOTHING
 
@@ -357,14 +357,14 @@ sequenceDiagram
 
     H->>CC: GetStatsByCompetitionID(competitionID)
     CC->>R: GET ingest:fifa:stats:{competitionID}
-    alt Cache Miss (normalmente HIT aquecido pelo Backfill)
+    alt Cache Miss (normally a HIT warmed by Backfill)
         CC->>F: GET /competitionstatistics/competition/{competitionID}
         CC->>R: SET ingest:fifa:stats:{competitionID} (30m)
     end
 
     H->>CR: SaveSeasonStats(seasonStats)
     CR->>DB: INSERT season_stats (source = 'fifa') ON CONFLICT (season_id) DO UPDATE<br/>WHERE season_stats.source <> 'derived' OR EXCLUDED.matches_played > 0
-    Note over DB: Linha 'derived' (ver seção 5) só é retomada pela FIFA quando ela envia matches_played > 0. Zeros da FIFA (edição em andamento) não sobrescrevem.
+    Note over DB: A 'derived' row (see section 5) is only taken back by FIFA when it sends matches_played > 0. Zeros from FIFA (running edition) do not overwrite it.
 ```
 
 ---
@@ -381,15 +381,15 @@ sequenceDiagram
     participant F as FIFA API
     participant DB as PostgreSQL
 
-    Note over H: Lê stages do cache/banco em vez de chamar GET /stages na FIFA
+    Note over H: Reads stages from the cache/database instead of calling GET /stages on FIFA
     H->>CR: ListStagesBySeasonID(seasonID)
     CR->>R: GET ingest:season_stages:{seasonID}
-    alt Cache Miss (normalmente HIT aquecido pelo FetchStages)
+    alt Cache Miss (normally a HIT warmed by FetchStages)
         CR->>DB: SELECT * FROM stage WHERE season_id = $1 ORDER BY "order", stage_id
         CR->>R: SET ingest:season_stages:{seasonID} (30m)
     end
 
-    loop Cada stage do tipo GroupStage ou League
+    loop Each stage of type GroupStage or League
         H->>CC: GetStandings(seasonID, stageID)
         CC->>F: GET /standings/season/{seasonID}/stage/{stageID}?count=500
         H->>CR: SaveStandings(standings)
@@ -412,10 +412,10 @@ sequenceDiagram
 
     H->>CC: GetTopScorers(seasonID)
     CC->>F: GET /topseasonplayerstatistics/season/{seasonID}/topscorers
-    Note over H: Filtra em memória apenas jogadores com Goals > 0
+    Note over H: Filters in memory, keeping only players with Goals > 0
     H->>CR: SaveTopScorers(scorers)
     CR->>DB: TX + batch INSERT season_top_scorer (source = 'fifa') ON CONFLICT (season_id, player_id) DO UPDATE<br/>WHERE season_top_scorer.source <> 'derived' OR EXCLUDED.matches_played > 0
-    Note over DB: Mesma regra de proteção de season_stats: uma linha 'derived' não é zerada pela FIFA. GoalsScoredOnPenalty null (2026) é gravado como 0 e preenchido depois pelo recálculo.
+    Note over DB: Same protection rule as season_stats: a 'derived' row is not zeroed by FIFA. A null GoalsScoredOnPenalty (2026) is stored as 0 and filled in later by the recompute.
 ```
 
 ---
@@ -435,18 +435,18 @@ sequenceDiagram
     H->>CR: HasMatchDetails(matchID)
     CR->>R: GET ingest:match_details:{matchID}
     alt Cache Hit ("1")
-        CR-->>H: true (0 queries Postgres, 0 GET FIFA)
+        CR-->>H: true (0 Postgres queries, 0 GET FIFA)
     else Cache Miss
         CR->>DB: SELECT EXISTS(SELECT 1 FROM match_player WHERE match_id = $1)
-        alt Existe no Postgres
+        alt Exists in Postgres
             CR->>R: SET ingest:match_details:{matchID} "1" (30m)
             CR-->>H: true (0 GET FIFA)
-        else Não existe (false não é cacheado)
+        else Does not exist (false is not cached)
             H->>CC: GetMatchDetails(matchID)
             CC->>F: GET /live/football/{matchID}
             H->>CR: SaveMatchDetails(details)
-            CR->>DB: TX única + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away)
-            Note over CR,DB: Rollback atômico em caso de erro — nunca deixa partida pela metade
+            CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away)
+            Note over CR,DB: Atomic rollback on error — never leaves a half-saved match
             CR->>R: SET ingest:match_details:{matchID} "1" (30m)
         end
     end
@@ -474,20 +474,20 @@ sequenceDiagram
     end
 
     H->>CR: SaveMatchTimeline(timeline)
-    alt Penalties ou Assists não vazios
-        CR->>DB: TX única + batch INSERT match_penalty e match_assist ON CONFLICT DO UPDATE
-    else Ambos vazios
-        Note over CR: Short-circuit (0 queries Postgres)
+    alt Penalties or Assists not empty
+        CR->>DB: single TX + batch INSERT match_penalty and match_assist ON CONFLICT DO UPDATE
+    else Both empty
+        Note over CR: Short-circuit (0 Postgres queries)
     end
 ```
 
 ---
 
-## 5. Recálculo de Estatísticas (`cmd/season-stats`)
+## 5. Statistics Recompute (`cmd/season-stats`)
 
-Fora do pipeline de streams: `make season-stats [SEASON=<id>] [FORCE=1]` roda o use case `RecomputeSeasonStats` (SQL em `internal/database/fact_season_aggregate.go`) e recalcula `season_stats` e `season_top_scorer` a partir das partidas já salvas. Serve para edições em andamento (2026), em que `/competitionstatistics` devolve zeros e `/topscorers` devolve `GoalsScoredOnPenalty: null`.
+Outside the stream pipeline: `make season-stats [SEASON=<id>] [FORCE=1]` runs the `RecomputeSeasonStats` use case (SQL in `internal/database/fact_season_aggregate.go`) and recomputes `season_stats` and `season_top_scorer` from the matches already saved. It exists for running editions (2026), where `/competitionstatistics` returns zeros and `/topscorers` returns `GoalsScoredOnPenalty: null`.
 
-As duas tabelas têm a coluna `source` (`fifa` | `derived`), que diferencia a origem de cada linha.
+Both tables have a `source` column (`fifa` | `derived`) that tells where each row came from.
 
 ```mermaid
 sequenceDiagram
@@ -495,39 +495,39 @@ sequenceDiagram
     participant UC as RecomputeSeasonStats
     participant DB as PostgreSQL
 
-    U->>UC: seasonID (ou todas), force
-    Note over UC,DB: Uma única transação por edição
-    UC->>DB: SELECT agregados de match, match_goal, match_assist,<br/>match_booking, match_player, match_substitution
+    U->>UC: seasonID (or all), force
+    Note over UC,DB: A single transaction per edition
+    UC->>DB: SELECT aggregates from match, match_goal, match_assist,<br/>match_booking, match_player, match_substitution
     UC->>DB: INSERT season_stats (source = 'derived') ON CONFLICT DO UPDATE<br/>WHERE force OR source = 'derived' OR matches_played = 0
     UC->>DB: INSERT season_top_scorer (source = 'derived') ON CONFLICT DO UPDATE<br/>WHERE force OR source = 'derived' OR matches_played = 0
     alt force = false
-        UC->>DB: UPDATE penalty_goals das linhas 'fifa' que vieram 0 (null da FIFA)
+        UC->>DB: UPDATE penalty_goals of the 'fifa' rows that came as 0 (FIFA null)
     end
-    alt linhas novas inseridas
-        UC->>DB: UPDATE rank (RANK() OVER gols DESC, assistências DESC, minutos ASC)
+    alt new rows inserted
+        UC->>DB: UPDATE rank (RANK() OVER goals DESC, assists DESC, minutes ASC)
     end
 ```
 
-### Quem escreve o quê
+### Who writes what
 
-| Cenário | Resultado |
+| Scenario | Result |
 |---------|-----------|
-| FIFA envia dados reais, linha ausente ou `fifa` | Grava/atualiza com `source = 'fifa'`. |
-| FIFA envia zeros, linha `derived` | Linha preservada. |
-| FIFA envia `matches_played > 0`, linha `derived` | FIFA retoma a linha (`source = 'fifa'`). |
-| `season-stats` sem `FORCE`, linha `fifa` com dados | Não toca (só preenche `penalty_goals` que a FIFA mandou nulo). |
-| `season-stats` sem `FORCE`, linha ausente, `derived` ou com `matches_played = 0` | Grava `derived`. |
-| `season-stats` com `FORCE=1` | Recalcula tudo o que é derivável e marca `derived`. |
+| FIFA sends real data, row missing or `fifa` | Writes/updates with `source = 'fifa'`. |
+| FIFA sends zeros, `derived` row | Row preserved. |
+| FIFA sends `matches_played > 0`, `derived` row | FIFA takes the row back (`source = 'fifa'`). |
+| `season-stats` without `FORCE`, `fifa` row with data | Does not touch it (only fills in the `penalty_goals` that FIFA sent as null). |
+| `season-stats` without `FORCE`, row missing, `derived` or with `matches_played = 0` | Writes `derived`. |
+| `season-stats` with `FORCE=1` | Recomputes everything derivable and marks it `derived`. |
 
-### Regras do cálculo
+### Calculation rules
 
-Validadas contra a Copa de 2022: com `FORCE=1`, o resultado reproduz os números da FIFA.
+Validated against the 2022 World Cup: with `FORCE=1`, the result reproduces FIFA's numbers.
 
-- Partida jogada: `match_status` = `Played`.
-- `regular_score_*` já inclui prorrogação e gols contra, e exclui as cobranças da disputa de pênaltis.
-- Cartões amarelos por partida somam `Yellow` + `DoubleYellow`; vermelhos só `Red`.
-- Público médio ignora partidas sem público informado.
-- Gols de artilheiro excluem gols contra e `PenaltyShootout`.
-- Aparições: titulares mais substitutos que entraram (de `match_substitution`, pois as escalações de 2026 não têm `field_status`).
-- Ranking: gols, assistências, menos minutos.
-- Não deriváveis (nunca tocados): `minutes_played`, `attempts`, `attempts_on_target`, `avg_total_attempts`, defesas de goleiro (FIFA sem dado em 2026).
+- Played match: `match_status` = `Played`.
+- `regular_score_*` already includes extra time and own goals, and excludes the penalty shootout kicks.
+- Yellow cards per match add `Yellow` + `DoubleYellow`; reds are `Red` only.
+- Average attendance ignores matches without reported attendance.
+- Top scorer goals exclude own goals and `PenaltyShootout`.
+- Appearances: starters plus substitutes who came on (from `match_substitution`, since 2026 lineups have no `field_status`).
+- Rank: goals, assists, fewer minutes.
+- Not derivable (never touched): `minutes_played`, `attempts`, `attempts_on_target`, `avg_total_attempts`, goalkeeper saves (FIFA has no data for 2026).
