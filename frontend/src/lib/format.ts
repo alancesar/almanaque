@@ -211,6 +211,18 @@ export function wall(iso: string): Date {
   return new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])
 }
 
+// A season's own dates are calendar days stored at midnight UTC (`end_date`), and the
+// API serializes them in the server's offset (2022-12-18T00:00Z arrives as
+// 2022-12-17T21:00-03:00). Reading the wall clock of that offset moves them to the
+// previous day, so read the UTC day instead.
+export function utcDay(iso: string): Date {
+  const d = new Date(iso)
+  return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())
+}
+
+export const fmtUtcDayMonth = (iso: string) => dayMonth.format(utcDay(iso)).replace('.', '').replace(' de ', ' ')
+export const utcYear = (iso: string) => utcDay(iso).getFullYear()
+
 export const fmtDayMonth = (iso: string) => dayMonth.format(wall(iso)).replace('.', '').replace(' de ', ' ')
 export const fmtDayMonthYear = (iso: string) => `${fmtDayMonth(iso)} ${wall(iso).getFullYear()}`
 export const fmtDateShort = (iso: string) =>

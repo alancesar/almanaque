@@ -2,7 +2,7 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import { Crumbs } from './Crumbs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCompetitions, useOverview, useSeasons } from '@/lib/api'
-import { competitionName, fmtDayMonth, regionName, seasonYear } from '@/lib/format'
+import { competitionName, fmtUtcDayMonth, regionName, seasonYear, utcYear } from '@/lib/format'
 import type { SeasonSummary } from '@/lib/types'
 
 export function editionTitle(s: SeasonSummary): string {
@@ -54,7 +54,7 @@ export function EditionHeader({ seasonId }: { seasonId: number }) {
         <div className="contents md:block">
           {season && (
             <p className="order-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:mb-2">
-              {competition && <span className="md:hidden">{competitionName(competition.name)} · </span>}{ordinal}ª edição<span className="hidden md:inline"> · {fmtDayMonth(season.start_date)} – {fmtDayMonth(season.end_date)} {seasonYear(season.end_date)}</span>
+              {competition && <span className="md:hidden">{competitionName(competition.name)} · </span>}{ordinal}ª edição<span className="hidden md:inline"> · {fmtUtcDayMonth(season.start_date)} – {fmtUtcDayMonth(season.end_date)} {utcYear(season.end_date)}</span>
             </p>
           )}
           <h1 className="font-display-title order-3 w-full text-[56px] leading-[56px] md:order-none md:w-auto md:text-[88px] md:leading-[88px]">{season ? editionTitle(season) : ' '}</h1>
