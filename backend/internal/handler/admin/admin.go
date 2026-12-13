@@ -60,6 +60,24 @@ type (
 		AllRequester AllSeasonStatsRequester
 	}
 
+	// StadiumPhotosLister is the usecase behind the photo state of a season's
+	// stadiums.
+	StadiumPhotosLister interface {
+		Execute(ctx context.Context, seasonID uint) (football.SeasonStadiumPhotos, error)
+	}
+
+	// StadiumPhotosRequester is the usecase that queues the download of a
+	// season's stadium photos, or of one stadium's when stadiumID is not zero.
+	StadiumPhotosRequester interface {
+		Execute(ctx context.Context, seasonID, stadiumID uint) (football.JobRun, error)
+	}
+
+	// StadiumPhotos groups the usecases behind the stadium photo endpoints.
+	StadiumPhotos struct {
+		Lister    StadiumPhotosLister
+		Requester StadiumPhotosRequester
+	}
+
 	// FeatureFlagLister is the usecase behind the feature flags listing.
 	FeatureFlagLister interface {
 		Execute(ctx context.Context) ([]football.FeatureFlag, error)
@@ -83,6 +101,7 @@ type (
 		requester    IngestionRequester
 		ingestion    IngestionGetter
 		stats        SeasonStats
+		photos       StadiumPhotos
 		flags        FeatureFlags
 	}
 )
@@ -94,6 +113,7 @@ func NewHandler(
 	requester IngestionRequester,
 	ingestion IngestionGetter,
 	stats SeasonStats,
+	photos StadiumPhotos,
 	flags FeatureFlags,
 ) *Handler {
 	return &Handler{
@@ -102,6 +122,7 @@ func NewHandler(
 		requester:    requester,
 		ingestion:    ingestion,
 		stats:        stats,
+		photos:       photos,
 		flags:        flags,
 	}
 }
@@ -115,6 +136,9 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/seasons/stats", h.ListSeasonStats)
 	r.Post("/seasons/stats/recompute", h.RecomputeAllSeasonStats)
 	r.Post("/seasons/{seasonID}/stats/recompute", h.RecomputeSeasonStats)
+	r.Get("/seasons/{seasonID}/stadium-photos", h.ListStadiumPhotos)
+	r.Post("/seasons/{seasonID}/stadium-photos/download", h.DownloadStadiumPhotos)
+	r.Post("/seasons/{seasonID}/stadium-photos/{stadiumID}/download", h.DownloadStadiumPhoto)
 	r.Get("/flags", h.ListFeatureFlags)
 	r.Put("/flags/{name}", h.SetFeatureFlag)
 
@@ -198,6 +222,56 @@ func (h Handler) RecomputeAllSeasonStats(w http.ResponseWriter, r *http.Request)
 	h.responder.RespondStatus(w, r, http.StatusAccepted, request, err)
 }
 
+// ListStadiumPhotos serves the stadiums of seasonID's matches with the state of
+// their photos and the last download run.
+func (h Handler) ListStadiumPhotos(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := h.seasonID(r)
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	photos, err := h.photos.Lister.Execute(r.Context(), seasonID)
+	h.responder.Respond(w, r, photos, err)
+}
+
+// DownloadStadiumPhotos queues the download of the photos seasonID's stadiums
+// are missing; any stadium photos run still active answers 409.
+func (h Handler) DownloadStadiumPhotos(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := h.seasonID(r)
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	run, err := h.photos.Requester.Execute(r.Context(), seasonID, 0)
+	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
+}
+
+// DownloadStadiumPhoto queues the download of one stadium's photo, retrying a
+// failed one; any stadium photos run still active answers 409.
+func (h Handler) DownloadStadiumPhoto(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := h.seasonID(r)
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	stadiumID, err := handler.URLUint(r, "stadiumID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	if stadiumID == 0 {
+		h.responder.Error(w, r, fmt.Errorf("%w: stadiumID must be greater than zero", handler.ErrInvalidParam))
+		return
+	}
+
+	run, err := h.photos.Requester.Execute(r.Context(), seasonID, stadiumID)
+	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
+}
+
 // ListFeatureFlags serves every feature flag with its state.
 func (h Handler) ListFeatureFlags(w http.ResponseWriter, r *http.Request) {
 	flags, err := h.flags.Lister.Execute(r.Context())
@@ -218,6 +292,19 @@ func (h Handler) SetFeatureFlag(w http.ResponseWriter, r *http.Request) {
 
 	flag, err := h.flags.Setter.Execute(r.Context(), chi.URLParam(r, "name"), *body.Enabled)
 	h.responder.Respond(w, r, flag, err)
+}
+
+func (Handler) seasonID(r *http.Request) (uint, error) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		return 0, err
+	}
+
+	if seasonID == 0 {
+		return 0, fmt.Errorf("%w: seasonID must be greater than zero", handler.ErrInvalidParam)
+	}
+
+	return seasonID, nil
 }
 
 func (Handler) competitionID(r *http.Request) (uint, error) {

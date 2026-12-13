@@ -22,7 +22,7 @@ Paths in the table are relative to `backend/`.
 | `internal/database`      | Persistence. `Postgres` repository (sqlx); db entities in `internal/database/entity`.       |
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
-| `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`): path, download, existence. Filled by `cmd/stadium-images`, served by the stadium handler. |
+| `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`): path, download, existence, and the `Store` the use cases get. Filled by the admin's photo download run (the worker), served by the stadium handler. |
 | `internal/featureflag`   | `feature_flag` table behind `Flags.Enabled(name)`, cached and refreshed every 15 s. Fails closed: a flag it never loaded is off. |
 | `internal/auth`          | Admin authentication: OIDC login against Pocket ID (`zitadel/oidc`), the session cookie and the `RequireAdmin` middleware. |
 | `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
@@ -30,7 +30,7 @@ Paths in the table are relative to `backend/`.
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
-| `admin/` (statistics, ingestion) | Admin pages: ingestion runs per competition (progress per edition/step) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
+| `admin/` (statistics, ingestion, photos) | Admin pages: ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the
@@ -246,6 +246,22 @@ seasons. The `run_id` and `season_id` travel in the message metadata (not in the
 envelopes); the `StepTracker` middleware records each attempt and `FailedEventMiddleware`
 marks a parked event's step `failed`; the run closes when no step is pending or
 running (`SettleIngestionRun`). Details in `backend/docs/ingestion-pipeline.md` §6.
+
+The stadium photos are a third job type (`job_type = 'stadium_photos'`, one `season_id`): the
+admin's Fotos tab lists the stadiums of an edition's matches (`match.stadium_id`) with the
+state of each photo, and queues `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` (the whole edition, or one
+stadium, which is downloaded again even when stored). The photo source's rate limit is global, so
+a partial unique index allows one active `stadium_photos` run in the whole system (`409` for
+another, whatever the season). The worker's `RunStadiumPhotosDownload` skips stored photos,
+pauses 1 s between downloads and retries once after 10 s on a 429. A download that fails does not
+fail the run: it is recorded on the stadium (`stadium_photo`: last attempt, error, attempts) and
+counted in the run's result (`downloaded`/`skipped`/`failed`); only a database or context error
+fails the run. The disk is the source of truth for "stored": a photo is stored when its file
+exists in `STADIUM_IMAGES_DIR`, and `stadium_photo` only records attempts, so a file deleted by
+hand reads as pending again. The API and the worker must see the same `STADIUM_IMAGES_DIR`. A
+database created before this needs the idempotent block between the `admin_job_run:start` and
+`admin_job_run:end` markers (it also widens the job type check) and the one between
+`stadium_photo:start` and `stadium_photo:end`, applied with `psql`.
 
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable

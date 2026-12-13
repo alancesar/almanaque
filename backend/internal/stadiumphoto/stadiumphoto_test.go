@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"fifa-dataset/internal/stadiumphoto"
+	"fifa-dataset/pkg/football"
 )
 
 func TestDownload(t *testing.T) {
@@ -68,5 +69,37 @@ func TestDownload(t *testing.T) {
 				t.Errorf("dir holds %d files after a failure, want none", len(entries))
 			}
 		})
+	}
+}
+
+func TestStore(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("png bytes"))
+	}))
+	defer server.Close()
+
+	store := stadiumphoto.NewStore(t.TempDir(), server.Client())
+
+	if store.Exists(3) {
+		t.Fatal("Exists before download = true, want false")
+	}
+
+	if err := store.Download(t.Context(), 3, server.URL); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	if !store.Exists(3) {
+		t.Error("Exists after download = false, want true")
+	}
+}
+
+func TestErrRateLimited_isTheDomainError(t *testing.T) {
+	t.Parallel()
+
+	if !errors.Is(stadiumphoto.ErrRateLimited, football.ErrRateLimited) {
+		t.Error("stadiumphoto.ErrRateLimited is not football.ErrRateLimited")
 	}
 }

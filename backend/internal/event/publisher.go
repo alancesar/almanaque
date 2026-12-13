@@ -57,6 +57,20 @@ func (p Publisher) PublishSeasonStatsRecomputeRequested(ctx context.Context, run
 	}, nil)
 }
 
+// PublishStadiumPhotosDownloadRequested publishes the command that downloads
+// the photos of a season's stadiums, or of stadiumID alone when it is not zero,
+// reporting on run runID.
+func (p Publisher) PublishStadiumPhotosDownloadRequested(ctx context.Context, runID, seasonID, stadiumID uint) error {
+	return p.publish(ctx, domainevent.StadiumPhotosDownloadRequested, domainevent.StadiumPhotosDownload{
+		Type: domainevent.StadiumPhotosDownloadRequested,
+		Payload: domainevent.StadiumPhotosDownloadRun{
+			RunID:     runID,
+			SeasonID:  seasonID,
+			StadiumID: stadiumID,
+		},
+	}, nil)
+}
+
 // PublishMatchSaved publishes the match-saved event for match.
 func (p Publisher) PublishMatchSaved(ctx context.Context, match football.Match) error {
 	return p.publish(ctx, domainevent.MatchSaved, domainevent.Match{

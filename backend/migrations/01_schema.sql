@@ -692,8 +692,9 @@ ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
 -- holds what the job reported, as JSON shaped by the job type. A run is
 -- 'queued' when the API enqueues it, 'running' once the worker picks it up and
 -- ends 'succeeded' or 'failed'. The partial unique indexes allow one active run
--- per season for 'season_stats' and one per competition for 'ingestion', so two
--- clicks never overlap. An 'ingestion' run has no season and its competition may
+-- per season for 'season_stats', one per competition for 'ingestion' and a single
+-- one overall for 'stadium_photos' (the photo source's rate limit is global), so
+-- two clicks never overlap. An 'ingestion' run has no season and its competition may
 -- not be stored yet, so competition_id carries no foreign key.
 --
 -- admin_job_step holds the progress of an ingestion run: one row per season and
@@ -702,7 +703,7 @@ ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
 -- if any step failed, else 'succeeded'.
 --
 -- The block is idempotent: on a database created before it (or before the
--- 'ingestion' job type), apply it with psql (the lines between the two markers).
+-- 'ingestion' and 'stadium_photos' job types), apply it with psql (the lines between the two markers).
 -- admin_job_run:start
 CREATE TABLE IF NOT EXISTS admin_job_run (
     run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -723,13 +724,16 @@ ALTER TABLE admin_job_run ALTER COLUMN season_id DROP NOT NULL;
 ALTER TABLE admin_job_run DROP CONSTRAINT IF EXISTS admin_job_run_job_type_check;
 ALTER TABLE admin_job_run ADD CONSTRAINT admin_job_run_job_type_check CHECK (
     (job_type = 'season_stats' AND season_id IS NOT NULL)
-    OR (job_type = 'ingestion' AND competition_id IS NOT NULL));
+    OR (job_type = 'ingestion' AND competition_id IS NOT NULL)
+    OR (job_type = 'stadium_photos' AND season_id IS NOT NULL));
 
 DROP INDEX IF EXISTS uq_admin_job_run_active;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_season ON admin_job_run (season_id)
     WHERE job_type = 'season_stats' AND status IN ('queued', 'running');
 CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_competition ON admin_job_run (competition_id)
     WHERE job_type = 'ingestion' AND status IN ('queued', 'running');
+CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_stadium_photos ON admin_job_run ((true))
+    WHERE job_type = 'stadium_photos' AND status IN ('queued', 'running');
 CREATE INDEX IF NOT EXISTS idx_admin_job_run_last ON admin_job_run (season_id, job_type, requested_at DESC);
 CREATE INDEX IF NOT EXISTS idx_admin_job_run_last_competition ON admin_job_run (competition_id, requested_at DESC)
     WHERE job_type = 'ingestion';
@@ -745,6 +749,24 @@ CREATE TABLE IF NOT EXISTS admin_job_step (
     PRIMARY KEY (run_id, season_id, step)
 );
 -- admin_job_run:end
+
+-- stadium_photo records the download attempts of a stadium's photo (the file
+-- itself lives on disk, in STADIUM_IMAGES_DIR, and is what says a photo is
+-- stored: a row here never does). status is the outcome of the last attempt;
+-- attempts counts them; photo_updated_at is when a download last succeeded.
+--
+-- The block is idempotent: on a database created before it, apply it with psql
+-- (the lines between the two markers).
+-- stadium_photo:start
+CREATE TABLE IF NOT EXISTS stadium_photo (
+    stadium_id bigint PRIMARY KEY REFERENCES stadium (stadium_id),
+    status text NOT NULL CHECK (status IN ('stored', 'failed')),
+    last_error text NOT NULL DEFAULT '',
+    attempts integer NOT NULL DEFAULT 0,
+    last_attempt_at timestamp with time zone NOT NULL DEFAULT now(),
+    photo_updated_at timestamp with time zone
+);
+-- stadium_photo:end
 
 -- feature_flag holds the switches the admin page turns on and off; the API reads
 -- them (cached, refreshed every few seconds) to decide what it shows. A flag the
