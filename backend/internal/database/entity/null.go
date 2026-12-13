@@ -16,6 +16,14 @@ func nullUintPtr(v *uint) sql.NullInt64 {
 	return sql.NullInt64{Int64: toInt64(*v), Valid: true}
 }
 
+func nullIntPtr(v *int) sql.NullInt64 {
+	if v == nil {
+		return sql.NullInt64{}
+	}
+
+	return sql.NullInt64{Int64: int64(*v), Valid: true}
+}
+
 func uintPtr(v sql.NullInt64) *uint {
 	if !v.Valid {
 		return nil
