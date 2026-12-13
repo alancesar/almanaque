@@ -13,6 +13,12 @@ server {
     resolver ${DNS_RESOLVER} valid=10s;
     set $api_upstream ${API_UPSTREAM};
 
+    # The admin API is not part of the public site. The API checks the login
+    # itself; this keeps the path from being reachable here at all.
+    location /api/admin/ {
+        return 404;
+    }
+
     # Same-origin API, mirroring the Vite dev proxy.
     location /api/ {
         proxy_pass $api_upstream;
