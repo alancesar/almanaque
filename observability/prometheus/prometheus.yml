@@ -1,4 +1,0 @@
-# Metrics are pushed (OTLP -> otel-collector -> remote write), so there is
-# nothing to scrape here.
-global:
-  scrape_interval: 15s

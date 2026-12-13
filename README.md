@@ -73,7 +73,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 | [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`) and the ingestion pipeline architecture (`ingestion-pipeline.md`: flows, Redis cache, per-handler diagrams). |
 | [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
 | [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions, trigger ingestion, and recompute each edition's statistics (with the history of the runs). |
-| [observability](observability) | Server-side stack (`observability/compose.yml`: OTel Collector, Prometheus, Loki, Grafana behind Traefik) with pre-provisioned Grafana datasources and dashboards. |
+| [observability](observability) | Pre-provisioned Grafana datasources and dashboards for the server-side stack (OTel Collector, Prometheus, Loki, Grafana behind Traefik, whose compose file and configs live only on the server). |
 | [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis, Unleash). |
 | [Makefile](Makefile) | Task runner to start the full stack (`make up`), manage Docker/DB, and run tests, linters, and builds across `backend/`, `frontend/`, and `admin/`. |
 | [AGENTS.md](AGENTS.md) | Architecture conventions, lint standards, and contributor guidelines. |
@@ -237,7 +237,7 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 Telemetry is **opt-in** and runs on a server, not locally. The apps export logs (`slog`) and metrics (the worker's Prometheus registry, bridged) over **OTLP/HTTP** with basic auth to the OpenTelemetry Collector (`https://otel.alancesar.org`), which routes metrics to **Prometheus** (`prometheus.alancesar.org`) and logs to **Loki** (`loki.alancesar.org`); **Grafana** (`grafana.alancesar.org`) reads from both. Without credentials nothing is exported and the apps only log to stdout.
 
 - Enable it by setting `OTEL_EXPORTER_OTLP_ENDPOINT` plus `OTEL_USER`/`OTEL_PASSWORD` (or `OTEL_EXPORTER_OTLP_HEADERS`); see [.env.example](.env.example). Code: `backend/internal/telemetry`.
-- The server stack lives in [observability/compose.yml](observability/compose.yml) (secrets in `observability/.env`, see its `.env.example`); it expects the external Docker network `proxy_network` and Traefik.
+- The server stack (OTel Collector, Prometheus, Loki, Grafana) and its configs live only on the server, not in this repo; it expects the external Docker network `proxy_network` and Traefik. Only `observability/grafana` (provisioning) is versioned here.
 - Metrics come from `cmd/worker`: Watermill router metrics, Redis stream/consumer-group lag (`internal/metrics/stream_collector.go`) and parked-event counts (`internal/metrics/parked_events.go`). `:2112/metrics` is still exposed for local debugging.
 - Grafana auto-provisions the Prometheus and Loki datasources alongside 10 dashboards in [observability/grafana/provisioning/dashboards/json/](observability/grafana/provisioning/dashboards/json/):
   - `almanaque.json` (pipeline overview)
