@@ -38,7 +38,7 @@ function FinalCard({ final, seasonId, championId }: { final: MatchEntry; seasonI
     </div>
   )
   return (
-    <div className="rounded-lg bg-foreground p-5 text-white md:p-10">
+    <div className="rounded-lg bg-ink p-5 text-white md:p-10">
       <div className="mb-6 flex items-center justify-between text-sm text-nav-muted md:mb-8">
         <span className="flex items-center gap-3">
           <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">{isDerivedFinal(final) ? 'Decisão' : 'Final'}</span>

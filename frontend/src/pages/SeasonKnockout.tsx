@@ -81,7 +81,7 @@ export default function SeasonKnockout() {
               <div key={roundStages[i]?.stage_id ?? i} className={`flex w-[284px] shrink-0 flex-col gap-4 ${isFinal ? 'justify-center gap-8' : 'justify-around'}`}>
                 {isFinal && final ? (
                   <>
-                    <Link to={`/matches/${final.match_id}`} className="block w-[284px] rounded-lg bg-foreground p-4 text-white">
+                    <Link to={`/matches/${final.match_id}`} className="block w-[284px] rounded-lg bg-ink p-4 text-white">
                       <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-accent">Final · {final.stadium.name}</p>
                       {(['home', 'away'] as const).map((side) => (
                         <div key={side} className="flex items-center gap-2 py-1.5">

@@ -109,7 +109,7 @@ export default function Home() {
               <Link
                 key={c.competition_id}
                 to={`/competitions/${c.competition_id}`}
-                className={`flex min-h-[252px] flex-col justify-between gap-6 rounded-lg bg-foreground p-8 text-white ${singleWithPlaceholder ? 'flex-[2]' : ''}`}
+                className={`flex min-h-[252px] flex-col justify-between gap-6 rounded-lg bg-ink p-8 text-white ${singleWithPlaceholder ? 'flex-[2]' : ''}`}
               >
                 <div>
                   {meta && <p className="text-xs font-semibold uppercase tracking-wide text-accent">{meta}</p>}
@@ -131,7 +131,7 @@ export default function Home() {
             placeholders.map((p) => (
               <div
                 key={p.competition_id}
-                className={`flex h-[252px] flex-col justify-between rounded-lg border border-dashed border-[#cfcfcf] p-8 ${singleWithPlaceholder ? 'flex-1' : ''}`}
+                className={`flex h-[252px] flex-col justify-between rounded-lg border border-dashed border-muted-foreground/40 p-8 ${singleWithPlaceholder ? 'flex-1' : ''}`}
               >
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {competitionMeta(p.gender, p.age_type)}

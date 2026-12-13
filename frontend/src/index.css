@@ -27,6 +27,7 @@
   --border: #e4e4e4;
   --input: #e4e4e4;
   --ring: #ffd60a;
+  --ink: #0e0f11;
   --nav-muted: #a0a3aa;
   --nav-search: #1c1d21;
   --nav-border: #2a2c30;
@@ -50,6 +51,9 @@
   --success: #34c38f;
   --border: #2a2c30;
   --input: #2a2c30;
+  --ink: #17181b;
+  --draw: #6f7279;
+  color-scheme: dark;
 }
 
 @theme inline {
@@ -73,6 +77,7 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
+  --color-ink: var(--ink);
   --color-nav-muted: var(--nav-muted);
   --color-nav-search: var(--nav-search);
   --color-nav-border: var(--nav-border);

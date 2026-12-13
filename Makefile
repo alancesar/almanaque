@@ -14,7 +14,7 @@ DB_NAME ?= fifa
 
 .PHONY: help up dev start down reset \
 	docker-up docker-down docker-reset docker-ps docker-logs db-wait db-wait-postgres db-psql redis-cli \
-	backend api consumer stadium-images season-stats frontend admin \
+	backend api worker stadium-images season-stats frontend admin \
 	install install-backend install-frontend install-admin \
 	build build-backend build-frontend build-admin \
 	test test-all \
@@ -30,7 +30,7 @@ help: ## Exibe esta ajuda com os comandos e URLs do projeto
 	@printf "  %-18s %s\n" "Frontend:"   "http://localhost:5173"
 	@printf "  %-18s %s\n" "Admin:"      "http://localhost:5174"
 	@printf "  %-18s %s\n" "API:"        "http://localhost:8080  (/healthz, /api/*)"
-	@printf "  %-18s %s\n" "Consumer:"   "http://localhost:2112/metrics"
+	@printf "  %-18s %s\n" "Worker:"     "http://localhost:2112/metrics"
 	@printf "  %-18s %s\n" "Grafana:"    "http://localhost:3000  (admin / admin)"
 	@printf "  %-18s %s\n" "Prometheus:" "http://localhost:9090"
 	@printf "  %-18s %s\n" "Loki:"       "http://localhost:3100"
@@ -38,12 +38,12 @@ help: ## Exibe esta ajuda com os comandos e URLs do projeto
 
 ##@ Stack Completa
 
-up: docker-up $(FRONTEND_DIR)/node_modules $(ADMIN_DIR)/node_modules ## Sobe Docker e inicia backend (api + consumer), frontend e admin
+up: docker-up $(FRONTEND_DIR)/node_modules $(ADMIN_DIR)/node_modules ## Sobe Docker e inicia backend (api + worker), frontend e admin
 	@printf "\n==> Projeto iniciado! Pressione Ctrl+C para encerrar os servicos da aplicacao.\n"
 	@printf "    Frontend:   http://localhost:5173\n"
 	@printf "    Admin:      http://localhost:5174\n"
 	@printf "    API:        http://localhost:8080\n"
-	@printf "    Consumer:   http://localhost:2112/metrics\n"
+	@printf "    Worker:     http://localhost:2112/metrics\n"
 	@printf "    Grafana:    http://localhost:3000  (admin / admin)\n"
 	@printf "    Prometheus: http://localhost:9090\n\n"
 	@pids=""; \
@@ -66,7 +66,7 @@ up: docker-up $(FRONTEND_DIR)/node_modules $(ADMIN_DIR)/node_modules ## Sobe Doc
 	}; \
 	trap cleanup INT TERM; \
 	( (cd $(BACKEND_DIR) && $(GO) run ./cmd/api) 2>&1 | awk '{print "[api]      " $$0; fflush()}' ) & pids="$$pids $$!"; \
-	( (cd $(BACKEND_DIR) && $(GO) run ./cmd/consumer) 2>&1 | awk '{print "[consumer] " $$0; fflush()}' ) & pids="$$pids $$!"; \
+	( (cd $(BACKEND_DIR) && $(GO) run ./cmd/worker) 2>&1 | awk '{print "[worker]   " $$0; fflush()}' ) & pids="$$pids $$!"; \
 	( (cd $(FRONTEND_DIR) && $(NPM) run dev) 2>&1 | awk '{print "[frontend] " $$0; fflush()}' ) & pids="$$pids $$!"; \
 	( (cd $(ADMIN_DIR) && $(NPM) run dev) 2>&1 | awk '{print "[admin]    " $$0; fflush()}' ) & pids="$$pids $$!"; \
 	wait 2>/dev/null || true
@@ -132,10 +132,10 @@ redis-cli: ## Abre terminal redis-cli no container Redis
 
 ##@ Servicos Individuais
 
-backend: docker-up ## Sobe Docker e inicia API (:8080) e Consumer (:2112) juntos
+backend: docker-up ## Sobe Docker e inicia API (:8080) e Worker (:2112) juntos
 	@printf "\n==> Backend iniciado! Pressione Ctrl+C para encerrar.\n"
 	@printf "    API:      http://localhost:8080\n"
-	@printf "    Consumer: http://localhost:2112/metrics\n\n"
+	@printf "    Worker:   http://localhost:2112/metrics\n\n"
 	@pids=""; \
 	kill_tree() { \
 		local pid=$$1; \
@@ -155,14 +155,14 @@ backend: docker-up ## Sobe Docker e inicia API (:8080) e Consumer (:2112) juntos
 	}; \
 	trap cleanup INT TERM; \
 	( (cd $(BACKEND_DIR) && $(GO) run ./cmd/api) 2>&1 | awk '{print "[api]      " $$0; fflush()}' ) & pids="$$pids $$!"; \
-	( (cd $(BACKEND_DIR) && $(GO) run ./cmd/consumer) 2>&1 | awk '{print "[consumer] " $$0; fflush()}' ) & pids="$$pids $$!"; \
+	( (cd $(BACKEND_DIR) && $(GO) run ./cmd/worker) 2>&1 | awk '{print "[worker]   " $$0; fflush()}' ) & pids="$$pids $$!"; \
 	wait 2>/dev/null || true
 
 api: ## Inicia apenas a HTTP API Go (:8080)
 	cd $(BACKEND_DIR) && $(GO) run ./cmd/api
 
-consumer: ## Inicia apenas o consumer de ingestao Go (:2112/metrics)
-	cd $(BACKEND_DIR) && $(GO) run ./cmd/consumer
+worker: ## Inicia apenas o worker de ingestao Go (:2112/metrics)
+	cd $(BACKEND_DIR) && $(GO) run ./cmd/worker
 
 stadium-images: docker-up ## Baixa as fotos dos estadios para backend/data/stadiums (servidas pela API)
 	cd $(BACKEND_DIR) && $(GO) run ./cmd/stadium-images

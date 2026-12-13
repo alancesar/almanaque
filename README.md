@@ -12,7 +12,7 @@ The project is split into an asynchronous ingestion pipeline, a read-only HTTP A
 
 ```mermaid
 flowchart LR
-    FIFA["FIFA Public API\n(api.fifa.com/api/v3)"] --> CONS["Consumer\n(backend/cmd/consumer)"]
+    FIFA["FIFA Public API\n(api.fifa.com/api/v3)"] --> CONS["Worker\n(backend/cmd/worker)"]
     FIFA --> API
     SEC["Secondary Sources\n(openfootball/worldcup,\nWikidata, Wikimedia)"] -. "curated SQL seed" .-> DB
 
@@ -43,7 +43,7 @@ flowchart LR
 
 ### Event-Driven Ingestion Pipeline
 
-`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/consumer` runs **14 consumer groups** whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
+`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **14 consumer groups** whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
 
 0. `INGESTION_REQUESTED` → `Backfill` (countries, confederations, competition, seasons → `SEASON_SAVED`)
 1. `SEASON_SAVED` → `FetchStages` (`STAGES_FETCHED`)
@@ -62,7 +62,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 
 | Path | Description |
 |------|-------------|
-| [backend/cmd/consumer](backend/cmd/consumer) | Runs the Watermill/Redis Streams ingestion pipeline (14 consumer groups, starting from `INGESTION_REQUESTED`) and exposes Prometheus metrics on `:2112/metrics`. |
+| [backend/cmd/worker](backend/cmd/worker) | Runs the Watermill/Redis Streams ingestion pipeline (14 consumer groups, starting from `INGESTION_REQUESTED`) and exposes Prometheus metrics on `:2112/metrics`. |
 | [backend/cmd/api](backend/cmd/api) | HTTP/JSON API serving `/api/*`, `/api/admin/*`, and `/healthz` on `:8080`. |
 | [backend/cmd/season-stats](backend/cmd/season-stats) | One-off job (`make season-stats`) that recomputes `season_stats` and `season_top_scorer` from stored matches, marking them `source = 'derived'`. |
 | [backend/cmd/layout](backend/cmd/layout) | Custom static analyzer verifying code structure and entity layout conventions. |
@@ -91,7 +91,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 
 ### Quick Start (`Makefile`)
 
-Start the entire local stack (Docker services, PostgreSQL/Redis readiness check, `cmd/api`, `cmd/consumer`, `frontend/`, and `admin/`) with a single command from the repository root:
+Start the entire local stack (Docker services, PostgreSQL/Redis readiness check, `cmd/api`, `cmd/worker`, `frontend/`, and `admin/`) with a single command from the repository root:
 
 ```bash
 make up        # aliases: make dev, make start
@@ -100,7 +100,7 @@ make up        # aliases: make dev, make start
 Other common targets (run `make help` for the full list):
 
 ```bash
-make backend   # Docker + API (:8080) + consumer (:2112)
+make backend   # Docker + API (:8080) + worker (:2112)
 make down      # Stop Docker containers
 make reset     # Stop containers and wipe volumes (re-runs DB migrations on next boot)
 make db-psql   # Open a psql shell in the Postgres container
@@ -122,19 +122,19 @@ Services started by [compose.yml](compose.yml):
 |---------|------|-------|
 | PostgreSQL 17 | `5432` | User `fifa`, password `fifa`, database `fifa` |
 | Redis 7.4 | `6379` | Redis Streams broker for Watermill |
-| Prometheus | `9090` | Scrapes consumer metrics from `host.docker.internal:2112` |
+| Prometheus | `9090` | Scrapes worker metrics from `host.docker.internal:2112` |
 | Grafana | `3000` | Login `admin` / `admin`; datasources and 7 dashboards pre-provisioned |
-| Loki | `3100` | Receives structured `slog` logs from consumer and API |
+| Loki | `3100` | Receives structured `slog` logs from worker and API |
 
 ### 2. Ingest Data
 
 Postgres initializes the schema and `stadium_metadata` automatically on first boot from [backend/migrations](backend/migrations) via `/docker-entrypoint-initdb.d/`.
 
-Start the consumer daemon (listens on `INGESTION_REQUESTED` and all downstream pipeline streams):
+Start the worker daemon (listens on `INGESTION_REQUESTED` and all downstream pipeline streams):
 
 ```bash
 cd backend
-go run ./cmd/consumer
+go run ./cmd/worker
 ```
 
 ### 3. Run the HTTP API
@@ -154,7 +154,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/consumer`.
+Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`.
 
 ### 5. Run the Frontend
 
@@ -176,7 +176,7 @@ All resource routes are mounted under `/api` and return JSON:
 |--------|----------|-------------|
 | `GET` | `/healthz` | Health check (`200 OK`). |
 | `GET` | `/api/admin/competitions` | Lists available FIFA field-football competitions from the FIFA API annotated with local ingestion status. |
-| `POST` | `/api/admin/competitions/{competitionID}/ingest` | Enqueues an `INGESTION_REQUESTED` command for `cmd/consumer` (`202 Accepted`). |
+| `POST` | `/api/admin/competitions/{competitionID}/ingest` | Enqueues an `INGESTION_REQUESTED` command for `cmd/worker` (`202 Accepted`). |
 | `GET` | `/api/competitions` | Lists competitions with edition, match, and goal counts (excluding shootout kicks). |
 | `GET` | `/api/competitions/{competitionID}/seasons` | Lists editions of a competition (newest first) with champion and host countries. |
 | `GET` | `/api/seasons/{seasonID}/overview` | Edition metadata, stored FIFA competition statistics, total attendance, and ordered stages. |
@@ -235,8 +235,8 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 
 ## Observability
 
-- **Prometheus** (`http://localhost:9090`) scrapes `cmd/consumer` on `:2112/metrics`, collecting Watermill router metrics, custom Redis stream/consumer-group lag metrics (`internal/metrics/stream_collector.go`), and parked-event counts (`internal/metrics/parked_events.go`).
-- **Loki** (`http://localhost:3100`) ingests JSON logs pushed by `internal/log` from `consumer` and `api`.
+- **Prometheus** (`http://localhost:9090`) scrapes `cmd/worker` on `:2112/metrics`, collecting Watermill router metrics, custom Redis stream/consumer-group lag metrics (`internal/metrics/stream_collector.go`), and parked-event counts (`internal/metrics/parked_events.go`).
+- **Loki** (`http://localhost:3100`) ingests JSON logs pushed by `internal/log` from `worker` and `api`.
 - **Grafana** (`http://localhost:3000`, `admin` / `admin`) auto-provisions Prometheus and Loki datasources alongside 7 dashboards in [observability/grafana/provisioning/dashboards/json/](observability/grafana/provisioning/dashboards/json/):
   - `fifa-dataset.json` (pipeline overview)
   - 6 per-stream queue dashboards (`SEASON_SAVED`, `STAGES_FETCHED`, `GROUPS_FETCHED`, `STADIUMS_FETCHED`, `SQUADS_FETCHED`, `MATCH_SAVED`)

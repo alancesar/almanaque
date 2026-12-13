@@ -17,7 +17,7 @@ const (
 )
 
 type (
-	// IngestionClient is the FIFA API surface used by cmd/consumer.
+	// IngestionClient is the FIFA API surface used by cmd/worker.
 	// *fifa.Client satisfies it directly.
 	IngestionClient interface {
 		GetCountries(ctx context.Context) ([]football.Country, error)

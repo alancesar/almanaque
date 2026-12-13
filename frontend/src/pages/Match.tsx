@@ -238,7 +238,7 @@ function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names:
               >
                 <span
                   className={`flex size-7 items-center justify-center rounded-full border text-xs font-bold ${
-                    side === 'home' ? 'border-foreground bg-foreground text-white' : 'border-foreground bg-white text-foreground'
+                    side === 'home' ? 'border-foreground bg-ink text-white' : 'border-foreground bg-white text-foreground'
                   } ${p.captain ? 'ring-2 ring-accent ring-offset-1' : ''}`}
                   title={p.captain ? 'Capitão' : undefined}
                 >
@@ -309,7 +309,7 @@ export default function MatchPage() {
 
   return (
     <main className="pb-16">
-      <section className="bg-foreground text-white">
+      <section className="bg-ink text-white">
         <div className="page-x pb-6 md:pb-8">
           <div className="flex items-center justify-between gap-3 pt-4 md:pt-2">
             <Crumbs

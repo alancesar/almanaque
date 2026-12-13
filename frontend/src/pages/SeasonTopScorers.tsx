@@ -73,7 +73,7 @@ function Podium({ items }: { items: RankingRow[] }) {
   return (
     <div className="grid grid-cols-3 gap-4">
       {items.map((s) => (
-        <div key={s.player_id} className="flex flex-col gap-3 rounded-lg bg-foreground p-6 text-white">
+        <div key={s.player_id} className="flex flex-col gap-3 rounded-lg bg-ink p-6 text-white">
           <div className="flex items-center justify-between">
             <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">{s.rank}º</span>
             <Flag code={s.team.country_code} />
