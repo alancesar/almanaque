@@ -2,11 +2,13 @@ import { useState } from 'react'
 
 import { cn } from '@/lib/utils'
 import { CompetitionsPage } from '@/pages/CompetitionsPage'
+import { FeatureFlagsPage } from '@/pages/FeatureFlagsPage'
 import { SeasonStatsPage } from '@/pages/SeasonStatsPage'
 
 const TABS = [
   { id: 'competitions', label: 'Competições' },
   { id: 'stats', label: 'Estatísticas' },
+  { id: 'flags', label: 'Flags' },
 ] as const
 
 type TabId = (typeof TABS)[number]['id']
@@ -37,7 +39,9 @@ export function App() {
         </div>
       </nav>
 
-      {tab === 'competitions' ? <CompetitionsPage /> : <SeasonStatsPage />}
+      {tab === 'competitions' && <CompetitionsPage />}
+      {tab === 'stats' && <SeasonStatsPage />}
+      {tab === 'flags' && <FeatureFlagsPage />}
     </>
   )
 }
