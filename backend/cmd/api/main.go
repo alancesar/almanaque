@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"fifa-dataset/internal/auth"
 	"fifa-dataset/internal/bootstrap"
 	eventadapter "fifa-dataset/internal/event"
 	"fifa-dataset/internal/featureflag"
@@ -61,6 +62,11 @@ func main() {
 		logger.Warn("telemetry disabled", "error", telemErr)
 	}
 
+	adminAuth, err := auth.NewService(auth.ConfigFromEnv(os.Getenv), logger)
+	if err != nil {
+		internallog.Fatal(logger, "configure admin auth", err)
+	}
+
 	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
 	if err != nil {
 		internallog.Fatal(logger, "initialize dependencies", err)
@@ -107,6 +113,8 @@ func main() {
 				Setter: usecase.NewSetFeatureFlag(flags),
 			},
 		).Routes(),
+		AdminAuth:  adminAuth.Routes(),
+		AdminGuard: adminAuth.RequireAdmin,
 		Competitions: competition.NewHandler(responder,
 			usecase.NewListCompetitions(repository),
 			usecase.NewListSeasons(repository, visibility),

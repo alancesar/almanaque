@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
+import { getMe, logout, type Me } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { CompetitionsPage } from '@/pages/CompetitionsPage'
 import { FeatureFlagsPage } from '@/pages/FeatureFlagsPage'
@@ -15,6 +16,48 @@ type TabId = (typeof TABS)[number]['id']
 
 export function App() {
   const [tab, setTab] = useState<TabId>('competitions')
+  const [me, setMe] = useState<Me | null>(null)
+  const [error, setError] = useState('')
+  const [loggedOut, setLoggedOut] = useState(false)
+
+  useEffect(() => {
+    // A missing session never resolves: the api client sends the browser to the login.
+    getMe()
+      .then(setMe)
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Erro ao carregar a sessão'))
+  }, [])
+
+  async function handleLogout() {
+    try {
+      await logout()
+      setLoggedOut(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erro ao sair')
+    }
+  }
+
+  if (loggedOut) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-10 text-sm">
+        <p className="mb-4">Sessão encerrada.</p>
+        <a className="font-medium underline" href="/api/admin/auth/login">
+          Entrar de novo
+        </a>
+      </main>
+    )
+  }
+
+  if (error) {
+    return (
+      <main className="mx-auto max-w-6xl px-6 py-10 text-sm text-destructive" role="alert">
+        {error}
+      </main>
+    )
+  }
+
+  if (!me) {
+    return <main className="mx-auto max-w-6xl px-6 py-10 text-sm text-muted-foreground">Carregando…</main>
+  }
 
   return (
     <>
@@ -36,6 +79,12 @@ export function App() {
               {item.label}
             </button>
           ))}
+          <div className="ml-auto flex items-center gap-3 text-sm text-muted-foreground">
+            <span>{me.email}</span>
+            <button type="button" onClick={handleLogout} className="font-medium hover:text-foreground">
+              Sair
+            </button>
+          </div>
         </div>
       </nav>
 

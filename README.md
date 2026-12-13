@@ -142,6 +142,8 @@ go run ./cmd/api
 
 The API listens on `http://localhost:8080` (`/healthz`, `/api/*`, and `/api/admin/*`).
 
+`/api/admin/*` requires a login (see [Admin authentication](#admin-authentication)). The API refuses to start without the `OIDC_*` and `SESSION_SECRET` variables, unless `ADMIN_AUTH_DISABLED=true`, the bypass for local development. `make api` and `make up` turn it on by default; a plain `go run ./cmd/api` needs it exported.
+
 ### 4. Run the Admin UI (Trigger Ingestion)
 
 ```bash
@@ -161,6 +163,32 @@ npm run dev
 ```
 
 Vite serves the app locally (default `http://localhost:5173`) and proxies `/api` requests to `http://localhost:8080`.
+
+---
+
+## Admin authentication
+
+`/api/admin/*` is open only to members of one Pocket ID group. The API itself runs the OIDC login (authorization code + PKCE, confidential client) and keeps the session in a signed, encrypted, `HttpOnly` cookie, so the rule holds on every path that reaches the API; the public frontend's nginx also answers `404` for `/api/admin/`. The public routes and `/healthz` stay open.
+
+| Variable | Purpose |
+|----------|---------|
+| `OIDC_ISSUER` | Pocket ID's URL. |
+| `OIDC_CLIENT_ID`, `OIDC_CLIENT_SECRET` | The client registered in Pocket ID. |
+| `OIDC_REDIRECT_URL` | `https://<admin host>/api/admin/auth/callback`; an `https` URL makes the cookies `Secure`. |
+| `OIDC_ADMIN_GROUP` | The group allowed in (the `groups` claim of the ID token). |
+| `SESSION_SECRET` | At least 32 characters; derives the cookie signing and encryption keys. |
+| `ADMIN_AUTH_DISABLED` | `true` skips the whole check. Local development only; off unless set. |
+
+In Pocket ID, create an OIDC client with the callback above and, on its **Access** tab, choose "Selected user groups" with only the admin group. The sessions last 8 hours (no refresh token); writes (`POST`, `PUT`, ...) need the `X-Admin-Request` header, which `admin/` sends. The API does not contact Pocket ID at startup, only at the first login.
+
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| `GET` | `/api/admin/auth/login` | Redirects to Pocket ID. |
+| `GET` | `/api/admin/auth/callback` | Finishes the login, opens the session and redirects to `/` (`403` outside the group). |
+| `POST` | `/api/admin/auth/logout` | Ends the session (`204`). |
+| `GET` | `/api/admin/auth/me` | `{email, name}` of the session; `401` without one. |
+
+Without a session, every other `/api/admin/*` route answers `401` (`403` outside the group, or on a write without the header).
 
 ---
 
