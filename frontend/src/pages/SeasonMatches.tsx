@@ -31,20 +31,55 @@ function FilterSelect({ label, value, onChange, options }: { label: string; valu
 const pct = (v: number) => Math.round(v * 100)
 
 // Chances of home win, draw and away win for a fixture, as a three-part bar.
-function ProbabilityBar({ p }: { p: MatchProbability }) {
+// Compact (numbers only) in the desktop row, labelled in the mobile card.
+function ProbabilityBar({ p, m }: { p: MatchProbability; m?: MatchEntry }) {
   const label = `Casa ${pct(p.home)}%, empate ${pct(p.draw)}%, fora ${pct(p.away)}%`
+  const labelled = m !== undefined
   return (
-    <span className="mx-auto mt-1 block w-24" role="img" aria-label={label} title={label}>
+    <span className={`block ${labelled ? 'w-full' : 'mx-auto mt-1 w-24'}`} role="img" aria-label={label} title={label}>
       <span className="flex h-1.5 overflow-hidden rounded-full">
         <span className="bg-foreground" style={{ width: `${p.home * 100}%` }} />
         <span className="bg-muted-foreground/40" style={{ width: `${p.draw * 100}%` }} />
         <span className="bg-foreground/50" style={{ width: `${p.away * 100}%` }} />
       </span>
-      <span className="mt-0.5 flex justify-between text-[10px] leading-none text-muted-foreground">
-        <span>{pct(p.home)}</span>
-        <span>{pct(p.draw)}</span>
-        <span>{pct(p.away)}</span>
+      <span className={`flex justify-between text-muted-foreground ${labelled ? 'mt-1 text-xs' : 'mt-0.5 text-[10px] leading-none'}`}>
+        <span>{labelled ? `${teamName(m.home)} ${pct(p.home)}%` : pct(p.home)}</span>
+        <span>{labelled ? `Empate ${pct(p.draw)}%` : pct(p.draw)}</span>
+        <span>{labelled ? `${teamName(m.away)} ${pct(p.away)}%` : pct(p.away)}</span>
       </span>
+    </span>
+  )
+}
+
+// Stacked card used below the md breakpoint, where the desktop grid does not fit.
+function MatchCard({ m, probability }: { m: MatchEntry; probability?: MatchProbability }) {
+  const w = winnerOf(m)
+  const upcoming = isUpcoming(m)
+  const pen = m.penalty_shootout_score
+  const cls = (id: number) => (w === null || w === id ? 'font-semibold' : 'text-muted-foreground')
+  return (
+    <span className="flex flex-col gap-3 py-4 text-sm">
+      <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{fmtWeekday(m.local_date)} · {fmtTime(m.local_date)}</span>
+        <Badge variant="secondary">{m.group ? groupName(m.group.name) : stageShort(m.stage)}</Badge>
+      </span>
+      <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-base">
+        <span className={`flex min-w-0 items-center gap-2 ${cls(m.home_team.team_id)}`}>
+          <Flag code={m.home.country_code} /> <span className="break-words">{sideLabel(m, 'home')}</span>
+        </span>
+        <span className="text-center">
+          {upcoming ? (
+            <span className="text-sm text-muted-foreground">Agendado</span>
+          ) : (
+            <span className="font-display text-2xl font-extrabold">{m.regular_score.home} – {m.regular_score.away}</span>
+          )}
+          {pen && <span className="block text-xs leading-none text-muted-foreground">pên. {pen.home}–{pen.away}</span>}
+        </span>
+        <span className={`flex min-w-0 items-center justify-end gap-2 text-right ${cls(m.away_team.team_id)}`}>
+          <span className="break-words">{sideLabel(m, 'away')}</span> <Flag code={m.away.country_code} />
+        </span>
+      </span>
+      {upcoming && probability && <ProbabilityBar p={probability} m={m} />}
     </span>
   )
 }
@@ -55,31 +90,31 @@ export function MatchRow({ m, probability }: { m: MatchEntry; probability?: Matc
   const pen = m.penalty_shootout_score
   const cls = (id: number) => (w === null || w === id ? 'font-semibold' : 'text-muted-foreground')
   return (
-    <Link
-      to={`/matches/${m.match_id}`}
-      className="grid h-14 grid-cols-[56px_252px_112px_252px_132px_1fr_24px] items-center gap-0 border-b border-border text-sm hover:bg-muted/50"
-    >
-      <span className="text-muted-foreground">{fmtTime(m.local_date)}</span>
-      <span className={`flex items-center justify-end gap-2 ${cls(m.home_team.team_id)}`}>
-        {sideLabel(m, 'home')} <Flag code={m.home.country_code} />
+    <Link to={`/matches/${m.match_id}`} className="block border-b border-border hover:bg-muted/50">
+      <span className="md:hidden"><MatchCard m={m} probability={probability} /></span>
+      <span className="hidden h-14 grid-cols-[56px_252px_112px_252px_132px_1fr_24px] items-center gap-0 text-sm md:grid">
+        <span className="text-muted-foreground">{fmtTime(m.local_date)}</span>
+        <span className={`flex items-center justify-end gap-2 ${cls(m.home_team.team_id)}`}>
+          {sideLabel(m, 'home')} <Flag code={m.home.country_code} />
+        </span>
+        <span className="text-center">
+          {upcoming ? (
+            <>
+              <span className="text-sm text-muted-foreground">Agendado</span>
+              {probability && <ProbabilityBar p={probability} />}
+            </>
+          ) : (
+            <span className="font-display text-2xl font-extrabold">{m.regular_score.home} – {m.regular_score.away}</span>
+          )}
+          {pen && <span className="block text-xs leading-none text-muted-foreground">pên. {pen.home}–{pen.away}</span>}
+        </span>
+        <span className={`flex items-center gap-2 ${cls(m.away_team.team_id)}`}>
+          <Flag code={m.away.country_code} /> {sideLabel(m, 'away')}
+        </span>
+        <span className="pl-4"><Badge variant="secondary">{m.group ? groupName(m.group.name) : stageShort(m.stage)}</Badge></span>
+        <span className="truncate text-muted-foreground">{m.stadium.name}</span>
+        <span className="text-right text-muted-foreground">→</span>
       </span>
-      <span className="text-center">
-        {upcoming ? (
-          <>
-            <span className="text-sm text-muted-foreground">Agendado</span>
-            {probability && <ProbabilityBar p={probability} />}
-          </>
-        ) : (
-          <span className="font-display text-2xl font-extrabold">{m.regular_score.home} – {m.regular_score.away}</span>
-        )}
-        {pen && <span className="block text-xs leading-none text-muted-foreground">pên. {pen.home}–{pen.away}</span>}
-      </span>
-      <span className={`flex items-center gap-2 ${cls(m.away_team.team_id)}`}>
-        <Flag code={m.away.country_code} /> {sideLabel(m, 'away')}
-      </span>
-      <span className="pl-4"><Badge variant="secondary">{m.group ? groupName(m.group.name) : stageShort(m.stage)}</Badge></span>
-      <span className="truncate text-muted-foreground">{m.stadium.name}</span>
-      <span className="text-right text-muted-foreground">→</span>
     </Link>
   )
 }
