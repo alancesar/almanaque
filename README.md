@@ -214,7 +214,7 @@ The web explorer ([frontend/](frontend/)) is built with React 19, React Router, 
 | `/seasons/:seasonId/stadiums` | **10 Edição › Estádios** — Venues with match counts, attendance, occupancy, capacity, opening year, coordinates, and photos |
 | `/seasons/:seasonId/top-scorers` | **11 Edição › Artilharia** — Podium and full scoring table |
 
-UI design specs are maintained in Paper. Frontend notes and the data map are in issue #59; pending work (player photos/ages and coaches, pool) is tracked as issues (#52, #53, #55, #58).
+UI design specs are maintained in Paper.
 
 ---
 
@@ -292,7 +292,7 @@ This dataset combines official public match data with curated open datasets to f
 | **Fjelstul World Cup Database** | https://github.com/jfjelstul/worldcup | Cross-reference used to recover the 8 missing incoming substitute players in 1970–1990 matches ([historical_missing_substitution_incoming_players.sql](backend/migrations/historical_missing_substitution_incoming_players.sql)). |
 | **FlagCDN** | https://flagcdn.com | Country and national-team flag imagery rendered in the frontend. |
 | **OpenStreetMap** | https://www.openstreetmap.org | External map links generated from stadium latitude/longitude coordinates in the frontend. |
-| **Paper** | https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E | UI design tokens and desktop/mobile screen specifications (data map and API findings in issue #59). |
+| **Paper** | https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E | UI design tokens and desktop/mobile screen specifications. |
 
 > **Note on FIFA API quirks handled by this project:**
 > - Penalty shootout kicks are returned inside `Goals` with `Period = PenaltyShootout` and are filtered out of regular scores, match timelines, and top-scorer totals.

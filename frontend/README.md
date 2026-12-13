@@ -1,6 +1,6 @@
 # Frontend
 
-React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR. Design: Paper file linked in the root README; data map and API quirks in issue #59.
+React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR. Design: Paper file linked in the root README.
 
 ```
 npm install
