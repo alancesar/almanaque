@@ -4,13 +4,13 @@ import { EditionHeader, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useTopAssists, useTopAttempts, useTopCards, useTopSavers, useTopScorers } from '@/lib/api'
+import { usePlayerRankings, useTopAssists, useTopAttempts, useTopCards, useTopSavers, useTopScorers } from '@/lib/api'
 import { fmtDec, fmtInt, teamName } from '@/lib/format'
-import type { Player, Team } from '@/lib/types'
+import type { Player, PlayerStatMetric, PlayerStatRanking, Team } from '@/lib/types'
 
 const ALL = 'all'
 
-type Criterion = 'goals' | 'assists' | 'attempts' | 'cards' | 'saves'
+type Criterion = 'goals' | 'assists' | 'attempts' | 'cards' | 'saves' | PlayerStatMetric
 
 type RankingRow = {
   player_id: number
@@ -18,10 +18,24 @@ type RankingRow = {
   rank: number
   player: Player
   team: Team
-  primary: number
+  primary: string | number
   podiumSub: string
   cols: (string | number)[]
 }
+
+// Rankings built from the fdh-api statistics. A tab only shows when the
+// edition has data for it: XG does not exist before 2026, for instance.
+const FDH_CRITERIA: { key: PlayerStatMetric; label: string; title: string; primaryHeader: string; unit: string; decimals: number }[] = [
+  { key: 'xg', label: 'xG', title: 'Gols esperados (xG)', primaryHeader: 'xG', unit: '', decimals: 1 },
+  { key: 'pressures', label: 'Pressão', title: 'Pressões defensivas', primaryHeader: 'Pressões', unit: '', decimals: 0 },
+  { key: 'clean-sheets', label: 'Jogos sem sofrer gol', title: 'Jogos sem sofrer gol', primaryHeader: 'Jogos', unit: '', decimals: 0 },
+  { key: 'top-speed', label: 'Velocidade', title: 'Velocidade máxima', primaryHeader: 'km/h', unit: 'km/h', decimals: 1 },
+  { key: 'distance', label: 'Distância', title: 'Distância percorrida', primaryHeader: 'km', unit: 'km', decimals: 1 },
+]
+
+const FDH_KEYS = FDH_CRITERIA.map((c) => c.key)
+
+const isFdh = (c: Criterion): c is PlayerStatMetric => (FDH_KEYS as string[]).includes(c)
 
 const CRITERIA: { key: Criterion; label: string; title: string; headers: string[]; primaryHeader: string; gridCols: string }[] = [
   {
@@ -64,10 +78,34 @@ const CRITERIA: { key: Criterion; label: string; title: string; headers: string[
     primaryHeader: 'Defesas',
     gridCols: 'grid grid-cols-[32px_1fr_64px_64px_80px_80px] items-center gap-2',
   },
+  ...FDH_CRITERIA.map((c) => ({
+    key: c.key as Criterion,
+    label: c.label,
+    title: c.title,
+    headers: ['Jogos', 'Min.', 'Por 90'],
+    primaryHeader: c.primaryHeader,
+    gridCols: 'grid grid-cols-[32px_1fr_64px_64px_64px_72px] items-center gap-2',
+  })),
 ]
 
 const playerName = (p: Player) => p.short_name || p.name
 const fmtMin = (n: number) => (n > 0 ? fmtInt(n) : '—')
+
+function fdhRows(criterion: PlayerStatMetric, ranking?: PlayerStatRanking): RankingRow[] {
+  const config = FDH_CRITERIA.find((c) => c.key === criterion)
+  if (!config || !ranking) return []
+
+  return ranking.entries.map((e) => ({
+    player_id: e.player.player_id,
+    team_id: e.team.team_id,
+    rank: e.rank,
+    player: e.player,
+    team: e.team,
+    primary: fmtDec(e.value, config.decimals),
+    podiumSub: `${config.unit ? `${config.unit} · ` : ''}${e.matches_played} jogos`,
+    cols: [e.matches_played, fmtMin(e.minutes_played), e.per_90 === undefined ? '—' : fmtDec(e.per_90, 2)],
+  }))
+}
 
 function Podium({ items }: { items: RankingRow[] }) {
   return (
@@ -103,6 +141,9 @@ export default function SeasonTopScorers() {
   const attempts = useTopAttempts(seasonId, criterion === 'attempts')
   const cards = useTopCards(seasonId, criterion === 'cards')
   const savers = useTopSavers(seasonId, criterion === 'saves')
+  const fdh = usePlayerRankings(seasonId, FDH_KEYS)
+  const fdhRankings = new Map<PlayerStatMetric, PlayerStatRanking | undefined>(FDH_KEYS.map((k, i) => [k, fdh[i].data]))
+  const visibleCriteria = CRITERIA.filter((c) => !isFdh(c.key) || (fdhRankings.get(c.key)?.entries.length ?? 0) > 0)
 
   const config = CRITERIA.find((c) => c.key === criterion) ?? CRITERIA[0]
 
@@ -111,9 +152,12 @@ export default function SeasonTopScorers() {
     (criterion === 'assists' && assists.isLoading) ||
     (criterion === 'attempts' && attempts.isLoading) ||
     (criterion === 'cards' && cards.isLoading) ||
-    (criterion === 'saves' && savers.isLoading)
+    (criterion === 'saves' && savers.isLoading) ||
+    (isFdh(criterion) && fdh[FDH_KEYS.indexOf(criterion)].isLoading)
 
   const all: RankingRow[] = (() => {
+    if (isFdh(criterion)) return fdhRows(criterion, fdhRankings.get(criterion))
+
     switch (criterion) {
       case 'goals':
         return (scorers.data ?? []).map((s) => ({
@@ -196,8 +240,8 @@ export default function SeasonTopScorers() {
     <main className="pb-16">
       <EditionHeader seasonId={seasonId} />
       <div className="page-x mt-8 flex items-center justify-between">
-        <div className="flex gap-6 text-sm font-medium" role="tablist" aria-label="Critério">
-          {CRITERIA.map((c) => {
+        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium" role="tablist" aria-label="Critério">
+          {visibleCriteria.map((c) => {
             const active = c.key === criterion
             return (
               <button
