@@ -209,6 +209,7 @@ All resource routes are mounted under `/api` and return JSON:
 | `GET` | `/api/admin/seasons/{seasonID}/stadium-photos` | Lists the stadiums of the edition's matches with the state of their photo (`stored`, `missing`, `failed`, no source), the last attempt of each and the last download run. |
 | `POST` | `/api/admin/seasons/{seasonID}/stadium-photos/download` | Enqueues a `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` command for the photos the edition is missing and records the run in `admin_job_run` (`202 Accepted`; `409` while any stadium photos run is queued or running, since the photo source's rate limit is global). |
 | `POST` | `/api/admin/seasons/{seasonID}/stadium-photos/{stadiumID}/download` | Does the same for one stadium, downloading its photo again even when stored (`404` if the stadium played no match in the edition, `400` without a source URL). |
+| `GET` | `/api/admin/events` | Server-Sent Events stream: `event: changed` with `{"topic":"job"\|"photos"}` when a job run, a step or a stadium photo changes (no payload, re-read the endpoints), plus a ping every 25 s. |
 | `GET` | `/api/admin/rankings` | Latest stored FIFA ranking publication and team count per gender, and the last refresh run. |
 | `POST` | `/api/admin/rankings/refresh` | Enqueues a `TEAM_RANKINGS_REFRESH_REQUESTED` command that stores the approved FIFA ranking of both genders in `team_ranking` (`202 Accepted`; `409` while a refresh is queued or running). |
 | `GET` | `/api/competitions` | Lists competitions with edition, match, and goal counts (excluding shootout kicks). |

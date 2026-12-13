@@ -25,6 +25,7 @@ Paths in the table are relative to `backend/`.
 | `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`): path, download, existence, and the `Store` the use cases get. Filled by the admin's photo download run (the worker), served by the stadium handler. |
 | `internal/featureflag`   | `feature_flag` table behind `Flags.Enabled(name)`, cached and refreshed every 15 s. Fails closed: a flag it never loaded is off. |
 | `internal/auth`          | Admin authentication: OIDC login against Pocket ID (`zitadel/oidc`), the session cookie and the `RequireAdmin` middleware. |
+| `internal/adminevents`   | The admin's event stream: listens to the `admin_changes` Postgres notifications and fans them out (coalesced) to the SSE subscribers. |
 | `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
@@ -274,6 +275,17 @@ advantage; fixtures with an undecided or unranked side are left out). The rankin
 run it after the ingestion. A database created before needs the idempotent block between the
 `admin_job_run:start` and `admin_job_run:end` markers and the one between `team_ranking:start` and
 `team_ranking:end`, applied with `psql`.
+
+The admin follows its jobs through Server-Sent Events: `GET /api/admin/events` (behind `RequireAdmin`, exempt
+from the 30 s request timeout in `internal/router`) sends `event: changed` with `{"topic":"job"|"photos"}`
+and a `: ping` every 25 s, and carries no data: the pages read their usual endpoints again (`admin/src/lib/events.ts`,
+one shared `EventSource`; a 30 s poll stays as a fallback). The signal comes from Postgres: statement-level
+triggers on `admin_job_run`, `admin_job_step` and `stadium_photo` run `pg_notify('admin_changes', table)`, so the
+worker needs no code to announce a change, and `internal/adminevents` listens on one dedicated connection and
+coalesces a burst into one event per topic per 300 ms. A reverse proxy must not buffer the stream
+(`admin/nginx.conf.template` has the location). A database created before needs the idempotent block between the
+`job_events:start` and `job_events:end` markers of `01_schema.sql`, applied with `psql`; the integration test
+database only gets it when it is created.
 
 The fdh-api statistics (FIFA's undocumented `fdh-api.fifa.com`, `docs/fifa-apis.md` §2) live in
 `match_team_stat`, `match_player_stat`, `season_team_stat`, `season_player_stat` (rows of `(name, value)`,

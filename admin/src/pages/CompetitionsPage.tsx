@@ -23,6 +23,7 @@ import {
   type IngestionStep,
   type JobRun,
 } from '@/lib/api'
+import { useAdminEvents } from '@/lib/events'
 
 type Feedback = {
   kind: 'success' | 'error'
@@ -65,7 +66,8 @@ function formatSeasons(count: number): string {
   return count === 1 ? '1 edição' : `${count} edições`
 }
 
-const POLL_INTERVAL_MS = 3000
+// The event stream pushes the changes; this slow poll only covers a stream that is down.
+const FALLBACK_POLL_MS = 30_000
 
 const STEP_LABELS: Record<string, string> = {
   fetch_stages_on_season_saved: 'Fases',
@@ -174,11 +176,12 @@ function IngestionDetail({ competitionId, active }: { competitionId: number; act
   }, [competitionId])
 
   useEffect(load, [load])
+  useAdminEvents(['job'], load)
 
   useEffect(() => {
     if (!active) return
 
-    const timer = setInterval(load, POLL_INTERVAL_MS)
+    const timer = setInterval(load, FALLBACK_POLL_MS)
     return () => clearInterval(timer)
   }, [active, load])
 
@@ -265,18 +268,22 @@ export function CompetitionsPage() {
 
   const hasActiveRun = competitions.some((c) => isActive(c.last_run))
 
+  const refreshList = useCallback(() => {
+    listAvailableCompetitions()
+      .then(setCompetitions)
+      .catch(() => undefined)
+  }, [])
+
+  useAdminEvents(['job'], refreshList)
+
   // Keep the list moving while the worker runs the ingestions.
   useEffect(() => {
     if (!hasActiveRun) return
 
-    const timer = setInterval(() => {
-      listAvailableCompetitions()
-        .then(setCompetitions)
-        .catch(() => undefined)
-    }, POLL_INTERVAL_MS)
+    const timer = setInterval(refreshList, FALLBACK_POLL_MS)
 
     return () => clearInterval(timer)
-  }, [hasActiveRun])
+  }, [hasActiveRun, refreshList])
 
   function handleRefresh() {
     setLoading(true)

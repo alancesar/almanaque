@@ -147,3 +147,46 @@ func TestNew_TracesRoutePattern(t *testing.T) {
 		}
 	}
 }
+
+func TestNew_EventsStream(t *testing.T) {
+	t.Parallel()
+
+	var hasDeadline, otherHasDeadline bool
+
+	var flushErr error
+
+	probe := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, deadline := r.Context().Deadline()
+
+		if r.URL.Path == "/api/admin/events" {
+			hasDeadline = deadline
+			flushErr = http.NewResponseController(w).Flush()
+
+			return
+		}
+
+		otherHasDeadline = deadline
+	})
+	open := func(next http.Handler) http.Handler { return next }
+
+	h := router.New(slog.New(slog.NewTextHandler(io.Discard, nil)), router.Routes{
+		Admin: probe, AdminAuth: probe, AdminGuard: open, Competitions: probe, Seasons: probe,
+		Stadiums: probe, Matches: probe, Teams: probe, Players: probe,
+	})
+
+	for _, target := range []string{"/api/admin/events", "/api/admin/flags"} {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
+	}
+
+	if hasDeadline {
+		t.Error("the events stream has a request deadline, it would be cut after the timeout")
+	}
+
+	if !otherHasDeadline {
+		t.Error("the other admin routes lost their request timeout")
+	}
+
+	if flushErr != nil {
+		t.Errorf("the response writer behind the middleware cannot flush: %v", flushErr)
+	}
+}

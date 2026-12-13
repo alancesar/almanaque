@@ -4,7 +4,9 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"time"
 
+	"fifa-dataset/internal/adminevents"
 	"fifa-dataset/internal/handler"
 	"fifa-dataset/pkg/football"
 
@@ -13,6 +15,9 @@ import (
 )
 
 const (
+	// pingInterval keeps the events stream from looking idle to the proxies.
+	pingInterval = 25 * time.Second
+
 	// maxBodyBytes caps a request body; the admin bodies are a few bytes.
 	maxBodyBytes = 1 << 10
 )
@@ -112,6 +117,12 @@ type (
 		Setter FeatureFlagSetter
 	}
 
+	// EventSource is what the events stream follows: it hands out a Subscription
+	// per stream.
+	EventSource interface {
+		Subscribe() *adminevents.Subscription
+	}
+
 	// Handler serves the admin endpoints.
 	Handler struct {
 		responder    *handler.Responder
@@ -122,6 +133,7 @@ type (
 		photos       StadiumPhotos
 		rankings     TeamRankings
 		flags        FeatureFlags
+		events       EventSource
 	}
 )
 
@@ -148,6 +160,13 @@ func NewHandler(
 	}
 }
 
+// WithEvents returns a Handler that also serves the events stream, fed by events.
+func (h Handler) WithEvents(events EventSource) *Handler {
+	h.events = events
+
+	return &h
+}
+
 // Routes returns the admin routes, to be mounted at /admin.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
@@ -162,6 +181,9 @@ func (h Handler) Routes() chi.Router {
 	r.Post("/seasons/{seasonID}/stadium-photos/{stadiumID}/download", h.DownloadStadiumPhoto)
 	r.Get("/rankings", h.GetTeamRankings)
 	r.Post("/rankings/refresh", h.RefreshTeamRankings)
+	if h.events != nil {
+		r.Get("/events", h.Events)
+	}
 	r.Get("/flags", h.ListFeatureFlags)
 	r.Put("/flags/{name}", h.SetFeatureFlag)
 
@@ -307,6 +329,50 @@ func (h Handler) GetTeamRankings(w http.ResponseWriter, r *http.Request) {
 func (h Handler) RefreshTeamRankings(w http.ResponseWriter, r *http.Request) {
 	run, err := h.rankings.Requester.Execute(r.Context())
 	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
+}
+
+// Events streams Server-Sent Events: an event "changed" with the topic ("job",
+// "photos") each time the data behind that part of the admin changed. It carries
+// no data, the client reads what it needs from the other endpoints; the pings
+// keep proxies from closing an idle stream.
+func (h Handler) Events(w http.ResponseWriter, r *http.Request) {
+	header := w.Header()
+	header.Set("Content-Type", "text/event-stream")
+	header.Set("Cache-Control", "no-cache")
+	header.Set("X-Accel-Buffering", "no")
+	w.WriteHeader(http.StatusOK)
+
+	flusher := http.NewResponseController(w)
+	if _, err := fmt.Fprint(w, ": connected\n\n"); err != nil || flusher.Flush() != nil {
+		return
+	}
+
+	sub := h.events.Subscribe()
+	defer sub.Close()
+
+	ping := time.NewTicker(pingInterval)
+	defer ping.Stop()
+
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case <-ping.C:
+			if _, err := fmt.Fprint(w, ": ping\n\n"); err != nil {
+				return
+			}
+		case <-sub.Ready():
+			for _, topic := range sub.Take() {
+				if _, err := fmt.Fprintf(w, "event: changed\ndata: {\"topic\":%q}\n\n", topic); err != nil {
+					return
+				}
+			}
+		}
+
+		if flusher.Flush() != nil {
+			return
+		}
+	}
 }
 
 // ListFeatureFlags serves every feature flag with its state.

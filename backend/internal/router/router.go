@@ -19,6 +19,9 @@ const (
 	requestTimeout = 30 * time.Second
 	serviceName    = "api"
 	healthPath     = "/healthz"
+	// streamPath is the admin's Server-Sent Events stream, open for as long as
+	// the page is, so the request timeout does not apply to it.
+	streamPath = "/api/admin/events"
 )
 
 type (
@@ -49,7 +52,7 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 		middleware.RealIP,
 		requestLogger(logger),
 		middleware.Recoverer,
-		middleware.Timeout(requestTimeout),
+		timeoutExcept(streamPath),
 		render.SetContentType(render.ContentTypeJSON),
 	)
 
@@ -73,6 +76,22 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 	})
 
 	return r
+}
+
+// timeoutExcept applies the request timeout to every request but the one to path.
+func timeoutExcept(path string) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		limited := middleware.Timeout(requestTimeout)(next)
+
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.URL.Path == path {
+				next.ServeHTTP(w, r)
+				return
+			}
+
+			limited.ServeHTTP(w, r)
+		})
+	}
 }
 
 // tracing opens a span per request (the health probe is left out). The route

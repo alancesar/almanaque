@@ -22,13 +22,15 @@ import {
   type SeasonStats,
   type StadiumPhoto,
 } from '@/lib/api'
+import { useAdminEvents } from '@/lib/events'
 
 type Feedback = {
   kind: 'success' | 'error'
   message: string
 }
 
-const POLL_INTERVAL_MS = 3000
+// The event stream pushes the changes; this slow poll only covers a stream that is down.
+const FALLBACK_POLL_MS = 30_000
 
 const dateTime = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -169,11 +171,13 @@ export function StadiumPhotosPage() {
 
   const active = isActive(data?.last_run)
 
+  useAdminEvents(['job', 'photos'], reload)
+
   // Keep the table moving while the worker downloads the photos.
   useEffect(() => {
     if (!active) return
 
-    const timer = setInterval(reload, POLL_INTERVAL_MS)
+    const timer = setInterval(reload, FALLBACK_POLL_MS)
     return () => clearInterval(timer)
   }, [active, reload])
 
