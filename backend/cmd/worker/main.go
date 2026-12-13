@@ -138,14 +138,16 @@ func main() {
 	parkedEvents := internalmetrics.NewParkedEventsCounter()
 	registry.MustRegister(parkedEvents)
 
-	// First middleware is outermost: a failing handler is retried with
-	// backoff first, and only after retries are exhausted is the event parked
-	// to failed_event and acked — a poison message can never stall its queue.
+	// First middleware is outermost: the trace span covers every attempt, and
+	// a failing handler is retried with backoff first. Only after retries are
+	// exhausted is the event parked to failed_event and acked — a poison
+	// message can never stall its queue.
 	// The step tracker is innermost, so it sees every attempt, and it is told
 	// about the parked events to mark their step as failed.
 	stepTracker := eventadapter.NewStepTracker(repository, logger)
 
 	router.AddMiddleware(
+		eventadapter.TraceMiddleware,
 		eventadapter.NewFailedEventMiddleware(repository, parkedEvents).WithObserver(stepTracker).Middleware,
 		middleware.Retry{
 			MaxRetries:      retryMaxRetries,
