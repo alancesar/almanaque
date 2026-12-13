@@ -110,6 +110,11 @@ export type JobRun = {
     scorers_written: number
     champion_written: boolean
   }
+  // What a team rankings refresh stored; absent until it finishes.
+  team_rankings?: {
+    male: number
+    female: number
+  }
   // What a stadium photos run did; absent until it finishes.
   stadium_photos?: {
     downloaded: number
@@ -207,6 +212,39 @@ export async function downloadStadiumPhotos(seasonId: number, stadiumId?: number
       ? `/api/admin/seasons/${seasonId}/stadium-photos/download`
       : `/api/admin/seasons/${seasonId}/stadium-photos/${stadiumId}/download`
   const res = await apiFetch(path, { method: 'POST' })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<JobRun>
+}
+
+// Numbering of football.Gender.
+export const GENDER = { male: 1, female: 2 } as const
+
+export type GenderRanking = {
+  gender: number
+  teams: number
+  // Official date of the latest publication stored.
+  published_at: string
+}
+
+export type TeamRankingsStatus = {
+  genders: GenderRanking[]
+  last_run: JobRun | null
+}
+
+export async function getTeamRankings(): Promise<TeamRankingsStatus> {
+  const res = await apiFetch('/api/admin/rankings')
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<TeamRankingsStatus>
+}
+
+export async function refreshTeamRankings(): Promise<JobRun> {
+  const res = await apiFetch('/api/admin/rankings/refresh', { method: 'POST' })
   if (!res.ok) {
     throw new Error(await parseError(res))
   }

@@ -5,9 +5,9 @@ import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useMatches } from '@/lib/api'
+import { useMatches, useProbabilities } from '@/lib/api'
 import { dayKey, fmtTime, fmtWeekday, groupName, isUpcoming, sideLabel, stageName, stageShort, teamName, winnerOf } from '@/lib/format'
-import type { MatchEntry } from '@/lib/types'
+import type { MatchEntry, MatchProbability } from '@/lib/types'
 
 const ALL = 'all'
 
@@ -28,7 +28,28 @@ function FilterSelect({ label, value, onChange, options }: { label: string; valu
   )
 }
 
-export function MatchRow({ m }: { m: MatchEntry }) {
+const pct = (v: number) => Math.round(v * 100)
+
+// Chances of home win, draw and away win for a fixture, as a three-part bar.
+function ProbabilityBar({ p }: { p: MatchProbability }) {
+  const label = `Casa ${pct(p.home)}%, empate ${pct(p.draw)}%, fora ${pct(p.away)}%`
+  return (
+    <span className="mx-auto mt-1 block w-24" role="img" aria-label={label} title={label}>
+      <span className="flex h-1.5 overflow-hidden rounded-full">
+        <span className="bg-foreground" style={{ width: `${p.home * 100}%` }} />
+        <span className="bg-muted-foreground/40" style={{ width: `${p.draw * 100}%` }} />
+        <span className="bg-foreground/50" style={{ width: `${p.away * 100}%` }} />
+      </span>
+      <span className="mt-0.5 flex justify-between text-[10px] leading-none text-muted-foreground">
+        <span>{pct(p.home)}</span>
+        <span>{pct(p.draw)}</span>
+        <span>{pct(p.away)}</span>
+      </span>
+    </span>
+  )
+}
+
+export function MatchRow({ m, probability }: { m: MatchEntry; probability?: MatchProbability }) {
   const w = winnerOf(m)
   const upcoming = isUpcoming(m)
   const pen = m.penalty_shootout_score
@@ -44,7 +65,10 @@ export function MatchRow({ m }: { m: MatchEntry }) {
       </span>
       <span className="text-center">
         {upcoming ? (
-          <span className="text-sm text-muted-foreground">Agendado</span>
+          <>
+            <span className="text-sm text-muted-foreground">Agendado</span>
+            {probability && <ProbabilityBar p={probability} />}
+          </>
         ) : (
           <span className="font-display text-2xl font-extrabold">{m.regular_score.home} – {m.regular_score.away}</span>
         )}
@@ -63,6 +87,8 @@ export function MatchRow({ m }: { m: MatchEntry }) {
 export default function SeasonMatches() {
   const seasonId = Number(useParams().seasonId)
   const matches = useMatches(seasonId)
+  const probabilities = useProbabilities(seasonId, (matches.data ?? []).some(isUpcoming))
+  const chances = new Map((probabilities.data ?? []).map((p) => [p.match_id, p]))
   const [stage, setStage] = useState(ALL)
   const [group, setGroup] = useState(ALL)
   const [team, setTeam] = useState(ALL)
@@ -119,7 +145,7 @@ export default function SeasonMatches() {
               <h2 className="font-display-title text-2xl leading-none">{sec.title}</h2>
               <span className="text-sm text-muted-foreground">{sec.note}</span>
             </div>
-            {sec.items.map((m) => <MatchRow key={m.match_id} m={m} />)}
+            {sec.items.map((m) => <MatchRow key={m.match_id} m={m} probability={chances.get(m.match_id)} />)}
           </section>
         ))}
       </div>

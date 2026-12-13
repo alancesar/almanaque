@@ -696,9 +696,10 @@ ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
 -- 'queued' when the API enqueues it, 'running' once the worker picks it up and
 -- ends 'succeeded' or 'failed'. The partial unique indexes allow one active run
 -- per season for 'season_stats', one per competition for 'ingestion' and a single
--- one overall for 'stadium_photos' (the photo source's rate limit is global), so
--- two clicks never overlap. An 'ingestion' run has no season and its competition may
--- not be stored yet, so competition_id carries no foreign key.
+-- one overall for 'stadium_photos' (the photo source's rate limit is global) and one
+-- overall for 'team_rankings', so two clicks never overlap. An 'ingestion' run has no
+-- season and its competition may not be stored yet, so competition_id carries no
+-- foreign key.
 --
 -- admin_job_step holds the progress of an ingestion run: one row per season and
 -- step (the name of the consumer handler), seeded 'pending' before the first
@@ -706,7 +707,8 @@ ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
 -- if any step failed, else 'succeeded'.
 --
 -- The block is idempotent: on a database created before it (or before the
--- 'ingestion' and 'stadium_photos' job types), apply it with psql (the lines between the two markers).
+-- 'ingestion', 'stadium_photos' and 'team_rankings' job types), apply it with psql
+-- (the lines between the two markers).
 -- admin_job_run:start
 CREATE TABLE IF NOT EXISTS admin_job_run (
     run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -728,7 +730,8 @@ ALTER TABLE admin_job_run DROP CONSTRAINT IF EXISTS admin_job_run_job_type_check
 ALTER TABLE admin_job_run ADD CONSTRAINT admin_job_run_job_type_check CHECK (
     (job_type = 'season_stats' AND season_id IS NOT NULL)
     OR (job_type = 'ingestion' AND competition_id IS NOT NULL)
-    OR (job_type = 'stadium_photos' AND season_id IS NOT NULL));
+    OR (job_type = 'stadium_photos' AND season_id IS NOT NULL)
+    OR job_type = 'team_rankings');
 
 DROP INDEX IF EXISTS uq_admin_job_run_active;
 CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_season ON admin_job_run (season_id)
@@ -737,6 +740,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_competition ON admin_j
     WHERE job_type = 'ingestion' AND status IN ('queued', 'running');
 CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_stadium_photos ON admin_job_run ((true))
     WHERE job_type = 'stadium_photos' AND status IN ('queued', 'running');
+CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_team_rankings ON admin_job_run ((true))
+    WHERE job_type = 'team_rankings' AND status IN ('queued', 'running');
 CREATE INDEX IF NOT EXISTS idx_admin_job_run_last ON admin_job_run (season_id, job_type, requested_at DESC);
 CREATE INDEX IF NOT EXISTS idx_admin_job_run_last_competition ON admin_job_run (competition_id, requested_at DESC)
     WHERE job_type = 'ingestion';
@@ -770,6 +775,33 @@ CREATE TABLE IF NOT EXISTS stadium_photo (
     photo_updated_at timestamp with time zone
 );
 -- stadium_photo:end
+
+-- team_ranking holds FIFA's world ranking of the national teams, one row per team and
+-- publication (published_at, the official date of the ranking schedule): the admin's
+-- refresh stores the latest approved publication of each gender, so the history builds
+-- up as it is run again. It feeds the win probability of the upcoming matches. It has
+-- no foreign key to team: the ranking lists every national team and only those that
+-- played a stored match are in team. points is FIFA's ranking points; gender follows
+-- FIFA (1 male, 2 female).
+--
+-- The block is idempotent: on a database created before it, apply it with psql
+-- (the lines between the two markers).
+-- team_ranking:start
+CREATE TABLE IF NOT EXISTS team_ranking (
+    team_id bigint NOT NULL,
+    published_at timestamp with time zone NOT NULL,
+    country_code text NOT NULL DEFAULT '',
+    gender smallint NOT NULL CHECK (gender IN (1, 2)),
+    -- 0: FIFA lists the team with points but no position (too few or no recent matches).
+    rank integer NOT NULL CHECK (rank >= 0),
+    points double precision NOT NULL CHECK (points >= 0),
+    rated_matches integer NOT NULL DEFAULT 0 CHECK (rated_matches >= 0),
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    PRIMARY KEY (team_id, published_at)
+);
+
+-- team_ranking:end
 
 -- feature_flag holds the switches the admin page turns on and off; the API reads
 -- them (cached, refreshed every few seconds) to decide what it shows. A flag the

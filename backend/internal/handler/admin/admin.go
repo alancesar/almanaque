@@ -78,6 +78,24 @@ type (
 		Requester StadiumPhotosRequester
 	}
 
+	// TeamRankingsGetter is the usecase behind the state of the stored world
+	// rankings.
+	TeamRankingsGetter interface {
+		Execute(ctx context.Context) (football.TeamRankingsStatus, error)
+	}
+
+	// TeamRankingsRequester is the usecase that queues a refresh of the world
+	// rankings.
+	TeamRankingsRequester interface {
+		Execute(ctx context.Context) (football.JobRun, error)
+	}
+
+	// TeamRankings groups the usecases behind the world ranking endpoints.
+	TeamRankings struct {
+		Getter    TeamRankingsGetter
+		Requester TeamRankingsRequester
+	}
+
 	// FeatureFlagLister is the usecase behind the feature flags listing.
 	FeatureFlagLister interface {
 		Execute(ctx context.Context) ([]football.FeatureFlag, error)
@@ -102,6 +120,7 @@ type (
 		ingestion    IngestionGetter
 		stats        SeasonStats
 		photos       StadiumPhotos
+		rankings     TeamRankings
 		flags        FeatureFlags
 	}
 )
@@ -114,6 +133,7 @@ func NewHandler(
 	ingestion IngestionGetter,
 	stats SeasonStats,
 	photos StadiumPhotos,
+	rankings TeamRankings,
 	flags FeatureFlags,
 ) *Handler {
 	return &Handler{
@@ -123,6 +143,7 @@ func NewHandler(
 		ingestion:    ingestion,
 		stats:        stats,
 		photos:       photos,
+		rankings:     rankings,
 		flags:        flags,
 	}
 }
@@ -139,6 +160,8 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/seasons/{seasonID}/stadium-photos", h.ListStadiumPhotos)
 	r.Post("/seasons/{seasonID}/stadium-photos/download", h.DownloadStadiumPhotos)
 	r.Post("/seasons/{seasonID}/stadium-photos/{stadiumID}/download", h.DownloadStadiumPhoto)
+	r.Get("/rankings", h.GetTeamRankings)
+	r.Post("/rankings/refresh", h.RefreshTeamRankings)
 	r.Get("/flags", h.ListFeatureFlags)
 	r.Put("/flags/{name}", h.SetFeatureFlag)
 
@@ -269,6 +292,20 @@ func (h Handler) DownloadStadiumPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 
 	run, err := h.photos.Requester.Execute(r.Context(), seasonID, stadiumID)
+	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
+}
+
+// GetTeamRankings serves the latest stored publication of each gender and the
+// last refresh run.
+func (h Handler) GetTeamRankings(w http.ResponseWriter, r *http.Request) {
+	status, err := h.rankings.Getter.Execute(r.Context())
+	h.responder.Respond(w, r, status, err)
+}
+
+// RefreshTeamRankings queues a refresh of FIFA's world rankings; one still
+// queued or running answers 409.
+func (h Handler) RefreshTeamRankings(w http.ResponseWriter, r *http.Request) {
+	run, err := h.rankings.Requester.Execute(r.Context())
 	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
 }
 

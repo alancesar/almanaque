@@ -41,13 +41,29 @@ func (j JobRun) ToDomain() football.JobRun {
 		FinishedAt:    j.FinishedAt.Time,
 	}
 
-	if run.JobType == football.StadiumPhotosJob {
+	switch run.JobType {
+	case football.StadiumPhotosJob:
 		run.StadiumPhotos = stadiumPhotosResultOf(j.Result)
-	} else {
+	case football.TeamRankingsJob:
+		run.TeamRankings = teamRankingsResultOf(j.Result)
+	case football.SeasonStatsJob, football.IngestionJob:
 		run.Recompute = recomputeOf(j.Result)
 	}
 
 	return run
+}
+
+func teamRankingsResultOf(raw []byte) *football.TeamRankingsResult {
+	if len(raw) == 0 {
+		return nil
+	}
+
+	var result football.TeamRankingsResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return nil
+	}
+
+	return &result
 }
 
 func stadiumPhotosResultOf(raw []byte) *football.StadiumPhotosResult {

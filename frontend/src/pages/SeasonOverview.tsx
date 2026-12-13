@@ -4,7 +4,7 @@ import { EditionHeader, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
 import { MatchRow } from '@/pages/SeasonMatches'
-import { useMatchDetails, useMatches, useOverview, useTopScorers } from '@/lib/api'
+import { useMatchDetails, useMatches, useOverview, useProbabilities, useTopScorers } from '@/lib/api'
 import { finalOf, fmtDayMonth, fmtDayMonthYear, fmtDec, fmtInt, isDerivedFinal, isUpcoming, SHOOTOUT, stageName, teamName, winnerOf } from '@/lib/format'
 import { usePlayerNames } from '@/lib/players'
 import type { GoalDetails, MatchEntry } from '@/lib/types'
@@ -69,6 +69,8 @@ export default function SeasonOverview() {
   const overview = useOverview(seasonId)
   const scorers = useTopScorers(seasonId)
   const matches = useMatches(seasonId)
+  const probabilities = useProbabilities(seasonId)
+  const chances = new Map((probabilities.data ?? []).map((p) => [p.match_id, p]))
   const { season } = useEdition(seasonId)
   const stats = overview.data?.stats
   const final = finalOf(matches.data ?? [], season?.champion?.team_id)
@@ -116,7 +118,7 @@ export default function SeasonOverview() {
       {upcoming.length > 0 && (
         <section className="page-x mt-10 overflow-x-auto md:mt-12">
           <SectionHeading title="Próximos jogos" note={`${upcoming.length} ${upcoming.length === 1 ? 'jogo' : 'jogos'}`} />
-          {upcoming.map((m) => <MatchRow key={m.match_id} m={m} />)}
+          {upcoming.map((m) => <MatchRow key={m.match_id} m={m} probability={chances.get(m.match_id)} />)}
         </section>
       )}
 

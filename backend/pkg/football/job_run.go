@@ -9,6 +9,7 @@ const (
 	SeasonStatsJob   JobType = 0
 	IngestionJob     JobType = 1
 	StadiumPhotosJob JobType = 2
+	TeamRankingsJob  JobType = 3
 
 	JobQueued    JobStatus = 0
 	JobRunning   JobStatus = 1
@@ -45,6 +46,8 @@ type (
 		Recompute *SeasonRecompute `json:"recompute,omitempty"`
 		// StadiumPhotos is what a stadium photos run did; nil until it finishes.
 		StadiumPhotos *StadiumPhotosResult `json:"stadium_photos,omitempty"`
+		// TeamRankings is what a team rankings refresh stored; nil until it finishes.
+		TeamRankings *TeamRankingsResult `json:"team_rankings,omitempty"`
 		// Error is why the run failed; empty otherwise.
 		Error       string    `json:"error"`
 		RequestedAt time.Time `json:"requested_at"`
@@ -86,6 +89,8 @@ func (t JobType) String() string {
 		return "ingestion"
 	case StadiumPhotosJob:
 		return "stadium_photos"
+	case TeamRankingsJob:
+		return "team_rankings"
 	default:
 		return "Unknown"
 	}
@@ -127,6 +132,8 @@ func ParseJobType(s string) JobType {
 		return IngestionJob
 	case "stadium_photos":
 		return StadiumPhotosJob
+	case "team_rankings":
+		return TeamRankingsJob
 	default:
 		return SeasonStatsJob
 	}

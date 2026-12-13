@@ -109,6 +109,19 @@ recorded matches, the latest between 2026-06-09 and 2026-12-05 and 28 of 29 with
 2026 qualifiers. `headtohead` also adds history the project does not store:
 Brazil–Argentina (women) has 0 stored matches against 22 there.
 
+#### Win probability model (implemented for the pool, #58)
+
+`football.WinProbability` uses the ranking points directly: `s = 10^(Δpoints/600)`,
+`D = s + 1 + ν√s`, `P(home) = s/D`, `P(draw) = ν√s/D`, `P(away) = 1/D` with
+`ν = 0.45` (Davidson draw model). On the same 264 matches ν = 0.43 minimises the
+log loss (0.844 against 0.851 for a constant draw rate); 0.45 is that fit rounded,
+in-sample and with one parameter, so treat it as a calibration, not a validated
+result. No home advantage is modelled. Two traps found while building it:
+`rankings/approved` returns neither `IdRankingSchedule` nor a publication date, so
+the date comes from `rankingschedules/all?gender=&type=0` (without the
+`fifarankings/` prefix, which answers 404), and the schedule ids that endpoint
+returns do not work with `rankingsbyschedule`.
+
 ## 2. `fdh-api.fifa.com/v1`
 
 ### How it was found
