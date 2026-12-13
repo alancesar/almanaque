@@ -64,6 +64,7 @@ func TestGoalType_String(t *testing.T) {
 		{GoalTypeGoal, "Goal"},
 		{GoalTypeOwn, "Own"},
 		{GoalTypeSecondPenalty, "SecondPenalty"},
+		{GoalTypePsoGoal, "PsoGoal"},
 		{GoalType(50), "Unknown"},
 	}
 
@@ -86,6 +87,7 @@ func TestParseGoalType(t *testing.T) {
 		{"Goal", GoalTypeGoal},
 		{"Own", GoalTypeOwn},
 		{"SecondPenalty", GoalTypeSecondPenalty},
+		{"PsoGoal", GoalTypePsoGoal},
 		{"garbage", GoalTypeUnknown},
 	}
 
@@ -99,7 +101,7 @@ func TestParseGoalType(t *testing.T) {
 func TestGoalType_RoundTrip(t *testing.T) {
 	t.Parallel()
 
-	types := []GoalType{GoalTypePenalty, GoalTypeGoal, GoalTypeOwn, GoalTypeSecondPenalty}
+	types := []GoalType{GoalTypePenalty, GoalTypeGoal, GoalTypeOwn, GoalTypeSecondPenalty, GoalTypePsoGoal}
 	for _, gt := range types {
 		if got := ParseGoalType(gt.String()); got != gt {
 			t.Errorf("ParseGoalType(%q) = %d, want %d", gt.String(), uint(got), uint(gt))

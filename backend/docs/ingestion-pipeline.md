@@ -363,7 +363,8 @@ sequenceDiagram
     end
 
     H->>CR: SaveSeasonStats(seasonStats)
-    CR->>DB: INSERT season_stats ON CONFLICT (season_id) DO UPDATE
+    CR->>DB: INSERT season_stats (source = 'fifa') ON CONFLICT (season_id) DO UPDATE<br/>WHERE season_stats.source <> 'derived' OR EXCLUDED.matches_played > 0
+    Note over DB: Linha 'derived' (ver seção 5) só é retomada pela FIFA quando ela envia matches_played > 0. Zeros da FIFA (edição em andamento) não sobrescrevem.
 ```
 
 ---
@@ -413,7 +414,8 @@ sequenceDiagram
     CC->>F: GET /topseasonplayerstatistics/season/{seasonID}/topscorers
     Note over H: Filtra em memória apenas jogadores com Goals > 0
     H->>CR: SaveTopScorers(scorers)
-    CR->>DB: TX + batch INSERT season_top_scorer ON CONFLICT (season_id, player_id) DO UPDATE
+    CR->>DB: TX + batch INSERT season_top_scorer (source = 'fifa') ON CONFLICT (season_id, player_id) DO UPDATE<br/>WHERE season_top_scorer.source <> 'derived' OR EXCLUDED.matches_played > 0
+    Note over DB: Mesma regra de proteção de season_stats: uma linha 'derived' não é zerada pela FIFA. GoalsScoredOnPenalty null (2026) é gravado como 0 e preenchido depois pelo recálculo.
 ```
 
 ---
@@ -478,3 +480,54 @@ sequenceDiagram
         Note over CR: Short-circuit (0 queries Postgres)
     end
 ```
+
+---
+
+## 5. Recálculo de Estatísticas (`cmd/season-stats`)
+
+Fora do pipeline de streams: `make season-stats [SEASON=<id>] [FORCE=1]` roda o use case `RecomputeSeasonStats` (SQL em `internal/database/fact_season_aggregate.go`) e recalcula `season_stats` e `season_top_scorer` a partir das partidas já salvas. Serve para edições em andamento (2026), em que `/competitionstatistics` devolve zeros e `/topscorers` devolve `GoalsScoredOnPenalty: null`.
+
+As duas tabelas têm a coluna `source` (`fifa` | `derived`), que diferencia a origem de cada linha.
+
+```mermaid
+sequenceDiagram
+    participant U as make season-stats
+    participant UC as RecomputeSeasonStats
+    participant DB as PostgreSQL
+
+    U->>UC: seasonID (ou todas), force
+    Note over UC,DB: Uma única transação por edição
+    UC->>DB: SELECT agregados de match, match_goal, match_assist,<br/>match_booking, match_player, match_substitution
+    UC->>DB: INSERT season_stats (source = 'derived') ON CONFLICT DO UPDATE<br/>WHERE force OR source = 'derived' OR matches_played = 0
+    UC->>DB: INSERT season_top_scorer (source = 'derived') ON CONFLICT DO UPDATE<br/>WHERE force OR source = 'derived' OR matches_played = 0
+    alt force = false
+        UC->>DB: UPDATE penalty_goals das linhas 'fifa' que vieram 0 (null da FIFA)
+    end
+    alt linhas novas inseridas
+        UC->>DB: UPDATE rank (RANK() OVER gols DESC, assistências DESC, minutos ASC)
+    end
+```
+
+### Quem escreve o quê
+
+| Cenário | Resultado |
+|---------|-----------|
+| FIFA envia dados reais, linha ausente ou `fifa` | Grava/atualiza com `source = 'fifa'`. |
+| FIFA envia zeros, linha `derived` | Linha preservada. |
+| FIFA envia `matches_played > 0`, linha `derived` | FIFA retoma a linha (`source = 'fifa'`). |
+| `season-stats` sem `FORCE`, linha `fifa` com dados | Não toca (só preenche `penalty_goals` que a FIFA mandou nulo). |
+| `season-stats` sem `FORCE`, linha ausente, `derived` ou com `matches_played = 0` | Grava `derived`. |
+| `season-stats` com `FORCE=1` | Recalcula tudo o que é derivável e marca `derived`. |
+
+### Regras do cálculo
+
+Validadas contra a Copa de 2022: com `FORCE=1`, o resultado reproduz os números da FIFA.
+
+- Partida jogada: `match_status` = `Played`.
+- `regular_score_*` já inclui prorrogação e gols contra, e exclui as cobranças da disputa de pênaltis.
+- Cartões amarelos por partida somam `Yellow` + `DoubleYellow`; vermelhos só `Red`.
+- Público médio ignora partidas sem público informado.
+- Gols de artilheiro excluem gols contra e `PenaltyShootout`.
+- Aparições: titulares mais substitutos que entraram (de `match_substitution`, pois as escalações de 2026 não têm `field_status`).
+- Ranking: gols, assistências, menos minutos.
+- Não deriváveis (nunca tocados): `minutes_played`, `attempts`, `attempts_on_target`, `avg_total_attempts`, defesas de goleiro (FIFA sem dado em 2026).

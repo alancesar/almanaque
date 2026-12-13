@@ -249,7 +249,11 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
 ## Adding an Endpoint
 
 1. Check `docs/swagger_v1.json` for the shape, then **verify against the live API** —
-   swagger and reality diverge (nullable fields especially).
+   swagger and reality diverge (nullable fields especially). The file is FIFA's spec
+   as served at `https://api.fifa.com/ApiFdcpSwagger/docs/v1` (UI:
+   `https://api.fifa.com/ApiFdcpSwagger/ui/index`), captured 2026-12-13. If an
+   endpoint is missing, refresh it with
+   `curl -s https://api.fifa.com/ApiFdcpSwagger/docs/v1 -o backend/docs/swagger_v1.json`.
 2. Domain entity in `pkg/football/<entity>.go`.
 3. `<Entity>Response` with `ToDomain()` in `internal/fifa/<entity>.go`.
 4. Thin `Get<Entity>` on `Client`.

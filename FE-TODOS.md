@@ -111,7 +111,15 @@ Not stored: the bracket's matches (already in `match`) and standings'
   half-time substitution in `400021543`). `Period` can be `0` (a 91' sub in
   `400128145`) or `FullTime` (cards shown after the whistle in `400235494`).
   Sort by period, then parsed minute, then `sequence`; derive the period from
-  the minute when it is `0`.
+  the minute when it is `0`. The backend keeps `Minute` as FIFA's raw string
+  (`MatchEvent.Minute`, `MatchAssist.Minute`) and has no parser for the
+  `NN'[+MM']` format, so today the parsing lives in the frontend only. If an
+  API feature needs numeric minutes (e.g. "events between 80' and 90'"), add the
+  parser in the backend instead of repeating it per client.
+- **Timeline `Timestamp` is not the real event time for old matches.** The 1930
+  timeline (71 events over 18 matches, only `Goal`, `GoalFromPenalty`, `OwnGoal`
+  and `RedCard`) carries backfill dates (`2022-11-14T...`), not 1930 kickoffs.
+  Order by array position (`sequence`), never by `Timestamp`, and don't show it.
 - **`LineupX`/`LineupY`** (pitch coordinates) exist on starters in 2022 but are
   absent on every 2026 match checked. `position` is only GK/DEF/MID/FWD (no
   left/right, no DM in a 4-1-2-3), and array order is not pitch order. The
@@ -129,7 +137,8 @@ The design works around these; revisit if the screens need more.
 - No images: flags come from `country.iso2_code` via flagcdn.
 - No host country on `season`: derived via stadium → city → country.
 - Officials are not linked to `match`, though `/live/football` sends them
-  (`Officials`, 8–9 per match, 2026 included).
+  (`Officials`, 8–9 per match, 2026 included). The calendar's `CompetitionMatch`
+  also declares `Officials` and `OfficialityStatus` in the swagger (see #48).
 - Coaches are sent (`Coaches`) but dropped on save, as are coach bookings
   (`PlayerID == nil` is skipped in `saveTeamSheet`).
 
@@ -166,8 +175,10 @@ season `255711`):
     (France 16, Argentina 15), with goals scored/conceded and on penalty.
     `GoalsScoredInOpenPlay` and `GoalsOnSetPieces` come back `null`.
   - `/seasonstatistics/season/{id}/team/{idTeam}`: ~100 statistics per team
-    (`Type` number, `Value`, `Rank`). No labels: the `Type` meanings are not in
-    the swagger and would have to be mapped by hand.
+    (`Type` number, `Value`, `Rank`). The `Type` meanings are in the swagger:
+    `RankStatistic.Type` lists ~760 named values (`1=Goals`, `2=BallPossession`,
+    `3=TotalAttempts`, ...). The response shape is unconfirmed (one probe with a
+    guessed team ID returned no statistics); see #54.
 - **Estádios**: only `stadium(name, city_id)` + city/country exist, and
   `GetStadiumByID` has no HTTP route. FIFA's `/stadiums/season/{id}` and
   `/stadiums/{id}` declare `Capacity`, `Latitude`, `Longitude`, `Built`,
@@ -289,8 +300,15 @@ Notes taken while browsing the running frontend, checked against the code:
       Wikidata/Wikipedia/Wikimedia Commons (historical 1930–2010 venues,
       opening years, Arena Pantanal coordinates and photos); joined on stadium
       reads and displayed on screen 10 (Estádios)
-- [ ] Pick and integrate the secondary source for remaining fields FIFA does
-      not return: player photo/position/age, team coach
+- [ ] Player photo, age and team coach come from FIFA after all (checked against
+      the updated swagger and live, Qatar 2022): `/players/seasons/{id}` →
+      `PlayerPicture.PictureUrl` (831 of 831; the top-level `PictureUrl` is
+      `null`), `BirthDate` (already stored as `player.birth_date` and exposed by
+      the API, only the screens do not use it), `/coaches/season/{id}` (name,
+      birth date, team, role). Position already lives in `squad_player.position`;
+      `RealPosition` has the same granularity and `RealPositionSide` is always `3`.
+      No FIFA source for coach photos or left/right positions. Ingestion: #52;
+      local photo hosting: #53
 - [x] Top scorer rank: FIFA's `Rank` is the rule and the tie-break differs per
       edition (Qatar 2022 gives distinct ranks to players level on goals), so
       show it as returned. The comment on `TopScorer.Rank` is fixed and the
@@ -313,14 +331,15 @@ Notes taken while browsing the running frontend, checked against the code:
 
 - [x] Home: competition card no longer wraps badly (`min-h` instead of a fixed
       height, stats wrap, champion stat is `nowrap`)
-- [ ] Edition 2026 shows 0 goals, 0 matches and 0 average (attendance is fine).
+- [x] Edition 2026 shows 0 goals, 0 matches and 0 average (attendance is fine).
       Checked live: FIFA's `/competitionstatistics/competition/17` returns
       `MatchesPlayed 0`, `GoalsScored 0`, `AverageAttendance 0` for season
-      `285023` (2022: 64 / 172 / 53191). Nothing to fix on our side; no SQL
-      fallback by decision. Re-run `FetchSeasonSummary` once FIFA updates it
-- [ ] Top scorers 2026 show no penalty goals. Checked live: `/topscorers` sends
-      `GoalsScoredOnPenalty: null` for every player of `285023`. Same: FIFA gap,
-      no fallback by decision
+      `285023` (2022: 64 / 172 / 53191). Fixed on our side: `make season-stats
+      SEASON=285023` fills `season_stats` from the stored matches
+      (`source = 'derived'`), and a later FIFA sync cannot zero it again
+- [x] Top scorers 2026 show no penalty goals. Checked live: `/topscorers` sends
+      `GoalsScoredOnPenalty: null` for every player of `285023`. Fixed the same
+      way: `make season-stats` derives `penalty_goals` into `season_top_scorer`
 - [x] Saves tab empty for 2026: confirmed FIFA's `/topsaver` returns an empty
       `PlayerStatsList` for `285023` (2018 and 2022 have data); the tab now says
       FIFA has not published it instead of a generic message
@@ -417,4 +436,6 @@ Notes taken while browsing the running frontend, checked against the code:
 - [ ] Pool ("bolão") support on top of the fixtures: head-to-head history already
       exists (`ListHeadToHeadMatches`); win probability is still pending, as a new
       read usecase over `ListTeamMatchResults` (win rate, goals, recency) with no
-      new schema; per-user guesses need their own entity and are out of scope
+      new schema. FIFA's `fifarankings/rankings/byCountry/{idCountry}` is a
+      possible extra input but needs a schema; whether it is worth it is #55.
+      Per-user guesses need their own entity and are out of scope

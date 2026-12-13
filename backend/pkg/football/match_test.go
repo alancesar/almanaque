@@ -4,7 +4,7 @@ import "testing"
 
 // Most MatchStatus/ResultType values can't be sampled from a real payload — a
 // World Cup produces Played/ToBePlayed and ResultType 0-3, and nothing else —
-// so the mapping is pinned here instead. See docs/match-open-questions.md.
+// so the mapping is pinned here instead.
 
 func TestMatchStatus_String(t *testing.T) {
 	t.Parallel()
