@@ -10,6 +10,8 @@ type (
 	// CompetitionIngestion is the payload carried by an IngestionRequested
 	// command.
 	CompetitionIngestion struct {
+		// RunID is the admin_job_run row the ingestion reports on.
+		RunID         uint `json:"run_id"`
 		CompetitionID uint `json:"competition_id"`
 	}
 

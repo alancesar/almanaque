@@ -107,8 +107,9 @@ func main() {
 
 	api := router.New(logger, router.Routes{
 		Admin: admin.NewHandler(responder,
-			usecase.NewListAvailableCompetitions(fifaClient, repository),
-			usecase.NewRequestIngestion(eventPublisher),
+			usecase.NewListAvailableCompetitions(fifaClient, repository, repository),
+			usecase.NewRequestIngestion(repository, eventPublisher),
+			usecase.NewGetIngestionRun(repository),
 			admin.SeasonStats{
 				Lister:       usecase.NewListSeasonStatsStatus(repository),
 				Requester:    requestSeasonStats,

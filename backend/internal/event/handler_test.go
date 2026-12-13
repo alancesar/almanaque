@@ -35,12 +35,12 @@ type (
 	}
 )
 
-func (f *fakeCompetitionExecutor) Execute(_ context.Context, competitionID uint) error {
+func (f *fakeCompetitionExecutor) Execute(_ context.Context, run domainevent.CompetitionIngestion) error {
 	if f.err != nil {
 		return f.err
 	}
 
-	f.competitionIDs = append(f.competitionIDs, competitionID)
+	f.competitionIDs = append(f.competitionIDs, run.CompetitionID)
 	return nil
 }
 

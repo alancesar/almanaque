@@ -21,7 +21,13 @@ type (
 	// IngestionRequester is the usecase that enqueues a competition ingestion
 	// command.
 	IngestionRequester interface {
-		Execute(ctx context.Context, competitionID uint) error
+		Execute(ctx context.Context, competitionID uint) (football.JobRun, error)
+	}
+
+	// IngestionGetter is the usecase behind the latest ingestion run of a
+	// competition.
+	IngestionGetter interface {
+		Execute(ctx context.Context, competitionID uint) (football.IngestionRun, error)
 	}
 
 	// SeasonStatsLister is the usecase behind the per-season statistics state.
@@ -53,12 +59,8 @@ type (
 		responder    *handler.Responder
 		competitions AvailableCompetitionLister
 		requester    IngestionRequester
+		ingestion    IngestionGetter
 		stats        SeasonStats
-	}
-
-	ingestionResponse struct {
-		CompetitionID uint   `json:"competition_id"`
-		Status        string `json:"status"`
 	}
 )
 
@@ -67,12 +69,14 @@ func NewHandler(
 	responder *handler.Responder,
 	competitions AvailableCompetitionLister,
 	requester IngestionRequester,
+	ingestion IngestionGetter,
 	stats SeasonStats,
 ) *Handler {
 	return &Handler{
 		responder:    responder,
 		competitions: competitions,
 		requester:    requester,
+		ingestion:    ingestion,
 		stats:        stats,
 	}
 }
@@ -82,6 +86,7 @@ func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
 	r.Get("/competitions", h.ListCompetitions)
 	r.Post("/competitions/{competitionID}/ingest", h.IngestCompetition)
+	r.Get("/competitions/{competitionID}/ingestion", h.GetIngestion)
 	r.Get("/seasons/stats", h.ListSeasonStats)
 	r.Post("/seasons/stats/recompute", h.RecomputeAllSeasonStats)
 	r.Post("/seasons/{seasonID}/stats/recompute", h.RecomputeSeasonStats)
@@ -96,24 +101,30 @@ func (h Handler) ListCompetitions(w http.ResponseWriter, r *http.Request) {
 	handler.RespondList(h.responder, w, r, competitions, err)
 }
 
-// IngestCompetition enqueues an ingestion command for competitionID.
+// IngestCompetition records a queued ingestion run for competitionID and
+// enqueues its command; a competition with a run still active answers 409.
 func (h Handler) IngestCompetition(w http.ResponseWriter, r *http.Request) {
-	competitionID, err := handler.URLUint(r, "competitionID")
+	competitionID, err := h.competitionID(r)
 	if err != nil {
 		h.responder.Error(w, r, err)
 		return
 	}
 
-	if competitionID == 0 {
-		h.responder.Error(w, r, fmt.Errorf("%w: competitionID must be greater than zero", handler.ErrInvalidParam))
+	run, err := h.requester.Execute(r.Context(), competitionID)
+	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
+}
+
+// GetIngestion serves the latest ingestion run of competitionID with the steps
+// of each season.
+func (h Handler) GetIngestion(w http.ResponseWriter, r *http.Request) {
+	competitionID, err := h.competitionID(r)
+	if err != nil {
+		h.responder.Error(w, r, err)
 		return
 	}
 
-	err = h.requester.Execute(r.Context(), competitionID)
-	h.responder.RespondStatus(w, r, http.StatusAccepted, ingestionResponse{
-		CompetitionID: competitionID,
-		Status:        "queued",
-	}, err)
+	run, err := h.ingestion.Execute(r.Context(), competitionID)
+	h.responder.Respond(w, r, run, err)
 }
 
 // ListSeasonStats serves every season with the state of its statistics and its
@@ -158,4 +169,17 @@ func (h Handler) RecomputeAllSeasonStats(w http.ResponseWriter, r *http.Request)
 
 	request, err := h.stats.AllRequester.Execute(r.Context(), force)
 	h.responder.RespondStatus(w, r, http.StatusAccepted, request, err)
+}
+
+func (Handler) competitionID(r *http.Request) (uint, error) {
+	competitionID, err := handler.URLUint(r, "competitionID")
+	if err != nil {
+		return 0, err
+	}
+
+	if competitionID == 0 {
+		return 0, fmt.Errorf("%w: competitionID must be greater than zero", handler.ErrInvalidParam)
+	}
+
+	return competitionID, nil
 }

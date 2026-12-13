@@ -546,3 +546,16 @@ Validated against the 2022 World Cup: with force, the result reproduces FIFA's n
 - Appearances: starters plus substitutes who came on (from `match_substitution`, since 2026 lineups have no `field_status`).
 - Rank: goals, assists, fewer minutes.
 - Not derivable (never touched): `minutes_played`, `attempts`, `attempts_on_target`, `avg_total_attempts`, goalkeeper saves (FIFA has no data for 2026).
+
+---
+
+## 6. Ingestion Run Tracking (admin)
+
+Every ingestion started from the admin is a row of `admin_job_run` (`job_type = 'ingestion'`, `competition_id`, no `season_id`; `queued` → `running` → `succeeded` | `failed`). `POST /api/admin/competitions/{id}/ingest` creates it `queued` (the partial unique index on `competition_id` allows one queued/running run per competition, the API answers `409` for a second one) and publishes `INGESTION_REQUESTED` with the `run_id` in the payload. `competition_id` has no foreign key: the first ingestion creates the competition row.
+
+The worker runs `RunIngestion`: `StartJobRun`, then `Backfill` with the run in the context. `Backfill` seeds `admin_job_step` (one row per season and step, `pending`) for every season **before** publishing the first `SEASON_SAVED`, so the run cannot end while a season is still to start. A failure of `Backfill` itself closes the run `failed` (a retry reuses the row). If it succeeds, `SettleIngestionRun` closes a run that has no step left (no seasons).
+
+The steps are the 12 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details and timelines are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
+
+Reads: `GET /api/admin/competitions` carries `last_run` (counters per season) and `GET /api/admin/competitions/{id}/ingestion` the latest run with every step. Not covered yet: per-match counters, reprocessing a parked event from the admin, retention of old runs and cancelling a run.
+

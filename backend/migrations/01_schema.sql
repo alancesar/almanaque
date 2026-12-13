@@ -691,15 +691,24 @@ ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
 -- retries update the same row). job_type leaves room for other jobs; result
 -- holds what the job reported, as JSON shaped by the job type. A run is
 -- 'queued' when the API enqueues it, 'running' once the worker picks it up and
--- ends 'succeeded' or 'failed'. The partial unique index allows one active run
--- per job type and season, so two clicks never overlap. The block is
--- idempotent: on a database created before it, apply it with psql (the lines
--- between the two markers).
+-- ends 'succeeded' or 'failed'. The partial unique indexes allow one active run
+-- per season for 'season_stats' and one per competition for 'ingestion', so two
+-- clicks never overlap. An 'ingestion' run has no season and its competition may
+-- not be stored yet, so competition_id carries no foreign key.
+--
+-- admin_job_step holds the progress of an ingestion run: one row per season and
+-- step (the name of the consumer handler), seeded 'pending' before the first
+-- season is published. The run ends when no step is pending or running: 'failed'
+-- if any step failed, else 'succeeded'.
+--
+-- The block is idempotent: on a database created before it (or before the
+-- 'ingestion' job type), apply it with psql (the lines between the two markers).
 -- admin_job_run:start
 CREATE TABLE IF NOT EXISTS admin_job_run (
     run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    job_type text NOT NULL CHECK (job_type IN ('season_stats')),
-    season_id bigint NOT NULL REFERENCES season (season_id),
+    job_type text NOT NULL,
+    season_id bigint REFERENCES season (season_id),
+    competition_id bigint,
     force boolean NOT NULL DEFAULT false,
     status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'running', 'succeeded', 'failed')),
     result jsonb,
@@ -709,9 +718,32 @@ CREATE TABLE IF NOT EXISTS admin_job_run (
     finished_at timestamp with time zone
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active ON admin_job_run (job_type, season_id)
-    WHERE status IN ('queued', 'running');
+ALTER TABLE admin_job_run ADD COLUMN IF NOT EXISTS competition_id bigint;
+ALTER TABLE admin_job_run ALTER COLUMN season_id DROP NOT NULL;
+ALTER TABLE admin_job_run DROP CONSTRAINT IF EXISTS admin_job_run_job_type_check;
+ALTER TABLE admin_job_run ADD CONSTRAINT admin_job_run_job_type_check CHECK (
+    (job_type = 'season_stats' AND season_id IS NOT NULL)
+    OR (job_type = 'ingestion' AND competition_id IS NOT NULL));
+
+DROP INDEX IF EXISTS uq_admin_job_run_active;
+CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_season ON admin_job_run (season_id)
+    WHERE job_type = 'season_stats' AND status IN ('queued', 'running');
+CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_competition ON admin_job_run (competition_id)
+    WHERE job_type = 'ingestion' AND status IN ('queued', 'running');
 CREATE INDEX IF NOT EXISTS idx_admin_job_run_last ON admin_job_run (season_id, job_type, requested_at DESC);
+CREATE INDEX IF NOT EXISTS idx_admin_job_run_last_competition ON admin_job_run (competition_id, requested_at DESC)
+    WHERE job_type = 'ingestion';
+
+CREATE TABLE IF NOT EXISTS admin_job_step (
+    run_id bigint NOT NULL REFERENCES admin_job_run (run_id) ON DELETE CASCADE,
+    season_id bigint NOT NULL,
+    step text NOT NULL,
+    status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'done', 'failed')),
+    error text NOT NULL DEFAULT '',
+    started_at timestamp with time zone,
+    finished_at timestamp with time zone,
+    PRIMARY KEY (run_id, season_id, step)
+);
 -- admin_job_run:end
 
 -- Indexes for the FK and filter paths queried by internal/database/repository.go.

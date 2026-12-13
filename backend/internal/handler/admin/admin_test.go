@@ -27,6 +27,11 @@ type (
 		err            error
 	}
 
+	fakeIngestionGetter struct {
+		run football.IngestionRun
+		err error
+	}
+
 	fakeStatsLister struct {
 		err error
 	}
@@ -47,13 +52,18 @@ func (f fakeAvailableLister) Execute(context.Context) ([]football.AvailableCompe
 	return f.items, f.err
 }
 
-func (f *fakeRequester) Execute(_ context.Context, competitionID uint) error {
+func (f *fakeRequester) Execute(_ context.Context, competitionID uint) (football.JobRun, error) {
 	if f.err != nil {
-		return f.err
+		return football.JobRun{}, f.err
 	}
 
 	f.competitionIDs = append(f.competitionIDs, competitionID)
-	return nil
+
+	return football.JobRun{RunID: 5, JobType: football.IngestionJob, CompetitionID: competitionID}, nil
+}
+
+func (f fakeIngestionGetter) Execute(context.Context, uint) (football.IngestionRun, error) {
+	return f.run, f.err
 }
 
 func (f fakeStatsLister) Execute(context.Context) ([]football.SeasonStatsStatus, error) {
@@ -85,7 +95,7 @@ func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, statsUsecases(nil)).Routes()
+	h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, statsUsecases(nil)).Routes()
 
 	tests := []struct {
 		method string
@@ -132,7 +142,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 
 		req := &fakeRequester{}
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, req, statsUsecases(nil)).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, req, fakeIngestionGetter{}, statsUsecases(nil)).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -145,15 +155,26 @@ func TestHandler_IngestCompetition(t *testing.T) {
 			t.Errorf("competitionIDs = %v, want [103]", req.competitionIDs)
 		}
 
-		var body struct {
-			CompetitionID uint   `json:"competition_id"`
-			Status        string `json:"status"`
-		}
-		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		var run football.JobRun
+		if err := json.Unmarshal(rec.Body.Bytes(), &run); err != nil {
 			t.Fatal(err)
 		}
-		if body.CompetitionID != 103 || body.Status != "queued" {
-			t.Errorf("body = %+v, want {CompetitionID:103 Status:queued}", body)
+		if run.RunID != 5 || run.CompetitionID != 103 {
+			t.Errorf("run = %+v, want run 5 of competition 103", run)
+		}
+	})
+
+	t.Run("returns 409 when the competition has a run active", func(t *testing.T) {
+		t.Parallel()
+
+		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: football.ErrConflict}, fakeIngestionGetter{}, statsUsecases(nil)).Routes()
+
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
+
+		if rec.Code != http.StatusConflict {
+			t.Errorf("status = %d, want 409", rec.Code)
 		}
 	})
 
@@ -161,7 +182,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 		t.Parallel()
 
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: errors.New("broker down")}, statsUsecases(nil)).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: errors.New("broker down")}, fakeIngestionGetter{}, statsUsecases(nil)).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -172,13 +193,71 @@ func TestHandler_IngestCompetition(t *testing.T) {
 	})
 }
 
+func TestHandler_GetIngestion(t *testing.T) {
+	t.Parallel()
+
+	newHandler := func(getter fakeIngestionGetter) http.Handler {
+		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, getter, statsUsecases(nil)).Routes()
+	}
+
+	t.Run("serves the latest run with its seasons", func(t *testing.T) {
+		t.Parallel()
+
+		getter := fakeIngestionGetter{run: football.IngestionRun{
+			JobRun:  football.JobRun{RunID: 5, CompetitionID: 17},
+			Seasons: []football.SeasonIngestion{{SeasonID: 255711, StepsTotal: 12, StepsDone: 3}},
+		}}
+		rec := httptest.NewRecorder()
+		newHandler(getter).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/competitions/17/ingestion", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+
+		var run football.IngestionRun
+		if err := json.Unmarshal(rec.Body.Bytes(), &run); err != nil {
+			t.Fatal(err)
+		}
+
+		if run.RunID != 5 || len(run.Seasons) != 1 || run.Seasons[0].StepsDone != 3 {
+			t.Errorf("run = %+v, want run 5 with one season at 3 steps", run)
+		}
+	})
+
+	t.Run("answers 404 for a competition without a run", func(t *testing.T) {
+		t.Parallel()
+
+		rec := httptest.NewRecorder()
+		newHandler(fakeIngestionGetter{err: football.ErrRecordNotFound}).ServeHTTP(rec,
+			httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/competitions/17/ingestion", nil))
+
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("status = %d, want 404", rec.Code)
+		}
+	})
+
+	t.Run("rejects an invalid competition ID", func(t *testing.T) {
+		t.Parallel()
+
+		rec := httptest.NewRecorder()
+		newHandler(fakeIngestionGetter{}).ServeHTTP(rec,
+			httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/competitions/0/ingestion", nil))
+
+		if rec.Code != http.StatusBadRequest {
+			t.Errorf("status = %d, want 400", rec.Code)
+		}
+	})
+}
+
 func TestHandler_RecomputeSeasonStats(t *testing.T) {
 	t.Parallel()
 
 	newHandler := func(stats admin.SeasonStats) http.Handler {
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, stats).Routes()
+		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, stats).Routes()
 	}
 
 	t.Run("queues the season with the force flag", func(t *testing.T) {

@@ -3,12 +3,19 @@ package event
 import (
 	"context"
 	"encoding/json"
+	"strconv"
 
 	domainevent "fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/football"
 
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill/message"
+)
+
+// Metadata keys of the messages that belong to an ingestion run.
+const (
+	MetadataRunID    = "run_id"
+	MetadataSeasonID = "season_id"
 )
 
 type (
@@ -25,82 +32,95 @@ func NewPublisher(p message.Publisher) *Publisher {
 	}
 }
 
-// PublishIngestionRequested publishes an ingestion command for competitionID.
-func (p Publisher) PublishIngestionRequested(_ context.Context, competitionID uint) error {
-	return p.publish(domainevent.IngestionRequested, domainevent.Competition{
+// PublishIngestionRequested publishes an ingestion command for competitionID,
+// reporting on run runID.
+func (p Publisher) PublishIngestionRequested(ctx context.Context, runID, competitionID uint) error {
+	return p.publish(domainevent.WithRunID(ctx, runID), domainevent.IngestionRequested, domainevent.Competition{
 		Type: domainevent.IngestionRequested,
 		Payload: domainevent.CompetitionIngestion{
+			RunID:         runID,
 			CompetitionID: competitionID,
 		},
-	})
+	}, nil)
 }
 
 // PublishSeasonStatsRecomputeRequested publishes the command that recomputes
 // the statistics of a season, reporting on run runID.
-func (p Publisher) PublishSeasonStatsRecomputeRequested(_ context.Context, runID, seasonID uint, force bool) error {
-	return p.publish(domainevent.SeasonStatsRecomputeRequested, domainevent.SeasonStatsRecompute{
+func (p Publisher) PublishSeasonStatsRecomputeRequested(ctx context.Context, runID, seasonID uint, force bool) error {
+	return p.publish(ctx, domainevent.SeasonStatsRecomputeRequested, domainevent.SeasonStatsRecompute{
 		Type: domainevent.SeasonStatsRecomputeRequested,
 		Payload: domainevent.SeasonStatsRecomputeRun{
 			RunID:    runID,
 			SeasonID: seasonID,
 			Force:    force,
 		},
-	})
+	}, nil)
 }
 
 // PublishMatchSaved publishes the match-saved event for match.
-func (p Publisher) PublishMatchSaved(_ context.Context, match football.Match) error {
-	return p.publish(domainevent.MatchSaved, domainevent.Match{
+func (p Publisher) PublishMatchSaved(ctx context.Context, match football.Match) error {
+	return p.publish(ctx, domainevent.MatchSaved, domainevent.Match{
 		Type:    domainevent.MatchSaved,
 		Payload: match,
-	})
+	}, nil)
 }
 
 // PublishSeasonSaved publishes the season saved event for season.
-func (p Publisher) PublishSeasonSaved(_ context.Context, season football.Season) error {
-	return p.publishSeason(domainevent.SeasonSaved, season)
+func (p Publisher) PublishSeasonSaved(ctx context.Context, season football.Season) error {
+	return p.publishSeason(ctx, domainevent.SeasonSaved, season)
 }
 
 // PublishStagesFetched publishes the stages fetched event for season.
-func (p Publisher) PublishStagesFetched(_ context.Context, season football.Season) error {
-	return p.publishSeason(domainevent.StagesFetched, season)
+func (p Publisher) PublishStagesFetched(ctx context.Context, season football.Season) error {
+	return p.publishSeason(ctx, domainevent.StagesFetched, season)
 }
 
 // PublishGroupsFetched publishes the groups fetched event for season.
-func (p Publisher) PublishGroupsFetched(_ context.Context, season football.Season) error {
-	return p.publishSeason(domainevent.GroupsFetched, season)
+func (p Publisher) PublishGroupsFetched(ctx context.Context, season football.Season) error {
+	return p.publishSeason(ctx, domainevent.GroupsFetched, season)
 }
 
 // PublishStadiumsFetched publishes the stadiums fetched event for season.
-func (p Publisher) PublishStadiumsFetched(_ context.Context, season football.Season) error {
-	return p.publishSeason(domainevent.StadiumsFetched, season)
+func (p Publisher) PublishStadiumsFetched(ctx context.Context, season football.Season) error {
+	return p.publishSeason(ctx, domainevent.StadiumsFetched, season)
 }
 
 // PublishSquadsFetched publishes the squads fetched event for season.
-func (p Publisher) PublishSquadsFetched(_ context.Context, season football.Season) error {
-	return p.publishSeason(domainevent.SquadsFetched, season)
+func (p Publisher) PublishSquadsFetched(ctx context.Context, season football.Season) error {
+	return p.publishSeason(ctx, domainevent.SquadsFetched, season)
 }
 
 // PublishMatchesFetched publishes the matches fetched event for season, once
 // every one of its matches is stored.
-func (p Publisher) PublishMatchesFetched(_ context.Context, season football.Season) error {
-	return p.publishSeason(domainevent.MatchesFetched, season)
+func (p Publisher) PublishMatchesFetched(ctx context.Context, season football.Season) error {
+	return p.publishSeason(ctx, domainevent.MatchesFetched, season)
 }
 
-func (p Publisher) publishSeason(t domainevent.Type, season football.Season) error {
-	return p.publish(t, domainevent.Season{
+func (p Publisher) publishSeason(ctx context.Context, t domainevent.Type, season football.Season) error {
+	return p.publish(ctx, t, domainevent.Season{
 		Type:    t,
 		Payload: season,
-	})
+	}, map[string]string{MetadataSeasonID: strconv.FormatUint(uint64(season.SeasonID), 10)})
 }
 
 // publish marshals the envelope and publishes it on the topic named after its
-// event type — the Type value is the wire/topic name.
-func (p Publisher) publish(t domainevent.Type, envelope any) error {
+// event type — the Type value is the wire/topic name. The run ctx carries, if
+// any, travels in the message metadata so the consumers can report on it.
+func (p Publisher) publish(ctx context.Context, t domainevent.Type, envelope any, metadata map[string]string) error {
 	payload, err := json.Marshal(envelope)
 	if err != nil {
 		return err
 	}
 
-	return p.p.Publish(string(t), message.NewMessage(watermill.NewUUID(), payload))
+	msg := message.NewMessage(watermill.NewUUID(), payload)
+
+	for key, value := range metadata {
+		msg.Metadata.Set(key, value)
+	}
+
+	if runID := domainevent.RunIDFrom(ctx); runID != 0 {
+		msg.Metadata.Set(MetadataRunID, strconv.FormatUint(uint64(runID), 10))
+	}
+
+	return p.p.Publish(string(t), msg)
 }

@@ -7,6 +7,7 @@ import "time"
 // came from.
 const (
 	SeasonStatsJob JobType = 0
+	IngestionJob   JobType = 1
 
 	JobQueued    JobStatus = 0
 	JobRunning   JobStatus = 1
@@ -30,11 +31,15 @@ type (
 
 	// JobRun is one run of an admin job on a season.
 	JobRun struct {
-		RunID    uint      `json:"run_id"`
-		JobType  JobType   `json:"job_type"`
-		SeasonID uint      `json:"season_id"`
-		Force    bool      `json:"force"`
-		Status   JobStatus `json:"status"`
+		RunID   uint    `json:"run_id"`
+		JobType JobType `json:"job_type"`
+		// SeasonID is the season of a season stats run; zero for an ingestion.
+		SeasonID uint `json:"season_id"`
+		// CompetitionID is the competition of an ingestion run; zero for a
+		// season stats run.
+		CompetitionID uint      `json:"competition_id"`
+		Force         bool      `json:"force"`
+		Status        JobStatus `json:"status"`
 		// Recompute is what a season stats run wrote; nil until it finishes.
 		Recompute *SeasonRecompute `json:"recompute,omitempty"`
 		// Error is why the run failed; empty otherwise.
@@ -74,6 +79,8 @@ func (t JobType) String() string {
 	switch t {
 	case SeasonStatsJob:
 		return "season_stats"
+	case IngestionJob:
+		return "ingestion"
 	default:
 		return "Unknown"
 	}
@@ -105,6 +112,16 @@ func (s StatsSource) String() string {
 	default:
 		return "Unknown"
 	}
+}
+
+// ParseJobType is the inverse of JobType.String; an unknown name is
+// SeasonStatsJob.
+func ParseJobType(s string) JobType {
+	if s == "ingestion" {
+		return IngestionJob
+	}
+
+	return SeasonStatsJob
 }
 
 // ParseJobStatus is the inverse of JobStatus.String.
