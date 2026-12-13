@@ -77,11 +77,17 @@ func main() {
 	fifaClient := fifa.NewClient(fifaAPIURL)
 	eventPublisher := eventadapter.NewPublisher(publisher)
 	responder := handler.NewResponder(logger)
+	requestSeasonStats := usecase.NewRequestSeasonStatsRecompute(repository, eventPublisher)
 
 	api := router.New(logger, router.Routes{
 		Admin: admin.NewHandler(responder,
 			usecase.NewListAvailableCompetitions(fifaClient, repository),
 			usecase.NewRequestIngestion(eventPublisher),
+			admin.SeasonStats{
+				Lister:       usecase.NewListSeasonStatsStatus(repository),
+				Requester:    requestSeasonStats,
+				AllRequester: usecase.NewRequestAllSeasonStatsRecompute(requestSeasonStats, repository),
+			},
 		).Routes(),
 		Competitions: competition.NewHandler(responder,
 			usecase.NewListCompetitions(repository),
