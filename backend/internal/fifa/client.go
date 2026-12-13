@@ -124,13 +124,19 @@ func (c Client) GetCompetitions(ctx context.Context) ([]football.Competition, er
 // GetSeason returns a single edition of a competition — the 2026 World Cup
 // (season 285023) rather than the World Cup itself.
 //
-// GET /seasons/{idSeason}.
+// GET /seasons/{idSeason}. FIFA answers a body of `null` for a season it lists
+// in the statistics but has no details for yet (the 2030 World Cup); that is
+// reported as football.ErrRecordNotFound, never as an empty season.
 func (c Client) GetSeason(ctx context.Context, seasonID uint) (football.Season, error) {
 	url := fmt.Sprintf("%s/seasons/%d", c.BasePath, seasonID)
 
 	var season SeasonResponse
 	if err := c.doGet(ctx, url, &season); err != nil {
 		return football.Season{}, err
+	}
+
+	if season.IDSeason == "" {
+		return football.Season{}, football.ErrRecordNotFound
 	}
 
 	return season.ToDomain(), nil

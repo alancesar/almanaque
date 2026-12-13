@@ -1,6 +1,11 @@
 package fifa
 
-import "testing"
+import (
+	"errors"
+	"testing"
+
+	"fifa-dataset/pkg/football"
+)
 
 func TestClient_GetSeason(t *testing.T) {
 	t.Parallel()
@@ -23,4 +28,14 @@ func TestClient_GetSeason(t *testing.T) {
 	assertEqual(t, got.StartDate.Year(), 2026)
 	assertEqual(t, got.EndDate.Year(), 2026)
 	assertEqual(t, got.HostTeams, []uint{43921, 43899, 43911})
+}
+
+func TestClient_GetSeason_NullBody(t *testing.T) {
+	t.Parallel()
+
+	c := newClientTestClient(t, "/seasons/289085", "season_null.json")
+
+	if _, err := c.GetSeason(t.Context(), 289085); !errors.Is(err, football.ErrRecordNotFound) {
+		t.Errorf("err = %v, want football.ErrRecordNotFound", err)
+	}
 }
