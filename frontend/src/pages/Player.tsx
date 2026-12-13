@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
+import { PlayerStatistics } from '@/components/PlayerStatistics'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePlayer } from '@/lib/api'
 import { awardLabel, playerName, teamName } from '@/lib/format'
@@ -41,27 +42,30 @@ export default function PlayerPage() {
         </div>
       </div>
 
-      <div className="page-x mt-6 flex flex-col gap-4 md:mt-10">
-        <h2 className="font-display-title text-[32px] leading-none md:text-[40px]">Prêmios</h2>
-        {awards.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum prêmio individual registrado.</p>
-        ) : (
-          <ul className="divide-y divide-border rounded-[10px] border border-border">
-            {awards.map((a) => (
-              <li key={`${a.season_id}-${a.kind}`}>
-                <Link
-                  to={`/seasons/${a.season_id}`}
-                  className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
-                >
-                  <span className="w-12 font-mono text-sm text-muted-foreground">{a.year}</span>
-                  <span className="min-w-0 flex-1 text-sm font-semibold">{awardLabel(a.kind)}</span>
-                  <Flag code={a.team.country_code} w={24} h={16} />
-                  <span className="hidden text-xs text-muted-foreground md:inline">{teamName(a.team)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="page-x mt-6 flex flex-col gap-8 md:mt-10 md:gap-12">
+        <PlayerStatistics playerId={id} />
+        <div className="flex flex-col gap-4">
+          <h2 className="font-display-title text-[32px] leading-none md:text-[40px]">Prêmios</h2>
+          {awards.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Nenhum prêmio individual registrado.</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-[10px] border border-border">
+              {awards.map((a) => (
+                <li key={`${a.season_id}-${a.kind}`}>
+                  <Link
+                    to={`/seasons/${a.season_id}`}
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50"
+                  >
+                    <span className="w-12 font-mono text-sm text-muted-foreground">{a.year}</span>
+                    <span className="min-w-0 flex-1 text-sm font-semibold">{awardLabel(a.kind)}</span>
+                    <Flag code={a.team.country_code} w={24} h={16} />
+                    <span className="hidden text-xs text-muted-foreground md:inline">{teamName(a.team)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </main>
   )

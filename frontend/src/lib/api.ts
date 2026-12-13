@@ -3,6 +3,9 @@ import type {
   AwardEntry,
   Player,
   PlayerProfile,
+  PlayerSeasonStatistics,
+  PlayerStatMetric,
+  PlayerStatRanking,
   CompetitionSummary,
   HeadToHead,
   KnockoutStage,
@@ -66,6 +69,16 @@ export const usePlayerSearch = (query: string, enabled = true) => {
   const q = query.trim()
   return useGet<Player[]>(['player-search', q], `/players/search?q=${encodeURIComponent(q)}`, enabled && q.length >= 2)
 }
+export const usePlayerStatistics = (id: number) =>
+  useGet<PlayerSeasonStatistics[]>(['player-statistics', id], `/players/${id}/statistics`, id > 0)
+export const usePlayerRankings = (seasonId: number, metrics: PlayerStatMetric[]) =>
+  useQueries({
+    queries: metrics.map((metric) => ({
+      queryKey: ['player-ranking', seasonId, metric],
+      queryFn: () => get<PlayerStatRanking>(`/seasons/${seasonId}/player-rankings/${metric}`),
+      enabled: seasonId > 0,
+    })),
+  })
 export const usePlayer = (id: number) => useGet<PlayerProfile>(['player', id], `/players/${id}`, id > 0)
 export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings', id], `/seasons/${id}/standings`)
 export const useBracket = (id: number) => useGet<KnockoutStage[]>(['bracket', id], `/seasons/${id}/bracket`)

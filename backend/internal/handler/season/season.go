@@ -75,6 +75,12 @@ type (
 		Execute(ctx context.Context, seasonID uint) ([]football.StadiumSummary, error)
 	}
 
+	// PlayerRankingLister is the usecase behind a season's player rankings built
+	// from the fdh-api statistics (expected goals, pressures, saves, speed...).
+	PlayerRankingLister interface {
+		Execute(ctx context.Context, seasonID uint, metric string) (football.PlayerStatRanking, error)
+	}
+
 	// ProbabilityLister is the usecase behind the odds of a season's upcoming
 	// matches.
 	ProbabilityLister interface {
@@ -83,19 +89,20 @@ type (
 
 	// Usecases groups the read usecases served by Handler.
 	Usecases struct {
-		Overview      OverviewGetter
-		TopScorers    TopScorerLister
-		TopAssists    TopAssistLister
-		TopAttempts   TopAttemptLister
-		TopCards      TopCardLister
-		TopSavers     TopSaverLister
-		Awards        AwardLister
-		Standings     StandingsGetter
-		Bracket       BracketGetter
-		Matches       MatchLister
-		Teams         TeamLister
-		Stadiums      StadiumLister
-		Probabilities ProbabilityLister
+		Overview       OverviewGetter
+		TopScorers     TopScorerLister
+		TopAssists     TopAssistLister
+		TopAttempts    TopAttemptLister
+		TopCards       TopCardLister
+		TopSavers      TopSaverLister
+		Awards         AwardLister
+		Standings      StandingsGetter
+		Bracket        BracketGetter
+		Matches        MatchLister
+		Teams          TeamLister
+		Stadiums       StadiumLister
+		PlayerRankings PlayerRankingLister
+		Probabilities  ProbabilityLister
 	}
 
 	// Handler serves the season endpoints.
@@ -133,6 +140,7 @@ func (h Handler) Routes() chi.Router {
 		r.Get("/matches", h.Matches)
 		r.Get("/teams", h.Teams)
 		r.Get("/stadiums", h.Stadiums)
+		r.Get("/player-rankings/{metric}", h.PlayerRankings)
 		r.Get("/probabilities", h.Probabilities)
 	})
 
@@ -296,6 +304,20 @@ func (h Handler) Probabilities(w http.ResponseWriter, r *http.Request) {
 
 	probabilities, err := h.usecases.Probabilities.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, probabilities, err)
+}
+
+// PlayerRankings serves a season's ranking on one fdh-api metric, such as xg,
+// pressures, saves, clean-sheets, top-speed or distance. An unknown metric
+// answers 400; a season FIFA has no statistics for answers an empty ranking.
+func (h Handler) PlayerRankings(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	ranking, err := h.usecases.PlayerRankings.Execute(r.Context(), seasonID, chi.URLParam(r, "metric"))
+	h.responder.Respond(w, r, ranking, err)
 }
 
 func filterFromRequest(r *http.Request) (football.MatchFilter, error) {

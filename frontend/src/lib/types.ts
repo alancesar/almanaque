@@ -166,6 +166,37 @@ export type AwardEntry = {
   team: Team
 }
 
+export type Statistic = { name: string; value: number }
+
+export type PlayerSeasonStatistics = {
+  season_id: number
+  competition_id: number
+  year: number
+  team: Team
+  matches_played: number
+  minutes_played: number
+  statistics: Statistic[]
+  per_90: Statistic[] | null
+}
+
+export type PlayerStatMetric = 'xg' | 'pressures' | 'clean-sheets' | 'top-speed' | 'distance'
+
+export type PlayerStatRankingEntry = {
+  rank: number
+  player: Player
+  team: Team
+  matches_played: number
+  minutes_played: number
+  value: number
+  per_90?: number
+}
+
+export type PlayerStatRanking = {
+  metric: PlayerStatMetric
+  unit: 'count' | 'km' | 'km/h'
+  entries: PlayerStatRankingEntry[]
+}
+
 export type PlayerProfile = {
   player: Player & { birth_date: string }
   awards: AwardEntry[]

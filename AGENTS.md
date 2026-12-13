@@ -286,6 +286,18 @@ asks for played matches with an `ifes_id` and no stored stats, waiting `FDH_REQU
 between requests. A database created before it needs `ALTER TABLE match ADD COLUMN IF NOT EXISTS ifes_id
 bigint;` and the block between the `fdh_stats:start` and `fdh_stats:end` markers of `01_schema.sql`.
 
+The season player statistics are read by two public routes: `GET /api/players/{id}/statistics` (one entry
+per edition, newest first, each with the player's team, minutes and per-90 values; empty list when there is
+none; editions `SeasonVisibility` hides are dropped) and `GET /api/seasons/{id}/player-rankings/{metric}`
+(`xg`, `pressures`, `saves`, `clean-sheets`, `top-speed`, `distance`, defined in `football.StatMetrics()`;
+an unknown metric is `400`, an edition without the metric an empty ranking). Conventions, checked against the
+live API: `TimePlayed` is in minutes, `TotalDistance` in meters (the API serves kilometers), `TopSpeed` in km/h;
+the names differ by edition (`XG` does not exist in 2022, `GoalkeeperSaves` is also sent as `GKSaves` in 2026,
+`CleanSheets` is not sent per player in 2026), so a ranking lists every name that carries it and takes the
+larger value; per-90 values exist only for counting metrics, and a ranking line gets one only from 90 minutes
+(`football.MinMinutesForPer90Ranking`). `Goals` and `Assists` on the player's statistics come from
+`season_top_scorer`, never from FIFA's counters, so the player page and the top scorers agree.
+
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
 (an undecided side or an unplayed score is NULL, never `0`). A database created

@@ -51,11 +51,21 @@ type (
 	fakeMatches struct {
 		filter football.MatchFilter
 	}
+
+	fakePlayerRankings struct{}
 )
 
 func (f *fakeOverview) Execute(_ context.Context, seasonID uint) (football.SeasonOverview, error) {
 	f.seasonID = seasonID
 	return football.SeasonOverview{Season: football.Season{SeasonID: seasonID}}, f.err
+}
+
+func (fakePlayerRankings) Execute(_ context.Context, _ uint, metric string) (football.PlayerStatRanking, error) {
+	if _, ok := football.ParseStatMetric(metric); !ok {
+		return football.PlayerStatRanking{}, football.ErrInvalidInput
+	}
+
+	return football.PlayerStatRanking{Metric: metric, Unit: football.UnitCount, Entries: []football.PlayerStatRankingEntry{}}, nil
 }
 
 func (f fakeVisibility) Visible(_ context.Context, seasonID uint) (bool, error) {
@@ -236,6 +246,32 @@ func TestHandler_TeamsAndStadiums_BadID(t *testing.T) {
 	}
 }
 
+func TestHandler_PlayerRankings(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		target string
+		status int
+	}{
+		{"serves a known ranking", "/255711/player-rankings/xg", http.StatusOK},
+		{"maps an unknown ranking to 400", "/255711/player-rankings/aura", http.StatusBadRequest},
+		{"maps a bad season id to 400", "/abc/player-rankings/xg", http.StatusBadRequest},
+		{"hides a hidden season", "/289120/player-rankings/xg", http.StatusNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, newServerHiding(&fakeOverview{}, &fakeMatches{}, 289120), tt.target)
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.status)
+			}
+		})
+	}
+}
+
 func TestHandler_HiddenSeason(t *testing.T) {
 	t.Parallel()
 
@@ -271,19 +307,20 @@ func newServerHiding(overview *fakeOverview, matches *fakeMatches, hidden ...uin
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 	return season.NewHandler(responder, visibility, season.Usecases{
-		Overview:      overview,
-		TopScorers:    fakeTopScorers{},
-		TopAssists:    fakeTopAssists{},
-		TopAttempts:   fakeTopAttempts{},
-		TopCards:      fakeTopCards{},
-		TopSavers:     fakeTopSavers{},
-		Awards:        fakeAwards{},
-		Standings:     fakeStandings{},
-		Bracket:       fakeBracket{},
-		Matches:       matches,
-		Teams:         fakeTeams{},
-		Stadiums:      fakeStadiums{},
-		Probabilities: fakeProbabilities{},
+		Overview:       overview,
+		TopScorers:     fakeTopScorers{},
+		TopAssists:     fakeTopAssists{},
+		TopAttempts:    fakeTopAttempts{},
+		TopCards:       fakeTopCards{},
+		TopSavers:      fakeTopSavers{},
+		Awards:         fakeAwards{},
+		Standings:      fakeStandings{},
+		Bracket:        fakeBracket{},
+		Matches:        matches,
+		Teams:          fakeTeams{},
+		Stadiums:       fakeStadiums{},
+		PlayerRankings: fakePlayerRankings{},
+		Probabilities:  fakeProbabilities{},
 	}).Routes()
 }
 
