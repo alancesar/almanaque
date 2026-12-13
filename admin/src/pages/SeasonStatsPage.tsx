@@ -219,7 +219,7 @@ export function SeasonStatsPage() {
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
       <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
-        <div>
+        <div className="min-w-0 flex-1 basis-80">
           <h1 className="text-2xl font-semibold tracking-tight">Estatísticas das edições</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Recalcula as estatísticas e a artilharia a partir dos jogos salvos. “Recalcular” só
@@ -227,7 +227,7 @@ export function SeasonStatsPage() {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="ml-auto flex flex-wrap justify-end gap-2">
           <Button
             variant="outline"
             size="sm"
@@ -302,10 +302,10 @@ export function SeasonStatsPage() {
               <TableRow>
                 <TableHead>Competição</TableHead>
                 <TableHead>Edição</TableHead>
-                <TableHead className="w-28">Estatísticas</TableHead>
-                <TableHead className="w-32">Artilharia</TableHead>
-                <TableHead className="w-64">Última execução</TableHead>
-                <TableHead className="w-56 text-right">Ação</TableHead>
+                <TableHead>Estatísticas</TableHead>
+                <TableHead>Artilharia</TableHead>
+                <TableHead className="min-w-44">Última execução</TableHead>
+                <TableHead className="text-right">Ação</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -330,10 +330,10 @@ export function SeasonStatsPage() {
 
                   return (
                     <TableRow key={season.season_id}>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="whitespace-normal text-muted-foreground">
                         {season.competition_name}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         <span className="font-medium">{season.season_name}</span>
                         <span className="ml-2 font-mono text-xs text-muted-foreground">
                           {season.season_id}
@@ -347,7 +347,7 @@ export function SeasonStatsPage() {
                           ? '—'
                           : `${season.scorers_fifa} FIFA · ${season.scorers_derived} deriv.`}
                       </TableCell>
-                      <TableCell>
+                      <TableCell className="whitespace-normal">
                         <RunStatus run={season.last_run} />
                       </TableCell>
                       <TableCell className="text-right">
