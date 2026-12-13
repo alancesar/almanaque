@@ -254,7 +254,8 @@ Read from the code of the five most popular repositories that use the `fdh-api`:
 
 - **Undocumented** API: it can change without notice.
 - It was not checked whether FIFA's terms allow using it outside the official
-  site.
+  site. The ingestion is polite (one request at a time, `FDH_REQUEST_DELAY` apart,
+  stored matches never fetched again), but that question is still open.
 - The format was confirmed only for the editions and matches cited at the top.
 
 ---
@@ -269,8 +270,11 @@ Read from the code of the five most popular repositories that use the `fdh-api`:
 | `IdTeam` / `IdPlayer` | `api.fifa.com` | Same in both APIs (`43969` = Spain, `229397` = Messi) |
 | `PlayerPicture.PictureUrl` | `api.fifa.com` and `powerranking` | Photo at `digitalhub.fifa.com/transform/{uuid}/{Name}_{id}` |
 
-The project does not store the `IdIFES` today. To consume per-match stats, it
-has to be saved during ingestion (or fetched from `live/football` on each read).
+The project stores the `IdIFES` in `match.ifes_id` (read from `Properties.IdIFES` of
+`calendar/matches` during `FetchMatches`) and ingests the `fdh-api` statistics in two
+tracked steps (issue #82; see `ingestion-pipeline.md`, "Handlers 8e and 8f"). They are
+stored by `(name, value)` in `match_team_stat`, `match_player_stat`, `season_team_stat`,
+`season_player_stat`, `match_power_ranking` and `season_power_ranking`.
 
 ---
 
