@@ -109,6 +109,11 @@ func (uc FetchSeason) Execute(ctx context.Context, seasonID uint) error {
 		return err
 	}
 
+	return uc.Store(ctx, season)
+}
+
+// Store saves a season already fetched and announces it.
+func (uc FetchSeason) Store(ctx context.Context, season football.Season) error {
 	if err := uc.r.SaveSeason(ctx, season); err != nil {
 		return err
 	}

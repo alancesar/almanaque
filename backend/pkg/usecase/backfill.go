@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 
 	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/football"
@@ -44,6 +45,7 @@ type (
 	// decided by SeasonVisibility, not here.
 	Backfill struct {
 		statsClient  StatsClient
+		seasonClient SeasonClient
 		steps        IngestionStepSeeder
 		logger       Logger
 		system       *SystemSetup
@@ -57,6 +59,7 @@ type (
 func NewBackfill(c BackfillClient, r BackfillRepository, p SeasonEventPublisher, l Logger) *Backfill {
 	return &Backfill{
 		statsClient:  c,
+		seasonClient: c,
 		logger:       l,
 		system:       NewSystemSetup(c, r),
 		competitions: NewFetchCompetition(c, r),
@@ -93,13 +96,18 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 		return err
 	}
 
-	if err := uc.seedSteps(ctx, stats.SeasonStats); err != nil {
+	seasons, err := uc.fetchSeasons(ctx, stats.SeasonStats)
+	if err != nil {
 		return err
 	}
 
-	for _, stat := range stats.SeasonStats {
-		uc.logger.Info(ctx, "fetching season data", map[string]any{"season": stat.Name})
-		if err := uc.seasons.Execute(ctx, stat.SeasonID); err != nil {
+	if err := uc.seedSteps(ctx, seasons); err != nil {
+		return err
+	}
+
+	for _, season := range seasons {
+		uc.logger.Info(ctx, "saving season data", map[string]any{"season": season.Name})
+		if err := uc.seasons.Store(ctx, season); err != nil {
 			return err
 		}
 	}
@@ -107,9 +115,34 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 	return nil
 }
 
+// fetchSeasons loads the details of every season the statistics list. A season
+// FIFA has no details for is skipped, so it neither fails the run nor leaves
+// steps that would never finish.
+func (uc Backfill) fetchSeasons(ctx context.Context, stats []football.SeasonStats) ([]football.Season, error) {
+	seasons := make([]football.Season, 0, len(stats))
+
+	for _, stat := range stats {
+		uc.logger.Info(ctx, "fetching season data", map[string]any{"season": stat.Name})
+
+		season, err := uc.seasonClient.GetSeason(ctx, stat.SeasonID)
+		if errors.Is(err, football.ErrRecordNotFound) {
+			uc.logger.Info(ctx, "skipping season without details", map[string]any{"season": stat.Name, "season_id": stat.SeasonID})
+			continue
+		}
+
+		if err != nil {
+			return nil, err
+		}
+
+		seasons = append(seasons, season)
+	}
+
+	return seasons, nil
+}
+
 // seedSteps records the steps of every season of the run ctx carries, before any
 // season is published, so the run cannot end while a season is still to start.
-func (uc Backfill) seedSteps(ctx context.Context, seasons []football.SeasonStats) error {
+func (uc Backfill) seedSteps(ctx context.Context, seasons []football.Season) error {
 	runID := event.RunIDFrom(ctx)
 	if runID == 0 || uc.steps == nil {
 		return nil
