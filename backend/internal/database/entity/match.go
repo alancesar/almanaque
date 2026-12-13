@@ -34,6 +34,7 @@ type (
 		MatchStatus              string         `db:"match_status"`
 		ResultType               string         `db:"result_type"`
 		MatchNumber              uint           `db:"match_number"`
+		IFESID                   sql.NullInt64  `db:"ifes_id"`
 		Timestamps
 	}
 )
@@ -61,6 +62,7 @@ func NewMatch(m football.Match) Match {
 		MatchStatus:     m.MatchStatus.String(),
 		ResultType:      m.ResultType.String(),
 		MatchNumber:     m.MatchNumber,
+		IFESID:          nullUint(m.IFESID),
 	}
 
 	// A match not yet played has no score, which is not 0-0.
@@ -112,6 +114,7 @@ func (m Match) ToDomain() football.Match {
 		MatchStatus:     football.ParseMatchStatus(m.MatchStatus),
 		ResultType:      football.ParseResultType(m.ResultType),
 		MatchNumber:     m.MatchNumber,
+		IFESID:          uintVal(m.IFESID),
 	}
 
 	if m.PenaltyShootoutScoreHome.Valid && m.PenaltyShootoutScoreAway.Valid {

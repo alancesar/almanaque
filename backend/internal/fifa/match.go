@@ -37,6 +37,13 @@ type (
 		MatchStatus          uint               `json:"MatchStatus"`
 		ResultType           uint               `json:"ResultType"`
 		MatchNumber          uint               `json:"MatchNumber"`
+		Properties           MatchProperties    `json:"Properties"`
+	}
+
+	// MatchProperties is the free-form bag FIFA attaches to a match. Only the
+	// IdIFES is read: the match's key in the fdh-api.
+	MatchProperties struct {
+		IDIFES string `json:"IdIFES"`
 	}
 
 	// MatchTeamResponse is FIFA's match team payload, shared by calendar
@@ -75,6 +82,7 @@ func (mr MatchResponse) ToDomain() football.Match {
 		MatchStatus:     football.MatchStatus(mr.MatchStatus),
 		ResultType:      football.ResultType(mr.ResultType),
 		MatchNumber:     mr.MatchNumber,
+		IFESID:          stringToUint(mr.Properties.IDIFES),
 	}
 
 	// The 2022 calendar sends 0/0 instead of null for matches that never

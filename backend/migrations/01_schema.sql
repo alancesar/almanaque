@@ -204,6 +204,9 @@ CREATE TABLE match (
     match_status text NOT NULL DEFAULT '',
     result_type text NOT NULL DEFAULT '',
     match_number bigint NOT NULL DEFAULT 0,
+    -- The match's key in the fdh-api (Properties.IdIFES); NULL when FIFA sent none.
+    -- A database created before it needs: ALTER TABLE match ADD COLUMN IF NOT EXISTS ifes_id bigint;
+    ifes_id bigint,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
     CONSTRAINT match_shootout_score_pair CHECK ((penalty_shootout_score_home IS NULL) = (penalty_shootout_score_away IS NULL))

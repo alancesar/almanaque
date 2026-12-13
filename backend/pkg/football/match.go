@@ -141,6 +141,10 @@ type (
 		// from 1. It follows the bracket rather than the calendar, so it is
 		// not a chronological ordering.
 		MatchNumber uint `json:"match_number"`
+		// IFESID is the match's key in the fdh-api (FIFA's advanced statistics),
+		// which does not use MatchID. 0 when FIFA sent none (NULL in the
+		// database).
+		IFESID uint `json:"ifes_id,omitempty"`
 	}
 )
 
