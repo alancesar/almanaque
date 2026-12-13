@@ -248,10 +248,9 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
 
 - `football.MatchTeam.TeamID == 0` means the side is undecided (`PlaceHolderHome/Away`
   say which slot); the database stores NULL. Scores are NULL only for `ToBePlayed`.
-- `Backfill` loads only started seasons. `usecase.WithUpcoming(true)` (env
-  `INGEST_INCLUDE_UPCOMING=true` on `cmd/worker`) also loads upcoming ones. It is
-  off by default and not enabled yet; enabling it also needs the `match` `ALTER`
-  above on existing databases.
+- `Backfill` loads every season, upcoming ones included; what the public API shows is
+  decided by `SeasonVisibility` (below). A database created before fixtures were
+  stored needs the `match` `ALTER` above before the worker ingests an upcoming season.
 - `FetchMatches` publishes `MATCH_SAVED` only for matches that are neither
   `ToBePlayed` nor `Live`; `FetchStandings` drops lines whose `IdTeam` is not numeric.
 - Visibility: `usecase.SeasonVisibility` (`pkg/usecase/season_visibility.go`) decides
