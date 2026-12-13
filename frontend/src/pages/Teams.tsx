@@ -21,7 +21,7 @@ type SortKey = keyof typeof SORTS
 function chip(active: boolean) {
   return cn(
     'shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors',
-    active ? 'border-foreground bg-foreground font-semibold text-white' : 'border-border hover:bg-muted/50',
+    active ? 'border-foreground bg-foreground font-semibold text-background' : 'border-border hover:bg-muted/50',
   )
 }
 

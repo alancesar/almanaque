@@ -27,7 +27,7 @@ export default function SeasonGroups() {
   const [selected, setSelected] = useState<number | null>(null)
   const groups = [...(standings.data ?? [])].sort((a, b) => a.group.order - b.group.order)
   const chip = (active: boolean) =>
-    `h-8 shrink-0 rounded-full border px-3.5 text-xs font-semibold ${active ? 'border-foreground bg-foreground text-white' : 'border-border'}`
+    `h-8 shrink-0 rounded-full border px-3.5 text-xs font-semibold ${active ? 'border-foreground bg-foreground text-background' : 'border-border'}`
 
   return (
     <main className="pb-16">

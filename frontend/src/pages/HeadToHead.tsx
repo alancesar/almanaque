@@ -299,7 +299,7 @@ function TeamPickerDialog({
 function HeadToHeadSkeleton() {
   return (
     <main className="pb-16">
-      <section className="bg-foreground text-white">
+      <section className="bg-ink text-white">
         <div className="page-x flex flex-col gap-7 pb-8 pt-7">
           <div className="flex items-center justify-between">
             <Skeleton className="h-4 w-48 bg-white/10" />
@@ -397,7 +397,7 @@ function HeadToHeadContent({
 
   return (
     <main className="pb-16">
-      <section className="bg-foreground text-white">
+      <section className="bg-ink text-white">
         <div className="page-x flex flex-col gap-7 pb-8 pt-7">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <Crumbs
@@ -598,7 +598,7 @@ function HeadToHeadContent({
                     onClick={() => onLimitChange(n)}
                     className={`cursor-pointer rounded-[3px] px-2.5 py-1 text-xs transition-colors ${
                       limit === n
-                        ? 'bg-white font-semibold text-foreground'
+                        ? 'bg-background font-semibold text-foreground'
                         : 'font-medium text-muted-foreground hover:text-foreground'
                     }`}
                   >
@@ -663,7 +663,7 @@ function HeadToHeadContent({
                           </span>
                           <span
                             className={`w-[52px] shrink-0 rounded-sm py-[3px] text-center font-mono text-sm font-bold ${
-                              isBiggest ? 'bg-foreground text-accent' : 'bg-muted text-foreground'
+                              isBiggest ? 'bg-ink text-accent' : 'bg-muted text-foreground'
                             }`}
                           >
                             {hs} – {as}

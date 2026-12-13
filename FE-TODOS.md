@@ -3,7 +3,7 @@
 The planned frontend (browse competitions → editions → matches) is designed
 in Paper: [FIFA Dataset — Frontend](https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E).
 Desktop screens 01–12 are implemented in `frontend/`; mobile (Visão geral, Grupos, Jogo) is
-implemented as responsive classes (`md:` = desktop) on the same pages; dark is pending.
+implemented as responsive classes (`md:` = desktop) on the same pages; dark theme is in place (toggle in the nav).
 Stack: React + shadcn/ui + Tailwind v4, UI in PT-BR, light theme first.
 
 | Page          | Holds                                                                                                        |
@@ -323,7 +323,7 @@ Notes taken while browsing the running frontend, checked against the code:
       attempts/cards/savers and `match_assist` SQL derivation for assists)
 - [x] Mobile: Visão geral, Grupos, Jogo (responsive on the desktop pages, `md` = 768px;
       no hamburger menu, since Edições/Times/Jogadores in the nav are placeholders)
-- [ ] Dark theme (tokens already defined)
+- [x] Dark theme: `.dark` class on `<html>` (OS preference by default, choice stored in `localStorage`, applied in `index.html` before first paint), toggle in `TopNav`; the always-dark panels use the `ink` token
 - [x] Match screen: fixed France's formation to 4-3-3 in the Paper design
       (fallback lineup done, `MatchTime` is not rendered)
 

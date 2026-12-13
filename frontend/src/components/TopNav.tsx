@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { Moon, Search, Sun } from 'lucide-react'
+import { useTheme } from '@/lib/theme'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Flag } from '@/components/Flag'
 import { useCompetitions, useCompetitionSeasons, usePlayerSearch, useTeamSummaries } from '@/lib/api'
@@ -22,6 +23,7 @@ export function TopNav() {
   const [query, setQuery] = useState('')
   const debouncedQuery = useDebounced(query, SEARCH_DEBOUNCE_MS)
   const navigate = useNavigate()
+  const { dark, toggle } = useTheme()
   const competitions = useCompetitions()
   const compList = competitions.data ?? []
   const seasonQueries = useCompetitionSeasons(
@@ -51,7 +53,7 @@ export function TopNav() {
   }
 
   return (
-    <header className="bg-foreground text-white">
+    <header className="bg-ink text-white">
       <div className="page-x flex h-[52px] items-center justify-between md:h-16">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="size-[22px] rounded-[3px] bg-accent" />
@@ -71,6 +73,16 @@ export function TopNav() {
             Jogadores
           </NavLink>
         </nav>
+        <div className="flex items-center gap-2 md:gap-3">
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}
+          title={dark ? 'Tema claro' : 'Tema escuro'}
+          className="flex size-9 items-center justify-center rounded-md text-nav-muted hover:text-white"
+        >
+          {dark ? <Sun className="size-5 md:size-4" /> : <Moon className="size-5 md:size-4" />}
+        </button>
         <button
           type="button"
           onClick={() => setOpen(true)}
@@ -81,6 +93,7 @@ export function TopNav() {
           <span className="hidden flex-1 text-left md:block">Buscar time, jogador, edição…</span>
           <kbd className="hidden rounded-sm border border-nav-border px-1.5 font-mono text-xs md:block">⌘K</kbd>
         </button>
+        </div>
       </div>
       <CommandDialog
         open={open}
