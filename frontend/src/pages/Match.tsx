@@ -369,28 +369,27 @@ export default function MatchPage() {
             )}
           </div>
         </div>
-        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="md:hidden">
+        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
           <TabsList variant="line" className="h-12 w-full border-b border-nav-border text-nav-muted">
             <TabsTrigger value="timeline" className="text-sm text-nav-muted data-[state=active]:text-white">Linha do tempo</TabsTrigger>
-            <TabsTrigger value="lineups" className="text-sm text-nav-muted data-[state=active]:text-white">Escalações</TabsTrigger>
+            <TabsTrigger value="lineups" className="text-sm text-nav-muted data-[state=active]:text-white md:hidden">Escalações</TabsTrigger>
             {hasHighlights && <TabsTrigger value="highlights" className="text-sm text-nav-muted data-[state=active]:text-white">Destaques</TabsTrigger>}
           </TabsList>
         </Tabs>
       </section>
 
       <div className="page-x mt-6 flex flex-col gap-12 md:mt-10 md:flex-row">
-        <div className={`md:block md:w-[776px] ${tab === 'timeline' ? '' : 'hidden'}`}>
+        <div className={`md:w-[776px] ${tab === 'timeline' ? '' : 'hidden'} ${tab === 'lineups' ? 'md:block' : ''} ${tab === 'highlights' ? '' : 'md:block'}`}>
           {details.data ? <Timeline d={details.data} tl={timeline.data} names={names} homeId={m.home_team.team_id} codes={{ home: home.data?.country_code, away: away.data?.country_code }} /> : null}
         </div>
-        <section className={`md:block md:w-[440px] ${tab === 'lineups' ? '' : 'hidden'}`}>
+        <section className={`md:w-[440px] ${tab === 'lineups' ? '' : 'hidden'} ${tab === 'highlights' ? '' : 'md:block'}`}>
           <div className="hidden md:block"><SectionHeading title="Escalações" /></div>
           <div className="mt-4">
             {details.data && <Pitch d={details.data} names={names} homeTactics={m.home_team.tactics} awayTactics={m.away_team.tactics} />}
           </div>
         </section>
-        {highlights && <div className={`md:hidden ${tab === 'highlights' ? '' : 'hidden'}`}>{highlights}</div>}
+        {highlights && <div className={`md:w-full ${tab === 'highlights' ? '' : 'hidden'}`}>{highlights}</div>}
       </div>
-      {highlights && <div className="page-x mt-12 hidden md:block">{highlights}</div>}
     </main>
   )
 }
