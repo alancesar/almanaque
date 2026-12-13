@@ -69,6 +69,10 @@ type (
 	// calendar endpoint sends nothing else about the team, so fill the rest
 	// via fifa.Client.GetTeam if you need it.
 	MatchTeam struct {
+		// TeamID is 0 while the side is not decided yet — a knockout slot or a
+		// playoff berth, which PlaceHolderHome/PlaceHolderAway label. FIFA
+		// teams never have ID 0, so it is not a pointer; the database stores
+		// it as NULL.
 		TeamID uint `json:"team_id"`
 		// Tactics is the formation the side lined up in, e.g. "4-2-3-1". Nil
 		// until the match is played.
@@ -96,7 +100,8 @@ type (
 	// Everything about the result is nil or zero until it has been played.
 	Match struct {
 		MatchKey
-		// Attendance is 0 for a match that has not been played.
+		// Attendance is 0 for a match that has not been played (NULL in the
+		// database).
 		Attendance uint `json:"attendance"`
 		// Date is kickoff in UTC.
 		Date time.Time `json:"date"`
@@ -108,7 +113,9 @@ type (
 		HomeTeam  MatchTeam `json:"home_team"`
 		AwayTeam  MatchTeam `json:"away_team"`
 		// RegularScore is the score play finished on — extra time included,
-		// penalties excluded. A shootout win reads 1-1 here.
+		// penalties excluded. A shootout win reads 1-1 here. It is 0-0 for a
+		// match with MatchStatusToBePlayed, which the database stores as NULL:
+		// check MatchStatus before showing it.
 		RegularScore Score `json:"regular_score"`
 		// PenaltyShootoutScore is the shootout tally, nil unless the match
 		// went to penalties (ResultType 2).

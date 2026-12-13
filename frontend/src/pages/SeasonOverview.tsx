@@ -3,8 +3,9 @@ import { ChampionPath } from '@/components/ChampionPath'
 import { EditionHeader, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
+import { MatchRow } from '@/pages/SeasonMatches'
 import { useMatchDetails, useMatches, useOverview, useTopScorers } from '@/lib/api'
-import { fmtDayMonth, fmtDayMonthYear, fmtDec, fmtInt, SHOOTOUT, stageName, teamName, winnerOf } from '@/lib/format'
+import { fmtDayMonth, fmtDayMonthYear, fmtDec, fmtInt, isUpcoming, SHOOTOUT, stageName, teamName, winnerOf } from '@/lib/format'
 import { usePlayerNames } from '@/lib/players'
 import type { GoalDetails, MatchEntry } from '@/lib/types'
 
@@ -70,7 +71,9 @@ export default function SeasonOverview() {
   const matches = useMatches(seasonId)
   const { season } = useEdition(seasonId)
   const stats = overview.data?.stats
-  const final = matches.data?.find((m) => m.stage.name === 'Final')
+  const finalMatch = matches.data?.find((m) => m.stage.name === 'Final')
+  const final = finalMatch && !isUpcoming(finalMatch) ? finalMatch : undefined
+  const upcoming = (matches.data ?? []).filter(isUpcoming).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8)
   const championId = season?.champion?.team_id ?? (final ? winnerOf(final) ?? undefined : undefined)
   const champPath = championId ? (matches.data ?? []).filter((m) => m.home_team.team_id === championId || m.away_team.team_id === championId) : []
   const stadiums = new Set((matches.data ?? []).map((m) => m.stadium.stadium_id)).size
@@ -110,6 +113,13 @@ export default function SeasonOverview() {
           </div>
         </section>
       </div>
+
+      {upcoming.length > 0 && (
+        <section className="page-x mt-10 overflow-x-auto md:mt-12">
+          <SectionHeading title="Próximos jogos" note={`${upcoming.length} ${upcoming.length === 1 ? 'jogo' : 'jogos'}`} />
+          {upcoming.map((m) => <MatchRow key={m.match_id} m={m} />)}
+        </section>
+      )}
 
       <div className="page-x mt-10 flex flex-col gap-10 md:mt-12 md:flex-row md:gap-12">
         <section className="md:w-[402px]">

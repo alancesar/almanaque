@@ -44,7 +44,8 @@ export default function Home() {
 
   const allSeasons = [...seasonsByComp.values()].flat()
   const byStartDesc = [...allSeasons].sort((a, b) => b.start_date.localeCompare(a.start_date))
-  const latest = byStartDesc[0]
+  // The latest edition is the latest one that has started, not an upcoming one.
+  const latest = byStartDesc.find((s) => !s.upcoming)
   const earliest = byStartDesc[byStartDesc.length - 1]
   const earliestYear = earliest ? seasonYear(earliest.start_date) : undefined
   const latestYear = latest ? seasonYear(latest.start_date) : undefined

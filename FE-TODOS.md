@@ -201,11 +201,15 @@ Notes taken while browsing the running frontend, checked against the code:
 - `TopNav.tsx`: Edições / Times / Jogadores are disabled `<span>`s; the ⌘K search
   only lists editions despite the "time, jogador, edição" placeholder.
 - `Competition.tsx:69`: `list.slice(0, 7)` behind a "show previous editions" button.
-- 2026 zeros (goals, matches, average) come from `season_stats`
-  (FIFA `/competitionstatistics`); penalty goals on the top-scorer screen come from
-  `season_top_scorer.penalty_goals` (FIFA). Neither has an SQL fallback, and FIFA
-  likely sends zero/null for 2026. Saves have no 2026 data from
-  `/topseasonplayerstatistics/.../topsaver` (2018 and 2022 only).
+- [x] 2026 zeros (goals, matches, average) and null penalty goals: FIFA's
+      `/competitionstatistics` sends zeros and `/topscorers` sends
+      `GoalsScoredOnPenalty: null` for 2026. `make season-stats SEASON=285023`
+      (`cmd/season-stats`) fills `season_stats` and `season_top_scorer`
+      (goals, assists, penalty goals, matches played) from the stored matches,
+      marked `source = 'derived'` so a later FIFA sync cannot zero them again.
+      The rules reproduce FIFA's Qatar 2022 numbers exactly (`FORCE=1`).
+- Saves have no 2026 data from `/topseasonplayerstatistics/.../topsaver` (2018
+  and 2022 only); `avg_total_attempts`, minutes and attempts are not derivable.
 
 ## TODO
 
@@ -395,6 +399,22 @@ Notes taken while browsing the running frontend, checked against the code:
       wait for the secondary source item
 - [ ] ⌘K search: include teams and players (Pelé and Ronaldo return nothing) via a
       search endpoint
-- [ ] Load competitions with a defined schedule (e.g. Women's World Cup 2027):
-      fixtures table, head-to-head history and win probability for pool/"bolão"
-      use. Check what FIFA already publishes for 2027
+- [x] Load competitions with a defined schedule (e.g. Women's World Cup 2027,
+      season `289120`): ready, not yet enabled. FIFA already publishes all 64
+      matches (`MatchStatus 1`, null scores, null `Home`/`Away` in the knockout
+      and playoff slots, `PlaceHolderA/B`, standings with a non-numeric `IdTeam`
+      such as `"A4 - PO 1 (AUT/SLV)"`). No fixtures table: fixtures are `match`
+      rows with nullable team/score columns (see AGENTS.md for the `ALTER`).
+      `Backfill` skips upcoming seasons unless `INGEST_INCLUDE_UPCOMING=true`
+      (`usecase.WithUpcoming`); `MATCH_SAVED` is only published for matches that
+      are neither `ToBePlayed` nor `Live`; `GET /api/seasons/{id}/matches?status=ToBePlayed`
+      lists fixtures; counts only see played matches; `SeasonSummary.upcoming`
+      drives the "Em breve" badge and keeps "Mais recente" on the latest started
+      edition; the edition overview lists "Próximos jogos". Enabling it is a
+      separate step: set the flag on `cmd/consumer`, apply the `match` `ALTER`
+      to the database, re-run the producer for competition `103`, then check
+      `failed_event` is empty. Past editions render unchanged (all `Played`).
+- [ ] Pool ("bolão") support on top of the fixtures: head-to-head history already
+      exists (`ListHeadToHeadMatches`); win probability is still pending, as a new
+      read usecase over `ListTeamMatchResults` (win rate, goals, recency) with no
+      new schema; per-user guesses need their own entity and are out of scope

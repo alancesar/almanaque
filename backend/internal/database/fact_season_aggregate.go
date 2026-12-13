@@ -17,16 +17,18 @@ type (
 )
 
 // SaveSeasonStats stores FIFA's statistics of a season; a row already stored is
-// updated.
+// updated, except a derived one (see RecomputeSeasonStats) when FIFA sends no
+// matches played: that zero would erase the recomputed numbers. FIFA numbers
+// with matches played take the row back.
 func (p Postgres) SaveSeasonStats(ctx context.Context, stats football.SeasonStats) error {
 	m := entity.NewSeasonStats(stats)
 	_, err := p.db.NamedExecContext(ctx, `
 		INSERT INTO season_stats (
 			season_id, avg_attendance, avg_total_attempts, goals_per_match, goals_scored, matches_played,
-			qualified_teams, red_cards_per_match, yellow_cards_per_match, start_date, end_date
+			qualified_teams, red_cards_per_match, yellow_cards_per_match, start_date, end_date, source
 		) VALUES (
 			:season_id, :avg_attendance, :avg_total_attempts, :goals_per_match, :goals_scored, :matches_played,
-			:qualified_teams, :red_cards_per_match, :yellow_cards_per_match, :start_date, :end_date
+			:qualified_teams, :red_cards_per_match, :yellow_cards_per_match, :start_date, :end_date, :source
 		)
 		ON CONFLICT (season_id) DO UPDATE SET
 			avg_attendance = EXCLUDED.avg_attendance, avg_total_attempts = EXCLUDED.avg_total_attempts,
@@ -34,7 +36,8 @@ func (p Postgres) SaveSeasonStats(ctx context.Context, stats football.SeasonStat
 			matches_played = EXCLUDED.matches_played, qualified_teams = EXCLUDED.qualified_teams,
 			red_cards_per_match = EXCLUDED.red_cards_per_match,
 			yellow_cards_per_match = EXCLUDED.yellow_cards_per_match,
-			start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date`, m)
+			start_date = EXCLUDED.start_date, end_date = EXCLUDED.end_date, source = EXCLUDED.source
+		WHERE season_stats.source <> 'derived' OR EXCLUDED.matches_played > 0`, m)
 
 	return err
 }
@@ -146,23 +149,119 @@ func (p Postgres) ListTopScorers(ctx context.Context, seasonID uint) ([]football
 }
 
 // SaveTopScorers stores a season's scoring table in a single transaction; rows
-// already stored are updated.
+// already stored are updated. A derived row (see RecomputeSeasonStats) is left
+// alone when FIFA sends no matches played for it, and a penalty_goals of 0
+// (FIFA sends null for a running season) never replaces the stored count.
 func (p Postgres) SaveTopScorers(ctx context.Context, scorers []football.TopScorer) error {
 	return savePlayerRankings(ctx, p, scorers, false,
 		func(s football.TopScorer) seasonPlayerKey { return seasonPlayerKeyOf(s.PlayerRanking) },
 		entity.NewSeasonTopScorer, `
 			INSERT INTO season_top_scorer (
 				season_id, player_id, team_id, rank, matches_played, minutes_played, goals, assists,
-				penalty_goals, attempts, attempts_on_target
+				penalty_goals, attempts, attempts_on_target, source
 			) VALUES (
 				:season_id, :player_id, :team_id, :rank, :matches_played, :minutes_played, :goals, :assists,
-				:penalty_goals, :attempts, :attempts_on_target
+				:penalty_goals, :attempts, :attempts_on_target, :source
 			)
 			ON CONFLICT (season_id, player_id) DO UPDATE SET
 				team_id = EXCLUDED.team_id, rank = EXCLUDED.rank, matches_played = EXCLUDED.matches_played,
 				minutes_played = EXCLUDED.minutes_played, goals = EXCLUDED.goals, assists = EXCLUDED.assists,
-				penalty_goals = EXCLUDED.penalty_goals, attempts = EXCLUDED.attempts,
-				attempts_on_target = EXCLUDED.attempts_on_target`)
+				penalty_goals = CASE WHEN EXCLUDED.penalty_goals = 0
+					THEN season_top_scorer.penalty_goals ELSE EXCLUDED.penalty_goals END,
+				attempts = EXCLUDED.attempts, attempts_on_target = EXCLUDED.attempts_on_target,
+				source = EXCLUDED.source
+			WHERE season_top_scorer.source <> 'derived' OR EXCLUDED.matches_played > 0`)
+}
+
+// ListSeasonIDs returns the ID of every stored season, in ascending order.
+func (p Postgres) ListSeasonIDs(ctx context.Context) ([]uint, error) {
+	ids := make([]uint, 0)
+	if err := p.db.SelectContext(ctx, &ids, `SELECT season_id FROM season ORDER BY season_id`); err != nil {
+		return nil, err
+	}
+
+	return ids, nil
+}
+
+// RecomputeSeasonStats derives a season's season_stats row and its
+// season_top_scorer rows from the stored matches, goals, assists, bookings and
+// lineups, in a single transaction, and marks what it writes as derived.
+// Unless force is set it only fills what FIFA left empty: a season_stats row
+// that is missing or has no matches played, top scorer rows that are missing or
+// have no matches played, and the penalty goals of rows FIFA sent as zero.
+// Derived rows are always refreshed. avg_total_attempts, minutes_played,
+// attempts and attempts_on_target cannot be derived and are never touched.
+func (p Postgres) RecomputeSeasonStats(ctx context.Context, seasonID uint, force bool) (football.SeasonRecompute, error) {
+	result := football.SeasonRecompute{SeasonID: seasonID}
+
+	err := p.withTx(ctx, func(tx *sqlx.Tx) error {
+		res, err := tx.ExecContext(ctx, `
+			WITH played AS (
+				SELECT match_id, attendance, date, regular_score_home + regular_score_away AS goals
+				FROM match WHERE season_id = $1 AND match_status = 'Played'
+			),
+			cards AS (
+				SELECT
+					COUNT(*) FILTER (WHERE b.card IN ('Yellow', 'DoubleYellow')) AS yellow,
+					COUNT(*) FILTER (WHERE b.card = 'Red') AS red
+				FROM match_booking b JOIN played pl ON pl.match_id = b.match_id
+			),
+			teams AS (
+				SELECT COUNT(DISTINCT t) AS n FROM (
+					SELECT home_team_id AS t FROM match WHERE season_id = $1
+					UNION ALL
+					SELECT away_team_id FROM match WHERE season_id = $1
+				) x WHERE t <> 0
+			)
+			INSERT INTO season_stats (
+				season_id, avg_attendance, goals_per_match, goals_scored, matches_played, qualified_teams,
+				red_cards_per_match, yellow_cards_per_match, start_date, end_date, source
+			)
+			SELECT
+				$1,
+				COALESCE(ROUND(AVG(pl.attendance) FILTER (WHERE pl.attendance > 0)), 0),
+				SUM(pl.goals)::double precision / COUNT(*),
+				SUM(pl.goals),
+				COUNT(*),
+				(SELECT n FROM teams),
+				(SELECT red FROM cards)::double precision / COUNT(*),
+				(SELECT yellow FROM cards)::double precision / COUNT(*),
+				MIN(pl.date),
+				MAX(pl.date),
+				'derived'
+			FROM played pl
+			HAVING COUNT(*) > 0
+			ON CONFLICT (season_id) DO UPDATE SET
+				avg_attendance = EXCLUDED.avg_attendance, goals_per_match = EXCLUDED.goals_per_match,
+				goals_scored = EXCLUDED.goals_scored, matches_played = EXCLUDED.matches_played,
+				qualified_teams = EXCLUDED.qualified_teams, red_cards_per_match = EXCLUDED.red_cards_per_match,
+				yellow_cards_per_match = EXCLUDED.yellow_cards_per_match,
+				start_date = COALESCE(season_stats.start_date, EXCLUDED.start_date),
+				end_date = COALESCE(season_stats.end_date, EXCLUDED.end_date),
+				source = 'derived'
+			WHERE $2::boolean OR season_stats.source = 'derived' OR season_stats.matches_played = 0`, seasonID, force)
+		if err != nil {
+			return err
+		}
+
+		statsRows, err := res.RowsAffected()
+		if err != nil {
+			return err
+		}
+
+		result.StatsWritten = statsRows > 0
+
+		written, err := recomputeTopScorers(ctx, tx, seasonID, force)
+		if err != nil {
+			return err
+		}
+
+		result.ScorersWritten = written
+
+		return nil
+	})
+
+	return result, err
 }
 
 // ListTopAssists returns a season's assists table, derived from match_assist
@@ -374,6 +473,95 @@ func (p Postgres) hydratePlayersAndTeams(
 	}
 
 	return players, teams, nil
+}
+
+// recomputeTopScorers derives the season's scoring table: one row per player
+// with an in-play goal (shootout kicks and own goals excluded), appearances as
+// a starter or a substitute who came on. It returns how many rows it wrote.
+func recomputeTopScorers(ctx context.Context, tx *sqlx.Tx, seasonID uint, force bool) (uint, error) {
+	const derived = `
+		WITH goals AS (
+			SELECT
+				player_id,
+				MIN(player_team_id) AS team_id,
+				COUNT(*) AS goals,
+				COUNT(*) FILTER (WHERE type IN ('Penalty', 'SecondPenalty')) AS penalty_goals
+			FROM match_goal
+			WHERE season_id = $1 AND period <> 'PenaltyShootout' AND type <> 'Own'
+			GROUP BY player_id
+		),
+		assists AS (
+			SELECT assist_player_id AS player_id, COUNT(*) AS assists
+			FROM match_assist WHERE season_id = $1 GROUP BY assist_player_id
+		),
+		appearances AS (
+			SELECT player_id, COUNT(DISTINCT match_id) AS matches_played FROM (
+				SELECT player_id, match_id FROM match_player WHERE season_id = $1 AND status = 'Start'
+				UNION
+				SELECT player_on_id, match_id FROM match_substitution
+				WHERE season_id = $1 AND player_on_id IS NOT NULL
+			) a GROUP BY player_id
+		),
+		derived AS (
+			SELECT
+				g.player_id, g.team_id, g.goals, g.penalty_goals,
+				COALESCE(a.assists, 0) AS assists,
+				COALESCE(ap.matches_played, 0) AS matches_played
+			FROM goals g
+			LEFT JOIN assists a ON a.player_id = g.player_id
+			LEFT JOIN appearances ap ON ap.player_id = g.player_id
+		)`
+
+	res, err := tx.ExecContext(ctx, derived+`
+		INSERT INTO season_top_scorer (
+			season_id, player_id, team_id, matches_played, goals, assists, penalty_goals, source
+		)
+		SELECT $1, player_id, team_id, matches_played, goals, assists, penalty_goals, 'derived' FROM derived
+		ON CONFLICT (season_id, player_id) DO UPDATE SET
+			team_id = EXCLUDED.team_id, matches_played = EXCLUDED.matches_played, goals = EXCLUDED.goals,
+			assists = EXCLUDED.assists, penalty_goals = EXCLUDED.penalty_goals, source = 'derived'
+		WHERE $2::boolean OR season_top_scorer.source = 'derived' OR season_top_scorer.matches_played = 0`,
+		seasonID, force)
+	if err != nil {
+		return 0, err
+	}
+
+	inserted, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+
+	// FIFA's rows keep its numbers; only the penalty goals it sent as null
+	// (stored as 0) are filled in.
+	res, err = tx.ExecContext(ctx, derived+`
+		UPDATE season_top_scorer ts SET penalty_goals = d.penalty_goals
+		FROM derived d
+		WHERE ts.season_id = $1 AND ts.player_id = d.player_id AND ts.source = 'fifa'
+			AND ts.penalty_goals = 0 AND d.penalty_goals > 0 AND NOT $2::boolean`, seasonID, force)
+	if err != nil {
+		return 0, err
+	}
+
+	filled, err := res.RowsAffected()
+	if err != nil {
+		return 0, err
+	}
+
+	// Ranks follow FIFA's order (goals, assists, fewer minutes) and are only
+	// reshuffled when derived rows joined the table.
+	if inserted > 0 {
+		if _, err := tx.ExecContext(ctx, `
+			UPDATE season_top_scorer ts SET rank = r.rk
+			FROM (
+				SELECT player_id, RANK() OVER (ORDER BY goals DESC, assists DESC, minutes_played ASC) AS rk
+				FROM season_top_scorer WHERE season_id = $1
+			) r
+			WHERE ts.season_id = $1 AND ts.player_id = r.player_id AND ts.rank <> r.rk`, seasonID); err != nil {
+			return 0, err
+		}
+	}
+
+	return uint(inserted + filled), nil //nolint:gosec // row counts are never negative
 }
 
 func seasonPlayerKeyOf(r football.PlayerRanking) seasonPlayerKey {

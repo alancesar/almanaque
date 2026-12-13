@@ -16,6 +16,7 @@ function EditionCard({ s, latest }: { s: SeasonSummary; latest: boolean }) {
       <div className="flex items-center justify-between">
         <span className="font-display-title text-[56px] leading-[56px]">{seasonYear(s.start_date)}</span>
         {latest && <Badge className="bg-accent text-accent-foreground">Mais recente</Badge>}
+        {s.upcoming && <Badge variant="secondary">Em breve</Badge>}
       </div>
       <span className="text-sm text-muted-foreground">{s.hosts.map((h) => hostName(h)).join(', ') || '—'}</span>
       <div className="flex flex-col gap-1.5 border-t border-border pt-4">
@@ -51,6 +52,8 @@ export default function Editions() {
       {compList.map((c, i) => {
         const query = seasonQueries[i]
         const list = [...(query?.data ?? [])].sort((a, b) => b.start_date.localeCompare(a.start_date))
+        // "Mais recente" is the latest edition that has started, not an upcoming one.
+        const latestStartedId = list.find((s) => !s.upcoming)?.season_id
         return (
           <section key={c.competition_id} className="pb-10">
             <div className="flex items-baseline justify-between border-b-2 border-foreground pb-3 md:pb-4">
@@ -67,8 +70,8 @@ export default function Editions() {
               <Skeleton className="mt-6 h-48 w-full" />
             ) : (
               <div className="grid grid-cols-1 gap-3 pt-3 md:grid-cols-2 md:gap-6 md:pt-6 xl:grid-cols-4">
-                {list.map((s, idx) => (
-                  <EditionCard key={s.season_id} s={s} latest={idx === 0} />
+                {list.map((s) => (
+                  <EditionCard key={s.season_id} s={s} latest={s.season_id === latestStartedId} />
                 ))}
               </div>
             )}

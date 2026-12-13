@@ -7,7 +7,7 @@ import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMatch, useMatchDetails, useOverview, useTeam, useTimeline } from '@/lib/api'
-import { fmtInt, fmtTime, fmtWeekday, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
+import { fmtInt, fmtTime, fmtWeekday, isUpcoming, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
 import { usePlayerNames } from '@/lib/players'
 import type { MatchDetails, MatchTimeline, PlayerDetails, TeamSheet } from '@/lib/types'
 
@@ -267,8 +267,9 @@ export default function MatchPage() {
   const match = useMatch(matchId)
   const m = match.data
   const seasonId = m?.season_id ?? 0
-  const details = useMatchDetails(matchId)
-  const timeline = useTimeline(matchId)
+  const scheduled = match.data ? isUpcoming(match.data) : false
+  const details = useMatchDetails(matchId, !scheduled)
+  const timeline = useTimeline(matchId, !scheduled)
   const overview = useOverview(seasonId)
   const { season } = useEdition(seasonId)
   const home = useTeam(m?.home_team.team_id ?? 0)
@@ -281,7 +282,8 @@ export default function MatchPage() {
 
   const pen = m.penalty_shootout_score
   const w = winnerOf(m)
-  const status = m.result_type === 2 ? 'Encerrado · Pênaltis' : m.result_type === 3 ? 'Encerrado · Prorrogação' : 'Encerrado'
+  const upcoming = isUpcoming(m)
+  const status = upcoming ? 'Agendado' : m.result_type === 2 ? 'Encerrado · Pênaltis' : m.result_type === 3 ? 'Encerrado · Prorrogação' : 'Encerrado'
   const sideBlock = (side: Side) => {
     const t = side === 'home' ? home.data : away.data
     const goals = (side === 'home' ? details.data?.home_team : details.data?.away_team)?.goals ?? []
@@ -294,7 +296,9 @@ export default function MatchPage() {
       <div className={`flex flex-1 flex-col items-center gap-2 text-center md:text-left ${side === 'home' ? 'md:items-start' : 'md:items-end md:text-right'}`}>
         <div className={`flex flex-col items-center gap-2 md:flex-row md:gap-3 ${side === 'away' ? 'md:flex-row-reverse' : ''}`}>
           {t && <Flag code={t.country_code} w={48} h={32} />}
-          <span className="font-display-title text-xl leading-none md:text-5xl">{teamName(t)}</span>
+          <span className="font-display-title text-xl leading-none md:text-5xl">
+            {m[`${side}_team`].team_id > 0 ? teamName(t) : (side === 'home' ? m.place_holder_home : m.place_holder_away) || 'A definir'}
+          </span>
         </div>
         <p className="hidden text-sm text-nav-muted md:block">
           {[...lines.entries()].map(([id, mins]) => `${names.get(id)?.short ?? '—'} ${mins.join(', ')}`).join(' · ')}
@@ -313,7 +317,7 @@ export default function MatchPage() {
               items={[
                 { label: season ? editionTitle(season) : '…', to: `/seasons/${seasonId}` },
                 { label: stage ? stageName(stage) : '…', to: `/seasons/${seasonId}/knockout` },
-                { label: home.data && away.data ? `${teamName(home.data)} × ${teamName(away.data)}` : '…' },
+                { label: upcoming ? `Jogo nº ${m.match_number}` : home.data && away.data ? `${teamName(home.data)} × ${teamName(away.data)}` : '…' },
               ]}
             />
             <span className="rounded-full border border-nav-border px-3 py-1 text-xs font-semibold uppercase tracking-wide">{status}</span>
@@ -322,7 +326,13 @@ export default function MatchPage() {
             {sideBlock('home')}
             <div className="px-2 text-center md:px-10">
               <div className="font-display-title text-[64px] leading-[56px] md:text-[146px] md:leading-[120px]">
-                <span className={w === m.home_team.team_id ? 'text-accent' : ''}>{m.regular_score.home}</span> – <span className={w === m.away_team.team_id ? 'text-accent' : ''}>{m.regular_score.away}</span>
+                {upcoming ? (
+                  <span className="text-muted-foreground">{fmtTime(m.local_date)}</span>
+                ) : (
+                  <>
+                    <span className={w === m.home_team.team_id ? 'text-accent' : ''}>{m.regular_score.home}</span> – <span className={w === m.away_team.team_id ? 'text-accent' : ''}>{m.regular_score.away}</span>
+                  </>
+                )}
               </div>
               {pen && <p className="mt-2 text-sm text-nav-muted">Pênaltis {pen.home} – {pen.away}</p>}
             </div>

@@ -227,7 +227,22 @@ export function seasonYear(iso: string): number {
   return wall(iso).getFullYear()
 }
 
+// match_status values (football.MatchStatus). A ToBePlayed match has no score:
+// the API sends 0–0 and team_id 0 for a side still to be decided.
+export const MATCH_PLAYED = 0
+export const MATCH_TO_BE_PLAYED = 1
+export const isUpcoming = (m: Pick<Match, 'match_status'>) => m.match_status === MATCH_TO_BE_PLAYED
+
+// Label for one side of a match: the team, or its bracket slot ("1A", "W61")
+// while FIFA has not decided it.
+export function sideLabel(m: MatchEntry, side: 'home' | 'away'): string {
+  if (m[`${side}_team`].team_id > 0) return teamName(m[side])
+  const ph = side === 'home' ? m.place_holder_home : m.place_holder_away
+  return ph || 'A definir'
+}
+
 export function winnerOf(m: Match): number | null {
+  if (isUpcoming(m)) return null
   if (m.winner_id) return m.winner_id
   const { home, away } = m.regular_score
   if (home > away) return m.home_team.team_id

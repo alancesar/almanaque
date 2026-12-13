@@ -1,0 +1,611 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdCompetition": "103",
+      "IdSeason": "289120",
+      "IdStage": "289127",
+      "IdGroup": "289131",
+      "Weather": null,
+      "Attendance": null,
+      "IdMatch": "400022890",
+      "MatchDay": null,
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "GroupName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group A"
+        }
+      ],
+      "CompetitionName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women's World Cup™"
+        }
+      ],
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women’s World Cup Brazil 2027™"
+        }
+      ],
+      "SeasonShortName": [],
+      "Date": "2027-06-24T19:00:00Z",
+      "LocalDate": "2027-06-24T16:00:00Z",
+      "Home": {
+        "Score": null,
+        "Side": null,
+        "IdTeam": "1882881",
+        "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/BRA",
+        "IdCountry": "BRA",
+        "Tactics": null,
+        "TeamType": 1,
+        "AgeType": 7,
+        "TeamName": [
+          {
+            "Locale": "en-GB",
+            "Description": "Brazil"
+          }
+        ],
+        "Abbreviation": "BRA",
+        "ShortClubName": "Brazil",
+        "FootballType": 0,
+        "Gender": 2,
+        "IdAssociation": "BRA"
+      },
+      "Away": {
+        "Score": null,
+        "Side": null,
+        "IdTeam": "1883725",
+        "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/NZL",
+        "IdCountry": "NZL",
+        "Tactics": null,
+        "TeamType": 1,
+        "AgeType": 7,
+        "TeamName": [
+          {
+            "Locale": "en-GB",
+            "Description": "New Zealand"
+          }
+        ],
+        "Abbreviation": "NZL",
+        "ShortClubName": "New Zealand",
+        "FootballType": 0,
+        "Gender": 2,
+        "IdAssociation": "NZL"
+      },
+      "HomeTeamScore": null,
+      "AwayTeamScore": null,
+      "AggregateHomeTeamScore": null,
+      "AggregateAwayTeamScore": null,
+      "HomeTeamPenaltyScore": null,
+      "AwayTeamPenaltyScore": null,
+      "LastPeriodUpdate": null,
+      "Leg": null,
+      "IsHomeMatch": null,
+      "Stadium": {
+        "IdStadium": "400221532",
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Estádio do Maracanã"
+          }
+        ],
+        "Capacity": null,
+        "WebAddress": null,
+        "Built": null,
+        "Roof": false,
+        "Turf": null,
+        "IdCity": "400221544",
+        "CityName": [
+          {
+            "Locale": "en-GB",
+            "Description": "RIO DE JANEIRO"
+          }
+        ],
+        "IdCountry": "BRA",
+        "PostalCode": null,
+        "Street": null,
+        "Email": null,
+        "Fax": null,
+        "Phone": null,
+        "AffiliationCountry": null,
+        "AffiliationRegion": null,
+        "Latitude": null,
+        "Longitude": null,
+        "Length": null,
+        "Width": null,
+        "Properties": {
+          "IdIFES": "214"
+        },
+        "IsUpdateable": null
+      },
+      "IsTicketSalesAllowed": null,
+      "MatchTime": null,
+      "SecondHalfTime": null,
+      "FirstHalfTime": null,
+      "FirstHalfExtraTime": null,
+      "SecondHalfExtraTime": null,
+      "Winner": null,
+      "MatchReportUrl": null,
+      "PlaceHolderA": "A1",
+      "PlaceHolderB": "A2",
+      "BallPossession": null,
+      "Officials": [],
+      "MatchStatus": 1,
+      "ResultType": 0,
+      "MatchNumber": 1,
+      "TimeDefined": true,
+      "OfficialityStatus": 0,
+      "MatchLegInfo": null,
+      "Properties": {
+        "IdIFES": "154832"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdCompetition": "103",
+      "IdSeason": "289120",
+      "IdStage": "289127",
+      "IdGroup": "289131",
+      "Weather": null,
+      "Attendance": null,
+      "IdMatch": "400022891",
+      "MatchDay": null,
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "GroupName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group A"
+        }
+      ],
+      "CompetitionName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women's World Cup™"
+        }
+      ],
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women’s World Cup Brazil 2027™"
+        }
+      ],
+      "SeasonShortName": [],
+      "Date": "2027-06-25T23:00:00Z",
+      "LocalDate": "2027-06-25T20:00:00Z",
+      "Home": {
+        "Score": null,
+        "Side": null,
+        "IdTeam": "1883726",
+        "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/PRK",
+        "IdCountry": "PRK",
+        "Tactics": null,
+        "TeamType": 1,
+        "AgeType": 7,
+        "TeamName": [
+          {
+            "Locale": "en-GB",
+            "Description": "DPR Korea"
+          }
+        ],
+        "Abbreviation": "PRK",
+        "ShortClubName": "DPR Korea",
+        "FootballType": 0,
+        "Gender": 2,
+        "IdAssociation": "PRK"
+      },
+      "Away": null,
+      "HomeTeamScore": null,
+      "AwayTeamScore": null,
+      "AggregateHomeTeamScore": null,
+      "AggregateAwayTeamScore": null,
+      "HomeTeamPenaltyScore": null,
+      "AwayTeamPenaltyScore": null,
+      "LastPeriodUpdate": null,
+      "Leg": null,
+      "IsHomeMatch": null,
+      "Stadium": {
+        "IdStadium": "400221533",
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Arena Fonte Nova"
+          }
+        ],
+        "Capacity": null,
+        "WebAddress": null,
+        "Built": null,
+        "Roof": false,
+        "Turf": null,
+        "IdCity": "400221545",
+        "CityName": [
+          {
+            "Locale": "en-GB",
+            "Description": "SALVADOR"
+          }
+        ],
+        "IdCountry": "BRA",
+        "PostalCode": null,
+        "Street": null,
+        "Email": null,
+        "Fax": null,
+        "Phone": null,
+        "AffiliationCountry": null,
+        "AffiliationRegion": null,
+        "Latitude": null,
+        "Longitude": null,
+        "Length": null,
+        "Width": null,
+        "Properties": {
+          "IdIFES": "5002308"
+        },
+        "IsUpdateable": null
+      },
+      "IsTicketSalesAllowed": null,
+      "MatchTime": null,
+      "SecondHalfTime": null,
+      "FirstHalfTime": null,
+      "FirstHalfExtraTime": null,
+      "SecondHalfExtraTime": null,
+      "Winner": null,
+      "MatchReportUrl": null,
+      "PlaceHolderA": "A3",
+      "PlaceHolderB": "A4 - PO 1 (AUT/SLV)",
+      "BallPossession": null,
+      "Officials": [],
+      "MatchStatus": 1,
+      "ResultType": 0,
+      "MatchNumber": 2,
+      "TimeDefined": true,
+      "OfficialityStatus": 0,
+      "MatchLegInfo": null,
+      "Properties": {
+        "IdIFES": "154833"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdCompetition": "103",
+      "IdSeason": "289120",
+      "IdStage": "289127",
+      "IdGroup": "289131",
+      "Weather": null,
+      "Attendance": null,
+      "IdMatch": "400022889",
+      "MatchDay": null,
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "First Stage"
+        }
+      ],
+      "GroupName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Group A"
+        }
+      ],
+      "CompetitionName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women's World Cup™"
+        }
+      ],
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women’s World Cup Brazil 2027™"
+        }
+      ],
+      "SeasonShortName": [],
+      "Date": "2027-06-29T16:00:00Z",
+      "LocalDate": "2027-06-29T13:00:00Z",
+      "Home": null,
+      "Away": {
+        "Score": null,
+        "Side": null,
+        "IdTeam": "1883725",
+        "PictureUrl": "https://api.fifa.com/api/v3/picture/flags-{format}-{size}/NZL",
+        "IdCountry": "NZL",
+        "Tactics": null,
+        "TeamType": 1,
+        "AgeType": 7,
+        "TeamName": [
+          {
+            "Locale": "en-GB",
+            "Description": "New Zealand"
+          }
+        ],
+        "Abbreviation": "NZL",
+        "ShortClubName": "New Zealand",
+        "FootballType": 0,
+        "Gender": 2,
+        "IdAssociation": "NZL"
+      },
+      "HomeTeamScore": null,
+      "AwayTeamScore": null,
+      "AggregateHomeTeamScore": null,
+      "AggregateAwayTeamScore": null,
+      "HomeTeamPenaltyScore": null,
+      "AwayTeamPenaltyScore": null,
+      "LastPeriodUpdate": null,
+      "Leg": null,
+      "IsHomeMatch": null,
+      "Stadium": {
+        "IdStadium": "400221540",
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Arena de Pernambuco"
+          }
+        ],
+        "Capacity": null,
+        "WebAddress": null,
+        "Built": null,
+        "Roof": false,
+        "Turf": null,
+        "IdCity": "400221552",
+        "CityName": [
+          {
+            "Locale": "en-GB",
+            "Description": "RECIFE"
+          }
+        ],
+        "IdCountry": "BRA",
+        "PostalCode": null,
+        "Street": null,
+        "Email": null,
+        "Fax": null,
+        "Phone": null,
+        "AffiliationCountry": null,
+        "AffiliationRegion": null,
+        "Latitude": null,
+        "Longitude": null,
+        "Length": null,
+        "Width": null,
+        "Properties": {
+          "IdIFES": "5025134"
+        },
+        "IsUpdateable": null
+      },
+      "IsTicketSalesAllowed": null,
+      "MatchTime": null,
+      "SecondHalfTime": null,
+      "FirstHalfTime": null,
+      "FirstHalfExtraTime": null,
+      "SecondHalfExtraTime": null,
+      "Winner": null,
+      "MatchReportUrl": null,
+      "PlaceHolderA": "A4 - PO 1 (AUT/SLV)",
+      "PlaceHolderB": "A2",
+      "BallPossession": null,
+      "Officials": [],
+      "MatchStatus": 1,
+      "ResultType": 0,
+      "MatchNumber": 17,
+      "TimeDefined": true,
+      "OfficialityStatus": 0,
+      "MatchLegInfo": null,
+      "Properties": {
+        "IdIFES": "154834"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdCompetition": "103",
+      "IdSeason": "289120",
+      "IdStage": "289126",
+      "IdGroup": null,
+      "Weather": null,
+      "Attendance": null,
+      "IdMatch": "400022931",
+      "MatchDay": null,
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Round of 16"
+        }
+      ],
+      "GroupName": [],
+      "CompetitionName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women's World Cup™"
+        }
+      ],
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women’s World Cup Brazil 2027™"
+        }
+      ],
+      "SeasonShortName": [],
+      "Date": "2027-07-10T19:00:00Z",
+      "LocalDate": "2027-07-10T16:00:00Z",
+      "Home": null,
+      "Away": null,
+      "HomeTeamScore": null,
+      "AwayTeamScore": null,
+      "AggregateHomeTeamScore": null,
+      "AggregateAwayTeamScore": null,
+      "HomeTeamPenaltyScore": null,
+      "AwayTeamPenaltyScore": null,
+      "LastPeriodUpdate": null,
+      "Leg": null,
+      "IsHomeMatch": null,
+      "Stadium": {
+        "IdStadium": "400221540",
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Arena de Pernambuco"
+          }
+        ],
+        "Capacity": null,
+        "WebAddress": null,
+        "Built": null,
+        "Roof": false,
+        "Turf": null,
+        "IdCity": "400221552",
+        "CityName": [
+          {
+            "Locale": "en-GB",
+            "Description": "RECIFE"
+          }
+        ],
+        "IdCountry": "BRA",
+        "PostalCode": null,
+        "Street": null,
+        "Email": null,
+        "Fax": null,
+        "Phone": null,
+        "AffiliationCountry": null,
+        "AffiliationRegion": null,
+        "Latitude": null,
+        "Longitude": null,
+        "Length": null,
+        "Width": null,
+        "Properties": {
+          "IdIFES": "5025134"
+        },
+        "IsUpdateable": null
+      },
+      "IsTicketSalesAllowed": null,
+      "MatchTime": null,
+      "SecondHalfTime": null,
+      "FirstHalfTime": null,
+      "FirstHalfExtraTime": null,
+      "SecondHalfExtraTime": null,
+      "Winner": null,
+      "MatchReportUrl": null,
+      "PlaceHolderA": "1C",
+      "PlaceHolderB": "2D",
+      "BallPossession": null,
+      "Officials": [],
+      "MatchStatus": 1,
+      "ResultType": 0,
+      "MatchNumber": 50,
+      "TimeDefined": true,
+      "OfficialityStatus": 0,
+      "MatchLegInfo": null,
+      "Properties": {
+        "IdIFES": "154881"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdCompetition": "103",
+      "IdSeason": "289120",
+      "IdStage": "289122",
+      "IdGroup": null,
+      "Weather": null,
+      "Attendance": null,
+      "IdMatch": "400022918",
+      "MatchDay": null,
+      "StageName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Final"
+        }
+      ],
+      "GroupName": [],
+      "CompetitionName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women's World Cup™"
+        }
+      ],
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "FIFA Women’s World Cup Brazil 2027™"
+        }
+      ],
+      "SeasonShortName": [],
+      "Date": "2027-07-25T19:00:00Z",
+      "LocalDate": "2027-07-25T16:00:00Z",
+      "Home": null,
+      "Away": null,
+      "HomeTeamScore": null,
+      "AwayTeamScore": null,
+      "AggregateHomeTeamScore": null,
+      "AggregateAwayTeamScore": null,
+      "HomeTeamPenaltyScore": null,
+      "AwayTeamPenaltyScore": null,
+      "LastPeriodUpdate": null,
+      "Leg": null,
+      "IsHomeMatch": null,
+      "Stadium": {
+        "IdStadium": "400221532",
+        "Name": [
+          {
+            "Locale": "en-GB",
+            "Description": "Estádio do Maracanã"
+          }
+        ],
+        "Capacity": null,
+        "WebAddress": null,
+        "Built": null,
+        "Roof": false,
+        "Turf": null,
+        "IdCity": "400221544",
+        "CityName": [
+          {
+            "Locale": "en-GB",
+            "Description": "RIO DE JANEIRO"
+          }
+        ],
+        "IdCountry": "BRA",
+        "PostalCode": null,
+        "Street": null,
+        "Email": null,
+        "Fax": null,
+        "Phone": null,
+        "AffiliationCountry": null,
+        "AffiliationRegion": null,
+        "Latitude": null,
+        "Longitude": null,
+        "Length": null,
+        "Width": null,
+        "Properties": {
+          "IdIFES": "214"
+        },
+        "IsUpdateable": null
+      },
+      "IsTicketSalesAllowed": null,
+      "MatchTime": null,
+      "SecondHalfTime": null,
+      "FirstHalfTime": null,
+      "FirstHalfExtraTime": null,
+      "SecondHalfExtraTime": null,
+      "Winner": null,
+      "MatchReportUrl": null,
+      "PlaceHolderA": "W61",
+      "PlaceHolderB": "W62",
+      "BallPossession": null,
+      "Officials": [],
+      "MatchStatus": 1,
+      "ResultType": 0,
+      "MatchNumber": 64,
+      "TimeDefined": true,
+      "OfficialityStatus": 0,
+      "MatchLegInfo": null,
+      "Properties": {
+        "IdIFES": "154895"
+      },
+      "IsUpdateable": null
+    }
+  ]
+}

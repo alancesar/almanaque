@@ -6,7 +6,7 @@ import { Flag } from '@/components/Flag'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMatches } from '@/lib/api'
-import { dayKey, fmtTime, fmtWeekday, groupName, stageName, stageShort, teamName, winnerOf } from '@/lib/format'
+import { dayKey, fmtTime, fmtWeekday, groupName, isUpcoming, sideLabel, stageName, stageShort, teamName, winnerOf } from '@/lib/format'
 import type { MatchEntry } from '@/lib/types'
 
 const ALL = 'all'
@@ -30,6 +30,7 @@ function FilterSelect({ label, value, onChange, options }: { label: string; valu
 
 export function MatchRow({ m }: { m: MatchEntry }) {
   const w = winnerOf(m)
+  const upcoming = isUpcoming(m)
   const pen = m.penalty_shootout_score
   const cls = (id: number) => (w === null || w === id ? 'font-semibold' : 'text-muted-foreground')
   return (
@@ -39,14 +40,18 @@ export function MatchRow({ m }: { m: MatchEntry }) {
     >
       <span className="text-muted-foreground">{fmtTime(m.local_date)}</span>
       <span className={`flex items-center justify-end gap-2 ${cls(m.home_team.team_id)}`}>
-        {teamName(m.home)} <Flag code={m.home.country_code} />
+        {sideLabel(m, 'home')} <Flag code={m.home.country_code} />
       </span>
       <span className="text-center">
-        <span className="font-display text-2xl font-extrabold">{m.regular_score.home} – {m.regular_score.away}</span>
+        {upcoming ? (
+          <span className="text-sm text-muted-foreground">Agendado</span>
+        ) : (
+          <span className="font-display text-2xl font-extrabold">{m.regular_score.home} – {m.regular_score.away}</span>
+        )}
         {pen && <span className="block text-xs leading-none text-muted-foreground">pên. {pen.home}–{pen.away}</span>}
       </span>
       <span className={`flex items-center gap-2 ${cls(m.away_team.team_id)}`}>
-        <Flag code={m.away.country_code} /> {teamName(m.away)}
+        <Flag code={m.away.country_code} /> {sideLabel(m, 'away')}
       </span>
       <span className="pl-4"><Badge variant="secondary">{m.group ? groupName(m.group.name) : stageShort(m.stage)}</Badge></span>
       <span className="truncate text-muted-foreground">{m.stadium.name}</span>
@@ -66,13 +71,15 @@ export default function SeasonMatches() {
   const all = matches.data ?? []
   const stages = new Map(all.map((m) => [String(m.stage_id), m.stage]))
   const groups = new Map(all.filter((m) => m.group).map((m) => [String(m.group!.group_id), m.group!]))
-  const teams = new Map(all.flatMap((m) => [m.home, m.away]).map((t) => [String(t.team_id), t]))
+  const teams = new Map(all.flatMap((m) => [m.home, m.away]).filter((t) => t.team_id > 0).map((t) => [String(t.team_id), t]))
+  // A season still to start lists its fixtures from the first kickoff on.
+  const ascending = all.length > 0 && all.every(isUpcoming)
 
   const filtered = all
     .filter((m) => stage === ALL || String(m.stage_id) === stage)
     .filter((m) => group === ALL || String(m.group_id) === group)
     .filter((m) => team === ALL || [m.home_team.team_id, m.away_team.team_id].map(String).includes(team))
-    .sort((a, b) => b.date.localeCompare(a.date))
+    .sort((a, b) => (ascending ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)))
 
   const sections = new Map<string, { title: string; note: string; items: MatchEntry[]; order: number }>()
   for (const m of filtered) {

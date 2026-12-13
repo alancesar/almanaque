@@ -126,3 +126,27 @@ func TestFetchMatches_Execute(t *testing.T) {
 		}
 	})
 }
+
+func TestFetchMatches_Execute_SkipsMatchesWithoutDetails(t *testing.T) {
+	t.Parallel()
+
+	played := football.Match{MatchKey: football.MatchKey{MatchID: 1}, MatchStatus: football.MatchStatusPlayed}
+	upcoming := football.Match{MatchKey: football.MatchKey{MatchID: 2}, MatchStatus: football.MatchStatusToBePlayed}
+	live := football.Match{MatchKey: football.MatchKey{MatchID: 3}, MatchStatus: football.MatchStatusLive}
+
+	r := &fakeMatchRepository{}
+	p := &fakeMatchEventPublisher{}
+	c := &fakeMatchClient{matches: []football.Match{played, upcoming, live}}
+
+	if err := NewFetchMatches(c, r, p).Execute(t.Context(), football.Season{SeasonID: 289120}); err != nil {
+		t.Fatal(err)
+	}
+
+	if len(r.saved) != 3 {
+		t.Errorf("saved = %d matches, want all 3", len(r.saved))
+	}
+
+	if !reflect.DeepEqual(p.published, []football.Match{played}) {
+		t.Errorf("published = %+v, want only the played match", p.published)
+	}
+}

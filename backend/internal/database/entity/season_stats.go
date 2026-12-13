@@ -6,6 +6,13 @@ import (
 	"fifa-dataset/pkg/football"
 )
 
+const (
+	// SourceFIFA marks a row stored from what FIFA's API sent.
+	SourceFIFA = "fifa"
+	// SourceDerived marks a row recomputed from the stored matches.
+	SourceDerived = "derived"
+)
+
 type (
 	// SeasonStats is the database row of the season stats table.
 	SeasonStats struct {
@@ -20,6 +27,7 @@ type (
 		YellowCardsPerMatch float64      `db:"yellow_cards_per_match"`
 		StartDate           sql.NullTime `db:"start_date"`
 		EndDate             sql.NullTime `db:"end_date"`
+		Source              string       `db:"source"`
 	}
 )
 
@@ -37,6 +45,7 @@ func NewSeasonStats(s football.SeasonStats) SeasonStats {
 		YellowCardsPerMatch: s.YellowCardsPerMatch,
 		StartDate:           nullTime(s.StartDate),
 		EndDate:             nullTime(s.EndDate),
+		Source:              SourceFIFA,
 	}
 }
 

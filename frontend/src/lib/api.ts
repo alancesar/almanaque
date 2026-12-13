@@ -71,14 +71,16 @@ export const useBracket = (id: number) => useGet<KnockoutStage[]>(['bracket', id
 export const useSeasonTeams = (id: number) => useGet<SeasonTeam[]>(['season-teams', id], `/seasons/${id}/teams`)
 export const useStadiums = (id: number) => useGet<StadiumSummary[]>(['stadiums', id], `/seasons/${id}/stadiums`)
 export const useStadium = (id: number) => useGet<StadiumDetails>(['stadium', id], `/stadiums/${id}`, id > 0)
-export const useMatches = (id: number, teamId?: number) =>
-  useGet<MatchEntry[]>(
-    ['matches', id, teamId ?? 0],
-    `/seasons/${id}/matches${teamId ? `?team_id=${teamId}` : ''}`,
-  )
+export const useMatches = (id: number, teamId?: number, status?: 'Played' | 'ToBePlayed') => {
+  const params = new URLSearchParams()
+  if (teamId) params.set('team_id', String(teamId))
+  if (status) params.set('status', status)
+  const qs = params.toString()
+  return useGet<MatchEntry[]>(['matches', id, teamId ?? 0, status ?? ''], `/seasons/${id}/matches${qs ? `?${qs}` : ''}`)
+}
 export const useMatch = (id: number) => useGet<Match>(['match', id], `/matches/${id}`)
-export const useMatchDetails = (id: number) => useGet<MatchDetails>(['details', id], `/matches/${id}/details`)
-export const useTimeline = (id: number) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`)
+export const useMatchDetails = (id: number, enabled = true) => useGet<MatchDetails>(['details', id], `/matches/${id}/details`, enabled)
+export const useTimeline = (id: number, enabled = true) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`, enabled)
 export const useTeam = (id: number) => useGet<Team>(['team', id], `/teams/${id}`, id > 0)
 export const useTeams = (filter?: { gender?: number; type?: number; ageType?: number }, enabled = true) => {
   const params = new URLSearchParams()

@@ -20,23 +20,23 @@ type (
 	// MatchResponse is FIFA's match payload.
 	MatchResponse struct {
 		MatchKeyResponse
-		Attendance           string            `json:"Attendance"`
-		Date                 time.Time         `json:"Date"`
-		LocalDate            time.Time         `json:"LocalDate"`
-		Home                 MatchTeamResponse `json:"Home"`
-		Away                 MatchTeamResponse `json:"Away"`
-		HomeTeamScore        uint              `json:"HomeTeamScore"`
-		AwayTeamScore        uint              `json:"AwayTeamScore"`
-		HomeTeamPenaltyScore *uint             `json:"HomeTeamPenaltyScore"`
-		AwayTeamPenaltyScore *uint             `json:"AwayTeamPenaltyScore"`
-		Stadium              StadiumResponse   `json:"Stadium"`
-		MatchTime            *string           `json:"MatchTime"`
-		Winner               *string           `json:"Winner"`
-		PlaceHolderA         *string           `json:"PlaceHolderA"`
-		PlaceHolderB         *string           `json:"PlaceHolderB"`
-		MatchStatus          uint              `json:"MatchStatus"`
-		ResultType           uint              `json:"ResultType"`
-		MatchNumber          uint              `json:"MatchNumber"`
+		Attendance           string             `json:"Attendance"`
+		Date                 time.Time          `json:"Date"`
+		LocalDate            time.Time          `json:"LocalDate"`
+		Home                 *MatchTeamResponse `json:"Home"`
+		Away                 *MatchTeamResponse `json:"Away"`
+		HomeTeamScore        uint               `json:"HomeTeamScore"`
+		AwayTeamScore        uint               `json:"AwayTeamScore"`
+		HomeTeamPenaltyScore *uint              `json:"HomeTeamPenaltyScore"`
+		AwayTeamPenaltyScore *uint              `json:"AwayTeamPenaltyScore"`
+		Stadium              StadiumResponse    `json:"Stadium"`
+		MatchTime            *string            `json:"MatchTime"`
+		Winner               *string            `json:"Winner"`
+		PlaceHolderA         *string            `json:"PlaceHolderA"`
+		PlaceHolderB         *string            `json:"PlaceHolderB"`
+		MatchStatus          uint               `json:"MatchStatus"`
+		ResultType           uint               `json:"ResultType"`
+		MatchNumber          uint               `json:"MatchNumber"`
 	}
 
 	// MatchTeamResponse is FIFA's match team payload, shared by calendar
@@ -90,8 +90,14 @@ func (mr MatchResponse) ToDomain() football.Match {
 	return m
 }
 
-// ToDomain maps the response to its domain entity.
-func (mtr MatchTeamResponse) ToDomain() football.MatchTeam {
+// ToDomain maps the response to its domain entity. FIFA sends null for a side
+// not decided yet (a knockout slot, a playoff berth), which maps to the zero
+// MatchTeam, so it is safe on a nil receiver.
+func (mtr *MatchTeamResponse) ToDomain() football.MatchTeam {
+	if mtr == nil {
+		return football.MatchTeam{}
+	}
+
 	return football.MatchTeam{
 		TeamID:  stringToUint(mtr.IDTeam),
 		Tactics: mtr.Tactics,

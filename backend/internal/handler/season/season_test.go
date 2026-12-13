@@ -180,6 +180,13 @@ func TestHandler_Matches_Filter(t *testing.T) {
 			http.StatusOK,
 		},
 		{"bad filter", "/255711/matches?team_id=x", football.MatchFilter{}, http.StatusBadRequest},
+		{
+			"status",
+			"/255711/matches?status=ToBePlayed",
+			football.MatchFilter{SeasonID: 255711, Status: new(football.MatchStatusToBePlayed)},
+			http.StatusOK,
+		},
+		{"bad status", "/255711/matches?status=soon", football.MatchFilter{}, http.StatusBadRequest},
 	}
 
 	for _, tt := range tests {

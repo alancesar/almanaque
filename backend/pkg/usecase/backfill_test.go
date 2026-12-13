@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"fifa-dataset/internal/database"
 	"fifa-dataset/internal/fifa"
@@ -94,6 +95,33 @@ func TestBackfill_Execute(t *testing.T) {
 
 	runSeasonChain(t, client, repository, seasonPublisher.published)
 	assertBackfillRows(t, db)
+}
+
+func TestBackfill_wants(t *testing.T) {
+	t.Parallel()
+
+	past := football.SeasonStats{StartDate: time.Now().Add(-24 * time.Hour)}
+	future := football.SeasonStats{StartDate: time.Now().Add(24 * time.Hour)}
+
+	for name, tc := range map[string]struct {
+		uc           Backfill
+		past, future bool
+	}{
+		"default skips upcoming seasons":      {Backfill{}, true, false},
+		"WithUpcoming loads upcoming seasons": {Backfill{includeUpcoming: true}, true, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := tc.uc.wants(past); got != tc.past {
+				t.Errorf("wants(past) = %v, want %v", got, tc.past)
+			}
+
+			if got := tc.uc.wants(future); got != tc.future {
+				t.Errorf("wants(future) = %v, want %v", got, tc.future)
+			}
+		})
+	}
 }
 
 // newBackfillStub serves the fixture matching each request's path. city.json
@@ -191,7 +219,7 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 	if _, err := db.Exec(`TRUNCATE TABLE
 		match_assist, match_penalty, match_substitution, match_booking, match_goal, match_player, match,
 		squad_player, team, stadium, "group", stage, season, competition, confederation, country,
-		city, referee, player, failed_event
+		city, referee, player, failed_event, season_stats, season_top_scorer
 		RESTART IDENTITY CASCADE`); err != nil {
 		t.Fatal(err)
 	}
@@ -234,6 +262,15 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 
 		if _, err := db.Exec(string(body)); err != nil {
 			t.Fatalf("exec %s: %v", s.file, err)
+		}
+	}
+
+	// A fifa_test created before the source column existed keeps its old
+	// tables: add the column the way the schema comments describe.
+	for _, table := range []string{"season_stats", "season_top_scorer"} {
+		if _, err := db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN IF NOT EXISTS source text NOT NULL
+			DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived'))`); err != nil {
+			t.Fatalf("add %s.source: %v", table, err)
 		}
 	}
 }

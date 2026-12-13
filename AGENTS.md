@@ -28,6 +28,7 @@ Paths in the table are relative to `backend/`.
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `docs/`                  | Design docs and plans.                                                                      |
+| `cmd/season-stats`       | `make season-stats [SEASON=<id>] [FORCE=1]`: recomputes `season_stats` and `season_top_scorer` from stored matches (use case `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the
@@ -188,6 +189,57 @@ initialized automatically on first boot (integration tests apply them from disk
 when creating `fifa_test`). Because Postgres only runs init scripts against an
 empty data volume, recreating the volume (`docker compose down -v`) or applying
 a new script manually via `psql` is required when updating an existing database.
+A column added to an existing table also needs an `ALTER TABLE ... ADD COLUMN IF
+NOT EXISTS` on existing databases (the schema comments carry it for `source`).
+
+`season_stats` and `season_top_scorer` carry `source` (`fifa` | `derived`).
+`cmd/season-stats` writes `derived` rows from `match`, `match_goal`,
+`match_assist`, `match_booking`, `match_player` and `match_substitution` (FIFA
+sends zeros for a running edition); by default it only fills what FIFA left
+empty, `FORCE=1` recomputes everything derivable. The ingestion upserts never
+let a zero from FIFA overwrite a derived row (real data with `matches_played > 0`
+takes it back) nor a `penalty_goals` of 0 replace a stored count. Conventions,
+validated against Qatar 2022 (`FORCE=1` reproduces FIFA's numbers): `Played`
+is the `match_status` of a finished match; `regular_score_*` already includes
+extra time and own goals, shootout kicks excluded; yellow cards per match
+count `Yellow` + `DoubleYellow`, red only `Red`; average attendance ignores
+matches without attendance; top scorer goals exclude own goals and
+`PenaltyShootout`; appearances are starters plus substitutes who came on (from
+`match_substitution`, since 2026 lineups have no `field_status`); rank orders
+by goals, assists, fewer minutes.
+
+Fixtures not yet played are stored in `match` itself (no fixtures table):
+`home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
+(an undecided side or an unplayed score is NULL, never `0`). A database created
+before that change needs:
+
+```sql
+ALTER TABLE match
+    ALTER COLUMN home_team_id DROP NOT NULL,
+    ALTER COLUMN away_team_id DROP NOT NULL,
+    ALTER COLUMN attendance DROP NOT NULL, ALTER COLUMN attendance DROP DEFAULT,
+    ALTER COLUMN regular_score_home DROP NOT NULL, ALTER COLUMN regular_score_home DROP DEFAULT,
+    ALTER COLUMN regular_score_away DROP NOT NULL, ALTER COLUMN regular_score_away DROP DEFAULT;
+```
+
+## Upcoming Seasons
+
+FIFA publishes calendars before a season starts (Women's World Cup 2027,
+season `289120`): `MatchStatus 1`, null scores, null `Home`/`Away` for slots not
+decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
+`match` rows, with these rules:
+
+- `football.MatchTeam.TeamID == 0` means the side is undecided (`PlaceHolderHome/Away`
+  say which slot); the database stores NULL. Scores are NULL only for `ToBePlayed`.
+- `Backfill` loads only started seasons. `usecase.WithUpcoming(true)` (env
+  `INGEST_INCLUDE_UPCOMING=true` on `cmd/consumer`) also loads upcoming ones. It is
+  off by default and not enabled yet; enabling it also needs the `match` `ALTER`
+  above on existing databases.
+- `FetchMatches` publishes `MATCH_SAVED` only for matches that are neither
+  `ToBePlayed` nor `Live`; `FetchStandings` drops lines whose `IdTeam` is not numeric.
+- Reads: `?status=ToBePlayed` on `/api/seasons/{id}/matches`; match counts (competition
+  list, stadiums) count `Played` only; `SeasonSummary.upcoming` marks a season whose
+  `start_date` is in the future.
 
 ## Adding an Endpoint
 
