@@ -37,7 +37,7 @@ type (
 
 	// Logger reports pipeline progress.
 	Logger interface {
-		Info(msg string, fields map[string]any)
+		Info(ctx context.Context, msg string, fields map[string]any)
 	}
 
 	// Backfill is the pipeline's entry point: it loads the system data, the competition
@@ -81,12 +81,12 @@ func (uc Backfill) WithSteps(steps IngestionStepSeeder) *Backfill {
 // Everything after that (stages, groups, stadiums, squads, matches, details)
 // runs in cmd/consumer, driven by the event chain.
 func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
-	uc.logger.Info("fetching system data", nil)
+	uc.logger.Info(ctx, "fetching system data", nil)
 	if err := uc.system.Execute(ctx); err != nil {
 		return err
 	}
 
-	uc.logger.Info("fetching competition data", nil)
+	uc.logger.Info(ctx, "fetching competition data", nil)
 	if err := uc.competitions.Execute(ctx, competitionID); err != nil {
 		return err
 	}
@@ -106,7 +106,7 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 	}
 
 	for _, season := range seasons {
-		uc.logger.Info("saving season data", map[string]any{"season": season.Name})
+		uc.logger.Info(ctx, "saving season data", map[string]any{"season": season.Name})
 		if err := uc.seasons.Store(ctx, season); err != nil {
 			return err
 		}
@@ -122,11 +122,11 @@ func (uc Backfill) fetchSeasons(ctx context.Context, stats []football.SeasonStat
 	seasons := make([]football.Season, 0, len(stats))
 
 	for _, stat := range stats {
-		uc.logger.Info("fetching season data", map[string]any{"season": stat.Name})
+		uc.logger.Info(ctx, "fetching season data", map[string]any{"season": stat.Name})
 
 		season, err := uc.seasonClient.GetSeason(ctx, stat.SeasonID)
 		if errors.Is(err, football.ErrRecordNotFound) {
-			uc.logger.Info("skipping season without details", map[string]any{"season": stat.Name, "season_id": stat.SeasonID})
+			uc.logger.Info(ctx, "skipping season without details", map[string]any{"season": stat.Name, "season_id": stat.SeasonID})
 			continue
 		}
 

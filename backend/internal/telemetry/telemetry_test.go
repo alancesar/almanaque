@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/prometheus/client_golang/prometheus"
+	"go.opentelemetry.io/otel"
 )
 
 func TestConfigFromEnv(t *testing.T) {
@@ -92,7 +93,7 @@ func TestSetup_DisabledIsNoop(t *testing.T) {
 	telem.Shutdown()
 }
 
-func TestNew_ExportsLogsAndMetricsWithAuth(t *testing.T) {
+func TestNew_ExportsLogsMetricsAndTracesWithAuth(t *testing.T) {
 	t.Parallel()
 
 	var (
@@ -123,14 +124,43 @@ func TestNew_ExportsLogsAndMetricsWithAuth(t *testing.T) {
 	}
 
 	slog.New(telem.LogHandler()).Info("hello")
+
+	_, span := otel.Tracer("test").Start(context.Background(), "work")
+	span.End()
+
 	telem.Shutdown()
 
 	mu.Lock()
 	defer mu.Unlock()
 
-	for _, path := range []string{"/v1/logs", "/v1/metrics"} {
+	for _, path := range []string{"/v1/logs", "/v1/metrics", "/v1/traces"} {
 		if got := paths[path]; got != "Basic abc" {
 			t.Errorf("%s Authorization = %q, want %q", path, got, "Basic abc")
 		}
+	}
+}
+
+func TestSamplerRatio(t *testing.T) {
+	tests := []struct {
+		name string
+		env  string
+		want float64
+	}{
+		{name: "unset", env: "", want: 1},
+		{name: "valid", env: "0.25", want: 0.25},
+		{name: "zero", env: "0", want: 0},
+		{name: "above one", env: "2", want: 1},
+		{name: "negative", env: "-1", want: 1},
+		{name: "not a number", env: "abc", want: 1},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Setenv(EnvTracesSamplerArg, tt.env)
+
+			if got := samplerRatio(); got != tt.want {
+				t.Errorf("samplerRatio() = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }

@@ -19,6 +19,8 @@ import (
 	"time"
 
 	"fifa-dataset/pkg/football"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const (
@@ -86,7 +88,7 @@ type (
 func NewClient(basePath string) *Client {
 	return &Client{
 		BasePath:   basePath,
-		httpClient: &http.Client{Timeout: defaultTimeout},
+		httpClient: &http.Client{Timeout: defaultTimeout, Transport: otelhttp.NewTransport(http.DefaultTransport)},
 	}
 }
 

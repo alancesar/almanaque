@@ -8,6 +8,11 @@ import (
 	"testing"
 
 	"fifa-dataset/internal/router"
+
+	"github.com/go-chi/chi/v5"
+	"go.opentelemetry.io/otel"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
+	"go.opentelemetry.io/otel/sdk/trace/tracetest"
 )
 
 func TestNew(t *testing.T) {
@@ -104,4 +109,41 @@ func TestNew(t *testing.T) {
 			}
 		}
 	})
+}
+
+// It swaps the global TracerProvider, so it cannot run in parallel.
+//
+//nolint:paralleltest // the global TracerProvider is shared state.
+func TestNew_TracesRoutePattern(t *testing.T) {
+	recorder := tracetest.NewSpanRecorder()
+	previous := otel.GetTracerProvider()
+
+	otel.SetTracerProvider(sdktrace.NewTracerProvider(sdktrace.WithSpanProcessor(recorder)))
+	t.Cleanup(func() { otel.SetTracerProvider(previous) })
+
+	seasons := chi.NewRouter()
+	seasons.Get("/{seasonID}", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusOK) })
+
+	noop := http.HandlerFunc(func(http.ResponseWriter, *http.Request) {})
+	guard := func(next http.Handler) http.Handler { return next }
+
+	h := router.New(slog.New(slog.NewTextHandler(io.Discard, nil)), router.Routes{
+		Admin: noop, AdminAuth: noop, AdminGuard: guard, Competitions: noop, Seasons: seasons,
+		Stadiums: noop, Matches: noop, Teams: noop, Players: noop,
+	})
+
+	for _, target := range []string{"/api/seasons/285023", "/api/seasons/255711", "/healthz"} {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
+	}
+
+	spans := recorder.Ended()
+	if len(spans) != 2 {
+		t.Fatalf("got %d spans, want 2 (the health probe is not traced)", len(spans))
+	}
+
+	for _, span := range spans {
+		if want := "GET /api/seasons/{seasonID}"; span.Name() != want {
+			t.Errorf("span name = %q, want %q", span.Name(), want)
+		}
+	}
 }

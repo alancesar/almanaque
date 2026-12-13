@@ -6,17 +6,22 @@ import (
 	"errors"
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
 	otelprometheus "go.opentelemetry.io/contrib/bridges/prometheus"
+	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
+	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp"
+	"go.opentelemetry.io/otel/propagation"
 	sdklog "go.opentelemetry.io/otel/sdk/log"
 	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 	"go.opentelemetry.io/otel/sdk/resource"
+	sdktrace "go.opentelemetry.io/otel/sdk/trace"
 	semconv "go.opentelemetry.io/otel/semconv/v1.45.0"
 )
 
@@ -30,8 +35,13 @@ const (
 	// EnvPassword is the basic auth password paired with EnvUser.
 	EnvPassword = "OTEL_PASSWORD"
 
+	// EnvTracesSamplerArg is the standard fraction of root traces to keep, from
+	// 0 to 1 (default 1: the traffic is low enough to keep every trace).
+	EnvTracesSamplerArg = "OTEL_TRACES_SAMPLER_ARG"
+
 	metricsPath    = "/v1/metrics"
 	logsPath       = "/v1/logs"
+	tracesPath     = "/v1/traces"
 	metricsPeriod  = 15 * time.Second
 	shutdownBudget = 10 * time.Second
 )
@@ -83,7 +93,26 @@ func New(ctx context.Context, service string, cfg Config, opts ...Option) (*Tele
 		sdklog.WithProcessor(sdklog.NewBatchProcessor(logExporter)),
 	)
 
-	shutdowns := []func(context.Context) error{loggerProvider.Shutdown}
+	traceExporter, err := otlptracehttp.New(ctx,
+		otlptracehttp.WithEndpointURL(cfg.Endpoint+tracesPath),
+		otlptracehttp.WithHeaders(cfg.Headers),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	// ParentBased keeps a trace whole: a span follows its parent's decision,
+	// including across the Redis Streams hop.
+	tracerProvider := sdktrace.NewTracerProvider(
+		sdktrace.WithResource(res),
+		sdktrace.WithBatcher(traceExporter),
+		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(samplerRatio()))),
+	)
+
+	otel.SetTracerProvider(tracerProvider)
+	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
+
+	shutdowns := []func(context.Context) error{tracerProvider.Shutdown, loggerProvider.Shutdown}
 
 	if o.gatherer != nil {
 		metricExporter, err := otlpmetrichttp.New(ctx,
@@ -171,6 +200,17 @@ func Setup(ctx context.Context, service string, opts ...Option) (*Telemetry, err
 	}
 
 	return t, nil
+}
+
+// samplerRatio reads EnvTracesSamplerArg, falling back to 1 when it is unset
+// or not a number from 0 to 1.
+func samplerRatio() float64 {
+	ratio, err := strconv.ParseFloat(strings.TrimSpace(os.Getenv(EnvTracesSamplerArg)), 64)
+	if err != nil || ratio < 0 || ratio > 1 {
+		return 1
+	}
+
+	return ratio
 }
 
 func parseHeaders(raw string) map[string]string {

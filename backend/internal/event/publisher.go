@@ -10,6 +10,11 @@ import (
 
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill/message"
+	"go.opentelemetry.io/otel"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/codes"
+	"go.opentelemetry.io/otel/propagation"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // Metadata keys of the messages that belong to an ingestion run.
@@ -128,10 +133,23 @@ func (p Publisher) publishSeason(ctx context.Context, t domainevent.Type, season
 
 // publish marshals the envelope and publishes it on the topic named after its
 // event type — the Type value is the wire/topic name. The run ctx carries, if
-// any, travels in the message metadata so the consumers can report on it.
+// any, travels in the message metadata so the consumers can report on it, and
+// so does the trace context, so the consumer's span continues this trace.
 func (p Publisher) publish(ctx context.Context, t domainevent.Type, envelope any, metadata map[string]string) error {
+	ctx, span := otel.Tracer(tracerName).Start(ctx, "publish "+string(t),
+		trace.WithSpanKind(trace.SpanKindProducer),
+		trace.WithAttributes(
+			attribute.String("messaging.system", messagingSystem),
+			attribute.String("messaging.destination.name", string(t)),
+		),
+	)
+	defer span.End()
+
 	payload, err := json.Marshal(envelope)
 	if err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+
 		return err
 	}
 
@@ -145,5 +163,15 @@ func (p Publisher) publish(ctx context.Context, t domainevent.Type, envelope any
 		msg.Metadata.Set(MetadataRunID, strconv.FormatUint(uint64(runID), 10))
 	}
 
-	return p.p.Publish(string(t), msg)
+	otel.GetTextMapPropagator().Inject(ctx, propagation.MapCarrier(msg.Metadata))
+	msg.SetContext(ctx)
+
+	if err := p.p.Publish(string(t), msg); err != nil {
+		span.RecordError(err)
+		span.SetStatus(codes.Error, err.Error())
+
+		return err
+	}
+
+	return nil
 }

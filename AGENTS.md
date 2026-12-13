@@ -9,7 +9,7 @@ The repo has two apps: `backend/` (everything Go: module `fifa-dataset`, the
 paths in the table below, and `docs/`, `migrations/`, `.golangci.yml`) and
 `frontend/` (React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR). Run Go
 commands from `backend/`; the API is served under `/api` (`/healthz` stays at
-the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml`, `observability/`, and `Makefile` stay at the root. `observability/` holds only the Grafana provisioning (datasources and dashboards) of the server-side stack (OTel Collector, Prometheus, Loki, Grafana, deployed behind Traefik, not run locally); its compose file and configs live only on the server; the apps export OTLP to it only when `OTEL_EXPORTER_OTLP_ENDPOINT` and credentials are set (`.env.example`, `backend/internal/telemetry`). Use
+the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml`, `observability/`, and `Makefile` stay at the root. `observability/` holds only the Grafana provisioning (datasources and dashboards) of the server-side stack (OTel Collector, Prometheus, Loki, Tempo, Grafana, deployed behind Traefik, not run locally); its compose file and configs live only on the server; the apps export OTLP logs, metrics and traces to it only when `OTEL_EXPORTER_OTLP_ENDPOINT` and credentials are set (`.env.example`, `backend/internal/telemetry`). Use
 `Makefile` (`make help`) to orchestrate the full local stack (`make up` starts
 Docker, waits for Postgres/Redis, and runs `api`, `worker`, `frontend`, and
 `admin`; `make down` / `make reset` manage containers/volumes; `make test`,
