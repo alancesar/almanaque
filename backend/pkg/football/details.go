@@ -16,6 +16,7 @@ const (
 	GoalTypeGoal          GoalType = 2
 	GoalTypeOwn           GoalType = 3
 	GoalTypeSecondPenalty GoalType = 4
+	GoalTypePsoGoal       GoalType = 5
 
 	// CardType values. Numbering follows FIFA's swagger spec
 	// (docs/swagger_v1.json, Booking.Card).
@@ -179,6 +180,8 @@ func (t GoalType) String() string {
 		return "Own"
 	case GoalTypeSecondPenalty:
 		return "SecondPenalty"
+	case GoalTypePsoGoal:
+		return "PsoGoal"
 	default:
 		return "Unknown"
 	}
@@ -246,6 +249,8 @@ func ParseGoalType(s string) GoalType {
 		return GoalTypeOwn
 	case "SecondPenalty":
 		return GoalTypeSecondPenalty
+	case "PsoGoal":
+		return GoalTypePsoGoal
 	default:
 		return GoalTypeUnknown
 	}
