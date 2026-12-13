@@ -62,6 +62,66 @@ two sources until that difference is understood.
 
 ---
 
+### Rankings and `internationalMatches` (not used yet)
+
+Evaluated for the pool ("bolão", #55) on 2026-12-13. Both families cover every
+national team and match, not only World Cup editions, so they hold what the
+stored `match` rows (World Cup matches only) cannot.
+
+| Route | Notes |
+|---|---|
+| `GET /fifarankings/rankings/byCountry/{CODE}?gender=2&sportType=0` | Whole history of a team: 97 publications from 2003-07-16 to 2026-12-07 (`IdRankingSchedule`, `PublicationDateUtc`, `Rank`, `PrevRank`, `TotalPoints`, `RatedMatches`). |
+| `GET /fifarankings/rankings/approved?gender=2&sportType=0&count=400` | Latest approved ranking of every team (205 for women), `ContinuationToken` null. |
+| `GET /internationalMatches?gender=2&teamId={id}&count=&sortBy=2` | Paged list of a team's A-matches (`ContinuationToken`). |
+| `GET /internationalMatches/headtohead/{teamA}/{teamB}` and `/matches` | Totals and match list over every competition. |
+| `GET /internationalMatches/statistics/{teamId}` | Totals: matches, wins, draws, defeats, goals for and against. |
+| `GET /internationalMatches/competitions?gender=2&teamId={id}&year=` | Competition classification codes with match counts (`FWWC`, `FWWC_Q`, `FSW`, `CW`, `WOFT`, `WOFT_Q`, `FW`). |
+
+Things that differ from the swagger or catch you out:
+
+- `sportType` is `0` for football. With `1` (futsal) `byCountry` answers `200` with
+  `[]` and `approved` answers `400`.
+- `Winner` is `null` on a draw; the `HomeWins`... `NeutralLosses` fields of
+  `headtohead` come back `null`.
+- Matches carry opaque alphanumeric `IdCompetition`, `IdSeason` and `IdStage`,
+  not the numeric ids the rest of the API uses. `IdMatchIfes` is numeric and
+  `TeamAId`/`TeamBId` are the same team ids the project stores.
+- `TeamName`, `CompetitionName` and the like are localized arrays
+  (`LocalizedString`).
+
+**Does the ranking beat a win rate?** Back-test over the 264 stored Women's World
+Cup matches of 2003–2023 (rankings start in 2003), draws left out (222 decisive
+matches). Ranking signal: the team's last publication before the match,
+`P = 1/(1 + 10^(-Δpoints/600))`. Baseline: the share of the two teams' smoothed
+win and loss rates over the World Cup matches stored before that match.
+
+| | Accuracy | Brier | Log loss |
+|---|---|---|---|
+| Baseline (World Cup win rate) | 0.725 | 0.188 | 0.559 |
+| FIFA ranking points | 0.806 | 0.159 | 0.491 |
+| Ranking, only the 22 matches with a team without World Cup history | 0.955 (baseline 0.636) | 0.062 | 0.260 |
+
+The ranking is more accurate in five of the six editions. Limits: the baseline
+has no goals or recency, a draw model was not evaluated and home advantage is
+not modelled. For the 2027 Women's World Cup fixtures (season `289120`) the 29
+teams already decided are all in the approved ranking, each with at least 73
+recorded matches, the latest between 2026-06-09 and 2026-12-05 and 28 of 29 with
+2026 qualifiers. `headtohead` also adds history the project does not store:
+Brazil–Argentina (women) has 0 stored matches against 22 there.
+
+#### Win probability model (implemented for the pool, #58)
+
+`football.WinProbability` uses the ranking points directly: `s = 10^(Δpoints/600)`,
+`D = s + 1 + ν√s`, `P(home) = s/D`, `P(draw) = ν√s/D`, `P(away) = 1/D` with
+`ν = 0.45` (Davidson draw model). On the same 264 matches ν = 0.43 minimises the
+log loss (0.844 against 0.851 for a constant draw rate); 0.45 is that fit rounded,
+in-sample and with one parameter, so treat it as a calibration, not a validated
+result. No home advantage is modelled. Two traps found while building it:
+`rankings/approved` returns neither `IdRankingSchedule` nor a publication date, so
+the date comes from `rankingschedules/all?gender=&type=0` (without the
+`fifarankings/` prefix, which answers 404), and the schedule ids that endpoint
+returns do not work with `rankingsbyschedule`.
+
 ## 2. `fdh-api.fifa.com/v1`
 
 ### How it was found

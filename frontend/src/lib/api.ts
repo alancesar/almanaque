@@ -13,6 +13,7 @@ import type {
   Match,
   MatchDetails,
   MatchEntry,
+  MatchProbability,
   MatchTimeline,
   SeasonOverview,
   SeasonSummary,
@@ -91,6 +92,8 @@ export const useMatches = (id: number, teamId?: number, status?: 'Played' | 'ToB
   const qs = params.toString()
   return useGet<MatchEntry[]>(['matches', id, teamId ?? 0, status ?? ''], `/seasons/${id}/matches${qs ? `?${qs}` : ''}`)
 }
+export const useProbabilities = (id: number, enabled = true) =>
+  useGet<MatchProbability[]>(['probabilities', id], `/seasons/${id}/probabilities`, enabled && id > 0)
 export const useMatch = (id: number) => useGet<Match>(['match', id], `/matches/${id}`)
 export const useMatchDetails = (id: number, enabled = true) => useGet<MatchDetails>(['details', id], `/matches/${id}/details`, enabled)
 export const useTimeline = (id: number, enabled = true) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`, enabled)

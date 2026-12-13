@@ -113,6 +113,10 @@ func main() {
 				Lister:    usecase.NewListSeasonStadiumPhotos(repository, stadiumPhotos),
 				Requester: usecase.NewRequestStadiumPhotosDownload(repository, eventPublisher),
 			},
+			admin.TeamRankings{
+				Getter:    usecase.NewGetTeamRankingsStatus(repository),
+				Requester: usecase.NewRequestTeamRankingsRefresh(repository, eventPublisher),
+			},
 			admin.FeatureFlags{
 				Lister: usecase.NewListFeatureFlags(repository),
 				Setter: usecase.NewSetFeatureFlag(flags),
@@ -138,6 +142,7 @@ func main() {
 			Teams:          usecase.NewListTeams(repository),
 			Stadiums:       usecase.NewListStadiums(repository),
 			PlayerRankings: usecase.NewListSeasonPlayerRanking(repository),
+			Probabilities:  usecase.NewListMatchProbabilities(repository),
 		}).Routes(),
 		Stadiums: stadium.NewHandler(responder, usecase.NewGetStadium(repository), stadiumImagesDir).Routes(),
 		Matches: match.NewHandler(responder, visibility,

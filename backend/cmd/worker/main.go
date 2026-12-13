@@ -159,7 +159,7 @@ func main() {
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, logger), adminBindings(repository, stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient()))...)
+	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, logger), adminBindings(repository, fifa.NewClient(fifaAPIURL), stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient()))...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {
@@ -241,12 +241,16 @@ func pipelineBindings(
 
 // adminBindings wires the consumer groups of the commands the admin API
 // publishes, which run outside the ingestion chain.
-func adminBindings(repository *database.Postgres, photos usecase.StadiumPhotoStore) []consumerBinding {
+// The rankings are read straight from FIFA: they change on their own schedule and
+// the ingestion cache would serve a stale publication.
+func adminBindings(repository *database.Postgres, rankings usecase.TeamRankingClient, photos usecase.StadiumPhotoStore) []consumerBinding {
 	return []consumerBinding{
 		{"recompute_season_stats_on_requested", event.SeasonStatsRecomputeRequested, "fifa-dataset-season-stats-recompute",
 			eventadapter.NewSeasonStatsRecomputeRequestedHandler(usecase.NewRunSeasonStatsRecompute(repository)).Handle},
 		{"download_stadium_photos_on_requested", event.StadiumPhotosDownloadRequested, "fifa-dataset-stadium-photos",
 			eventadapter.NewStadiumPhotosDownloadRequestedHandler(usecase.NewRunStadiumPhotosDownload(repository, photos)).Handle},
+		{"refresh_team_rankings_on_requested", event.TeamRankingsRefreshRequested, "fifa-dataset-team-rankings",
+			eventadapter.NewTeamRankingsRefreshRequestedHandler(usecase.NewRunTeamRankingsRefresh(rankings, repository)).Handle},
 	}
 }
 

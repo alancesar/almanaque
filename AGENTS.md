@@ -30,7 +30,7 @@ Paths in the table are relative to `backend/`.
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
-| `admin/` (statistics, ingestion, photos) | Admin pages: ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
+| `admin/` (statistics, ingestion, photos, rankings) | Admin pages: the Rankings page (last stored FIFA ranking per gender, queues its refresh, use cases `RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`), ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the
@@ -262,6 +262,18 @@ hand reads as pending again. The API and the worker must see the same `STADIUM_I
 database created before this needs the idempotent block between the `admin_job_run:start` and
 `admin_job_run:end` markers (it also widens the job type check) and the one between
 `stadium_photo:start` and `stadium_photo:end`, applied with `psql`.
+
+The FIFA team ranking is a fourth job type (`job_type = 'team_rankings'`, global: one active run in the whole
+system, `409` for another). The worker's `RunTeamRankingsRefresh` reads the approved ranking of each gender
+(`fifarankings/rankings/approved?sportType=0`) and the publication date from `rankingschedules/all`
+(`approved` carries none) and upserts `team_ranking`, keyed `(team_id, published_at)` so history accumulates
+with each refresh. It has no foreign key to `team` (205 teams per gender, the project stores fewer). The
+public `GET /api/seasons/{id}/probabilities` turns the latest points of both sides of an upcoming match into
+home/draw/away chances with `football.WinProbability` (Davidson model on top of the Elo-like points, no home
+advantage; fixtures with an undecided or unranked side are left out). The ranking is a separate refresh, so
+run it after the ingestion. A database created before needs the idempotent block between the
+`admin_job_run:start` and `admin_job_run:end` markers and the one between `team_ranking:start` and
+`team_ranking:end`, applied with `psql`.
 
 The fdh-api statistics (FIFA's undocumented `fdh-api.fifa.com`, `docs/fifa-apis.md` §2) live in
 `match_team_stat`, `match_player_stat`, `season_team_stat`, `season_player_stat` (rows of `(name, value)`,

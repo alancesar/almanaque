@@ -81,6 +81,12 @@ type (
 		Execute(ctx context.Context, seasonID uint, metric string) (football.PlayerStatRanking, error)
 	}
 
+	// ProbabilityLister is the usecase behind the odds of a season's upcoming
+	// matches.
+	ProbabilityLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.MatchProbability, error)
+	}
+
 	// Usecases groups the read usecases served by Handler.
 	Usecases struct {
 		Overview       OverviewGetter
@@ -96,6 +102,7 @@ type (
 		Teams          TeamLister
 		Stadiums       StadiumLister
 		PlayerRankings PlayerRankingLister
+		Probabilities  ProbabilityLister
 	}
 
 	// Handler serves the season endpoints.
@@ -134,6 +141,7 @@ func (h Handler) Routes() chi.Router {
 		r.Get("/teams", h.Teams)
 		r.Get("/stadiums", h.Stadiums)
 		r.Get("/player-rankings/{metric}", h.PlayerRankings)
+		r.Get("/probabilities", h.Probabilities)
 	})
 
 	return r
@@ -282,6 +290,20 @@ func (h Handler) Stadiums(w http.ResponseWriter, r *http.Request) {
 
 	stadiums, err := h.usecases.Stadiums.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, stadiums, err)
+}
+
+// Probabilities serves the odds of each outcome of a season's upcoming matches,
+// from FIFA's ranking of both sides. Matches with a side not decided, or a side
+// without a ranking, are not listed.
+func (h Handler) Probabilities(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	probabilities, err := h.usecases.Probabilities.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, probabilities, err)
 }
 
 // PlayerRankings serves a season's ranking on one fdh-api metric, such as xg,
