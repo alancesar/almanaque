@@ -28,7 +28,7 @@ Paths in the table are relative to `backend/`.
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
-| `cmd/season-stats`       | `make season-stats [SEASON=<id>] [FORCE=1]`: recomputes `season_stats` and `season_top_scorer` from stored matches (use case `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`). |
+| `admin/` (statistics)    | Admin page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the
@@ -193,25 +193,36 @@ A column added to an existing table also needs an `ALTER TABLE ... ADD COLUMN IF
 NOT EXISTS` on existing databases (the schema comments carry it for `source`).
 
 `season_stats` and `season_top_scorer` carry `source` (`fifa` | `derived`).
-`cmd/season-stats` writes `derived` rows from `match`, `match_goal`,
+The admin's statistics recompute writes `derived` rows from `match`, `match_goal`,
 `match_assist`, `match_booking`, `match_player` and `match_substitution` (FIFA
 sends zeros for a running edition); by default it only fills what FIFA left
-empty, `FORCE=1` recomputes everything derivable. The ingestion upserts never
+empty, "Forçar" (`force=true`) recomputes everything derivable. The ingestion upserts never
 let a zero from FIFA overwrite a derived row (real data with `matches_played > 0`
 takes it back) nor a `penalty_goals` of 0 replace a stored count. Conventions,
-validated against Qatar 2022 (`FORCE=1` reproduces FIFA's numbers): `Played`
+validated against Qatar 2022 (`force=true` reproduces FIFA's numbers): `Played`
 is the `match_status` of a finished match; `regular_score_*` already includes
 extra time and own goals, shootout kicks excluded; yellow cards per match
 count `Yellow` + `DoubleYellow`, red only `Red`; average attendance ignores
 matches without attendance; top scorer goals exclude own goals and
 `PenaltyShootout`; appearances are starters plus substitutes who came on (from
 `match_substitution`, since 2026 lineups have no `field_status`); rank orders
-by goals, assists, fewer minutes. The same command fills `season.champion_team_id`
+by goals, assists, fewer minutes. The same recompute fills `season.champion_team_id`
 when FIFA names none (Brazil 1950: no `Final` stage, the title came from a final
 league round): if the last stage is `League` and fully played, the first of its
 `standing` table is the champion; a FIFA champion is never replaced. The
 frontend's `finalOf` (`lib/format.ts`) then shows the champion's last match of
 that round as the "final" (chip "Decisão").
+
+Each admin recompute is a row of `admin_job_run` (`job_type`, `season_id`,
+`force`, `status` queued → running → succeeded | failed, `result` JSON, `error`,
+timestamps): the API creates it `queued` and publishes
+`SEASON_STATS_RECOMPUTE_REQUESTED`; the worker marks it `running`, runs
+`RecomputeSeasonStats` and closes it (a retry reuses the same row). A partial
+unique index allows one queued/running run per job type and season, and the API
+answers `409` for a second one; "recompute all" queues one run per season and
+skips the ones with an active run. A database created before the table needs
+the idempotent block between the `admin_job_run:start` and `admin_job_run:end`
+markers of `01_schema.sql`, applied with `psql`.
 
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
