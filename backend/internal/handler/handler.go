@@ -60,13 +60,16 @@ func (rs Responder) RespondStatus(w http.ResponseWriter, r *http.Request, status
 }
 
 // Error renders err as a JSON body: 400 for an invalid parameter or input,
-// 404 for a record that does not exist, 500 for anything else.
+// 404 for a record that does not exist, 409 for a conflict with the current
+// state, 500 for anything else.
 func (rs Responder) Error(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, ErrInvalidParam), errors.Is(err, football.ErrInvalidInput):
 		rs.write(w, r, http.StatusBadRequest, err.Error())
 	case errors.Is(err, football.ErrRecordNotFound):
 		rs.write(w, r, http.StatusNotFound, "not found")
+	case errors.Is(err, football.ErrConflict):
+		rs.write(w, r, http.StatusConflict, err.Error())
 	default:
 		rs.logger.ErrorContext(r.Context(), "request failed",
 			"method", r.Method, "path", r.URL.Path, "error", err)
@@ -108,6 +111,22 @@ func QueryUint(r *http.Request, name string) (*uint, error) {
 	}
 
 	return &value, nil
+}
+
+// QueryBool parses the optional query parameter name as a boolean ("true",
+// "1", "false", "0"...). An absent parameter is false.
+func QueryBool(r *http.Request, name string) (bool, error) {
+	raw := r.URL.Query().Get(name)
+	if raw == "" {
+		return false, nil
+	}
+
+	value, err := strconv.ParseBool(raw)
+	if err != nil {
+		return false, fmt.Errorf("%w: %s must be a boolean", ErrInvalidParam, name)
+	}
+
+	return value, nil
 }
 
 func parseUint(name, raw string) (uint, error) {

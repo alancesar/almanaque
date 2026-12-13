@@ -1,0 +1,55 @@
+package entity
+
+import (
+	"database/sql"
+	"encoding/json"
+	"time"
+
+	"fifa-dataset/pkg/football"
+)
+
+type (
+	// JobRun is the database row of the admin job run history.
+	JobRun struct {
+		RunID       uint         `db:"run_id"`
+		JobType     string       `db:"job_type"`
+		SeasonID    uint         `db:"season_id"`
+		Force       bool         `db:"force"`
+		Status      string       `db:"status"`
+		Result      []byte       `db:"result"`
+		Error       string       `db:"error"`
+		RequestedAt time.Time    `db:"requested_at"`
+		StartedAt   sql.NullTime `db:"started_at"`
+		FinishedAt  sql.NullTime `db:"finished_at"`
+	}
+)
+
+// ToDomain maps the database row back to its domain entity. A result that is
+// absent or does not parse comes back nil.
+func (j JobRun) ToDomain() football.JobRun {
+	return football.JobRun{
+		RunID:       j.RunID,
+		JobType:     football.SeasonStatsJob,
+		SeasonID:    j.SeasonID,
+		Force:       j.Force,
+		Status:      football.ParseJobStatus(j.Status),
+		Recompute:   recomputeOf(j.Result),
+		Error:       j.Error,
+		RequestedAt: j.RequestedAt,
+		StartedAt:   j.StartedAt.Time,
+		FinishedAt:  j.FinishedAt.Time,
+	}
+}
+
+func recomputeOf(raw []byte) *football.SeasonRecompute {
+	if len(raw) == 0 {
+		return nil
+	}
+
+	var result football.SeasonRecompute
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return nil
+	}
+
+	return &result
+}
