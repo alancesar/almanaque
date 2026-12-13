@@ -895,6 +895,36 @@ CREATE TABLE IF NOT EXISTS season_power_ranking (
 );
 -- fdh_stats:end
 
+-- The admin follows its jobs through Server-Sent Events (GET /api/admin/events):
+-- every change to the tables the worker writes progress to sends a NOTIFY on the
+-- admin_changes channel (the payload is the table name) and the API turns it into
+-- an event. A statement-level trigger sends one notification per statement, so
+-- seeding the steps of a run is a single one. The block is idempotent: on a
+-- database created before it, apply it with psql (the lines between the markers).
+-- job_events:start
+CREATE OR REPLACE FUNCTION notify_admin_change() RETURNS trigger AS $$
+BEGIN
+    PERFORM pg_notify('admin_changes', TG_TABLE_NAME);
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_admin_job_run_notify ON admin_job_run;
+CREATE TRIGGER trg_admin_job_run_notify
+    AFTER INSERT OR UPDATE ON admin_job_run
+    FOR EACH STATEMENT EXECUTE FUNCTION notify_admin_change();
+
+DROP TRIGGER IF EXISTS trg_admin_job_step_notify ON admin_job_step;
+CREATE TRIGGER trg_admin_job_step_notify
+    AFTER INSERT OR UPDATE ON admin_job_step
+    FOR EACH STATEMENT EXECUTE FUNCTION notify_admin_change();
+
+DROP TRIGGER IF EXISTS trg_stadium_photo_notify ON stadium_photo;
+CREATE TRIGGER trg_stadium_photo_notify
+    AFTER INSERT OR UPDATE ON stadium_photo
+    FOR EACH STATEMENT EXECUTE FUNCTION notify_admin_change();
+-- job_events:end
+
 -- Indexes for the FK and filter paths queried by internal/database/repository.go.
 -- PostgreSQL does not auto-index foreign key columns; match_* detail lookups by
 -- match_id already use the leftmost prefix of their primary keys.

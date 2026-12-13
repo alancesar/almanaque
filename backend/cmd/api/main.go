@@ -9,6 +9,7 @@ import (
 	"syscall"
 	"time"
 
+	"fifa-dataset/internal/adminevents"
 	"fifa-dataset/internal/auth"
 	"fifa-dataset/internal/bootstrap"
 	eventadapter "fifa-dataset/internal/event"
@@ -99,6 +100,8 @@ func main() {
 	requestSeasonStats := usecase.NewRequestSeasonStatsRecompute(repository, eventPublisher)
 	stadiumPhotos := stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient())
 
+	adminEvents := adminevents.NewHub(adminevents.PostgresListener(postgresDSN), logger)
+
 	api := router.New(logger, router.Routes{
 		Admin: admin.NewHandler(responder,
 			usecase.NewListAvailableCompetitions(fifaClient, repository, repository),
@@ -121,7 +124,7 @@ func main() {
 				Lister: usecase.NewListFeatureFlags(repository),
 				Setter: usecase.NewSetFeatureFlag(flags),
 			},
-		).Routes(),
+		).WithEvents(adminEvents).Routes(),
 		AdminAuth:  adminAuth.Routes(),
 		AdminGuard: adminAuth.RequireAdmin,
 		Competitions: competition.NewHandler(responder,
@@ -174,6 +177,8 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+
+	go adminEvents.Run(ctx)
 
 	go func() {
 		<-ctx.Done()

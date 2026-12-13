@@ -1,6 +1,7 @@
 package admin_test
 
 import (
+	"bufio"
 	"context"
 	"encoding/json"
 	"errors"
@@ -11,6 +12,7 @@ import (
 	"strings"
 	"testing"
 
+	"fifa-dataset/internal/adminevents"
 	"fifa-dataset/internal/handler"
 	"fifa-dataset/internal/handler/admin"
 	"fifa-dataset/pkg/football"
@@ -621,6 +623,87 @@ func TestHandler_ListStadiumPhotos(t *testing.T) {
 
 	if got.SeasonID != 255711 || len(lister.seasonIDs) != 1 || lister.seasonIDs[0] != 255711 {
 		t.Errorf("season = %d, lister called with %v", got.SeasonID, lister.seasonIDs)
+	}
+}
+
+func TestHandler_Events(t *testing.T) {
+	t.Parallel()
+
+	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
+	notifiers := make(chan func(string), 1)
+	hub := adminevents.NewHub(func(ctx context.Context, notify func(string)) error {
+		notifiers <- notify
+		<-ctx.Done()
+
+		return ctx.Err()
+	}, logger)
+
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+
+	go hub.Run(ctx)
+
+	routes := admin.NewHandler(handler.NewResponder(logger), fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{},
+		statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).WithEvents(hub).Routes()
+	srv := httptest.NewServer(routes)
+	defer srv.Close()
+
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+"/events", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	if got := resp.Header.Get("Content-Type"); got != "text/event-stream" {
+		t.Errorf("Content-Type = %q, want text/event-stream", got)
+	}
+
+	lines := bufio.NewScanner(resp.Body)
+	next := func() string {
+		t.Helper()
+
+		if !lines.Scan() {
+			t.Fatalf("stream ended: %v", lines.Err())
+		}
+
+		return lines.Text()
+	}
+
+	if got := next(); got != ": connected" {
+		t.Errorf("first line = %q, want the connected comment", got)
+	}
+
+	next() // blank line ending the comment
+
+	(<-notifiers)("stadium_photo")
+
+	if got := next(); got != "event: changed" {
+		t.Errorf("event line = %q, want %q", got, "event: changed")
+	}
+
+	if got := next(); got != `data: {"topic":"photos"}` {
+		t.Errorf("data line = %q", got)
+	}
+
+	cancel() // the client leaves; srv.Close only returns once the handler did
+}
+
+func TestHandler_EventsRouteNeedsASource(t *testing.T) {
+	t.Parallel()
+
+	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
+
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/events", nil))
+
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404 without an event source", rec.Code)
 	}
 }
 
