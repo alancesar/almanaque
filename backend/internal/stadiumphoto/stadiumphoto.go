@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"fifa-dataset/pkg/football"
+
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const (
@@ -133,5 +135,5 @@ func Download(ctx context.Context, client *http.Client, dir string, stadiumID ui
 
 // NewClient returns the HTTP client Download is meant to be used with.
 func NewClient() *http.Client {
-	return &http.Client{Timeout: 30 * time.Second}
+	return &http.Client{Timeout: 30 * time.Second, Transport: otelhttp.NewTransport(http.DefaultTransport)}
 }
