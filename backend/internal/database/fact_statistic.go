@@ -9,6 +9,12 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+// rankingLimit caps a season ranking: the table is for the top of a metric, not
+// for every one of the ~1,200 players FIFA lists.
+const (
+	rankingLimit = 50
+)
+
 // SaveMatchStatistics stores a match's advanced statistics and power ranking in
 // a single transaction; rows that already exist are updated, so a re-run
 // refreshes the values and never duplicates them.
@@ -134,4 +140,165 @@ func (p Postgres) ListMatchesMissingStatistics(ctx context.Context, seasonID uin
 	}
 
 	return matches, nil
+}
+
+// ListPlayerSeasonStatistics returns a player's statistics, one entry per
+// edition they have data for, newest first. Goals and assists come from the
+// scoring table, the one source the rest of the API shows, never from FIFA's
+// own counters, so the two never disagree.
+func (p Postgres) ListPlayerSeasonStatistics(ctx context.Context, playerID uint) ([]football.PlayerSeasonStatistics, error) {
+	var rows []entity.PlayerSeasonStatRow
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT
+			st.season_id,
+			se.competition_id,
+			COALESCE(EXTRACT(YEAR FROM se.start_date), 0)::bigint AS year,
+			COALESCE((
+				SELECT MIN(sq.team_id) FROM squad_player sq
+				WHERE sq.player_id = st.player_id AND sq.season_id = st.season_id
+			), 0) AS team_id,
+			st.name,
+			st.value
+		FROM season_player_stat st
+		JOIN season se ON se.season_id = st.season_id
+		WHERE st.player_id = $1
+		ORDER BY se.start_date DESC, st.season_id DESC, st.name`, playerID); err != nil {
+		return nil, err
+	}
+
+	if len(rows) == 0 {
+		return []football.PlayerSeasonStatistics{}, nil
+	}
+
+	var scoring []entity.PlayerSeasonScoring
+	if err := p.db.SelectContext(ctx, &scoring, `
+		SELECT season_id, goals, assists FROM season_top_scorer WHERE player_id = $1`, playerID); err != nil {
+		return nil, err
+	}
+
+	scoringBySeason := make(map[uint]entity.PlayerSeasonScoring, len(scoring))
+	for _, s := range scoring {
+		scoringBySeason[s.SeasonID] = s
+	}
+
+	teamIDs := make([]uint, len(rows))
+	for i, row := range rows {
+		teamIDs[i] = row.TeamID
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	var seasons []football.PlayerSeasonStatistics
+
+	index := make(map[uint]int)
+
+	for _, row := range rows {
+		i, ok := index[row.SeasonID]
+		if !ok {
+			i = len(seasons)
+			index[row.SeasonID] = i
+			seasons = append(seasons, football.PlayerSeasonStatistics{
+				SeasonID: row.SeasonID, CompetitionID: row.CompetitionID, Year: row.Year, Team: teams[row.TeamID],
+			})
+		}
+
+		seasons[i].Statistics = append(seasons[i].Statistics, football.Statistic{Name: row.Name, Value: row.Value})
+	}
+
+	for i := range seasons {
+		if scored, ok := scoringBySeason[seasons[i].SeasonID]; ok {
+			seasons[i].Statistics = withScoring(seasons[i].Statistics, scored)
+		}
+
+		seasons[i].MinutesPlayed, seasons[i].MatchesPlayed = playedOf(seasons[i].Statistics)
+	}
+
+	return seasons, nil
+}
+
+// ListSeasonPlayerStatRanking returns the best players of a season on one
+// metric, highest value first, ties broken by fewer minutes. Players FIFA
+// sends no positive value for are left out, and a name that FIFA sends under
+// two spellings (goalkeeper saves) counts as the larger of the two.
+func (p Postgres) ListSeasonPlayerStatRanking(
+	ctx context.Context, seasonID uint, metric football.StatMetric,
+) ([]football.PlayerStatRankingEntry, error) {
+	var rows []entity.SeasonPlayerStatRanking
+	if err := p.db.SelectContext(ctx, &rows, `
+		WITH ranked AS (
+			SELECT player_id, MAX(value) AS value
+			FROM season_player_stat
+			WHERE season_id = $1 AND name = ANY($2::text[])
+			GROUP BY player_id
+			HAVING MAX(value) > 0
+		)
+		SELECT
+			r.player_id,
+			COALESCE((
+				SELECT MIN(sq.team_id) FROM squad_player sq
+				WHERE sq.player_id = r.player_id AND sq.season_id = $1
+			), 0) AS team_id,
+			r.value,
+			COALESCE((SELECT MAX(value) FROM season_player_stat
+				WHERE season_id = $1 AND player_id = r.player_id AND name = $3), 0) AS minutes_played,
+			COALESCE((SELECT MAX(value) FROM season_player_stat
+				WHERE season_id = $1 AND player_id = r.player_id AND name = $4), 0)::bigint AS matches_played
+		FROM ranked r
+		JOIN player pl ON pl.player_id = r.player_id
+		ORDER BY r.value DESC, minutes_played, r.player_id
+		LIMIT $5`,
+		seasonID, metric.Names, football.StatTimePlayed, football.StatMatchesPlayed, rankingLimit); err != nil {
+		return nil, err
+	}
+
+	return hydratePlayerRankings(ctx, p, rows,
+		func(r entity.SeasonPlayerStatRanking) (uint, uint) { return r.PlayerID, r.TeamID },
+		func(r entity.SeasonPlayerStatRanking, pl football.Player, t football.Team) football.PlayerStatRankingEntry {
+			return football.PlayerStatRankingEntry{
+				Player: pl, Team: t, MatchesPlayed: r.MatchesPlayed, MinutesPlayed: r.MinutesPlayed,
+				Value: metric.FromFIFA(r.Value),
+			}
+		})
+}
+
+// withScoring replaces FIFA's Goals and Assists with the scoring table's.
+func withScoring(stats []football.Statistic, scored entity.PlayerSeasonScoring) []football.Statistic {
+	set := func(name string, value uint) {
+		for i := range stats {
+			if stats[i].Name == name {
+				stats[i].Value = float64(value)
+
+				return
+			}
+		}
+
+		stats = append(stats, football.Statistic{Name: name, Value: float64(value)})
+	}
+
+	set(football.StatGoals, scored.Goals)
+	set(football.StatAssists, scored.Assists)
+
+	return stats
+}
+
+// playedOf reads the minutes and matches a statistics list carries.
+func playedOf(stats []football.Statistic) (float64, uint) {
+	var (
+		minutes float64
+		matches uint
+	)
+
+	for _, s := range stats {
+		switch s.Name {
+		case football.StatTimePlayed:
+			minutes = s.Value
+		case football.StatMatchesPlayed:
+			matches = uint(s.Value)
+		}
+	}
+
+	return minutes, matches
 }

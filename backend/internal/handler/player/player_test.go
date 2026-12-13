@@ -26,6 +26,12 @@ type (
 	fakeSearch struct {
 		query string
 	}
+
+	fakeStatistics struct {
+		playerID uint
+		stats    []football.PlayerSeasonStatistics
+		err      error
+	}
 )
 
 func (fakeAwards) Execute(context.Context) ([]football.AwardEntry, error) {
@@ -42,6 +48,11 @@ func (f *fakeSearch) Execute(_ context.Context, query string) ([]football.Player
 	return nil, nil
 }
 
+func (f *fakeStatistics) Execute(_ context.Context, playerID uint) ([]football.PlayerSeasonStatistics, error) {
+	f.playerID = playerID
+	return f.stats, f.err
+}
+
 func TestHandler_Lists_RenderEmptyArray(t *testing.T) {
 	t.Parallel()
 
@@ -49,7 +60,7 @@ func TestHandler_Lists_RenderEmptyArray(t *testing.T) {
 		t.Run(target, func(t *testing.T) {
 			t.Parallel()
 
-			rec := get(t, newServer(&fakeProfile{}, &fakeSearch{}), target)
+			rec := get(t, newServer(&fakeProfile{}, &fakeSearch{}, &fakeStatistics{}), target)
 			if got := strings.TrimSpace(rec.Body.String()); rec.Code != http.StatusOK || got != "[]" {
 				t.Errorf("status = %d, body = %s", rec.Code, got)
 			}
@@ -61,7 +72,7 @@ func TestHandler_Search_PassesQuery(t *testing.T) {
 	t.Parallel()
 
 	search := &fakeSearch{}
-	get(t, newServer(&fakeProfile{}, search), "/search?q=mbapp%C3%A9")
+	get(t, newServer(&fakeProfile{}, search, &fakeStatistics{}), "/search?q=mbapp%C3%A9")
 
 	if search.query != "mbappé" {
 		t.Errorf("query = %q, want mbappé", search.query)
@@ -89,7 +100,7 @@ func TestHandler_Get(t *testing.T) {
 
 			profile := &fakeProfile{err: tt.err}
 
-			rec := get(t, newServer(profile, &fakeSearch{}), tt.target)
+			rec := get(t, newServer(profile, &fakeSearch{}, &fakeStatistics{}), tt.target)
 			if rec.Code != tt.status {
 				t.Fatalf("status = %d, want %d", rec.Code, tt.status)
 			}
@@ -101,10 +112,48 @@ func TestHandler_Get(t *testing.T) {
 	}
 }
 
-func newServer(profile *fakeProfile, search *fakeSearch) http.Handler {
+func TestHandler_Statistics(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		target string
+		stats  *fakeStatistics
+		status int
+		body   string
+	}{
+		{"empty list renders an empty array", "/389867/statistics", &fakeStatistics{}, http.StatusOK, "[]"},
+		{
+			"serves the editions",
+			"/389867/statistics",
+			&fakeStatistics{stats: []football.PlayerSeasonStatistics{{SeasonID: 255711, Year: 2022}}},
+			http.StatusOK,
+			`"season_id":255711`,
+		},
+		{"maps a bad id to 400", "/abc/statistics", &fakeStatistics{}, http.StatusBadRequest, ""},
+		{"maps other errors to 500", "/1/statistics", &fakeStatistics{err: errors.New("boom")}, http.StatusInternalServerError, ""},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, newServer(&fakeProfile{}, &fakeSearch{}, tt.stats), tt.target)
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.status)
+			}
+
+			if !strings.Contains(rec.Body.String(), tt.body) {
+				t.Errorf("body = %s, want it to contain %s", rec.Body.String(), tt.body)
+			}
+		})
+	}
+}
+
+func newServer(profile *fakeProfile, search *fakeSearch, stats *fakeStatistics) http.Handler {
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	return player.NewHandler(responder, fakeAwards{}, profile, search).Routes()
+	return player.NewHandler(responder, fakeAwards{}, profile, search, stats).Routes()
 }
 
 func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {
