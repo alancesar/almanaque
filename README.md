@@ -24,12 +24,14 @@ flowchart LR
     DB --> API["HTTP API\n(backend/cmd/api :8080)"]
     API -- "/api/* proxy" --> FE["Web Explorer\n(frontend/ Vite :5173)"]
 
-    CONS -- "OTLP metrics + logs\n(opt-in)" --> OTEL["OTel Collector\n(otel.alancesar.org)"]
-    API -- "OTLP logs\n(opt-in)" --> OTEL
+    CONS -- "OTLP metrics + logs + traces\n(opt-in)" --> OTEL["OTel Collector\n(otel.alancesar.org)"]
+    API -- "OTLP logs + traces\n(opt-in)" --> OTEL
     OTEL --> PROM["Prometheus"]
     OTEL --> LOKI["Loki"]
+    OTEL --> TEMPO["Tempo"]
     PROM --> GRAF["Grafana"]
     LOKI --> GRAF
+    TEMPO --> GRAF
 ```
 
 ### Layer Boundaries (`backend/`)
@@ -268,10 +270,11 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 
 ## Observability
 
-Telemetry is **opt-in** and runs on a server, not locally. The apps export logs (`slog`) and metrics (the worker's Prometheus registry, bridged) over **OTLP/HTTP** with basic auth to the OpenTelemetry Collector (`https://otel.alancesar.org`), which routes metrics to **Prometheus** (`prometheus.alancesar.org`) and logs to **Loki** (`loki.alancesar.org`); **Grafana** (`grafana.alancesar.org`) reads from both. Without credentials nothing is exported and the apps only log to stdout.
+Telemetry is **opt-in** and runs on a server, not locally. The apps export logs (`slog`), traces and metrics (the worker's Prometheus registry, bridged) over **OTLP/HTTP** with basic auth to the OpenTelemetry Collector (`https://otel.alancesar.org`), which routes metrics to **Prometheus** (`prometheus.alancesar.org`), logs to **Loki** (`loki.alancesar.org`) and traces to **Tempo**; **Grafana** (`grafana.alancesar.org`) reads from all three. Without credentials nothing is exported and the apps only log to stdout.
 
 - Enable it by setting `OTEL_EXPORTER_OTLP_ENDPOINT` plus `OTEL_USER`/`OTEL_PASSWORD` (or `OTEL_EXPORTER_OTLP_HEADERS`); see [.env.example](.env.example). Code: `backend/internal/telemetry`.
 - The server stack (OTel Collector, Prometheus, Loki, Grafana) and its configs live only on the server, not in this repo; it expects the external Docker network `proxy_network` and Traefik. Only `observability/grafana` (provisioning) is versioned here.
+- Traces: one trace per API request or admin ingestion, from `otelhttp` in `internal/router` through the Redis Streams hop (the `Publisher` injects the W3C `traceparent` into `message.Metadata`, `event.TraceMiddleware` continues it in the worker) down to SQL (`otelsql`), Redis (`redisotel`) and the FIFA/fdh-api/photo calls (`otelhttp` transport). Logs written with a context (`InfoContext`, ...) carry `trace_id`/`span_id`, and Grafana jumps from a log line to its trace. `OTEL_TRACES_SAMPLER_ARG` sets the fraction kept. The Collector needs a `traces` pipeline to Tempo (server side, not in this repo).
 - Metrics come from `cmd/worker`: Watermill router metrics, Redis stream/consumer-group lag (`internal/metrics/stream_collector.go`) and parked-event counts (`internal/metrics/parked_events.go`). `:2112/metrics` is still exposed for local debugging.
 - Grafana auto-provisions the Prometheus and Loki datasources alongside 10 dashboards in [observability/grafana/provisioning/dashboards/json/](observability/grafana/provisioning/dashboards/json/):
   - `almanaque.json` (pipeline overview)

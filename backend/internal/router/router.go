@@ -10,10 +10,15 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/render"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/attribute"
+	"go.opentelemetry.io/otel/trace"
 )
 
 const (
 	requestTimeout = 30 * time.Second
+	serviceName    = "api"
+	healthPath     = "/healthz"
 )
 
 type (
@@ -34,12 +39,13 @@ type (
 	}
 )
 
-// New returns the API handler: JSON responses, panics recovered into 500s,
-// one log line per request, and every resource mounted under /api.
+// New returns the API handler: a trace span per request, JSON responses,
+// panics recovered into 500s, one log line per request, and every resource mounted under /api.
 func New(logger *slog.Logger, routes Routes) http.Handler {
 	r := chi.NewRouter()
 	r.Use(
 		middleware.RequestID,
+		tracing(),
 		middleware.RealIP,
 		requestLogger(logger),
 		middleware.Recoverer,
@@ -47,7 +53,7 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 		render.SetContentType(render.ContentTypeJSON),
 	)
 
-	r.Get("/healthz", func(w http.ResponseWriter, _ *http.Request) {
+	r.Get(healthPath, func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
 	})
 	r.Route("/api", func(api chi.Router) {
@@ -67,6 +73,30 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 	})
 
 	return r
+}
+
+// tracing opens a span per request (the health probe is left out). The route
+// pattern is only known once chi has routed, so the span is named after it
+// when the request ends — `GET /api/seasons/{seasonID}`, never one per ID.
+func tracing() func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		named := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			next.ServeHTTP(w, r)
+
+			pattern := chi.RouteContext(r.Context()).RoutePattern()
+			if pattern == "" {
+				return
+			}
+
+			span := trace.SpanFromContext(r.Context())
+			span.SetName(r.Method + " " + pattern)
+			span.SetAttributes(attribute.String("http.route", pattern))
+		})
+
+		return otelhttp.NewHandler(named, serviceName,
+			otelhttp.WithFilter(func(r *http.Request) bool { return r.URL.Path != healthPath }),
+		)
+	}
 }
 
 func requestLogger(logger *slog.Logger) func(http.Handler) http.Handler {

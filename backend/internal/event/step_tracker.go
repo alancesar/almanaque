@@ -59,16 +59,16 @@ func (t StepTracker) Middleware(h message.HandlerFunc) message.HandlerFunc {
 			return h(msg)
 		}
 
-		t.report("mark step running", t.store.MarkStepRunning(msg.Context(), runID, seasonID, step))
+		t.report(msg.Context(), "mark step running", t.store.MarkStepRunning(msg.Context(), runID, seasonID, step))
 
 		produced, err := h(msg)
 		if err != nil {
-			t.report("record step error", t.store.RecordStepError(msg.Context(), runID, seasonID, step, err.Error()))
+			t.report(msg.Context(), "record step error", t.store.RecordStepError(msg.Context(), runID, seasonID, step, err.Error()))
 
 			return produced, err
 		}
 
-		t.report("mark step done", t.store.MarkStepDone(msg.Context(), runID, seasonID, step))
+		t.report(msg.Context(), "mark step done", t.store.MarkStepDone(msg.Context(), runID, seasonID, step))
 
 		return produced, nil
 	}
@@ -83,7 +83,7 @@ func (t StepTracker) Parked(msg *message.Message, reason string) {
 	}
 
 	if step, seasonID, ok := t.stepOf(msg); ok {
-		t.report("mark step failed", t.store.MarkStepFailed(msg.Context(), runID, seasonID, step, reason))
+		t.report(msg.Context(), "mark step failed", t.store.MarkStepFailed(msg.Context(), runID, seasonID, step, reason))
 	}
 }
 
@@ -94,9 +94,9 @@ func (t StepTracker) stepOf(msg *message.Message) (step string, seasonID uint, o
 	return step, seasonID, seasonID != 0 && football.IsIngestionStep(step)
 }
 
-func (t StepTracker) report(action string, err error) {
+func (t StepTracker) report(ctx context.Context, action string, err error) {
 	if err != nil {
-		t.logger.Error("track ingestion step", "action", action, "error", err)
+		t.logger.ErrorContext(ctx, "track ingestion step", "action", action, "error", err)
 	}
 }
 
