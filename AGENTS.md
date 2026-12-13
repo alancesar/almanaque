@@ -24,6 +24,7 @@ Paths in the table are relative to `backend/`.
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
 | `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`): path, download, existence. Filled by `cmd/stadium-images`, served by the stadium handler. |
 | `internal/featureflag`   | `feature_flag` table behind `Flags.Enabled(name)`, cached and refreshed every 15 s. Fails closed: a flag it never loaded is off. |
+| `internal/auth`          | Admin authentication: OIDC login against Pocket ID (`zitadel/oidc`), the session cookie and the `RequireAdmin` middleware. |
 | `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
@@ -63,6 +64,17 @@ and this file is stale.
 One file per entity in `pkg/football` and `internal/fifa`, named after the
 entity: `stadium.go`, `referee.go`, `city.go`. Its enum, its `String()`, and
 its response types all live in that file.
+
+## Admin Authentication
+
+`/api/admin/*` sits behind `auth.Service.RequireAdmin` (mounted in `internal/router`; only
+`/api/admin/auth/*`, the login routes, is outside it). Without a session it answers `401`, outside
+`OIDC_ADMIN_GROUP` `403`, and a write without the `X-Admin-Request` header `403`. The API fails to
+start without `OIDC_*` and `SESSION_SECRET` unless `ADMIN_AUTH_DISABLED=true`, a dev-only bypass
+that `make api` turns on and that must never be set in a deployment. The identity provider is
+contacted at the first login, not at startup, so the public routes do not depend on it. A new admin
+endpoint needs nothing extra: mount it in the admin handler and it is protected. Setup and variables:
+`README.md`.
 
 ## Code Standards
 
