@@ -56,3 +56,16 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 - `matches.json` is not a straight page of `Results`: it's the first 7 group-stage results (unedited, same order the API returns) followed by 3 real knockout-stage results fetched separately and appended, so the fixture stays at 10 entries while covering group play (index 0-6, including a draw at index 2), a penalty shootout (index 7), extra time (index 8), and a not-yet-played match (index 9). The plain `count=50` default page never reaches the knockout rounds because the season's 104 matches are ordered chronologically and the group stage alone exceeds 50.
 - `match_details_own_goal.json` (captured 2026-07-18, separately from the rest) covers the own-goal case: Argentina beat Australia 2-1 in the Qatar 2022 Round of 16, and Australia's goal (`AwayTeam.Goals[0]`, `Type: 3`) is an own goal by Enzo Fernandez — an Argentina player (`HomeTeam`'s roster, team `43922`) — but the `Goal.IdTeam` on that entry is `43922` too, i.e. the *scorer's own team*, not `43976` (Australia), the team actually credited with the goal via which array it's nested under. `Goal.IdTeam` and the array it lives in disagree by design for own goals; see `football.MatchGoalDetails.TeamID` / `entity.MatchGoal.PlayerTeamID`.
 - The `timeline_*.json` fixtures (captured 2026-12-06) cover what `MatchTimelineResponse.ToDomain` reads: penalties and assists. `timeline_final_2022.json` is the Qatar 2022 final (penalties in play, a shootout with a saved kick `60` and one off target `65`, assists in the 2022 shape, where the assist event's `IdSubPlayer` is the scorer). `timeline_2026.json` is the 2026 final, whose assist event has `IdSubPlayer: null` and a shot (`12`) between it and the goal, which instead names the assister in its own `IdSubPlayer`. `timeline_post.json` (JPN–CRO, Qatar 2022 Round of 16) has a shootout kick off the post (`51`). `timeline_own_goal.json` (CAN–MAR) has an own goal (`34`). `timeline_1990.json` (match `103`, ENG–CMR 1990) is untrimmed: penalties with no goalkeeper (`IdSubPlayer: null`) and no assists at all.
+
+## fdh-api fixtures
+
+Captured 2026-12-13 from `https://fdh-api.fifa.com/v1` (undocumented, see `docs/fifa-apis.md` §2), unedited apart from the trim rule and compacted JSON.
+
+| File | Endpoint | Trim Rule |
+|------|----------|-----------|
+| `fdh_match_teams_2022.json` | `/stats/match/128083/teams.json` (2022 final) | None: keys `-1`, `43922`, `43946`; 110 metrics per team |
+| `fdh_match_teams_2026.json` | `/stats/match/151710/teams.json` (2026 final) | None: 141 metrics per team |
+| `fdh_match_players_2026.json` | `/stats/match/151710/players.json` | First 3 of 52 players |
+| `fdh_powerranking_match_2026.json` | `/powerranking/match/151710.json` | `outfieldPlayers[:2]`, `goalkeepers[:1]` |
+
+`/powerranking/match/128083.json` (the 2022 final) answers `404`, which the client reads as "no data".
