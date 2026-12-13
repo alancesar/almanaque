@@ -35,6 +35,19 @@ func (p Publisher) PublishIngestionRequested(_ context.Context, competitionID ui
 	})
 }
 
+// PublishSeasonStatsRecomputeRequested publishes the command that recomputes
+// the statistics of a season, reporting on run runID.
+func (p Publisher) PublishSeasonStatsRecomputeRequested(_ context.Context, runID, seasonID uint, force bool) error {
+	return p.publish(domainevent.SeasonStatsRecomputeRequested, domainevent.SeasonStatsRecompute{
+		Type: domainevent.SeasonStatsRecomputeRequested,
+		Payload: domainevent.SeasonStatsRecomputeRun{
+			RunID:    runID,
+			SeasonID: seasonID,
+			Force:    force,
+		},
+	})
+}
+
 // PublishMatchSaved publishes the match-saved event for match.
 func (p Publisher) PublishMatchSaved(_ context.Context, match football.Match) error {
 	return p.publish(domainevent.MatchSaved, domainevent.Match{

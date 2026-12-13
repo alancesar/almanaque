@@ -24,6 +24,11 @@ type (
 		err     error
 	}
 
+	fakeRecomputeExecutor struct {
+		runs []domainevent.SeasonStatsRecomputeRun
+		err  error
+	}
+
 	fakeMatchExecutor struct {
 		matchIDs []uint
 		err      error
@@ -45,6 +50,15 @@ func (f *fakeSeasonExecutor) Execute(_ context.Context, season football.Season) 
 	}
 
 	f.seasons = append(f.seasons, season)
+	return nil
+}
+
+func (f *fakeRecomputeExecutor) Execute(_ context.Context, run domainevent.SeasonStatsRecomputeRun) error {
+	if f.err != nil {
+		return f.err
+	}
+
+	f.runs = append(f.runs, run)
 	return nil
 }
 
@@ -205,6 +219,58 @@ func TestIngestionRequestedHandler_Handle(t *testing.T) {
 
 		wantErr := errors.New("backfill failed")
 		h := NewIngestionRequestedHandler(&fakeCompetitionExecutor{err: wantErr})
+
+		if err := h.Handle(message.NewMessage("id", payload)); !errors.Is(err, wantErr) {
+			t.Errorf("err = %v, want %v", err, wantErr)
+		}
+	})
+}
+
+func TestSeasonStatsRecomputeRequestedHandler_Handle(t *testing.T) {
+	t.Parallel()
+
+	run := domainevent.SeasonStatsRecomputeRun{RunID: 9, SeasonID: 285023, Force: true}
+	payload, err := json.Marshal(domainevent.SeasonStatsRecompute{
+		Type:    domainevent.SeasonStatsRecomputeRequested,
+		Payload: run,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("executes with the command's run", func(t *testing.T) {
+		t.Parallel()
+
+		exec := &fakeRecomputeExecutor{}
+
+		if err := NewSeasonStatsRecomputeRequestedHandler(exec).Handle(message.NewMessage("id", payload)); err != nil {
+			t.Fatal(err)
+		}
+
+		if !reflect.DeepEqual(exec.runs, []domainevent.SeasonStatsRecomputeRun{run}) {
+			t.Errorf("executed runs = %+v, want [%+v]", exec.runs, run)
+		}
+	})
+
+	t.Run("fails on malformed payload without executing", func(t *testing.T) {
+		t.Parallel()
+
+		exec := &fakeRecomputeExecutor{}
+
+		if err := NewSeasonStatsRecomputeRequestedHandler(exec).Handle(message.NewMessage("id", []byte("not json"))); err == nil {
+			t.Fatal("want error, got nil")
+		}
+
+		if len(exec.runs) != 0 {
+			t.Errorf("executed runs = %+v, want none", exec.runs)
+		}
+	})
+
+	t.Run("propagates executor errors", func(t *testing.T) {
+		t.Parallel()
+
+		wantErr := errors.New("executor failed")
+		h := NewSeasonStatsRecomputeRequestedHandler(&fakeRecomputeExecutor{err: wantErr})
 
 		if err := h.Handle(message.NewMessage("id", payload)); !errors.Is(err, wantErr) {
 			t.Errorf("err = %v, want %v", err, wantErr)

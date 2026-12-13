@@ -12,6 +12,7 @@ import (
 
 	"fifa-dataset/internal/bootstrap"
 	"fifa-dataset/internal/cache"
+	"fifa-dataset/internal/database"
 	eventadapter "fifa-dataset/internal/event"
 	"fifa-dataset/internal/fifa"
 	internallog "fifa-dataset/internal/log"
@@ -123,7 +124,7 @@ func main() {
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := pipelineBindings(client, cachedRepo, eventPublisher, logger)
+	bindings := append(pipelineBindings(client, cachedRepo, eventPublisher, logger), adminBindings(repository)...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {
@@ -196,6 +197,15 @@ func pipelineBindings(
 			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(client, cachedRepo)).Handle},
 		{"fetch_match_timeline_on_match_saved", event.MatchSaved, "fifa-dataset-match-timeline",
 			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchTimeline(client, cachedRepo)).Handle},
+	}
+}
+
+// adminBindings wires the consumer groups of the commands the admin API
+// publishes, which run outside the ingestion chain.
+func adminBindings(repository *database.Postgres) []consumerBinding {
+	return []consumerBinding{
+		{"recompute_season_stats_on_requested", event.SeasonStatsRecomputeRequested, "fifa-dataset-season-stats-recompute",
+			eventadapter.NewSeasonStatsRecomputeRequestedHandler(usecase.NewRunSeasonStatsRecompute(repository)).Handle},
 	}
 }
 

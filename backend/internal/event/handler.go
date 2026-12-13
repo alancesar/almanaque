@@ -23,6 +23,18 @@ type (
 		exec CompetitionExecutor
 	}
 
+	// SeasonStatsRecomputeExecutor is the usecase driven by a season stats
+	// recompute command.
+	SeasonStatsRecomputeExecutor interface {
+		Execute(ctx context.Context, run domainevent.SeasonStatsRecomputeRun) error
+	}
+
+	// SeasonStatsRecomputeRequestedHandler adapts the season stats recompute
+	// usecase to a watermill handler.
+	SeasonStatsRecomputeRequestedHandler struct {
+		exec SeasonStatsRecomputeExecutor
+	}
+
 	// MatchExecutor is one usecase driven by a match-saved event, such as
 	// fetching the match's details or its timeline.
 	MatchExecutor interface {
@@ -57,6 +69,14 @@ func NewIngestionRequestedHandler(exec CompetitionExecutor) *IngestionRequestedH
 	}
 }
 
+// NewSeasonStatsRecomputeRequestedHandler returns a handler that runs exec for
+// each season stats recompute command.
+func NewSeasonStatsRecomputeRequestedHandler(exec SeasonStatsRecomputeExecutor) *SeasonStatsRecomputeRequestedHandler {
+	return &SeasonStatsRecomputeRequestedHandler{
+		exec: exec,
+	}
+}
+
 // NewMatchSavedHandler returns a handler that runs exec for each match-saved
 // event.
 func NewMatchSavedHandler(exec MatchExecutor) *MatchSavedHandler {
@@ -82,6 +102,16 @@ func (h IngestionRequestedHandler) Handle(msg *message.Message) error {
 	}
 
 	return h.exec.Execute(msg.Context(), evt.Payload.CompetitionID)
+}
+
+// Handle decodes a season stats recompute command and runs the usecase for it.
+func (h SeasonStatsRecomputeRequestedHandler) Handle(msg *message.Message) error {
+	var evt domainevent.SeasonStatsRecompute
+	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
+		return err
+	}
+
+	return h.exec.Execute(msg.Context(), evt.Payload)
 }
 
 // Handle decodes a match-saved event and runs the usecase for its match.
