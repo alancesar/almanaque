@@ -110,6 +110,12 @@ export type JobRun = {
     scorers_written: number
     champion_written: boolean
   }
+  // What a stadium photos run did; absent until it finishes.
+  stadium_photos?: {
+    downloaded: number
+    skipped: number
+    failed: number
+  }
   error: string
   requested_at: string
   // Zero time ("0001-01-01T00:00:00Z") until the run reaches that state.
@@ -162,6 +168,50 @@ export async function recomputeAllSeasonStats(force: boolean): Promise<SeasonSta
   }
 
   return res.json() as Promise<SeasonStatsRequest>
+}
+
+// Numbering of football.StadiumPhotoStatus.
+export const STADIUM_PHOTO_STATUS = { missing: 0, stored: 1, failed: 2, noSource: 3 } as const
+
+export type StadiumPhoto = {
+  stadium_id: number
+  name: string
+  status: number
+  photo_url: string
+  attempts: number
+  // Zero time and an empty error until a download was tried.
+  last_attempt_at: string
+  last_error: string
+}
+
+export type SeasonStadiumPhotos = {
+  season_id: number
+  photos: StadiumPhoto[]
+  last_run: JobRun | null
+}
+
+export async function getSeasonStadiumPhotos(seasonId: number): Promise<SeasonStadiumPhotos> {
+  const res = await apiFetch(`/api/admin/seasons/${seasonId}/stadium-photos`)
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<SeasonStadiumPhotos>
+}
+
+// Queues the download of the photos the season is missing, or of one stadium's
+// (also when it is stored) when stadiumId is given.
+export async function downloadStadiumPhotos(seasonId: number, stadiumId?: number): Promise<JobRun> {
+  const path =
+    stadiumId === undefined
+      ? `/api/admin/seasons/${seasonId}/stadium-photos/download`
+      : `/api/admin/seasons/${seasonId}/stadium-photos/${stadiumId}/download`
+  const res = await apiFetch(path, { method: 'POST' })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<JobRun>
 }
 
 export type IngestionStep = {

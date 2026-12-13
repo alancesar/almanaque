@@ -26,21 +26,41 @@ type (
 )
 
 // ToDomain maps the database row back to its domain entity. A result that is
-// absent or does not parse comes back nil.
+// absent or does not parse comes back nil; its shape depends on the job type.
 func (j JobRun) ToDomain() football.JobRun {
-	return football.JobRun{
+	run := football.JobRun{
 		RunID:         j.RunID,
 		JobType:       football.ParseJobType(j.JobType),
 		SeasonID:      uintVal(j.SeasonID),
 		CompetitionID: uintVal(j.CompetitionID),
 		Force:         j.Force,
 		Status:        football.ParseJobStatus(j.Status),
-		Recompute:     recomputeOf(j.Result),
 		Error:         j.Error,
 		RequestedAt:   j.RequestedAt,
 		StartedAt:     j.StartedAt.Time,
 		FinishedAt:    j.FinishedAt.Time,
 	}
+
+	if run.JobType == football.StadiumPhotosJob {
+		run.StadiumPhotos = stadiumPhotosResultOf(j.Result)
+	} else {
+		run.Recompute = recomputeOf(j.Result)
+	}
+
+	return run
+}
+
+func stadiumPhotosResultOf(raw []byte) *football.StadiumPhotosResult {
+	if len(raw) == 0 {
+		return nil
+	}
+
+	var result football.StadiumPhotosResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return nil
+	}
+
+	return &result
 }
 
 func recomputeOf(raw []byte) *football.SeasonRecompute {

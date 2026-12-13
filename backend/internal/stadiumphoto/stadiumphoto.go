@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"fifa-dataset/pkg/football"
 )
 
 const (
@@ -26,13 +28,39 @@ var (
 	// than an image.
 	ErrNotImage = errors.New("response is not an image")
 
-	// ErrRateLimited is returned when the source answers 429.
-	ErrRateLimited = errors.New("rate limited")
+	// ErrRateLimited is returned when the source answers 429. It is
+	// football.ErrRateLimited, which is what the usecases look for.
+	ErrRateLimited = football.ErrRateLimited
 
 	// ErrUnexpectedStatus is returned when the source answers with a status
 	// other than 200.
 	ErrUnexpectedStatus = errors.New("unexpected status")
 )
+
+type (
+	// Store is the photo store of a directory: it reports and downloads the
+	// photos the usecases ask for.
+	Store struct {
+		dir    string
+		client *http.Client
+	}
+)
+
+// NewStore returns a Store that keeps the photos under dir and downloads them
+// with client.
+func NewStore(dir string, client *http.Client) *Store {
+	return &Store{dir: dir, client: client}
+}
+
+// Exists reports whether the stadium's photo is stored.
+func (s Store) Exists(stadiumID uint) bool {
+	return Exists(s.dir, stadiumID)
+}
+
+// Download fetches url and stores it as the stadium's photo.
+func (s Store) Download(ctx context.Context, stadiumID uint, url string) error {
+	return Download(ctx, s.client, s.dir, stadiumID, url)
+}
 
 // Path returns where the photo of the stadium is stored under dir. The file
 // has no extension: the API serves it sniffing the content type.

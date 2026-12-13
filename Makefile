@@ -22,7 +22,7 @@ DB_NAME ?= fifa
 
 .PHONY: help up dev start down reset \
 	docker-up docker-down docker-reset docker-ps docker-logs db-wait db-wait-postgres db-psql redis-cli \
-	backend api worker stadium-images frontend admin \
+	backend api worker frontend admin \
 	install install-backend install-frontend install-admin \
 	build build-backend build-frontend build-admin \
 	test test-all \
@@ -166,9 +166,6 @@ api: ## Inicia apenas a HTTP API Go (:8080)
 
 worker: ## Inicia apenas o worker de ingestao Go (:2112/metrics)
 	cd $(BACKEND_DIR) && $(GO) run ./cmd/worker
-
-stadium-images: docker-up ## Baixa as fotos dos estadios para backend/data/stadiums (servidas pela API)
-	cd $(BACKEND_DIR) && $(GO) run ./cmd/stadium-images
 
 frontend: $(FRONTEND_DIR)/node_modules ## Inicia apenas o Frontend Web Explorer (:5173)
 	cd $(FRONTEND_DIR) && $(NPM) run dev

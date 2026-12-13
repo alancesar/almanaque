@@ -35,6 +35,18 @@ type (
 		exec SeasonStatsRecomputeExecutor
 	}
 
+	// StadiumPhotosDownloadExecutor is the usecase driven by a stadium photos
+	// download command.
+	StadiumPhotosDownloadExecutor interface {
+		Execute(ctx context.Context, run domainevent.StadiumPhotosDownloadRun) error
+	}
+
+	// StadiumPhotosDownloadRequestedHandler adapts the stadium photos download
+	// usecase to a watermill handler.
+	StadiumPhotosDownloadRequestedHandler struct {
+		exec StadiumPhotosDownloadExecutor
+	}
+
 	// MatchExecutor is one usecase driven by a match-saved event, such as
 	// fetching the match's details or its timeline.
 	MatchExecutor interface {
@@ -77,6 +89,14 @@ func NewSeasonStatsRecomputeRequestedHandler(exec SeasonStatsRecomputeExecutor) 
 	}
 }
 
+// NewStadiumPhotosDownloadRequestedHandler returns a handler that runs exec for
+// each stadium photos download command.
+func NewStadiumPhotosDownloadRequestedHandler(exec StadiumPhotosDownloadExecutor) *StadiumPhotosDownloadRequestedHandler {
+	return &StadiumPhotosDownloadRequestedHandler{
+		exec: exec,
+	}
+}
+
 // NewMatchSavedHandler returns a handler that runs exec for each match-saved
 // event.
 func NewMatchSavedHandler(exec MatchExecutor) *MatchSavedHandler {
@@ -107,6 +127,16 @@ func (h IngestionRequestedHandler) Handle(msg *message.Message) error {
 // Handle decodes a season stats recompute command and runs the usecase for it.
 func (h SeasonStatsRecomputeRequestedHandler) Handle(msg *message.Message) error {
 	var evt domainevent.SeasonStatsRecompute
+	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
+		return err
+	}
+
+	return h.exec.Execute(msg.Context(), evt.Payload)
+}
+
+// Handle decodes a stadium photos download command and runs the usecase for it.
+func (h StadiumPhotosDownloadRequestedHandler) Handle(msg *message.Message) error {
+	var evt domainevent.StadiumPhotosDownload
 	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
 		return err
 	}
