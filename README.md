@@ -64,11 +64,12 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 |------|-------------|
 | [backend/cmd/consumer](backend/cmd/consumer) | Runs the Watermill/Redis Streams ingestion pipeline (14 consumer groups, starting from `INGESTION_REQUESTED`) and exposes Prometheus metrics on `:2112/metrics`. |
 | [backend/cmd/api](backend/cmd/api) | HTTP/JSON API serving `/api/*`, `/api/admin/*`, and `/healthz` on `:8080`. |
+| [backend/cmd/season-stats](backend/cmd/season-stats) | One-off job (`make season-stats`) that recomputes `season_stats` and `season_top_scorer` from stored matches, marking them `source = 'derived'`. |
 | [backend/cmd/layout](backend/cmd/layout) | Custom static analyzer verifying code structure and entity layout conventions. |
 | [backend/internal](backend/internal) | Transport (`fifa`), persistence (`database`), pub/sub (`event`), HTTP (`handler`, `router`), `bootstrap`, `log`, `metrics`, `layout`. |
 | [backend/pkg](backend/pkg) | Domain types (`football`), event contracts (`event`), and application use cases (`usecase`). |
 | [backend/migrations](backend/migrations) | Hand-written SQL init scripts mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`, plus one-off historical patches. |
-| [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`), integration testing guide, and domain investigation notes. |
+| [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`) and the ingestion pipeline architecture (`ingestion-pipeline.md`: flows, Redis cache, per-handler diagrams). |
 | [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
 | [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions and trigger ingestion. |
 | [observability](observability) | Prometheus scrape config, Loki config, and pre-provisioned Grafana datasources and dashboards. |
@@ -103,6 +104,8 @@ make backend   # Docker + API (:8080) + consumer (:2112)
 make down      # Stop Docker containers
 make reset     # Stop containers and wipe volumes (re-runs DB migrations on next boot)
 make db-psql   # Open a psql shell in the Postgres container
+make season-stats SEASON=285023   # Recompute season_stats / season_top_scorer from stored matches (FORCE=1 recomputes everything derivable)
+make stadium-images               # Download stadium photos to backend/data/stadiums (served by the API)
 ```
 
 Or run each component manually as shown below.
@@ -224,6 +227,10 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 - **`02_stadium_metadata.sql`** — Dedicated metadata table seeded with capacity, opening year, latitude/longitude, and photo URLs for all 214 World Cup stadiums (1930–2026), joined via `LEFT JOIN` on reads so fresh databases and tests retain curated metadata before ingestion.
 - **`historical_missing_substitution_incoming_players.sql`** — One-off historical data patch (not mounted in `initdb.d`) restoring 8 missing incoming substitute player IDs (`player_on_id`) in matches from 1970–1990 where FIFA's `IdPlayerOn` field is blank.
 
+### Stats Provenance (`source`)
+
+`season_stats` and `season_top_scorer` carry a `source` column (`fifa` | `derived`). FIFA's endpoints send zeros (`/competitionstatistics`) and nulls (`GoalsScoredOnPenalty`) for a running edition such as 2026, so `make season-stats` recomputes them from `match`, `match_goal`, `match_assist`, `match_booking`, `match_player` and `match_substitution` and stores them as `derived`. By default it only fills what FIFA left empty; `FORCE=1` recomputes everything derivable (it reproduces FIFA's Qatar 2022 numbers exactly). The ingestion upserts never let a zero from FIFA overwrite a `derived` row; real FIFA data (`matches_played > 0`) takes it back. Attempts, minutes and goalkeeper saves cannot be derived. Rules and flow: [AGENTS.md](AGENTS.md) and [ingestion-pipeline.md](backend/docs/ingestion-pipeline.md#5-recálculo-de-estatísticas-cmdseason-stats).
+
 ---
 
 ## Observability
@@ -280,7 +287,7 @@ This dataset combines official public match data with curated open datasets to f
 
 | Source | URL | What It Provides |
 |--------|-----|------------------|
-| **FIFA Public API (v3)** | `https://api.fifa.com/api/v3` | Primary source for competitions, all 23 World Cup seasons (1930–2026), stages, groups, stadiums, cities, countries, confederations, teams, squads, referees, match calendars, match details (`/live/football/{id}`), match timelines (`/timelines/{id}` for missed/converted penalties and real assists), season brackets, competition statistics, standings, and top scorers. Reference spec saved at [backend/docs/swagger_v1.json](backend/docs/swagger_v1.json). |
+| **FIFA Public API (v3)** | `https://api.fifa.com/api/v3` | Primary source for competitions, all 23 World Cup seasons (1930–2026), stages, groups, stadiums, cities, countries, confederations, teams, squads, referees, match calendars, match details (`/live/football/{id}`), match timelines (`/timelines/{id}` for missed/converted penalties and real assists), season brackets, competition statistics, standings, and top scorers. Reference spec saved at [backend/docs/swagger_v1.json](backend/docs/swagger_v1.json), downloaded as served from `https://api.fifa.com/ApiFdcpSwagger/docs/v1` (Swagger UI: `https://api.fifa.com/ApiFdcpSwagger/ui/index`) on 2026-12-13; 274 paths, 433 definitions. |
 | **openfootball/worldcup** | https://github.com/openfootball/worldcup | Tournament capacities, geographic coordinates, and Wikipedia/Wikidata cross-references for 2014–2026 World Cup stadiums (`stadiums.csv`), plus venue lists for 1930–2010. |
 | **Wikidata, Wikipedia & Wikimedia Commons** | https://www.wikidata.org · https://en.wikipedia.org · https://commons.wikimedia.org | Historical 1930–2010 stadium capacities (`P1083`) and coordinates (`P625`), Arena Pantanal coordinates (2014), stadium opening years (`P1619` / `P571`), and venue photos (`P18` / Wikipedia thumbnails). |
 | **Fjelstul World Cup Database** | https://github.com/jfjelstul/worldcup | Cross-reference used to recover the 8 missing incoming substitute players in 1970–1990 matches ([historical_missing_substitution_incoming_players.sql](backend/migrations/historical_missing_substitution_incoming_players.sql)). |
