@@ -198,8 +198,6 @@ Notes taken while browsing the running frontend, checked against the code:
 - `HeadToHead.tsx`: comparison bars use `bg-foreground`/`bg-accent`, unrelated to
   the colours in the page header. There is no "goleada" rule; "Maior goleada"
   shows for any biggest win (Espanha × Argentina, 1–2).
-- `TopNav.tsx`: Edições / Times / Jogadores are disabled `<span>`s; the ⌘K search
-  only lists editions despite the "time, jogador, edição" placeholder.
 - `Competition.tsx:69`: `list.slice(0, 7)` behind a "show previous editions" button.
 - [x] 2026 zeros (goals, matches, average) and null penalty goals: FIFA's
       `/competitionstatistics` sends zeros and `/topscorers` sends
@@ -397,8 +395,10 @@ Notes taken while browsing the running frontend, checked against the code:
       award. Existing databases: apply `season_award` from `01_schema.sql` and re-run the
       producer. Designed in Paper (desktop 16 and 17, mobile M7); photo, position and age
       wait for the secondary source item
-- [ ] ⌘K search: include teams and players (Pelé and Ronaldo return nothing) via a
-      search endpoint
+- [x] ⌘K search: includes teams and players. Players come from the existing
+      `GET /api/players/search?q=` (debounced, 2+ characters); teams are filtered on
+      the client from `/api/teams/summaries` by their PT-BR names ("Alemanha"), so no
+      new endpoint was needed
 - [x] Load competitions with a defined schedule (e.g. Women's World Cup 2027,
       season `289120`): ready, not yet enabled. FIFA already publishes all 64
       matches (`MatchStatus 1`, null scores, null `Home`/`Away` in the knockout

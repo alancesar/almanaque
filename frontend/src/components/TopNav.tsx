@@ -2,11 +2,25 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Search } from 'lucide-react'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
-import { useCompetitions, useCompetitionSeasons } from '@/lib/api'
-import { competitionName, seasonYear } from '@/lib/format'
+import { Flag } from '@/components/Flag'
+import { useCompetitions, useCompetitionSeasons, usePlayerSearch, useTeamSummaries } from '@/lib/api'
+import { competitionName, playerName, seasonYear, teamName } from '@/lib/format'
+
+const SEARCH_DEBOUNCE_MS = 250
+
+function useDebounced(value: string, delay: number) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const t = setTimeout(() => setDebounced(value), delay)
+    return () => clearTimeout(t)
+  }, [value, delay])
+  return debounced
+}
 
 export function TopNav() {
   const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const debouncedQuery = useDebounced(query, SEARCH_DEBOUNCE_MS)
   const navigate = useNavigate()
   const competitions = useCompetitions()
   const compList = competitions.data ?? []
@@ -14,6 +28,10 @@ export function TopNav() {
     compList.map((c) => c.competition_id),
     open,
   )
+
+  const teams = useTeamSummaries(undefined, open)
+  const players = usePlayerSearch(debouncedQuery, open)
+  const searchingPlayers = query.trim().length >= 2 && (debouncedQuery !== query || players.isFetching)
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -28,6 +46,7 @@ export function TopNav() {
 
   const go = (to: string) => {
     setOpen(false)
+    setQuery('')
     navigate(to)
   }
 
@@ -63,10 +82,39 @@ export function TopNav() {
           <kbd className="hidden rounded-sm border border-nav-border px-1.5 font-mono text-xs md:block">⌘K</kbd>
         </button>
       </div>
-      <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder="Buscar edição…" />
+      <CommandDialog
+        open={open}
+        onOpenChange={(o) => {
+          setOpen(o)
+          if (!o) setQuery('')
+        }}
+      >
+        <CommandInput placeholder="Buscar time, jogador, edição…" value={query} onValueChange={setQuery} />
         <CommandList>
-          <CommandEmpty>Nada encontrado.</CommandEmpty>
+          <CommandEmpty>{searchingPlayers ? 'Buscando…' : 'Nada encontrado.'}</CommandEmpty>
+          {query.trim().length >= 2 && (teams.data?.length ?? 0) > 0 && (
+            <CommandGroup heading="Times">
+              {teams.data!.map((t) => (
+                <CommandItem key={t.team_id} value={`time ${teamName(t)} ${t.name}`} onSelect={() => go(`/teams/${t.team_id}`)}>
+                  <Flag code={t.country_code} w={20} h={14} />
+                  {teamName(t)}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
+          {(players.data?.length ?? 0) > 0 && (
+            <CommandGroup heading="Jogadores">
+              {players.data!.map((p) => (
+                <CommandItem
+                  key={p.player_id}
+                  value={`${debouncedQuery} jogador ${playerName(p)} ${p.player_id}`}
+                  onSelect={() => go(`/players/${p.player_id}`)}
+                >
+                  {playerName(p)}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          )}
           {compList.map((c, idx) => {
             const title = competitionName(c.name)
             const seasons = seasonQueries[idx]?.data ?? []
