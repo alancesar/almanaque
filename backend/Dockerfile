@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1
 
 # Build context: backend/  (docker build -f backend/Dockerfile backend)
-# Targets: `api` (default) and `consumer`.
+# Targets: `api` (default) and `worker`.
 
 FROM golang:1.26-alpine AS build
 WORKDIR /src
@@ -18,17 +18,17 @@ ENV CGO_ENABLED=0
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
     go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api && \
-    go build -trimpath -ldflags="-s -w" -o /out/consumer ./cmd/consumer
+    go build -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker
 
 FROM alpine:3.22 AS runtime
 RUN apk add --no-cache ca-certificates tzdata && \
     adduser -D -H -u 10001 app
 USER app
 
-FROM runtime AS consumer
-COPY --from=build /out/consumer /usr/local/bin/consumer
+FROM runtime AS worker
+COPY --from=build /out/worker /usr/local/bin/worker
 EXPOSE 2112
-ENTRYPOINT ["/usr/local/bin/consumer"]
+ENTRYPOINT ["/usr/local/bin/worker"]
 
 # Last stage = default target when none is given.
 FROM runtime AS api

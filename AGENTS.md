@@ -11,7 +11,7 @@ paths in the table below, and `docs/`, `migrations/`, `.golangci.yml`) and
 commands from `backend/`; the API is served under `/api` (`/healthz` stays at
 the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml`, `observability/`, and `Makefile` stay at the root. Use
 `Makefile` (`make help`) to orchestrate the full local stack (`make up` starts
-Docker, waits for Postgres/Redis, and runs `api`, `consumer`, `frontend`, and
+Docker, waits for Postgres/Redis, and runs `api`, `worker`, `frontend`, and
 `admin`; `make down` / `make reset` manage containers/volumes; `make test`,
 `make test-all`, `make lint`, and `make build` cover checks across all apps).
 Paths in the table are relative to `backend/`.
@@ -237,7 +237,7 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
 - `football.MatchTeam.TeamID == 0` means the side is undecided (`PlaceHolderHome/Away`
   say which slot); the database stores NULL. Scores are NULL only for `ToBePlayed`.
 - `Backfill` loads only started seasons. `usecase.WithUpcoming(true)` (env
-  `INGEST_INCLUDE_UPCOMING=true` on `cmd/consumer`) also loads upcoming ones. It is
+  `INGEST_INCLUDE_UPCOMING=true` on `cmd/worker`) also loads upcoming ones. It is
   off by default and not enabled yet; enabling it also needs the `match` `ALTER`
   above on existing databases.
 - `FetchMatches` publishes `MATCH_SAVED` only for matches that are neither

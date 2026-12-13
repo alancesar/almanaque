@@ -430,7 +430,7 @@ Notes taken while browsing the running frontend, checked against the code:
       lists fixtures; counts only see played matches; `SeasonSummary.upcoming`
       drives the "Em breve" badge and keeps "Mais recente" on the latest started
       edition; the edition overview lists "Próximos jogos". Enabling it is a
-      separate step: set the flag on `cmd/consumer`, apply the `match` `ALTER`
+      separate step: set the flag on `cmd/worker`, apply the `match` `ALTER`
       to the database, re-run the producer for competition `103`, then check
       `failed_event` is empty. Past editions render unchanged (all `Played`).
 - [ ] Pool ("bolão") support on top of the fixtures: head-to-head history already
