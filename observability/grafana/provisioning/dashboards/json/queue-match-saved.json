@@ -26,12 +26,12 @@
       },
       "targets": [
         {
+          "expr": "fifa_dataset_stream_length{stream=\"MATCH_SAVED\"}",
+          "legendFormat": "published",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          },
-          "expr": "fifa_dataset_stream_length{stream=\"MATCH_SAVED\"}",
-          "legendFormat": "published"
+          }
         }
       ],
       "description": "Total entries ever added to the MATCH_SAVED stream. Monotonically increasing \u2014 not current backlog size."
@@ -52,27 +52,27 @@
       },
       "targets": [
         {
+          "expr": "fifa_dataset_stream_pending{stream=\"MATCH_SAVED\", group=~\"fifa-dataset-match-details|fifa-dataset-match-timeline\"}",
+          "legendFormat": "pending {{group}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          },
-          "expr": "fifa_dataset_stream_pending{stream=\"MATCH_SAVED\", group=\"fifa-dataset-match-details\"}",
-          "legendFormat": "pending (unacked)"
+          }
         },
         {
+          "expr": "fifa_dataset_stream_lag{stream=\"MATCH_SAVED\", group=~\"fifa-dataset-match-details|fifa-dataset-match-timeline\"}",
+          "legendFormat": "lag {{group}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          },
-          "expr": "fifa_dataset_stream_lag{stream=\"MATCH_SAVED\", group=\"fifa-dataset-match-details\"}",
-          "legendFormat": "lag (undelivered)"
+          }
         }
       ],
       "description": "pending = delivered but not yet acked. lag = not yet delivered to the consumer group. lag reads -1 when Redis cannot determine it (Redis <7.0) \u2014 do not read -1 as zero."
     },
     {
       "id": 3,
-      "title": "Handler throughput (handled/sec, by success)",
+      "title": "Handler throughput (handled/sec, by handler and success)",
       "type": "timeseries",
       "datasource": {
         "type": "prometheus",
@@ -86,15 +86,15 @@
       },
       "targets": [
         {
+          "expr": "sum by (handler_name, success) (rate(fifa_dataset_consumer_handler_execution_time_seconds_count{handler_name=~\"fetch_match_details_on_match_saved|fetch_match_timeline_on_match_saved\"}[1m]))",
+          "legendFormat": "{{handler_name}} success={{success}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          },
-          "expr": "sum by (success) (rate(fifa_dataset_consumer_handler_execution_time_seconds_count{handler_name=\"fetch_match_details_on_match_saved\"}[1m]))",
-          "legendFormat": "{{success}}"
+          }
         }
       ],
-      "description": "Consumed by group fifa-dataset-match-details (handler fetch_match_details_on_match_saved). Terminal stage: nothing published downstream."
+      "description": "Consumed by group fifa-dataset-match-details (handler fetch_match_details_on_match_saved), group fifa-dataset-match-timeline (handler fetch_match_timeline_on_match_saved). Terminal stage: nothing published downstream."
     },
     {
       "id": 4,
@@ -112,12 +112,12 @@
       },
       "targets": [
         {
+          "expr": "histogram_quantile(0.95, sum by (handler_name, le) (rate(fifa_dataset_consumer_handler_execution_time_seconds_bucket{handler_name=~\"fetch_match_details_on_match_saved|fetch_match_timeline_on_match_saved\"}[5m])))",
+          "legendFormat": "{{handler_name}}",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          },
-          "expr": "histogram_quantile(0.95, sum by (le) (rate(fifa_dataset_consumer_handler_execution_time_seconds_bucket{handler_name=\"fetch_match_details_on_match_saved\"}[5m])))",
-          "legendFormat": "p95"
+          }
         }
       ]
     },
@@ -137,12 +137,12 @@
       },
       "targets": [
         {
+          "expr": "increase(fifa_dataset_consumer_parked_events_total{stream=\"MATCH_SAVED\"}[1h])",
+          "legendFormat": "parked (1h)",
           "datasource": {
             "type": "prometheus",
             "uid": "prometheus"
-          },
-          "expr": "increase(fifa_dataset_consumer_parked_events_total{stream=\"MATCH_SAVED\"}[1h])",
-          "legendFormat": "parked (1h)"
+          }
         }
       ],
       "description": "Events this queue gave up on: handler failed, retries exhausted, row written to failed_event, message acked. Anything non-zero needs a look at the failed_event table."
@@ -163,11 +163,11 @@
       },
       "targets": [
         {
+          "expr": "{service_name=\"consumer\"}",
           "datasource": {
             "type": "loki",
             "uid": "loki"
-          },
-          "expr": "{job=\"consumer\"}"
+          }
         }
       ]
     }
