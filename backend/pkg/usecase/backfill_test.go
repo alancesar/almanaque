@@ -265,6 +265,20 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 		}
 	}
 
+	// A fifa_test created before the admin job history existed: apply the
+	// idempotent block the schema marks.
+	body, err := fs.ReadFile(migrationsDir, "01_schema.sql")
+	if err != nil {
+		t.Fatalf("read 01_schema.sql: %v", err)
+	}
+
+	script := string(body)
+	if start, end := strings.Index(script, "-- admin_job_run:start"), strings.Index(script, "-- admin_job_run:end"); start >= 0 && end > start {
+		if _, err := db.ExecContext(context.Background(), script[start:end]); err != nil {
+			t.Fatalf("apply admin_job_run: %v", err)
+		}
+	}
+
 	// A fifa_test created before the source column existed keeps its old
 	// tables: add the column the way the schema comments describe.
 	for _, table := range []string{"season_stats", "season_top_scorer"} {
