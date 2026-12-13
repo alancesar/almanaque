@@ -298,6 +298,11 @@ asks for played matches with an `ifes_id` and no stored stats, waiting `FDH_REQU
 between requests. A database created before it needs `ALTER TABLE match ADD COLUMN IF NOT EXISTS ifes_id
 bigint;` and the block between the `fdh_stats:start` and `fdh_stats:end` markers of `01_schema.sql`.
 
+A match's stored statistics are served by `GET /api/matches/{id}/statistics` (`football.MatchStatistics`: team and
+player metrics plus the power ranking; empty lists for a match FIFA has no data for, `404` for an unknown match or a
+hidden season). The match page's "Destaques" shows the top of the power ranking (each player's best rank among their
+categories) and a per-team table of the players' metrics; match `TotalDistance` is in meters, shown in km.
+
 The season player statistics are read by two public routes: `GET /api/players/{id}/statistics` (one entry
 per edition, newest first, each with the player's team, minutes and per-90 values; empty list when there is
 none; editions `SeasonVisibility` hides are dropped) and `GET /api/seasons/{id}/player-rankings/{metric}`

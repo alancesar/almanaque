@@ -14,6 +14,7 @@ import type {
   MatchDetails,
   MatchEntry,
   MatchProbability,
+  MatchStatistics,
   MatchTimeline,
   SeasonOverview,
   SeasonSummary,
@@ -97,6 +98,8 @@ export const useProbabilities = (id: number, enabled = true) =>
 export const useMatch = (id: number) => useGet<Match>(['match', id], `/matches/${id}`)
 export const useMatchDetails = (id: number, enabled = true) => useGet<MatchDetails>(['details', id], `/matches/${id}/details`, enabled)
 export const useTimeline = (id: number, enabled = true) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`, enabled)
+export const useMatchStatistics = (id: number, enabled = true) =>
+  useGet<MatchStatistics>(['match-statistics', id], `/matches/${id}/statistics`, enabled)
 export const useTeam = (id: number) => useGet<Team>(['team', id], `/teams/${id}`, id > 0)
 export const useTeams = (filter?: { gender?: number; type?: number; ageType?: number }, enabled = true) => {
   const params = new URLSearchParams()

@@ -35,3 +35,16 @@ func NewMatchPowerRanking(matchID uint, e football.PowerRankingEntry) MatchPower
 		RankWithinTeam: nullUintPtr(e.RankWithinTeam),
 	}
 }
+
+// ToDomain maps the row to a power ranking entry.
+func (r MatchPowerRanking) ToDomain() football.PowerRankingEntry {
+	return football.PowerRankingEntry{
+		PlayerID:       r.PlayerID,
+		TeamID:         r.TeamID,
+		Category:       r.Category,
+		Score:          r.Score,
+		Rank:           r.Rank,
+		RankChange:     intPtr(r.RankChange),
+		RankWithinTeam: uintPtr(r.RankWithinTeam),
+	}
+}

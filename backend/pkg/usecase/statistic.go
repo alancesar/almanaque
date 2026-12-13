@@ -27,6 +27,17 @@ type (
 		SaveSeasonStatistics(ctx context.Context, statistics football.SeasonStatistics) error
 	}
 
+	// MatchStatisticsReader reads a stored match's advanced statistics.
+	MatchStatisticsReader interface {
+		GetMatchStatistics(ctx context.Context, matchID uint) (football.MatchStatistics, error)
+	}
+
+	// GetMatchStatistics reads a match's stored advanced statistics and power
+	// ranking.
+	GetMatchStatistics struct {
+		r MatchStatisticsReader
+	}
+
 	// FetchSeasonStatistics saves a season's advanced statistics and power
 	// ranking: every team and player in one call each.
 	FetchSeasonStatistics struct {
@@ -49,6 +60,13 @@ type (
 		started bool
 	}
 )
+
+// NewGetMatchStatistics wires a GetMatchStatistics from its repository.
+func NewGetMatchStatistics(r MatchStatisticsReader) *GetMatchStatistics {
+	return &GetMatchStatistics{
+		r: r,
+	}
+}
 
 // NewFetchSeasonStatistics wires a FetchSeasonStatistics from its client and
 // repository. Requests are not spaced until WithDelay says so.
@@ -80,6 +98,12 @@ func (uc *FetchMatchStatistics) WithDelay(delay time.Duration) *FetchMatchStatis
 	uc.pacer.delay = delay
 
 	return uc
+}
+
+// Execute returns the stored statistics and power ranking of a match; a match
+// FIFA has none for comes back with empty lists.
+func (uc GetMatchStatistics) Execute(ctx context.Context, matchID uint) (football.MatchStatistics, error) {
+	return uc.r.GetMatchStatistics(ctx, matchID)
 }
 
 // Execute fetches and saves the season's statistics. A season FIFA has no data
