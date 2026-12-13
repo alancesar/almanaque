@@ -18,6 +18,7 @@ import (
 	"fifa-dataset/internal/fifa"
 	internallog "fifa-dataset/internal/log"
 	internalmetrics "fifa-dataset/internal/metrics"
+	"fifa-dataset/internal/stadiumphoto"
 	"fifa-dataset/internal/telemetry"
 	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/football"
@@ -74,6 +75,7 @@ func main() {
 	metricsAddr := envOrDefault("METRICS_ADDR", defaultMetricsAddr)
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
 	fdhAPIURL := envOrDefault("FDH_API_URL", defaultFDHAPIURL)
+	stadiumImagesDir := envOrDefault("STADIUM_IMAGES_DIR", stadiumphoto.DefaultDir)
 
 	registry := prometheus.NewRegistry()
 
@@ -157,7 +159,7 @@ func main() {
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, logger), adminBindings(repository)...)
+	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, logger), adminBindings(repository, stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient()))...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {
@@ -239,10 +241,12 @@ func pipelineBindings(
 
 // adminBindings wires the consumer groups of the commands the admin API
 // publishes, which run outside the ingestion chain.
-func adminBindings(repository *database.Postgres) []consumerBinding {
+func adminBindings(repository *database.Postgres, photos usecase.StadiumPhotoStore) []consumerBinding {
 	return []consumerBinding{
 		{"recompute_season_stats_on_requested", event.SeasonStatsRecomputeRequested, "fifa-dataset-season-stats-recompute",
 			eventadapter.NewSeasonStatsRecomputeRequestedHandler(usecase.NewRunSeasonStatsRecompute(repository)).Handle},
+		{"download_stadium_photos_on_requested", event.StadiumPhotosDownloadRequested, "fifa-dataset-stadium-photos",
+			eventadapter.NewStadiumPhotosDownloadRequestedHandler(usecase.NewRunStadiumPhotosDownload(repository, photos)).Handle},
 	}
 }
 

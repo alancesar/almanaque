@@ -6,8 +6,9 @@ import "time"
 // recorded, where a run is in its life, and where a season's stored statistics
 // came from.
 const (
-	SeasonStatsJob JobType = 0
-	IngestionJob   JobType = 1
+	SeasonStatsJob   JobType = 0
+	IngestionJob     JobType = 1
+	StadiumPhotosJob JobType = 2
 
 	JobQueued    JobStatus = 0
 	JobRunning   JobStatus = 1
@@ -29,7 +30,7 @@ type (
 	// StatsSource says where a season's aggregate statistics row came from.
 	StatsSource uint
 
-	// JobRun is one run of an admin job on a season.
+	// JobRun is one run of an admin job on a season or competition.
 	JobRun struct {
 		RunID   uint    `json:"run_id"`
 		JobType JobType `json:"job_type"`
@@ -42,6 +43,8 @@ type (
 		Status        JobStatus `json:"status"`
 		// Recompute is what a season stats run wrote; nil until it finishes.
 		Recompute *SeasonRecompute `json:"recompute,omitempty"`
+		// StadiumPhotos is what a stadium photos run did; nil until it finishes.
+		StadiumPhotos *StadiumPhotosResult `json:"stadium_photos,omitempty"`
 		// Error is why the run failed; empty otherwise.
 		Error       string    `json:"error"`
 		RequestedAt time.Time `json:"requested_at"`
@@ -81,6 +84,8 @@ func (t JobType) String() string {
 		return "season_stats"
 	case IngestionJob:
 		return "ingestion"
+	case StadiumPhotosJob:
+		return "stadium_photos"
 	default:
 		return "Unknown"
 	}
@@ -117,11 +122,14 @@ func (s StatsSource) String() string {
 // ParseJobType is the inverse of JobType.String; an unknown name is
 // SeasonStatsJob.
 func ParseJobType(s string) JobType {
-	if s == "ingestion" {
+	switch s {
+	case "ingestion":
 		return IngestionJob
+	case "stadium_photos":
+		return StadiumPhotosJob
+	default:
+		return SeasonStatsJob
 	}
-
-	return SeasonStatsJob
 }
 
 // ParseJobStatus is the inverse of JobStatus.String.

@@ -263,29 +263,6 @@ func (p Postgres) GetStadiumDetails(ctx context.Context, stadiumID uint) (footba
 	return football.StadiumDetails{StadiumSummary: row.ToDomain(), Seasons: seasons}, nil
 }
 
-// ListStadiumPhotoURLs returns the source photo URL of every stadium that has
-// one, by stadium ID.
-func (p Postgres) ListStadiumPhotoURLs(ctx context.Context) (map[uint]string, error) {
-	var rows []struct {
-		StadiumID uint   `db:"stadium_id"`
-		PhotoURL  string `db:"photo_url"`
-	}
-
-	if err := p.db.SelectContext(ctx, &rows, `
-		SELECT stadium_id, photo_url
-		FROM stadium_metadata
-		WHERE photo_url IS NOT NULL AND photo_url <> ''`); err != nil {
-		return nil, err
-	}
-
-	urls := make(map[uint]string, len(rows))
-	for _, row := range rows {
-		urls[row.StadiumID] = row.PhotoURL
-	}
-
-	return urls, nil
-}
-
 // countriesByCode returns the stored countries among codes, by code. A code
 // with no country is absent from the result.
 func (p Postgres) countriesByCode(ctx context.Context, codes []string) (map[string]football.Country, error) {

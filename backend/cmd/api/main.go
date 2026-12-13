@@ -97,6 +97,7 @@ func main() {
 	eventPublisher := eventadapter.NewPublisher(publisher)
 	responder := handler.NewResponder(logger)
 	requestSeasonStats := usecase.NewRequestSeasonStatsRecompute(repository, eventPublisher)
+	stadiumPhotos := stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient())
 
 	api := router.New(logger, router.Routes{
 		Admin: admin.NewHandler(responder,
@@ -107,6 +108,10 @@ func main() {
 				Lister:       usecase.NewListSeasonStatsStatus(repository),
 				Requester:    requestSeasonStats,
 				AllRequester: usecase.NewRequestAllSeasonStatsRecompute(requestSeasonStats, repository),
+			},
+			admin.StadiumPhotos{
+				Lister:    usecase.NewListSeasonStadiumPhotos(repository, stadiumPhotos),
+				Requester: usecase.NewRequestStadiumPhotosDownload(repository, eventPublisher),
 			},
 			admin.FeatureFlags{
 				Lister: usecase.NewListFeatureFlags(repository),
