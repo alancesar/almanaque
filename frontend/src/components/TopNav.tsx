@@ -57,7 +57,7 @@ export function TopNav() {
       <div className="page-x flex h-[52px] items-center justify-between md:h-16">
         <Link to="/" className="flex items-center gap-2.5">
           <span className="size-[22px] rounded-[3px] bg-accent" />
-          <span className="font-display-title text-[26px] leading-none tracking-[0.02em]">Súmula</span>
+          <span className="font-display-title text-[26px] leading-none tracking-[0.02em]">Almanaque</span>
         </Link>
         <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
           <NavLink to="/" end className={({ isActive }) => (isActive ? 'text-white' : 'text-nav-muted hover:text-white')}>
