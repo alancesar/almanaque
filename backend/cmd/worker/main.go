@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -35,6 +36,11 @@ const (
 	defaultRedisAddr   = "localhost:6379"
 	defaultMetricsAddr = ":2112"
 	defaultFIFAAPIURL  = "https://api.fifa.com/api/v3"
+	defaultFDHAPIURL   = "https://fdh-api.fifa.com/v1"
+
+	// defaultFDHRequestDelay spaces the requests to the fdh-api: it documents no
+	// rate limit, and other projects that walk it sleep about two seconds.
+	defaultFDHRequestDelay = 2 * time.Second
 
 	metricsReadHeaderTimeout = 5 * time.Second
 	shutdownTimeout          = 10 * time.Second
@@ -67,6 +73,7 @@ func main() {
 	redisAddr := envOrDefault("REDIS_ADDR", defaultRedisAddr)
 	metricsAddr := envOrDefault("METRICS_ADDR", defaultMetricsAddr)
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
+	fdhAPIURL := envOrDefault("FDH_API_URL", defaultFDHAPIURL)
 
 	registry := prometheus.NewRegistry()
 
@@ -92,6 +99,18 @@ func main() {
 	cacheStore := cache.NewRedisStore(redisClient)
 	cachedRepo := cache.NewCachedRepository(repository, cacheStore, cacheTTL)
 	client := cache.NewCachedClient(fifa.NewClient(fifaAPIURL), cacheStore, cacheTTL)
+	fdhClient := fifa.NewFDHClient(fdhAPIURL)
+
+	fdhDelay := defaultFDHRequestDelay
+
+	if value := os.Getenv("FDH_REQUEST_DELAY"); value != "" {
+		parsed, err := time.ParseDuration(value)
+		if err != nil || parsed < 0 {
+			internallog.Fatal(logger, "parse FDH_REQUEST_DELAY", fmt.Errorf("%q is not a duration of zero or more (e.g. 2s)", value))
+		}
+
+		fdhDelay = parsed
+	}
 
 	watermillLogger := internallog.NewWatermillAdapter(logger)
 
@@ -138,7 +157,7 @@ func main() {
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := append(pipelineBindings(client, cachedRepo, repository, eventPublisher, logger), adminBindings(repository)...)
+	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, logger), adminBindings(repository)...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {
@@ -166,11 +185,13 @@ func main() {
 	}
 }
 
-// pipelineBindings wires the 15 consumer groups of the ingestion pipeline in
+// pipelineBindings wires the 17 consumer groups of the ingestion pipeline in
 // FK order, starting from INGESTION_REQUESTED (Backfill) through season
 // aggregates, match details and match timelines.
 func pipelineBindings(
 	client *cache.CachedClient,
+	fdhClient *fifa.FDHClient,
+	fdhDelay time.Duration,
 	cachedRepo *cache.CachedRepository,
 	repository *database.Postgres,
 	eventPublisher *eventadapter.Publisher,
@@ -205,6 +226,10 @@ func pipelineBindings(
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopSavers(client, cachedRepo)).Handle},
 		{football.StepSeasonAwards, event.MatchesFetched, "fifa-dataset-season-awards",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonAwards(client, cachedRepo)).Handle},
+		{football.StepSeasonStatistics, event.MatchesFetched, "fifa-dataset-season-statistics",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
+		{football.StepMatchStatistics, event.MatchesFetched, "fifa-dataset-match-statistics",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatchStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
 		{"fetch_match_details_on_match_saved", event.MatchSaved, "fifa-dataset-match-details",
 			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(client, cachedRepo)).Handle},
 		{"fetch_match_timeline_on_match_saved", event.MatchSaved, "fifa-dataset-match-timeline",

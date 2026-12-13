@@ -17,6 +17,10 @@ const (
 	StepTopCards      = "fetch_top_cards_on_matches_fetched"
 	StepTopSavers     = "fetch_top_savers_on_matches_fetched"
 	StepSeasonAwards  = "fetch_season_awards_on_matches_fetched"
+	// The fdh-api steps. Both run on MatchesFetched, since the match step needs
+	// the matches (and their IdIFES) already stored.
+	StepSeasonStatistics = "fetch_season_statistics_on_matches_fetched"
+	StepMatchStatistics  = "fetch_match_statistics_on_matches_fetched"
 
 	StepPending StepStatus = 0
 	StepRunning StepStatus = 1
@@ -75,7 +79,7 @@ func IngestionSteps() []string {
 	return []string{
 		StepStages, StepGroups, StepStadiums, StepSquads, StepMatches,
 		StepSeasonSummary, StepStandings, StepTopScorers, StepTopAttempts,
-		StepTopCards, StepTopSavers, StepSeasonAwards,
+		StepTopCards, StepTopSavers, StepSeasonAwards, StepSeasonStatistics, StepMatchStatistics,
 	}
 }
 
