@@ -204,6 +204,9 @@ CREATE TABLE match (
     match_status text NOT NULL DEFAULT '',
     result_type text NOT NULL DEFAULT '',
     match_number bigint NOT NULL DEFAULT 0,
+    -- The match's key in the fdh-api (Properties.IdIFES); NULL when FIFA sent none.
+    -- A database created before it needs: ALTER TABLE match ADD COLUMN IF NOT EXISTS ifes_id bigint;
+    ifes_id bigint,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
     CONSTRAINT match_shootout_score_pair CHECK ((penalty_shootout_score_home IS NULL) = (penalty_shootout_score_away IS NULL))
@@ -786,6 +789,79 @@ CREATE TABLE IF NOT EXISTS feature_flag (
 INSERT INTO feature_flag (name, enabled) VALUES ('show-upcoming-seasons', false)
 ON CONFLICT (name) DO NOTHING;
 -- feature_flag:end
+
+-- The fdh-api's advanced statistics (FIFA's undocumented fdh-api.fifa.com), stored by
+-- (name, value) rather than one column per metric: the set of names grows (110 per
+-- team in 2022, 141 in 2026) and a name the code has never seen is data. Only the
+-- match and the season are foreign keys: team_id 0 is the entry FIFA files under -1
+-- (no team: contested possession), and a player can be missing from player (the
+-- squads omit some who played).
+--
+-- Power rankings are one row per player and category: outfield players score on
+-- attacking, defensive and creativity, goalkeepers on in_possession and
+-- defending_the_goal. rank_change is NULL when FIFA sends none (not the same as 0),
+-- rank_within_team is NULL for goalkeepers.
+--
+-- The block is idempotent: on a database created before it, apply it with psql (the
+-- lines between the two markers), together with
+-- ALTER TABLE match ADD COLUMN IF NOT EXISTS ifes_id bigint;
+-- fdh_stats:start
+CREATE TABLE IF NOT EXISTS match_team_stat (
+    match_id bigint NOT NULL REFERENCES match (match_id) ON DELETE CASCADE,
+    team_id bigint NOT NULL DEFAULT 0,
+    name text NOT NULL,
+    value double precision NOT NULL,
+    PRIMARY KEY (match_id, team_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS match_player_stat (
+    match_id bigint NOT NULL REFERENCES match (match_id) ON DELETE CASCADE,
+    player_id bigint NOT NULL,
+    name text NOT NULL,
+    value double precision NOT NULL,
+    PRIMARY KEY (match_id, player_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS season_team_stat (
+    season_id bigint NOT NULL REFERENCES season (season_id) ON DELETE CASCADE,
+    team_id bigint NOT NULL DEFAULT 0,
+    name text NOT NULL,
+    value double precision NOT NULL,
+    PRIMARY KEY (season_id, team_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS season_player_stat (
+    season_id bigint NOT NULL REFERENCES season (season_id) ON DELETE CASCADE,
+    player_id bigint NOT NULL,
+    name text NOT NULL,
+    value double precision NOT NULL,
+    PRIMARY KEY (season_id, player_id, name)
+);
+
+CREATE TABLE IF NOT EXISTS match_power_ranking (
+    match_id bigint NOT NULL REFERENCES match (match_id) ON DELETE CASCADE,
+    player_id bigint NOT NULL,
+    category text NOT NULL,
+    team_id bigint NOT NULL,
+    score double precision NOT NULL,
+    rank bigint NOT NULL CHECK (rank >= 0),
+    rank_change bigint,
+    rank_within_team bigint CHECK (rank_within_team >= 0),
+    PRIMARY KEY (match_id, player_id, category)
+);
+
+CREATE TABLE IF NOT EXISTS season_power_ranking (
+    season_id bigint NOT NULL REFERENCES season (season_id) ON DELETE CASCADE,
+    player_id bigint NOT NULL,
+    category text NOT NULL,
+    team_id bigint NOT NULL,
+    score double precision NOT NULL,
+    rank bigint NOT NULL CHECK (rank >= 0),
+    rank_change bigint,
+    rank_within_team bigint CHECK (rank_within_team >= 0),
+    PRIMARY KEY (season_id, player_id, category)
+);
+-- fdh_stats:end
 
 -- Indexes for the FK and filter paths queried by internal/database/repository.go.
 -- PostgreSQL does not auto-index foreign key columns; match_* detail lookups by

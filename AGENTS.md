@@ -240,7 +240,7 @@ markers of `01_schema.sql`, applied with `psql`.
 The admin ingestion is also a run (`job_type = 'ingestion'`, `competition_id`,
 one active run per competition, `409` for a second): `RequestIngestion` creates
 it and publishes `INGESTION_REQUESTED` with the `run_id`, the worker's
-`RunIngestion` starts it and `Backfill` seeds `admin_job_step` (season × the 12
+`RunIngestion` starts it and `Backfill` seeds `admin_job_step` (season × the 14
 steps of `football.IngestionSteps()`, keyed by handler name) before publishing the
 seasons. The `run_id` and `season_id` travel in the message metadata (not in the
 envelopes); the `StepTracker` middleware records each attempt and `FailedEventMiddleware`
@@ -262,6 +262,17 @@ hand reads as pending again. The API and the worker must see the same `STADIUM_I
 database created before this needs the idempotent block between the `admin_job_run:start` and
 `admin_job_run:end` markers (it also widens the job type check) and the one between
 `stadium_photo:start` and `stadium_photo:end`, applied with `psql`.
+
+The fdh-api statistics (FIFA's undocumented `fdh-api.fifa.com`, `docs/fifa-apis.md` §2) live in
+`match_team_stat`, `match_player_stat`, `season_team_stat`, `season_player_stat` (rows of `(name, value)`,
+never a column per metric: the set of names differs by edition and a new one is data) and
+`match_power_ranking` / `season_power_ranking` (one row per player and category). `match.ifes_id` is the
+match's key in that API. Team 0 is FIFA's `-1` entry (not a team); team and player ids are not foreign keys.
+The two steps `fetch_season_statistics_on_matches_fetched` and `fetch_match_statistics_on_matches_fetched`
+read it through `fifa.FDHClient`, which treats a 404 as "no data", never as a failure; the match step only
+asks for played matches with an `ifes_id` and no stored stats, waiting `FDH_REQUEST_DELAY` (default 2s)
+between requests. A database created before it needs `ALTER TABLE match ADD COLUMN IF NOT EXISTS ifes_id
+bigint;` and the block between the `fdh_stats:start` and `fdh_stats:end` markers of `01_schema.sql`.
 
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable

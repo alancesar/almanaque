@@ -19,12 +19,13 @@ flowchart TD
 
     subgraph Infra["Infrastructure"]
         FIFA["FIFA Public API v3 (timeout 30s)"]
+        FDH["fdh-api (advanced statistics, undocumented)"]
         REDIS[("Redis (Streams + Cache ingest:*)")]
         PG[("PostgreSQL (batch + TX)")]
         DLQ["failed_event (after 5 retries)"]
     end
 
-    subgraph Consumer["cmd/consumer (14 Consumer Groups)"]
+    subgraph Consumer["cmd/consumer (17 Consumer Groups)"]
         H0["0. backfill_on_ingestion_requested (Backfill)"]
         H1["1. fetch_stages_on_season_saved"]
         H2["2. fetch_groups_on_stages_fetched"]
@@ -38,6 +39,8 @@ flowchart TD
         H8b["9. fetch_top_attempts_on_matches_fetched"]
         H8c["10. fetch_top_cards_on_matches_fetched"]
         H8d["11. fetch_top_savers_on_matches_fetched"]
+        H8e["fetch_season_statistics_on_matches_fetched"]
+        H8f["fetch_match_statistics_on_matches_fetched"]
 
         H9["12. fetch_match_details_on_match_saved"]
         H10["13. fetch_match_timeline_on_match_saved"]
@@ -64,6 +67,10 @@ flowchart TD
     S6 --> H8b
     S6 --> H8c
     S6 --> H8d
+    S6 --> H8e
+    S6 --> H8f
+    H8e -.-> FDH
+    H8f -.-> FDH
 
     S7 --> H9
     S7 --> H10
@@ -420,6 +427,38 @@ sequenceDiagram
 
 ---
 
+### Handlers 8e and 8f: `fdh-api` statistics
+
+- **Stream**: `MATCHES_FETCHED` | **Consumer Groups**: `fifa-dataset-season-statistics`, `fifa-dataset-match-statistics` | **Usecases**: `FetchSeasonStatistics`, `FetchMatchStatistics`
+
+Both read FIFA's undocumented `fdh-api.fifa.com/v1` through `fifa.FDHClient` (not through `CachedClient`) and are tracked steps like the others. A 404 is "no data": the client returns an empty result and the step still succeeds (coverage differs by edition: the season power ranking exists only for 285023, and the 2022 final has no match power ranking). Any other status fails the attempt and is retried. Between two requests the use cases wait `FDH_REQUEST_DELAY` (default `2s`).
+
+```mermaid
+sequenceDiagram
+    participant H as FetchSeasonStatistics / FetchMatchStatistics
+    participant D as FDHClient
+    participant CR as Postgres
+    participant F as fdh-api
+
+    H->>D: GetSeasonTeamStatistics / GetSeasonPlayerStatistics / GetSeasonPowerRanking (season)
+    D->>F: GET /stats/season/{seasonID}/teams.json, .../players.json, /powerranking/season/{seasonID}.json
+    H->>CR: SaveSeasonStatistics
+    CR->>CR: TX + batch INSERT season_team_stat, season_player_stat, season_power_ranking ON CONFLICT DO UPDATE
+
+    H->>CR: ListMatchesMissingStatistics(seasonID)
+    CR-->>H: played matches with ifes_id and no match_team_stat
+    loop Each such match
+        H->>D: GetMatchTeamStatistics / GetMatchPlayerStatistics / GetMatchPowerRanking (IdIFES)
+        D->>F: GET /stats/match/{ifesID}/teams.json, .../players.json, /powerranking/match/{ifesID}.json
+        H->>CR: SaveMatchStatistics
+        CR->>CR: single TX + batch INSERT match_team_stat, match_player_stat, match_power_ranking ON CONFLICT DO UPDATE
+    end
+```
+
+Mapping rules (in `internal/fifa/fdh.go`): the `-1` team key is team 0 (not a team); a key that is not numeric is skipped; a repeated `(owner, name)` keeps the largest value; `Possession` is scaled from a fraction to a percentage; the third element of each triple (`isPostMatch`) is not stored. A match FIFA has no data for is skipped and asked again on the next run. The match step is idempotent: stored matches are not fetched again.
+
+---
+
 ### Handler 9: `fetch_match_details_on_match_saved`
 - **Stream**: `MATCH_SAVED` | **Consumer Group**: `fifa-dataset-match-details` | **Usecase**: `FetchMatchDetails`
 
@@ -555,7 +594,7 @@ Every ingestion started from the admin is a row of `admin_job_run` (`job_type = 
 
 The worker runs `RunIngestion`: `StartJobRun`, then `Backfill` with the run in the context. `Backfill` seeds `admin_job_step` (one row per season and step, `pending`) for every season **before** publishing the first `SEASON_SAVED`, so the run cannot end while a season is still to start. A failure of `Backfill` itself closes the run `failed` (a retry reuses the row). If it succeeds, `SettleIngestionRun` closes a run that has no step left (no seasons).
 
-The steps are the 12 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details and timelines are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
+The steps are the 14 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details and timelines are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
 
 Reads: `GET /api/admin/competitions` carries `last_run` (counters per season) and `GET /api/admin/competitions/{id}/ingestion` the latest run with every step. Not covered yet: per-match counters, reprocessing a parked event from the admin, retention of old runs and cancelling a run.
 

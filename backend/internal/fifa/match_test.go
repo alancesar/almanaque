@@ -58,6 +58,7 @@ func TestClient_GetMatches(t *testing.T) {
 		MatchStatus:     football.MatchStatus(0),
 		ResultType:      football.ResultType(1),
 		MatchNumber:     1,
+		IFESID:          151600,
 	})
 
 	// The API sends null penalty scores for matches decided in regular time.

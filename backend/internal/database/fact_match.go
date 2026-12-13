@@ -229,13 +229,13 @@ func (p Postgres) SaveMatches(ctx context.Context, matches []football.Match) err
 				home_team_id, home_team_tactics, away_team_id, away_team_tactics,
 				regular_score_home, regular_score_away, penalty_shootout_score_home, penalty_shootout_score_away,
 				stadium_id, match_time, winner_id, place_holder_home, place_holder_away,
-				match_status, result_type, match_number, created_at, updated_at
+				match_status, result_type, match_number, ifes_id, created_at, updated_at
 			) VALUES (
 				:match_id, :competition_id, :season_id, :stage_id, :group_id, :attendance, :date, :local_date,
 				:home_team_id, :home_team_tactics, :away_team_id, :away_team_tactics,
 				:regular_score_home, :regular_score_away, :penalty_shootout_score_home, :penalty_shootout_score_away,
 				:stadium_id, :match_time, :winner_id, :place_holder_home, :place_holder_away,
-				:match_status, :result_type, :match_number, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+				:match_status, :result_type, :match_number, :ifes_id, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
 			)
 			ON CONFLICT (match_id) DO UPDATE SET
 				competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
@@ -250,6 +250,7 @@ func (p Postgres) SaveMatches(ctx context.Context, matches []football.Match) err
 				winner_id = EXCLUDED.winner_id, place_holder_home = EXCLUDED.place_holder_home,
 				place_holder_away = EXCLUDED.place_holder_away, match_status = EXCLUDED.match_status,
 				result_type = EXCLUDED.result_type, match_number = EXCLUDED.match_number,
+				ifes_id = EXCLUDED.ifes_id,
 				updated_at = CURRENT_TIMESTAMP`, rows)
 	})
 }
