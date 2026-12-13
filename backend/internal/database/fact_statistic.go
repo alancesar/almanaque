@@ -264,6 +264,68 @@ func (p Postgres) ListSeasonPlayerStatRanking(
 		})
 }
 
+// GetMatchStatistics returns a match's stored advanced statistics and power
+// ranking, or an error wrapping football.ErrRecordNotFound when the match is
+// unknown. A match FIFA has no statistics for is not an error: every list
+// comes back empty. Teams and players are in id order and the power ranking by
+// category and rank, so the answer is stable.
+func (p Postgres) GetMatchStatistics(ctx context.Context, matchID uint) (football.MatchStatistics, error) {
+	if _, err := p.GetMatchByID(ctx, matchID); err != nil {
+		return football.MatchStatistics{}, err
+	}
+
+	var teamRows []entity.MatchTeamStat
+	if err := p.db.SelectContext(ctx, &teamRows,
+		`SELECT * FROM match_team_stat WHERE match_id = $1 ORDER BY team_id, name`, matchID); err != nil {
+		return football.MatchStatistics{}, err
+	}
+
+	var playerRows []entity.MatchPlayerStat
+	if err := p.db.SelectContext(ctx, &playerRows,
+		`SELECT * FROM match_player_stat WHERE match_id = $1 ORDER BY player_id, name`, matchID); err != nil {
+		return football.MatchStatistics{}, err
+	}
+
+	var rankingRows []entity.MatchPowerRanking
+	if err := p.db.SelectContext(ctx, &rankingRows,
+		`SELECT * FROM match_power_ranking WHERE match_id = $1 ORDER BY category, rank, player_id`, matchID); err != nil {
+		return football.MatchStatistics{}, err
+	}
+
+	statistics := football.MatchStatistics{
+		MatchID:      matchID,
+		Teams:        []football.TeamStatistics{},
+		Players:      []football.PlayerStatistics{},
+		PowerRanking: football.PowerRanking{Entries: make([]football.PowerRankingEntry, len(rankingRows))},
+	}
+
+	for _, row := range teamRows {
+		last := len(statistics.Teams) - 1
+		if last < 0 || statistics.Teams[last].TeamID != row.TeamID {
+			statistics.Teams = append(statistics.Teams, football.TeamStatistics{TeamID: row.TeamID})
+			last++
+		}
+
+		statistics.Teams[last].Statistics = append(statistics.Teams[last].Statistics, football.Statistic{Name: row.Name, Value: row.Value})
+	}
+
+	for _, row := range playerRows {
+		last := len(statistics.Players) - 1
+		if last < 0 || statistics.Players[last].PlayerID != row.PlayerID {
+			statistics.Players = append(statistics.Players, football.PlayerStatistics{PlayerID: row.PlayerID})
+			last++
+		}
+
+		statistics.Players[last].Statistics = append(statistics.Players[last].Statistics, football.Statistic{Name: row.Name, Value: row.Value})
+	}
+
+	for i, row := range rankingRows {
+		statistics.PowerRanking.Entries[i] = row.ToDomain()
+	}
+
+	return statistics, nil
+}
+
 // withScoring replaces FIFA's Goals and Assists with the scoring table's.
 func withScoring(stats []football.Statistic, scored entity.PlayerSeasonScoring) []football.Statistic {
 	set := func(name string, value uint) {

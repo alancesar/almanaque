@@ -23,6 +23,8 @@ type (
 	fakeDetails struct{}
 
 	fakeTimeline struct{}
+
+	fakeStatistics struct{}
 )
 
 func (fakeGetter) Execute(_ context.Context, matchID uint) (football.Match, error) {
@@ -45,11 +47,15 @@ func (fakeTimeline) Execute(context.Context, uint) (football.MatchTimeline, erro
 	return football.MatchTimeline{}, nil
 }
 
+func (fakeStatistics) Execute(context.Context, uint) (football.MatchStatistics, error) {
+	return football.MatchStatistics{}, nil
+}
+
 func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := match.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{777: true}}, fakeGetter{}, fakeDetails{}, fakeTimeline{}).Routes()
+	h := match.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{777: true}}, fakeGetter{}, fakeDetails{}, fakeTimeline{}, fakeStatistics{}).Routes()
 
 	tests := []struct {
 		target string
@@ -58,6 +64,10 @@ func TestHandler_Routes(t *testing.T) {
 		{"/400128145", http.StatusOK},
 		{"/400128145/details", http.StatusOK},
 		{"/400128145/timeline", http.StatusOK},
+		{"/400128145/statistics", http.StatusOK},
+		{"/1/statistics", http.StatusNotFound},
+		{"/400000777/statistics", http.StatusNotFound},
+		{"/abc/statistics", http.StatusBadRequest},
 		{"/1", http.StatusNotFound},
 		{"/400000777", http.StatusNotFound},
 		{"/abc", http.StatusBadRequest},

@@ -152,6 +152,7 @@ func main() {
 			usecase.NewGetMatch(repository),
 			usecase.NewGetMatchDetails(repository),
 			usecase.NewGetMatchTimeline(repository),
+			usecase.NewGetMatchStatistics(repository),
 		).Routes(),
 		Teams: team.NewHandler(responder, visibility,
 			usecase.NewListStoredTeams(repository),

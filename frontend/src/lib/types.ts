@@ -168,6 +168,23 @@ export type AwardEntry = {
 
 export type Statistic = { name: string; value: number }
 
+export type PowerRankingEntry = {
+  player_id: number
+  team_id: number
+  category: 'attacking' | 'defensive' | 'creativity' | 'in_possession' | 'defending_the_goal'
+  score: number
+  rank: number
+  rank_change?: number
+  rank_within_team?: number
+}
+
+export type MatchStatistics = {
+  match_id: number
+  teams: { team_id: number; statistics: Statistic[] }[]
+  players: { player_id: number; statistics: Statistic[] }[]
+  power_ranking: { entries: PowerRankingEntry[] }
+}
+
 export type PlayerSeasonStatistics = {
   season_id: number
   competition_id: number
