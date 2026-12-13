@@ -174,7 +174,7 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 			t.Fatalf("connect to fifa_test failed (%v) and admin connect to fifa failed (%v) — is `docker compose up postgres` running?", err, adminErr)
 		}
 
-		if _, err := admin.Exec("CREATE DATABASE fifa_test"); err != nil {
+		if _, err := admin.ExecContext(t.Context(), "CREATE DATABASE fifa_test"); err != nil {
 			_ = admin.Close()
 			t.Fatalf("create fifa_test database: %v", err)
 		}
@@ -188,7 +188,7 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 
 	ensureTestSchema(t, db)
 
-	if _, err := db.Exec(`TRUNCATE TABLE
+	if _, err := db.ExecContext(t.Context(), `TRUNCATE TABLE
 		match_assist, match_penalty, match_substitution, match_booking, match_goal, match_player, match,
 		squad_player, team, stadium, "group", stage, season, competition, confederation, country,
 		city, referee, player, failed_event, season_stats, season_top_scorer
@@ -232,7 +232,7 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 			t.Fatalf("read %s: %v", s.file, err)
 		}
 
-		if _, err := db.Exec(string(body)); err != nil {
+		if _, err := db.ExecContext(t.Context(), string(body)); err != nil {
 			t.Fatalf("exec %s: %v", s.file, err)
 		}
 	}
@@ -259,7 +259,7 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 	// A fifa_test created before the source column existed keeps its old
 	// tables: add the column the way the schema comments describe.
 	for _, table := range []string{"season_stats", "season_top_scorer"} {
-		if _, err := db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN IF NOT EXISTS source text NOT NULL
+		if _, err := db.ExecContext(t.Context(), `ALTER TABLE `+table+` ADD COLUMN IF NOT EXISTS source text NOT NULL
 			DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived'))`); err != nil {
 			t.Fatalf("add %s.source: %v", table, err)
 		}
@@ -269,7 +269,7 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 func mustExec(t *testing.T, db *sqlx.DB, query string, args ...any) {
 	t.Helper()
 
-	if _, err := db.Exec(query, args...); err != nil {
+	if _, err := db.ExecContext(t.Context(), query, args...); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -331,7 +331,7 @@ func assertBackfillRows(t *testing.T, db *sqlx.DB) {
 	assertCount(t, db, "match", 10)
 
 	var competitionName, competitionAgeType string
-	if err := db.QueryRow("SELECT name, age_type FROM competition WHERE competition_id = $1", fifaWorldCupCompetitionID).
+	if err := db.QueryRowContext(t.Context(), "SELECT name, age_type FROM competition WHERE competition_id = $1", fifaWorldCupCompetitionID).
 		Scan(&competitionName, &competitionAgeType); err != nil {
 		t.Fatal(err)
 	}
@@ -348,7 +348,7 @@ func assertBackfillRows(t *testing.T, db *sqlx.DB) {
 	}
 
 	var seasonID, homeTeamID, awayTeamID uint
-	if err := db.QueryRow("SELECT season_id, home_team_id, away_team_id FROM match ORDER BY match_id LIMIT 1").
+	if err := db.QueryRowContext(t.Context(), "SELECT season_id, home_team_id, away_team_id FROM match ORDER BY match_id LIMIT 1").
 		Scan(&seasonID, &homeTeamID, &awayTeamID); err != nil {
 		t.Fatal(err)
 	}
