@@ -6,6 +6,10 @@ import type {
   PlayerSeasonStatistics,
   PlayerStatMetric,
   PlayerStatRanking,
+  PowerRankingCategory,
+  SeasonPowerRanking,
+  TeamStatMetric,
+  TeamStatRanking,
   CompetitionSummary,
   HeadToHead,
   KnockoutStage,
@@ -79,6 +83,16 @@ export const usePlayerRankings = (seasonId: number, metrics: PlayerStatMetric[])
       enabled: seasonId > 0,
     })),
   })
+export const useTeamRankings = (seasonId: number, metrics: TeamStatMetric[]) =>
+  useQueries({
+    queries: metrics.map((metric) => ({
+      queryKey: ['team-ranking', seasonId, metric],
+      queryFn: () => get<TeamStatRanking>(`/seasons/${seasonId}/team-rankings/${metric}`),
+      enabled: seasonId > 0,
+    })),
+  })
+export const usePowerRanking = (seasonId: number, category: PowerRankingCategory) =>
+  useGet<SeasonPowerRanking>(['power-ranking', seasonId, category], `/seasons/${seasonId}/power-ranking?category=${category}`, seasonId > 0)
 export const usePlayer = (id: number) => useGet<PlayerProfile>(['player', id], `/players/${id}`, id > 0)
 export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings', id], `/seasons/${id}/standings`)
 export const useBracket = (id: number) => useGet<KnockoutStage[]>(['bracket', id], `/seasons/${id}/bracket`)

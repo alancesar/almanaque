@@ -264,6 +264,76 @@ func (p Postgres) ListSeasonPlayerStatRanking(
 		})
 }
 
+// ListSeasonTeamStatRanking returns the teams of a season with the raw value
+// FIFA sent for the metric and the matches each has played, in no particular
+// order: the metric decides the unit, the per-match average and the order
+// (TeamStatMetric.Rank). The -1 entry (team 0) is not a team and is left out.
+func (p Postgres) ListSeasonTeamStatRanking(
+	ctx context.Context, seasonID uint, metric football.TeamStatMetric,
+) ([]football.TeamStatRankingEntry, error) {
+	var rows []entity.SeasonTeamStatRanking
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT
+			s.team_id,
+			MAX(s.value) AS value,
+			COALESCE((SELECT MAX(value) FROM season_team_stat
+				WHERE season_id = $1 AND team_id = s.team_id AND name = $3), 0)::bigint AS matches_played
+		FROM season_team_stat s
+		WHERE s.season_id = $1 AND s.team_id <> 0 AND s.name = ANY($2::text[])
+		GROUP BY s.team_id
+		ORDER BY s.team_id`,
+		seasonID, metric.Names, football.StatMatchesPlayed); err != nil {
+		return nil, err
+	}
+
+	teamIDs := make([]uint, len(rows))
+	for i, row := range rows {
+		teamIDs[i] = row.TeamID
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]football.TeamStatRankingEntry, len(rows))
+	for i, row := range rows {
+		entries[i] = football.TeamStatRankingEntry{Team: teams[row.TeamID], MatchesPlayed: row.MatchesPlayed, Value: row.Value}
+	}
+
+	return entries, nil
+}
+
+// ListSeasonPowerRanking returns the best players of a season in one power
+// ranking category, by FIFA's rank, at most limit of them. An edition with no
+// power ranking answers an empty list.
+func (p Postgres) ListSeasonPowerRanking(
+	ctx context.Context, seasonID uint, category string, limit uint,
+) ([]football.SeasonPowerRankingEntry, error) {
+	var rows []entity.SeasonPowerRanking
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT season_id, player_id, category, team_id, score, rank, rank_change, rank_within_team
+		FROM season_power_ranking
+		WHERE season_id = $1 AND category = $2 AND rank > 0
+		ORDER BY rank, player_id
+		LIMIT $3`,
+		seasonID, category, limit); err != nil {
+		return nil, err
+	}
+
+	return hydratePlayerRankings(ctx, p, rows,
+		func(r entity.SeasonPowerRanking) (uint, uint) { return r.PlayerID, r.TeamID },
+		func(r entity.SeasonPowerRanking, pl football.Player, t football.Team) football.SeasonPowerRankingEntry {
+			entry := football.SeasonPowerRankingEntry{Rank: r.Rank, Player: pl, Team: t, Score: r.Score}
+			if r.RankChange.Valid {
+				change := int(r.RankChange.Int64)
+				entry.RankChange = &change
+			}
+
+			return entry
+		})
+}
+
 // withScoring replaces FIFA's Goals and Assists with the scoring table's.
 func withScoring(stats []football.Statistic, scored entity.PlayerSeasonScoring) []football.Statistic {
 	set := func(name string, value uint) {

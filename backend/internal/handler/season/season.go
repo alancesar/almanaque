@@ -81,6 +81,18 @@ type (
 		Execute(ctx context.Context, seasonID uint, metric string) (football.PlayerStatRanking, error)
 	}
 
+	// TeamRankingLister is the usecase behind a season's team rankings built
+	// from the fdh-api statistics (expected goals, distance, possession...).
+	TeamRankingLister interface {
+		Execute(ctx context.Context, seasonID uint, metric string) (football.TeamStatRanking, error)
+	}
+
+	// PowerRankingLister is the usecase behind the top of a season's power
+	// ranking category.
+	PowerRankingLister interface {
+		Execute(ctx context.Context, seasonID uint, category string) (football.SeasonPowerRanking, error)
+	}
+
 	// ProbabilityLister is the usecase behind the odds of a season's upcoming
 	// matches.
 	ProbabilityLister interface {
@@ -102,6 +114,8 @@ type (
 		Teams          TeamLister
 		Stadiums       StadiumLister
 		PlayerRankings PlayerRankingLister
+		TeamRankings   TeamRankingLister
+		PowerRanking   PowerRankingLister
 		Probabilities  ProbabilityLister
 	}
 
@@ -141,6 +155,8 @@ func (h Handler) Routes() chi.Router {
 		r.Get("/teams", h.Teams)
 		r.Get("/stadiums", h.Stadiums)
 		r.Get("/player-rankings/{metric}", h.PlayerRankings)
+		r.Get("/team-rankings/{metric}", h.TeamRankings)
+		r.Get("/power-ranking", h.PowerRanking)
 		r.Get("/probabilities", h.Probabilities)
 	})
 
@@ -317,6 +333,31 @@ func (h Handler) PlayerRankings(w http.ResponseWriter, r *http.Request) {
 	}
 
 	ranking, err := h.usecases.PlayerRankings.Execute(r.Context(), seasonID, chi.URLParam(r, "metric"))
+	h.responder.Respond(w, r, ranking, err)
+}
+
+// TeamRankings serves a season's team ranking on one fdh-api metric.
+func (h Handler) TeamRankings(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	ranking, err := h.usecases.TeamRankings.Execute(r.Context(), seasonID, chi.URLParam(r, "metric"))
+	h.responder.Respond(w, r, ranking, err)
+}
+
+// PowerRanking serves the top of a season's power ranking category (the
+// `category` query parameter, attacking by default).
+func (h Handler) PowerRanking(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	ranking, err := h.usecases.PowerRanking.Execute(r.Context(), seasonID, r.URL.Query().Get("category"))
 	h.responder.Respond(w, r, ranking, err)
 }
 

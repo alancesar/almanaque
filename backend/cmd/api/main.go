@@ -145,6 +145,8 @@ func main() {
 			Teams:          usecase.NewListTeams(repository),
 			Stadiums:       usecase.NewListStadiums(repository),
 			PlayerRankings: usecase.NewListSeasonPlayerRanking(repository),
+			TeamRankings:   usecase.NewListSeasonTeamRanking(repository),
+			PowerRanking:   usecase.NewListSeasonPowerRanking(repository),
 			Probabilities:  usecase.NewListMatchProbabilities(repository),
 		}).Routes(),
 		Stadiums: stadium.NewHandler(responder, usecase.NewGetStadium(repository), stadiumImagesDir).Routes(),
