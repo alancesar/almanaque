@@ -35,11 +35,6 @@ const (
 	defaultRedisAddr   = "localhost:6379"
 	defaultAPIAddr     = ":8080"
 	defaultFIFAAPIURL  = "https://api.fifa.com/api/v3"
-	defaultUnleashURL  = "http://localhost:4242/api"
-
-	// defaultUnleashToken is the client token compose.yml seeds in the local
-	// Unleash; any real deployment overrides it.
-	defaultUnleashToken = "default:development.fifa-dataset-local-client-token"
 
 	readHeaderTimeout = 5 * time.Second
 	shutdownTimeout   = 10 * time.Second
@@ -55,8 +50,6 @@ func main() {
 	apiAddr := envOrDefault("API_ADDR", defaultAPIAddr)
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
 	stadiumImagesDir := envOrDefault("STADIUM_IMAGES_DIR", stadiumphoto.DefaultDir)
-	unleashURL := envOrDefault("UNLEASH_URL", defaultUnleashURL)
-	unleashToken := envOrDefault("UNLEASH_API_TOKEN", defaultUnleashToken)
 
 	telem, telemErr := telemetry.Setup(context.Background(), "api")
 	defer telem.Shutdown()
@@ -89,14 +82,8 @@ func main() {
 		_ = publisher.Close()
 	}()
 
-	flags, err := featureflag.NewFlags(unleashURL, unleashToken)
-	if err != nil {
-		internallog.Fatal(logger, "create feature flag client", err)
-	}
-
-	defer func() {
-		_ = flags.Close()
-	}()
+	flags := featureflag.NewFlags(repository)
+	defer flags.Close()
 
 	visibility := usecase.NewSeasonVisibility(repository, flags)
 
@@ -114,6 +101,10 @@ func main() {
 				Lister:       usecase.NewListSeasonStatsStatus(repository),
 				Requester:    requestSeasonStats,
 				AllRequester: usecase.NewRequestAllSeasonStatsRecompute(requestSeasonStats, repository),
+			},
+			admin.FeatureFlags{
+				Lister: usecase.NewListFeatureFlags(repository),
+				Setter: usecase.NewSetFeatureFlag(flags),
 			},
 		).Routes(),
 		Competitions: competition.NewHandler(responder,

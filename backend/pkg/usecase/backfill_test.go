@@ -245,9 +245,14 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 	}
 
 	script := string(body)
-	if start, end := strings.Index(script, "-- admin_job_run:start"), strings.Index(script, "-- admin_job_run:end"); start >= 0 && end > start {
+	for _, block := range []string{"admin_job_run", "feature_flag"} {
+		start, end := strings.Index(script, "-- "+block+":start"), strings.Index(script, "-- "+block+":end")
+		if start < 0 || end <= start {
+			continue
+		}
+
 		if _, err := db.ExecContext(context.Background(), script[start:end]); err != nil {
-			t.Fatalf("apply admin_job_run: %v", err)
+			t.Fatalf("apply %s: %v", block, err)
 		}
 	}
 

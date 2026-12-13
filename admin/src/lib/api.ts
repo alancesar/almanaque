@@ -142,3 +142,31 @@ export type SeasonIngestion = {
 export type IngestionRun = JobRun & {
   seasons: SeasonIngestion[] | null
 }
+
+export type FeatureFlag = {
+  name: string
+  enabled: boolean
+  updated_at: string
+}
+
+export async function listFeatureFlags(): Promise<FeatureFlag[]> {
+  const res = await fetch('/api/admin/flags')
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<FeatureFlag[]>
+}
+
+export async function setFeatureFlag(name: string, enabled: boolean): Promise<FeatureFlag> {
+  const res = await fetch(`/api/admin/flags/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled }),
+  })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<FeatureFlag>
+}

@@ -9,6 +9,12 @@ import (
 	"fifa-dataset/pkg/football"
 
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/render"
+)
+
+const (
+	// maxBodyBytes caps a request body; the admin bodies are a few bytes.
+	maxBodyBytes = 1 << 10
 )
 
 type (
@@ -54,6 +60,22 @@ type (
 		AllRequester AllSeasonStatsRequester
 	}
 
+	// FeatureFlagLister is the usecase behind the feature flags listing.
+	FeatureFlagLister interface {
+		Execute(ctx context.Context) ([]football.FeatureFlag, error)
+	}
+
+	// FeatureFlagSetter is the usecase that turns a feature flag on or off.
+	FeatureFlagSetter interface {
+		Execute(ctx context.Context, name string, enabled bool) (football.FeatureFlag, error)
+	}
+
+	// FeatureFlags groups the usecases behind the feature flag endpoints.
+	FeatureFlags struct {
+		Lister FeatureFlagLister
+		Setter FeatureFlagSetter
+	}
+
 	// Handler serves the admin endpoints.
 	Handler struct {
 		responder    *handler.Responder
@@ -61,6 +83,7 @@ type (
 		requester    IngestionRequester
 		ingestion    IngestionGetter
 		stats        SeasonStats
+		flags        FeatureFlags
 	}
 )
 
@@ -71,6 +94,7 @@ func NewHandler(
 	requester IngestionRequester,
 	ingestion IngestionGetter,
 	stats SeasonStats,
+	flags FeatureFlags,
 ) *Handler {
 	return &Handler{
 		responder:    responder,
@@ -78,6 +102,7 @@ func NewHandler(
 		requester:    requester,
 		ingestion:    ingestion,
 		stats:        stats,
+		flags:        flags,
 	}
 }
 
@@ -90,6 +115,8 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/seasons/stats", h.ListSeasonStats)
 	r.Post("/seasons/stats/recompute", h.RecomputeAllSeasonStats)
 	r.Post("/seasons/{seasonID}/stats/recompute", h.RecomputeSeasonStats)
+	r.Get("/flags", h.ListFeatureFlags)
+	r.Put("/flags/{name}", h.SetFeatureFlag)
 
 	return r
 }
@@ -169,6 +196,28 @@ func (h Handler) RecomputeAllSeasonStats(w http.ResponseWriter, r *http.Request)
 
 	request, err := h.stats.AllRequester.Execute(r.Context(), force)
 	h.responder.RespondStatus(w, r, http.StatusAccepted, request, err)
+}
+
+// ListFeatureFlags serves every feature flag with its state.
+func (h Handler) ListFeatureFlags(w http.ResponseWriter, r *http.Request) {
+	flags, err := h.flags.Lister.Execute(r.Context())
+	handler.RespondList(h.responder, w, r, flags, err)
+}
+
+// SetFeatureFlag turns the named flag on or off from the enabled field of the
+// request body; a flag that does not exist answers 404.
+func (h Handler) SetFeatureFlag(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Enabled *bool `json:"enabled"`
+	}
+
+	if err := render.DecodeJSON(http.MaxBytesReader(w, r.Body, maxBodyBytes), &body); err != nil || body.Enabled == nil {
+		h.responder.Error(w, r, fmt.Errorf("%w: body must be {\"enabled\": boolean}", handler.ErrInvalidParam))
+		return
+	}
+
+	flag, err := h.flags.Setter.Execute(r.Context(), chi.URLParam(r, "name"), *body.Enabled)
+	h.responder.Respond(w, r, flag, err)
 }
 
 func (Handler) competitionID(r *http.Request) (uint, error) {

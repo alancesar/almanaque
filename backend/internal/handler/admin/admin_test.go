@@ -46,6 +46,17 @@ type (
 		forces []bool
 		err    error
 	}
+
+	fakeFlagLister struct {
+		flags []football.FeatureFlag
+		err   error
+	}
+
+	fakeFlagSetter struct {
+		names   []string
+		enabled []bool
+		err     error
+	}
 )
 
 func (f fakeAvailableLister) Execute(context.Context) ([]football.AvailableCompetition, error) {
@@ -91,11 +102,26 @@ func (f *fakeAllStatsRequester) Execute(_ context.Context, force bool) (football
 	return football.SeasonStatsRequest{Queued: 3, Skipped: 1}, nil
 }
 
+func (f fakeFlagLister) Execute(context.Context) ([]football.FeatureFlag, error) {
+	return f.flags, f.err
+}
+
+func (f *fakeFlagSetter) Execute(_ context.Context, name string, enabled bool) (football.FeatureFlag, error) {
+	if f.err != nil {
+		return football.FeatureFlag{}, f.err
+	}
+
+	f.names = append(f.names, name)
+	f.enabled = append(f.enabled, enabled)
+
+	return football.FeatureFlag{Name: name, Enabled: enabled}, nil
+}
+
 func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, statsUsecases(nil)).Routes()
+	h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, statsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 	tests := []struct {
 		method string
@@ -142,7 +168,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 
 		req := &fakeRequester{}
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, req, fakeIngestionGetter{}, statsUsecases(nil)).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, req, fakeIngestionGetter{}, statsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -168,7 +194,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 		t.Parallel()
 
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: football.ErrConflict}, fakeIngestionGetter{}, statsUsecases(nil)).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: football.ErrConflict}, fakeIngestionGetter{}, statsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -182,7 +208,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 		t.Parallel()
 
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: errors.New("broker down")}, fakeIngestionGetter{}, statsUsecases(nil)).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: errors.New("broker down")}, fakeIngestionGetter{}, statsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -199,7 +225,7 @@ func TestHandler_GetIngestion(t *testing.T) {
 	newHandler := func(getter fakeIngestionGetter) http.Handler {
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, getter, statsUsecases(nil)).Routes()
+		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, getter, statsUsecases(nil), admin.FeatureFlags{}).Routes()
 	}
 
 	t.Run("serves the latest run with its seasons", func(t *testing.T) {
@@ -257,7 +283,7 @@ func TestHandler_RecomputeSeasonStats(t *testing.T) {
 	newHandler := func(stats admin.SeasonStats) http.Handler {
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, stats).Routes()
+		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, stats, admin.FeatureFlags{}).Routes()
 	}
 
 	t.Run("queues the season with the force flag", func(t *testing.T) {
@@ -330,6 +356,88 @@ func TestHandler_RecomputeSeasonStats(t *testing.T) {
 
 // statsUsecases wires the season statistics usecases from fakes; a nil
 // requester gets an empty one.
+func TestHandler_FeatureFlags(t *testing.T) {
+	t.Parallel()
+
+	newHandler := func(flags admin.FeatureFlags) http.Handler {
+		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{},
+			statsUsecases(nil), flags).Routes()
+	}
+
+	t.Run("lists the flags", func(t *testing.T) {
+		t.Parallel()
+
+		lister := fakeFlagLister{flags: []football.FeatureFlag{{Name: "show-upcoming-seasons", Enabled: true}}}
+		rec := httptest.NewRecorder()
+		newHandler(admin.FeatureFlags{Lister: lister}).ServeHTTP(rec,
+			httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/flags", nil))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+
+		var got []football.FeatureFlag
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
+			t.Fatal(err)
+		}
+
+		if len(got) != 1 || got[0].Name != "show-upcoming-seasons" || !got[0].Enabled {
+			t.Errorf("flags = %+v, want show-upcoming-seasons on", got)
+		}
+	})
+
+	t.Run("turns a flag on", func(t *testing.T) {
+		t.Parallel()
+
+		setter := &fakeFlagSetter{}
+		rec := httptest.NewRecorder()
+		newHandler(admin.FeatureFlags{Setter: setter}).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(),
+			http.MethodPut, "/flags/show-upcoming-seasons", strings.NewReader(`{"enabled": true}`)))
+
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, want 200", rec.Code)
+		}
+
+		if len(setter.names) != 1 || setter.names[0] != "show-upcoming-seasons" || !setter.enabled[0] {
+			t.Errorf("set = %v %v, want show-upcoming-seasons on", setter.names, setter.enabled)
+		}
+	})
+
+	t.Run("rejects a body without enabled", func(t *testing.T) {
+		t.Parallel()
+
+		for _, body := range []string{``, `{}`, `{"enabled": "yes"}`, `not json`} {
+			setter := &fakeFlagSetter{}
+			rec := httptest.NewRecorder()
+			newHandler(admin.FeatureFlags{Setter: setter}).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(),
+				http.MethodPut, "/flags/show-upcoming-seasons", strings.NewReader(body)))
+
+			if rec.Code != http.StatusBadRequest {
+				t.Errorf("body %q: status = %d, want 400", body, rec.Code)
+			}
+
+			if len(setter.names) != 0 {
+				t.Errorf("body %q: flag was set", body)
+			}
+		}
+	})
+
+	t.Run("answers 404 for an unknown flag", func(t *testing.T) {
+		t.Parallel()
+
+		setter := &fakeFlagSetter{err: football.ErrRecordNotFound}
+		rec := httptest.NewRecorder()
+		newHandler(admin.FeatureFlags{Setter: setter}).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(),
+			http.MethodPut, "/flags/nope", strings.NewReader(`{"enabled": true}`)))
+
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("status = %d, want 404", rec.Code)
+		}
+	})
+}
+
 func statsUsecases(requester *fakeStatsRequester) admin.SeasonStats {
 	if requester == nil {
 		requester = &fakeStatsRequester{}
