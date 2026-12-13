@@ -13,12 +13,12 @@ import (
 	"fifa-dataset/internal/bootstrap"
 	internallog "fifa-dataset/internal/log"
 	"fifa-dataset/internal/stadiumphoto"
+	"fifa-dataset/internal/telemetry"
 )
 
 const (
 	defaultPostgresDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
 	defaultRedisAddr   = "localhost:6379"
-	defaultLokiPushURL = "http://localhost:3100/loki/api/v1/push"
 
 	// pause keeps the run under Wikimedia's rate limit; retryWait is how long
 	// to wait before the one retry after a 429.
@@ -35,7 +35,15 @@ func run() int {
 	postgresDSN := envOrDefault("POSTGRES_DSN", defaultPostgresDSN)
 	dir := envOrDefault("STADIUM_IMAGES_DIR", stadiumphoto.DefaultDir)
 
-	logger := internallog.New("stadium-images", envOrDefault("LOKI_PUSH_URL", defaultLokiPushURL))
+	telem, telemErr := telemetry.Setup(context.Background(), "stadium-images")
+	defer telem.Shutdown()
+
+	logger := internallog.New("stadium-images", telem.LogHandler())
+	internallog.OnFatal(telem.Shutdown)
+
+	if telemErr != nil {
+		logger.Warn("telemetry disabled", "error", telemErr)
+	}
 
 	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, defaultRedisAddr)
 	if err != nil {

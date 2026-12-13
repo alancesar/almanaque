@@ -1,0 +1,136 @@
+package telemetry
+
+import (
+	"context"
+	"log/slog"
+	"net/http"
+	"net/http/httptest"
+	"sync"
+	"testing"
+
+	"github.com/prometheus/client_golang/prometheus"
+)
+
+func TestConfigFromEnv(t *testing.T) {
+	tests := []struct {
+		name        string
+		env         map[string]string
+		wantEnabled bool
+		wantAuth    string
+	}{
+		{name: "empty", env: map[string]string{}},
+		{
+			name: "endpoint without credentials",
+			env:  map[string]string{EnvEndpoint: "https://otel.example.org"},
+		},
+		{
+			name: "user and password",
+			env: map[string]string{
+				EnvEndpoint: "https://otel.example.org/",
+				EnvUser:     "u",
+				EnvPassword: "p",
+			},
+			wantEnabled: true,
+			wantAuth:    "Basic dTpw",
+		},
+		{
+			name: "standard headers win",
+			env: map[string]string{
+				EnvEndpoint: "https://otel.example.org",
+				EnvHeaders:  "Authorization=Bearer x",
+				EnvUser:     "u",
+				EnvPassword: "p",
+			},
+			wantEnabled: true,
+			wantAuth:    "Bearer x",
+		},
+		{
+			name: "credentials without endpoint",
+			env:  map[string]string{EnvUser: "u", EnvPassword: "p"},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			for _, key := range []string{EnvEndpoint, EnvHeaders, EnvUser, EnvPassword} {
+				t.Setenv(key, tt.env[key])
+			}
+
+			cfg, enabled := ConfigFromEnv()
+			if enabled != tt.wantEnabled {
+				t.Fatalf("enabled = %v, want %v", enabled, tt.wantEnabled)
+			}
+
+			if tt.wantEnabled {
+				if cfg.Headers["Authorization"] != tt.wantAuth {
+					t.Errorf("Authorization = %q, want %q", cfg.Headers["Authorization"], tt.wantAuth)
+				}
+
+				if cfg.Endpoint != "https://otel.example.org" {
+					t.Errorf("Endpoint = %q", cfg.Endpoint)
+				}
+			}
+		})
+	}
+}
+
+//nolint:paralleltest // t.Setenv forbids t.Parallel.
+func TestSetup_DisabledIsNoop(t *testing.T) {
+	for _, key := range []string{EnvEndpoint, EnvHeaders, EnvUser, EnvPassword} {
+		t.Setenv(key, "")
+	}
+
+	telem, err := Setup(context.Background(), "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if telem.LogHandler() != nil {
+		t.Error("LogHandler should be nil when disabled")
+	}
+
+	telem.Shutdown()
+}
+
+func TestNew_ExportsLogsAndMetricsWithAuth(t *testing.T) {
+	t.Parallel()
+
+	var (
+		mu    sync.Mutex
+		paths = map[string]string{}
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		paths[r.URL.Path] = r.Header.Get("Authorization")
+		mu.Unlock()
+
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+
+	registry := prometheus.NewRegistry()
+	counter := prometheus.NewCounter(prometheus.CounterOpts{Name: "test_total", Help: "test"})
+	registry.MustRegister(counter)
+	counter.Inc()
+
+	telem, err := New(context.Background(), "test", Config{
+		Endpoint: server.URL,
+		Headers:  map[string]string{"Authorization": "Basic abc"},
+	}, WithGatherer(registry))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	slog.New(telem.LogHandler()).Info("hello")
+	telem.Shutdown()
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	for _, path := range []string{"/v1/logs", "/v1/metrics"} {
+		if got := paths[path]; got != "Basic abc" {
+			t.Errorf("%s Authorization = %q, want %q", path, got, "Basic abc")
+		}
+	}
+}

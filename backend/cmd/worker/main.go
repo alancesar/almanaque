@@ -17,6 +17,7 @@ import (
 	"fifa-dataset/internal/fifa"
 	internallog "fifa-dataset/internal/log"
 	internalmetrics "fifa-dataset/internal/metrics"
+	"fifa-dataset/internal/telemetry"
 	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/usecase"
 
@@ -32,7 +33,6 @@ const (
 	defaultPostgresDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
 	defaultRedisAddr   = "localhost:6379"
 	defaultMetricsAddr = ":2112"
-	defaultLokiPushURL = "http://localhost:3100/loki/api/v1/push"
 	defaultFIFAAPIURL  = "https://api.fifa.com/api/v3"
 
 	metricsReadHeaderTimeout = 5 * time.Second
@@ -65,10 +65,19 @@ func main() {
 	postgresDSN := envOrDefault("POSTGRES_DSN", defaultPostgresDSN)
 	redisAddr := envOrDefault("REDIS_ADDR", defaultRedisAddr)
 	metricsAddr := envOrDefault("METRICS_ADDR", defaultMetricsAddr)
-	lokiPushURL := envOrDefault("LOKI_PUSH_URL", defaultLokiPushURL)
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
 
-	logger := internallog.New("consumer", lokiPushURL)
+	registry := prometheus.NewRegistry()
+
+	telem, telemErr := telemetry.Setup(context.Background(), "consumer", telemetry.WithGatherer(registry))
+	defer telem.Shutdown()
+
+	logger := internallog.New("consumer", telem.LogHandler())
+	internallog.OnFatal(telem.Shutdown)
+
+	if telemErr != nil {
+		logger.Warn("telemetry disabled", "error", telemErr)
+	}
 
 	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
 	if err != nil {
@@ -104,7 +113,6 @@ func main() {
 		internallog.Fatal(logger, "create watermill router", err)
 	}
 
-	registry := prometheus.NewRegistry()
 	parkedEvents := internalmetrics.NewParkedEventsCounter()
 	registry.MustRegister(parkedEvents)
 
