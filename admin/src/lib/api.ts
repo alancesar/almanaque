@@ -10,6 +10,47 @@ export type AvailableCompetition = {
   last_run: IngestionRun | null
 }
 
+// Every request to the admin API goes through here: it sends the header the API
+// requires on writes (CSRF) and, when the session is missing or expired, sends
+// the browser to the login.
+async function apiFetch(input: string, init: RequestInit = {}): Promise<Response> {
+  const res = await fetch(input, {
+    ...init,
+    headers: { ...init.headers, 'X-Admin-Request': '1' },
+  })
+  if (res.status === 401) {
+    window.location.assign('/api/admin/auth/login')
+    // The page is leaving; keep callers from rendering an error meanwhile.
+    return new Promise<Response>(() => {})
+  }
+
+  return res
+}
+
+export type Me = {
+  email: string
+  name: string
+}
+
+export async function getMe(): Promise<Me> {
+  const res = await apiFetch('/api/admin/auth/me')
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<Me>
+}
+
+export async function logout(): Promise<void> {
+  const res = await fetch('/api/admin/auth/logout', {
+    method: 'POST',
+    headers: { 'X-Admin-Request': '1' },
+  })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+}
+
 async function parseError(res: Response): Promise<string> {
   try {
     const body = (await res.json()) as { error?: string }
@@ -22,7 +63,7 @@ async function parseError(res: Response): Promise<string> {
 }
 
 export async function listAvailableCompetitions(): Promise<AvailableCompetition[]> {
-  const res = await fetch('/api/admin/competitions')
+  const res = await apiFetch('/api/admin/competitions')
   if (!res.ok) {
     throw new Error(await parseError(res))
   }
@@ -31,7 +72,7 @@ export async function listAvailableCompetitions(): Promise<AvailableCompetition[
 }
 
 export async function requestIngestion(competitionId: number): Promise<JobRun> {
-  const res = await fetch(`/api/admin/competitions/${competitionId}/ingest`, {
+  const res = await apiFetch(`/api/admin/competitions/${competitionId}/ingest`, {
     method: 'POST',
   })
   if (!res.ok) {
@@ -42,7 +83,7 @@ export async function requestIngestion(competitionId: number): Promise<JobRun> {
 }
 
 export async function getIngestion(competitionId: number): Promise<IngestionRun> {
-  const res = await fetch(`/api/admin/competitions/${competitionId}/ingestion`)
+  const res = await apiFetch(`/api/admin/competitions/${competitionId}/ingestion`)
   if (!res.ok) {
     throw new Error(await parseError(res))
   }
@@ -93,7 +134,7 @@ export type SeasonStatsRequest = {
 }
 
 export async function listSeasonStats(): Promise<SeasonStats[]> {
-  const res = await fetch('/api/admin/seasons/stats')
+  const res = await apiFetch('/api/admin/seasons/stats')
   if (!res.ok) {
     throw new Error(await parseError(res))
   }
@@ -102,7 +143,7 @@ export async function listSeasonStats(): Promise<SeasonStats[]> {
 }
 
 export async function recomputeSeasonStats(seasonId: number, force: boolean): Promise<JobRun> {
-  const res = await fetch(`/api/admin/seasons/${seasonId}/stats/recompute?force=${force}`, {
+  const res = await apiFetch(`/api/admin/seasons/${seasonId}/stats/recompute?force=${force}`, {
     method: 'POST',
   })
   if (!res.ok) {
@@ -113,7 +154,7 @@ export async function recomputeSeasonStats(seasonId: number, force: boolean): Pr
 }
 
 export async function recomputeAllSeasonStats(force: boolean): Promise<SeasonStatsRequest> {
-  const res = await fetch(`/api/admin/seasons/stats/recompute?force=${force}`, {
+  const res = await apiFetch(`/api/admin/seasons/stats/recompute?force=${force}`, {
     method: 'POST',
   })
   if (!res.ok) {
@@ -141,4 +182,32 @@ export type SeasonIngestion = {
 
 export type IngestionRun = JobRun & {
   seasons: SeasonIngestion[] | null
+}
+
+export type FeatureFlag = {
+  name: string
+  enabled: boolean
+  updated_at: string
+}
+
+export async function listFeatureFlags(): Promise<FeatureFlag[]> {
+  const res = await apiFetch('/api/admin/flags')
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<FeatureFlag[]>
+}
+
+export async function setFeatureFlag(name: string, enabled: boolean): Promise<FeatureFlag> {
+  const res = await apiFetch(`/api/admin/flags/${encodeURIComponent(name)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ enabled }),
+  })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<FeatureFlag>
 }

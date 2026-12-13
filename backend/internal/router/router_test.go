@@ -19,8 +19,21 @@ func TestNew(t *testing.T) {
 		})
 	}
 
+	guard := func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Header.Get("Authorization") != "admin" {
+				w.WriteHeader(http.StatusUnauthorized)
+				return
+			}
+
+			next.ServeHTTP(w, r)
+		})
+	}
+
 	h := router.New(slog.New(slog.NewTextHandler(io.Discard, nil)), router.Routes{
 		Admin:        resource("admin"),
+		AdminAuth:    resource("auth"),
+		AdminGuard:   guard,
 		Competitions: resource("competitions"),
 		Seasons:      resource("seasons"),
 		Stadiums:     resource("stadiums"),
@@ -33,7 +46,7 @@ func TestNew(t *testing.T) {
 		target   string
 		wantBody string
 	}{
-		{"/api/admin/competitions", "admin"},
+		{"/api/admin/auth/login", "auth"},
 		{"/api/competitions", "competitions"},
 		{"/api/seasons/1/overview", "seasons"},
 		{"/api/stadiums/1", "stadiums"},
@@ -68,4 +81,27 @@ func TestNew(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("admin is guarded", func(t *testing.T) {
+		t.Parallel()
+
+		for _, target := range []string{"/api/admin/competitions", "/api/admin/flags/x"} {
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
+
+			if rec.Code != http.StatusUnauthorized {
+				t.Errorf("%s without credentials: status = %d, want 401", target, rec.Code)
+			}
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil)
+			req.Header.Set("Authorization", "admin")
+
+			rec = httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+
+			if rec.Code != http.StatusOK || rec.Body.String() != "admin" {
+				t.Errorf("%s with credentials: status = %d, body = %q, want 200 admin", target, rec.Code, rec.Body.String())
+			}
+		}
+	})
 }

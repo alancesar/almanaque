@@ -23,7 +23,8 @@ Paths in the table are relative to `backend/`.
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
 | `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`): path, download, existence. Filled by `cmd/stadium-images`, served by the stadium handler. |
-| `internal/featureflag`   | Unleash client behind `Flags.Enabled(name)`. Fails closed: a flag it never resolved is off. |
+| `internal/featureflag`   | `feature_flag` table behind `Flags.Enabled(name)`, cached and refreshed every 15 s. Fails closed: a flag it never loaded is off. |
+| `internal/auth`          | Admin authentication: OIDC login against Pocket ID (`zitadel/oidc`), the session cookie and the `RequireAdmin` middleware. |
 | `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
@@ -63,6 +64,17 @@ and this file is stale.
 One file per entity in `pkg/football` and `internal/fifa`, named after the
 entity: `stadium.go`, `referee.go`, `city.go`. Its enum, its `String()`, and
 its response types all live in that file.
+
+## Admin Authentication
+
+`/api/admin/*` sits behind `auth.Service.RequireAdmin` (mounted in `internal/router`; only
+`/api/admin/auth/*`, the login routes, is outside it). Without a session it answers `401`, outside
+`OIDC_ADMIN_GROUP` `403`, and a write without the `X-Admin-Request` header `403`. The API fails to
+start without `OIDC_*` and `SESSION_SECRET` unless `ADMIN_AUTH_DISABLED=true`, a dev-only bypass
+that `make api` turns on and that must never be set in a deployment. The identity provider is
+contacted at the first login, not at startup, so the public routes do not depend on it. A new admin
+endpoint needs nothing extra: mount it in the admin handler and it is protected. Setup and variables:
+`README.md`.
 
 ## Code Standards
 
@@ -265,11 +277,13 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
   `ToBePlayed` nor `Live`; `FetchStandings` drops lines whose `IdTeam` is not numeric.
 - Visibility: `usecase.SeasonVisibility` (`pkg/usecase/season_visibility.go`) decides
   what the public API shows. A started season is always shown. Of the upcoming ones
-  only the next of each competition is, and only while the Unleash flag
-  `show-upcoming-seasons` is on (`UNLEASH_URL`, `UNLEASH_API_TOKEN` on `cmd/api`;
-  `make unleash-seed` creates the flag, off, in the local Unleash on `:4242`, whose
-  database comes from `unleash/init.sql` — run it once by hand on an existing
-  Postgres volume). A hidden season is missing from the edition list and answers
+  only the next of each competition is, and only while the `show-upcoming-seasons`
+  flag is on. Flags live in the `feature_flag` table (seeded off in `01_schema.sql`;
+  the idempotent block between the `feature_flag:start` and `feature_flag:end` markers
+  creates it on an existing database, applied with `psql`) and are switched in the
+  admin's "Flags" tab (`GET /api/admin/flags`, `PUT /api/admin/flags/{name}`); the API
+  caches them and picks a change up within 15 s. The admin toggles the seeded flags, it
+  does not create new ones. A hidden season is missing from the edition list and answers
   `404` on `/api/seasons/{id}/*`, on a match of it and on its squads; the admin is
   not affected. Known leak: player search and profile can still list squad members
   of a hidden edition.
