@@ -34,6 +34,11 @@ type (
 		err  error
 	}
 
+	fakeRankingsExecutor struct {
+		runs []domainevent.TeamRankingsRefreshRun
+		err  error
+	}
+
 	fakeMatchExecutor struct {
 		matchIDs []uint
 		err      error
@@ -59,6 +64,15 @@ func (f *fakeSeasonExecutor) Execute(_ context.Context, season football.Season) 
 }
 
 func (f *fakePhotosExecutor) Execute(_ context.Context, run domainevent.StadiumPhotosDownloadRun) error {
+	if f.err != nil {
+		return f.err
+	}
+
+	f.runs = append(f.runs, run)
+	return nil
+}
+
+func (f *fakeRankingsExecutor) Execute(_ context.Context, run domainevent.TeamRankingsRefreshRun) error {
 	if f.err != nil {
 		return f.err
 	}
@@ -337,6 +351,58 @@ func TestStadiumPhotosDownloadRequestedHandler_Handle(t *testing.T) {
 
 		wantErr := errors.New("executor failed")
 		h := NewStadiumPhotosDownloadRequestedHandler(&fakePhotosExecutor{err: wantErr})
+
+		if err := h.Handle(message.NewMessage("id", payload)); !errors.Is(err, wantErr) {
+			t.Errorf("err = %v, want %v", err, wantErr)
+		}
+	})
+}
+
+func TestTeamRankingsRefreshRequestedHandler_Handle(t *testing.T) {
+	t.Parallel()
+
+	run := domainevent.TeamRankingsRefreshRun{RunID: 9}
+	payload, err := json.Marshal(domainevent.TeamRankingsRefresh{
+		Type:    domainevent.TeamRankingsRefreshRequested,
+		Payload: run,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	t.Run("executes with the command's run", func(t *testing.T) {
+		t.Parallel()
+
+		exec := &fakeRankingsExecutor{}
+
+		if err := NewTeamRankingsRefreshRequestedHandler(exec).Handle(message.NewMessage("id", payload)); err != nil {
+			t.Fatal(err)
+		}
+
+		if !reflect.DeepEqual(exec.runs, []domainevent.TeamRankingsRefreshRun{run}) {
+			t.Errorf("executed runs = %+v, want [%+v]", exec.runs, run)
+		}
+	})
+
+	t.Run("fails on malformed payload without executing", func(t *testing.T) {
+		t.Parallel()
+
+		exec := &fakeRankingsExecutor{}
+
+		if err := NewTeamRankingsRefreshRequestedHandler(exec).Handle(message.NewMessage("id", []byte("not json"))); err == nil {
+			t.Fatal("want error, got nil")
+		}
+
+		if len(exec.runs) != 0 {
+			t.Errorf("executed runs = %+v, want none", exec.runs)
+		}
+	})
+
+	t.Run("propagates executor errors", func(t *testing.T) {
+		t.Parallel()
+
+		wantErr := errors.New("executor failed")
+		h := NewTeamRankingsRefreshRequestedHandler(&fakeRankingsExecutor{err: wantErr})
 
 		if err := h.Handle(message.NewMessage("id", payload)); !errors.Is(err, wantErr) {
 			t.Errorf("err = %v, want %v", err, wantErr)

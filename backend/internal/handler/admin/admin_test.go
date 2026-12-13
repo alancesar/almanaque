@@ -57,6 +57,15 @@ type (
 		err   error
 	}
 
+	fakeRankingsGetter struct {
+		err error
+	}
+
+	fakeRankingsRequester struct {
+		calls int
+		err   error
+	}
+
 	fakeFlagLister struct {
 		flags []football.FeatureFlag
 		err   error
@@ -128,6 +137,20 @@ func (f *fakePhotosRequester) Execute(_ context.Context, seasonID, stadiumID uin
 	return football.JobRun{RunID: 5, SeasonID: seasonID}, nil
 }
 
+func (f fakeRankingsGetter) Execute(context.Context) (football.TeamRankingsStatus, error) {
+	return football.TeamRankingsStatus{Genders: []football.GenderRanking{{Gender: football.Female, Teams: 205}}}, f.err
+}
+
+func (f *fakeRankingsRequester) Execute(context.Context) (football.JobRun, error) {
+	if f.err != nil {
+		return football.JobRun{}, f.err
+	}
+
+	f.calls++
+
+	return football.JobRun{RunID: 6}, nil
+}
+
 func (f fakeFlagLister) Execute(context.Context) ([]football.FeatureFlag, error) {
 	return f.flags, f.err
 }
@@ -147,7 +170,7 @@ func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), admin.FeatureFlags{}).Routes()
+	h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 	tests := []struct {
 		method string
@@ -200,7 +223,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 
 		req := &fakeRequester{}
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, req, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), admin.FeatureFlags{}).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, req, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -226,7 +249,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 		t.Parallel()
 
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: football.ErrConflict}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), admin.FeatureFlags{}).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: football.ErrConflict}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -240,7 +263,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 		t.Parallel()
 
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: errors.New("broker down")}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), admin.FeatureFlags{}).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: errors.New("broker down")}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -257,7 +280,7 @@ func TestHandler_GetIngestion(t *testing.T) {
 	newHandler := func(getter fakeIngestionGetter) http.Handler {
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, getter, statsUsecases(nil), photosUsecases(nil), admin.FeatureFlags{}).Routes()
+		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, getter, statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 	}
 
 	t.Run("serves the latest run with its seasons", func(t *testing.T) {
@@ -315,7 +338,7 @@ func TestHandler_RecomputeSeasonStats(t *testing.T) {
 	newHandler := func(stats admin.SeasonStats) http.Handler {
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, stats, photosUsecases(nil), admin.FeatureFlags{}).Routes()
+		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{}, stats, photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 	}
 
 	t.Run("queues the season with the force flag", func(t *testing.T) {
@@ -395,7 +418,7 @@ func TestHandler_FeatureFlags(t *testing.T) {
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{},
-			statsUsecases(nil), photosUsecases(nil), flags).Routes()
+			statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), flags).Routes()
 	}
 
 	t.Run("lists the flags", func(t *testing.T) {
@@ -470,6 +493,57 @@ func TestHandler_FeatureFlags(t *testing.T) {
 	})
 }
 
+func TestHandler_TeamRankings(t *testing.T) {
+	t.Parallel()
+
+	newHandler := func(requester *fakeRankingsRequester) http.Handler {
+		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{},
+			statsUsecases(nil), photosUsecases(nil), rankingsUsecases(requester), admin.FeatureFlags{}).Routes()
+	}
+
+	t.Run("serves the stored rankings", func(t *testing.T) {
+		t.Parallel()
+
+		rec := httptest.NewRecorder()
+		newHandler(nil).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/rankings", nil))
+
+		var got football.TeamRankingsStatus
+		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, err = %v, body = %s", rec.Code, err, rec.Body.String())
+		}
+
+		if len(got.Genders) != 1 || got.Genders[0].Teams != 205 {
+			t.Errorf("genders = %+v", got.Genders)
+		}
+	})
+
+	t.Run("queues a refresh", func(t *testing.T) {
+		t.Parallel()
+
+		requester := &fakeRankingsRequester{}
+		rec := httptest.NewRecorder()
+		newHandler(requester).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/rankings/refresh", nil))
+
+		if rec.Code != http.StatusAccepted || requester.calls != 1 {
+			t.Errorf("status = %d, calls = %d, want 202 and 1", rec.Code, requester.calls)
+		}
+	})
+
+	t.Run("a refresh already active answers 409", func(t *testing.T) {
+		t.Parallel()
+
+		rec := httptest.NewRecorder()
+		newHandler(&fakeRankingsRequester{err: football.ErrConflict}).ServeHTTP(rec,
+			httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/rankings/refresh", nil))
+
+		if rec.Code != http.StatusConflict {
+			t.Errorf("status = %d, want %d", rec.Code, http.StatusConflict)
+		}
+	})
+}
+
 func TestHandler_DownloadStadiumPhotos(t *testing.T) {
 	t.Parallel()
 
@@ -477,7 +551,7 @@ func TestHandler_DownloadStadiumPhotos(t *testing.T) {
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
 		return admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{},
-			statsUsecases(nil), photosUsecases(requester), admin.FeatureFlags{}).Routes()
+			statsUsecases(nil), photosUsecases(requester), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 	}
 
 	t.Run("queues a season, or one stadium of it", func(t *testing.T) {
@@ -531,7 +605,7 @@ func TestHandler_ListStadiumPhotos(t *testing.T) {
 	lister := &fakePhotosLister{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 	h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{},
-		statsUsecases(nil), admin.StadiumPhotos{Lister: lister, Requester: &fakePhotosRequester{}}, admin.FeatureFlags{}).Routes()
+		statsUsecases(nil), admin.StadiumPhotos{Lister: lister, Requester: &fakePhotosRequester{}}, rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/seasons/255711/stadium-photos", nil))
@@ -548,6 +622,14 @@ func TestHandler_ListStadiumPhotos(t *testing.T) {
 	if got.SeasonID != 255711 || len(lister.seasonIDs) != 1 || lister.seasonIDs[0] != 255711 {
 		t.Errorf("season = %d, lister called with %v", got.SeasonID, lister.seasonIDs)
 	}
+}
+
+func rankingsUsecases(requester *fakeRankingsRequester) admin.TeamRankings {
+	if requester == nil {
+		requester = &fakeRankingsRequester{}
+	}
+
+	return admin.TeamRankings{Getter: fakeRankingsGetter{}, Requester: requester}
 }
 
 func photosUsecases(requester *fakePhotosRequester) admin.StadiumPhotos {

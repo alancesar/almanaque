@@ -18,7 +18,7 @@ flowchart LR
 
     ADMIN["Admin UI\n(admin/ Vite :5174)"] -- "/api/admin/* proxy" --> API
     API -- "INGESTION_REQUESTED" --> REDIS[("Redis Streams\n(Watermill)")]
-    REDIS -- "17 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
+    REDIS -- "18 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
     CONS -- "retry + dead-letter\n(failed_event)" --> DB[("PostgreSQL 17\n(fifa)")]
 
     DB --> API["HTTP API\n(backend/cmd/api :8080)"]
@@ -44,7 +44,7 @@ flowchart LR
 
 ### Event-Driven Ingestion Pipeline
 
-`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **17 consumer groups** (15 in the ingestion pipeline plus the admin's statistics recompute and stadium photo download) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
+`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **18 consumer groups** (15 in the ingestion pipeline plus the admin's statistics recompute and stadium photo download) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
 
 0. `INGESTION_REQUESTED` → `Backfill` (countries, confederations, competition, seasons → `SEASON_SAVED`)
 1. `SEASON_SAVED` → `FetchStages` (`STAGES_FETCHED`)
@@ -65,7 +65,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 
 | Path | Description |
 |------|-------------|
-| [backend/cmd/worker](backend/cmd/worker) | Runs the Watermill/Redis Streams ingestion pipeline (the ingestion consumer groups, starting from `INGESTION_REQUESTED`, plus the admin's statistics recompute and stadium photo download) and exposes Prometheus metrics on `:2112/metrics`. |
+| [backend/cmd/worker](backend/cmd/worker) | Runs the Watermill/Redis Streams ingestion pipeline (the ingestion consumer groups, starting from `INGESTION_REQUESTED`, plus the admin's statistics recompute, stadium photo download and team rankings refresh) and exposes Prometheus metrics on `:2112/metrics`. |
 | [backend/cmd/api](backend/cmd/api) | HTTP/JSON API serving `/api/*`, `/api/admin/*`, and `/healthz` on `:8080`. |
 | [backend/cmd/layout](backend/cmd/layout) | Custom static analyzer verifying code structure and entity layout conventions. |
 | [backend/internal](backend/internal) | Transport (`fifa`), persistence (`database`), pub/sub (`event`), HTTP (`handler`, `router`), `bootstrap`, `log`, `metrics`, `layout`. |
@@ -73,7 +73,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 | [backend/migrations](backend/migrations) | Hand-written SQL init scripts mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`, plus one-off historical patches. |
 | [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`) and the ingestion pipeline architecture (`ingestion-pipeline.md`: flows, Redis cache, per-handler diagrams). |
 | [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
-| [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions, trigger ingestion, recompute each edition's statistics (with the history of the runs), and download the stadium photos of an edition. |
+| [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions, trigger ingestion, recompute each edition's statistics (with the history of the runs), download the stadium photos of an edition, and refresh the FIFA team ranking. |
 | [observability](observability) | Pre-provisioned Grafana datasources and dashboards for the server-side stack (OTel Collector, Prometheus, Loki, Grafana behind Traefik, whose compose file and configs live only on the server). |
 | [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis). |
 | [Makefile](Makefile) | Task runner to start the full stack (`make up`), manage Docker/DB, and run tests, linters, and builds across `backend/`, `frontend/`, and `admin/`. |
@@ -207,12 +207,15 @@ All resource routes are mounted under `/api` and return JSON:
 | `GET` | `/api/admin/seasons/{seasonID}/stadium-photos` | Lists the stadiums of the edition's matches with the state of their photo (`stored`, `missing`, `failed`, no source), the last attempt of each and the last download run. |
 | `POST` | `/api/admin/seasons/{seasonID}/stadium-photos/download` | Enqueues a `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` command for the photos the edition is missing and records the run in `admin_job_run` (`202 Accepted`; `409` while any stadium photos run is queued or running, since the photo source's rate limit is global). |
 | `POST` | `/api/admin/seasons/{seasonID}/stadium-photos/{stadiumID}/download` | Does the same for one stadium, downloading its photo again even when stored (`404` if the stadium played no match in the edition, `400` without a source URL). |
+| `GET` | `/api/admin/rankings` | Latest stored FIFA ranking publication and team count per gender, and the last refresh run. |
+| `POST` | `/api/admin/rankings/refresh` | Enqueues a `TEAM_RANKINGS_REFRESH_REQUESTED` command that stores the approved FIFA ranking of both genders in `team_ranking` (`202 Accepted`; `409` while a refresh is queued or running). |
 | `GET` | `/api/competitions` | Lists competitions with edition, match, and goal counts (excluding shootout kicks). |
 | `GET` | `/api/competitions/{competitionID}/seasons` | Lists editions of a competition (newest first) with champion and host countries. |
 | `GET` | `/api/seasons/{seasonID}/overview` | Edition metadata, stored FIFA competition statistics, total attendance, and ordered stages. |
 | `GET` | `/api/seasons/{seasonID}/top-scorers` | Season scoring table ordered by FIFA's official `rank`, with player and team details. |
 | `GET` | `/api/seasons/{seasonID}/standings` | Group tables per stage and group. |
 | `GET` | `/api/seasons/{seasonID}/bracket` | Knockout stages in playing order with their matches and shootout scores. |
+| `GET` | `/api/seasons/{seasonID}/probabilities` | Win/draw/loss probability of each upcoming match with both sides decided and ranked, from the latest stored FIFA ranking (empty when none). |
 | `GET` | `/api/seasons/{seasonID}/matches` | Match list in kickoff order; optional query filters: `stage_id`, `group_id`, `team_id`. |
 | `GET` | `/api/seasons/{seasonID}/teams` | Participating teams in an edition with group standing summary and champion flag. |
 | `GET` | `/api/seasons/{seasonID}/stadiums` | Venues used in an edition with match count, total/average attendance, and enriched metadata. |

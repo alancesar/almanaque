@@ -506,6 +506,49 @@ func (e *StatusError) Error() string {
 	return fmt.Sprintf("fifa: GET %s: unexpected status %d", e.URL, e.StatusCode)
 }
 
+// GetApprovedRankings returns the latest approved FIFA world ranking of the
+// national football teams of gender, best first. The lines carry no
+// publication date: GetRankingPublication has it.
+//
+// GET /fifarankings/rankings/approved. sportType must be 0 (football): with 1
+// FIFA answers the futsal ranking, empty or 400. count raises the page size to
+// hold every team (205 for women) in the one request.
+func (c Client) GetApprovedRankings(ctx context.Context, gender football.Gender) ([]football.TeamRanking, error) {
+	url := fmt.Sprintf("%s/fifarankings/rankings/approved?gender=%d&sportType=0&count=400", c.BasePath, gender)
+
+	var response SearchResponse[RankingResponse]
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return mapSlice[football.TeamRanking](response.Results), nil
+}
+
+// GetRankingPublication returns the official date of the latest visible
+// publication of the world ranking of gender: what GetApprovedRankings is the
+// ranking of. A gender with no visible publication returns
+// football.ErrRecordNotFound.
+//
+// GET /rankingschedules/all, the path without "fifarankings": that one answers
+// 404. Newest first; a schedule whose VisibilityDate is still ahead is not the
+// approved ranking yet.
+func (c Client) GetRankingPublication(ctx context.Context, gender football.Gender) (time.Time, error) {
+	url := fmt.Sprintf("%s/rankingschedules/all?gender=%d&type=0&count=5", c.BasePath, gender)
+
+	var response SearchResponse[RankingScheduleResponse]
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return time.Time{}, err
+	}
+
+	for _, schedule := range response.Results {
+		if !schedule.VisibilityDate.After(time.Now()) {
+			return schedule.OfficialDate, nil
+		}
+	}
+
+	return time.Time{}, football.ErrRecordNotFound
+}
+
 // doGet fetches url and decodes the JSON body into output. A status outside
 // 2xx returns a *StatusError without touching output.
 func (c Client) doGet(ctx context.Context, url string, output any) error {

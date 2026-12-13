@@ -1,0 +1,72 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdTeam": "1884823",
+      "TeamName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Spain"
+        }
+      ],
+      "Gender": 2,
+      "IdConfederation": "11156",
+      "RankingMovement": 0,
+      "ConfederationName": "UEFA",
+      "IdCountry": "ESP",
+      "RatedMatches": 315,
+      "Rank": 1,
+      "PrevRank": 1,
+      "TotalPoints": 2120.527,
+      "PrevPoints": 2121.498,
+      "RankingStatus": 0,
+      "Properties": null,
+      "IsUpdateable": null
+    },
+    {
+      "IdTeam": "1883720",
+      "TeamName": [
+        {
+          "Locale": "en-GB",
+          "Description": "England"
+        }
+      ],
+      "Gender": 2,
+      "IdConfederation": "11156",
+      "RankingMovement": 2,
+      "ConfederationName": "UEFA",
+      "IdCountry": "ENG",
+      "RatedMatches": 489,
+      "Rank": 2,
+      "PrevRank": 4,
+      "TotalPoints": 2029.925,
+      "PrevPoints": 2025.474,
+      "RankingStatus": 0,
+      "Properties": null,
+      "IsUpdateable": null
+    },
+    {
+      "IdTeam": "1882879",
+      "TeamName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Germany"
+        }
+      ],
+      "Gender": 2,
+      "IdConfederation": "11156",
+      "RankingMovement": 0,
+      "ConfederationName": "UEFA",
+      "IdCountry": "GER",
+      "RatedMatches": 568,
+      "Rank": 3,
+      "PrevRank": 3,
+      "TotalPoints": 2025.084,
+      "PrevPoints": 2034.623,
+      "RankingStatus": 0,
+      "Properties": null,
+      "IsUpdateable": null
+    }
+  ]
+}

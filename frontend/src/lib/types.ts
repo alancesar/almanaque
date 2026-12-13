@@ -207,6 +207,13 @@ export type Match = {
   match_number: number
 }
 
+export type MatchProbability = {
+  match_id: number
+  home: number
+  draw: number
+  away: number
+}
+
 export type MatchEntry = Match & {
   home: Team
   away: Team
