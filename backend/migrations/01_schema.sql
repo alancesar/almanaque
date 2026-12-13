@@ -746,6 +746,25 @@ CREATE TABLE IF NOT EXISTS admin_job_step (
 );
 -- admin_job_run:end
 
+-- feature_flag holds the switches the admin page turns on and off; the API reads
+-- them (cached, refreshed every few seconds) to decide what it shows. A flag the
+-- code asks about but the table lacks counts as off. Only the seeded flags exist:
+-- the admin toggles them, it does not create new ones.
+--
+-- The block is idempotent: on a database created before it, apply it with psql
+-- (the lines between the two markers).
+-- feature_flag:start
+CREATE TABLE IF NOT EXISTS feature_flag (
+    name text PRIMARY KEY,
+    enabled boolean NOT NULL DEFAULT false,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now()
+);
+
+INSERT INTO feature_flag (name, enabled) VALUES ('show-upcoming-seasons', false)
+ON CONFLICT (name) DO NOTHING;
+-- feature_flag:end
+
 -- Indexes for the FK and filter paths queried by internal/database/repository.go.
 -- PostgreSQL does not auto-index foreign key columns; match_* detail lookups by
 -- match_id already use the leftmost prefix of their primary keys.
