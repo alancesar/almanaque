@@ -345,6 +345,11 @@ CREATE TABLE season_host_team (
 ALTER TABLE season_host_team ADD CONSTRAINT season_host_team_pkey PRIMARY KEY (season_id, team_id);
 
 -- FIFA's per-season aggregate numbers (competition statistics endpoint).
+-- source is 'fifa' for what the API sent and 'derived' for a row recomputed
+-- from match data by cmd/season-stats (FIFA sends zeros for a running season);
+-- a zero from FIFA never overwrites a derived row. On a database created
+-- before this column: ALTER TABLE season_stats ADD COLUMN IF NOT EXISTS source
+-- text NOT NULL DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived')).
 CREATE TABLE season_stats (
     season_id bigint NOT NULL,
     avg_attendance bigint NOT NULL DEFAULT 0 CHECK (avg_attendance >= 0),
@@ -356,7 +361,8 @@ CREATE TABLE season_stats (
     red_cards_per_match double precision NOT NULL DEFAULT 0,
     yellow_cards_per_match double precision NOT NULL DEFAULT 0,
     start_date timestamp with time zone,
-    end_date timestamp with time zone
+    end_date timestamp with time zone,
+    source text NOT NULL DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived'))
 );
 
 ALTER TABLE season_stats ADD CONSTRAINT season_stats_pkey PRIMARY KEY (season_id);
@@ -385,7 +391,11 @@ CREATE TABLE standing (
 
 ALTER TABLE standing ADD CONSTRAINT standing_pkey PRIMARY KEY (stage_id, team_id);
 
--- FIFA's season top scorers: goals exclude penalty shootout kicks.
+-- FIFA's season top scorers: goals exclude penalty shootout kicks. source has
+-- the same meaning as in season_stats; minutes_played, attempts and
+-- attempts_on_target only come from FIFA. On a database created before this
+-- column: ALTER TABLE season_top_scorer ADD COLUMN IF NOT EXISTS source text
+-- NOT NULL DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived')).
 CREATE TABLE season_top_scorer (
     season_id bigint NOT NULL,
     player_id bigint NOT NULL,
@@ -397,7 +407,8 @@ CREATE TABLE season_top_scorer (
     assists bigint NOT NULL DEFAULT 0 CHECK (assists >= 0),
     penalty_goals bigint NOT NULL DEFAULT 0 CHECK (penalty_goals >= 0),
     attempts bigint NOT NULL DEFAULT 0 CHECK (attempts >= 0),
-    attempts_on_target bigint NOT NULL DEFAULT 0 CHECK (attempts_on_target >= 0)
+    attempts_on_target bigint NOT NULL DEFAULT 0 CHECK (attempts_on_target >= 0),
+    source text NOT NULL DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived'))
 );
 
 ALTER TABLE season_top_scorer ADD CONSTRAINT season_top_scorer_pkey PRIMARY KEY (season_id, player_id);

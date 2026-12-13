@@ -201,11 +201,15 @@ Notes taken while browsing the running frontend, checked against the code:
 - `TopNav.tsx`: Edições / Times / Jogadores are disabled `<span>`s; the ⌘K search
   only lists editions despite the "time, jogador, edição" placeholder.
 - `Competition.tsx:69`: `list.slice(0, 7)` behind a "show previous editions" button.
-- 2026 zeros (goals, matches, average) come from `season_stats`
-  (FIFA `/competitionstatistics`); penalty goals on the top-scorer screen come from
-  `season_top_scorer.penalty_goals` (FIFA). Neither has an SQL fallback, and FIFA
-  likely sends zero/null for 2026. Saves have no 2026 data from
-  `/topseasonplayerstatistics/.../topsaver` (2018 and 2022 only).
+- [x] 2026 zeros (goals, matches, average) and null penalty goals: FIFA's
+      `/competitionstatistics` sends zeros and `/topscorers` sends
+      `GoalsScoredOnPenalty: null` for 2026. `make season-stats SEASON=285023`
+      (`cmd/season-stats`) fills `season_stats` and `season_top_scorer`
+      (goals, assists, penalty goals, matches played) from the stored matches,
+      marked `source = 'derived'` so a later FIFA sync cannot zero them again.
+      The rules reproduce FIFA's Qatar 2022 numbers exactly (`FORCE=1`).
+- Saves have no 2026 data from `/topseasonplayerstatistics/.../topsaver` (2018
+  and 2022 only); `avg_total_attempts`, minutes and attempts are not derivable.
 
 ## TODO
 

@@ -31,6 +31,16 @@ type (
 		EndDate             time.Time `json:"end_date"`
 	}
 
+	// SeasonRecompute reports what recomputing a season's statistics from its
+	// stored matches wrote.
+	SeasonRecompute struct {
+		SeasonID uint `json:"season_id"`
+		// StatsWritten is whether the season's aggregate row was written.
+		StatsWritten bool `json:"stats_written"`
+		// ScorersWritten is how many top scorer rows were inserted or updated.
+		ScorersWritten uint `json:"scorers_written"`
+	}
+
 	// CompetitionStats gathers a competition's per-season statistics — for the
 	// World Cup, every edition back to 1930.
 	CompetitionStats struct {

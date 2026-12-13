@@ -219,7 +219,7 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 	if _, err := db.Exec(`TRUNCATE TABLE
 		match_assist, match_penalty, match_substitution, match_booking, match_goal, match_player, match,
 		squad_player, team, stadium, "group", stage, season, competition, confederation, country,
-		city, referee, player, failed_event
+		city, referee, player, failed_event, season_stats, season_top_scorer
 		RESTART IDENTITY CASCADE`); err != nil {
 		t.Fatal(err)
 	}
@@ -262,6 +262,15 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 
 		if _, err := db.Exec(string(body)); err != nil {
 			t.Fatalf("exec %s: %v", s.file, err)
+		}
+	}
+
+	// A fifa_test created before the source column existed keeps its old
+	// tables: add the column the way the schema comments describe.
+	for _, table := range []string{"season_stats", "season_top_scorer"} {
+		if _, err := db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN IF NOT EXISTS source text NOT NULL
+			DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived'))`); err != nil {
+			t.Fatalf("add %s.source: %v", table, err)
 		}
 	}
 }
