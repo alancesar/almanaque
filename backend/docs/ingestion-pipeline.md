@@ -44,7 +44,7 @@ flowchart TD
     end
 
     S0 --> H0
-    H0 -->|"publish (per past season)"| S1(("SEASON_SAVED"))
+    H0 -->|"publish (per season)"| S1(("SEASON_SAVED"))
     S1 --> H1
     H1 -->|"publish"| S2(("STAGES_FETCHED"))
     S2 --> H2
@@ -155,8 +155,8 @@ sequenceDiagram
         CC->>R: SET ingest:fifa:stats:{competitionID} (30m)
     end
 
-    Note over P: 4. FetchSeason (for each season with StartDate <= now)
-    loop Each past season
+    Note over P: 4. FetchSeason (for each season)
+    loop Each season
         P->>CC: GetSeason(seasonID)
         CC->>F: GET /seasons/{seasonID}
         P->>CR: SaveSeason(season)
