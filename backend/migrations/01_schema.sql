@@ -346,7 +346,7 @@ ALTER TABLE season_host_team ADD CONSTRAINT season_host_team_pkey PRIMARY KEY (s
 
 -- FIFA's per-season aggregate numbers (competition statistics endpoint).
 -- source is 'fifa' for what the API sent and 'derived' for a row recomputed
--- from match data by cmd/season-stats (FIFA sends zeros for a running season);
+-- from match data by the admin's statistics recompute (FIFA sends zeros for a running season);
 -- a zero from FIFA never overwrites a derived row. On a database created
 -- before this column: ALTER TABLE season_stats ADD COLUMN IF NOT EXISTS source
 -- text NOT NULL DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived')).
@@ -686,6 +686,33 @@ ALTER TABLE season_award ADD CONSTRAINT fk_season_award_player
     FOREIGN KEY (player_id) REFERENCES player (player_id);
 ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
     FOREIGN KEY (team_id) REFERENCES team (team_id);
+
+-- Run history of the admin jobs (one row per run, not per attempt: the worker's
+-- retries update the same row). job_type leaves room for other jobs; result
+-- holds what the job reported, as JSON shaped by the job type. A run is
+-- 'queued' when the API enqueues it, 'running' once the worker picks it up and
+-- ends 'succeeded' or 'failed'. The partial unique index allows one active run
+-- per job type and season, so two clicks never overlap. The block is
+-- idempotent: on a database created before it, apply it with psql (the lines
+-- between the two markers).
+-- admin_job_run:start
+CREATE TABLE IF NOT EXISTS admin_job_run (
+    run_id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    job_type text NOT NULL CHECK (job_type IN ('season_stats')),
+    season_id bigint NOT NULL REFERENCES season (season_id),
+    force boolean NOT NULL DEFAULT false,
+    status text NOT NULL DEFAULT 'queued' CHECK (status IN ('queued', 'running', 'succeeded', 'failed')),
+    result jsonb,
+    error text NOT NULL DEFAULT '',
+    requested_at timestamp with time zone NOT NULL DEFAULT now(),
+    started_at timestamp with time zone,
+    finished_at timestamp with time zone
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active ON admin_job_run (job_type, season_id)
+    WHERE status IN ('queued', 'running');
+CREATE INDEX IF NOT EXISTS idx_admin_job_run_last ON admin_job_run (season_id, job_type, requested_at DESC);
+-- admin_job_run:end
 
 -- Indexes for the FK and filter paths queried by internal/database/repository.go.
 -- PostgreSQL does not auto-index foreign key columns; match_* detail lookups by

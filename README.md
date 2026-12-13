@@ -62,16 +62,15 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 
 | Path | Description |
 |------|-------------|
-| [backend/cmd/worker](backend/cmd/worker) | Runs the Watermill/Redis Streams ingestion pipeline (14 consumer groups, starting from `INGESTION_REQUESTED`) and exposes Prometheus metrics on `:2112/metrics`. |
+| [backend/cmd/worker](backend/cmd/worker) | Runs the Watermill/Redis Streams ingestion pipeline (the ingestion consumer groups, starting from `INGESTION_REQUESTED`, plus the admin's statistics recompute) and exposes Prometheus metrics on `:2112/metrics`. |
 | [backend/cmd/api](backend/cmd/api) | HTTP/JSON API serving `/api/*`, `/api/admin/*`, and `/healthz` on `:8080`. |
-| [backend/cmd/season-stats](backend/cmd/season-stats) | One-off job (`make season-stats`) that recomputes `season_stats` and `season_top_scorer` from stored matches, marking them `source = 'derived'`. |
 | [backend/cmd/layout](backend/cmd/layout) | Custom static analyzer verifying code structure and entity layout conventions. |
 | [backend/internal](backend/internal) | Transport (`fifa`), persistence (`database`), pub/sub (`event`), HTTP (`handler`, `router`), `bootstrap`, `log`, `metrics`, `layout`. |
 | [backend/pkg](backend/pkg) | Domain types (`football`), event contracts (`event`), and application use cases (`usecase`). |
 | [backend/migrations](backend/migrations) | Hand-written SQL init scripts mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`, plus one-off historical patches. |
 | [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`) and the ingestion pipeline architecture (`ingestion-pipeline.md`: flows, Redis cache, per-handler diagrams). |
 | [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
-| [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions and trigger ingestion. |
+| [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions, trigger ingestion, and recompute each edition's statistics (with the history of the runs). |
 | [observability](observability) | Prometheus scrape config, Loki config, and pre-provisioned Grafana datasources and dashboards. |
 | [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis, Prometheus, Grafana, Loki). |
 | [Makefile](Makefile) | Task runner to start the full stack (`make up`), manage Docker/DB, and run tests, linters, and builds across `backend/`, `frontend/`, and `admin/`. |
@@ -103,7 +102,6 @@ make backend   # Docker + API (:8080) + worker (:2112)
 make down      # Stop Docker containers
 make reset     # Stop containers and wipe volumes (re-runs DB migrations on next boot)
 make db-psql   # Open a psql shell in the Postgres container
-make season-stats SEASON=285023   # Recompute season_stats / season_top_scorer from stored matches (FORCE=1 recomputes everything derivable)
 make stadium-images               # Download stadium photos to backend/data/stadiums (served by the API)
 ```
 
@@ -153,7 +151,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`.
+Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below).
 
 ### 5. Run the Frontend
 
@@ -176,6 +174,9 @@ All resource routes are mounted under `/api` and return JSON:
 | `GET` | `/healthz` | Health check (`200 OK`). |
 | `GET` | `/api/admin/competitions` | Lists available FIFA field-football competitions from the FIFA API annotated with local ingestion status. |
 | `POST` | `/api/admin/competitions/{competitionID}/ingest` | Enqueues an `INGESTION_REQUESTED` command for `cmd/worker` (`202 Accepted`). |
+| `GET` | `/api/admin/seasons/stats` | Lists every season with the source of its statistics (`fifa`, `derived` or empty) and its last recompute run. |
+| `POST` | `/api/admin/seasons/{seasonID}/stats/recompute?force=` | Enqueues a `SEASON_STATS_RECOMPUTE_REQUESTED` command and records the run in `admin_job_run` (`202 Accepted`; `409` when the season already has a run queued or running). |
+| `POST` | `/api/admin/seasons/stats/recompute?force=` | Does the same for every season, skipping the ones with an active run; answers `{queued, skipped}`. |
 | `GET` | `/api/competitions` | Lists competitions with edition, match, and goal counts (excluding shootout kicks). |
 | `GET` | `/api/competitions/{competitionID}/seasons` | Lists editions of a competition (newest first) with champion and host countries. |
 | `GET` | `/api/seasons/{seasonID}/overview` | Edition metadata, stored FIFA competition statistics, total attendance, and ordered stages. |
@@ -228,7 +229,7 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 
 ### Stats Provenance (`source`)
 
-`season_stats` and `season_top_scorer` carry a `source` column (`fifa` | `derived`). FIFA's endpoints send zeros (`/competitionstatistics`) and nulls (`GoalsScoredOnPenalty`) for a running edition such as 2026, so `make season-stats` recomputes them from `match`, `match_goal`, `match_assist`, `match_booking`, `match_player` and `match_substitution` and stores them as `derived`. By default it only fills what FIFA left empty; `FORCE=1` recomputes everything derivable (it reproduces FIFA's Qatar 2022 numbers exactly). The ingestion upserts never let a zero from FIFA overwrite a `derived` row; real FIFA data (`matches_played > 0`) takes it back. Attempts, minutes and goalkeeper saves cannot be derived. Rules and flow: [AGENTS.md](AGENTS.md) and [ingestion-pipeline.md](backend/docs/ingestion-pipeline.md#5-statistics-recompute-cmdseason-stats).
+`season_stats` and `season_top_scorer` carry a `source` column (`fifa` | `derived`). FIFA's endpoints send zeros (`/competitionstatistics`) and nulls (`GoalsScoredOnPenalty`) for a running edition such as 2026, so the admin's Estatísticas tab (Recalcular / Forçar) recomputes them from `match`, `match_goal`, `match_assist`, `match_booking`, `match_player` and `match_substitution` and stores them as `derived`. By default it only fills what FIFA left empty; Forçar (`force=true`) recomputes everything derivable (it reproduces FIFA's Qatar 2022 numbers exactly). The ingestion upserts never let a zero from FIFA overwrite a `derived` row; real FIFA data (`matches_played > 0`) takes it back. Attempts, minutes and goalkeeper saves cannot be derived. Rules and flow: [AGENTS.md](AGENTS.md) and [ingestion-pipeline.md](backend/docs/ingestion-pipeline.md#5-statistics-recompute-admin).
 
 ---
 

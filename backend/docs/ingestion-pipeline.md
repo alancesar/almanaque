@@ -483,19 +483,31 @@ sequenceDiagram
 
 ---
 
-## 5. Statistics Recompute (`cmd/season-stats`)
+## 5. Statistics Recompute (admin)
 
-Outside the stream pipeline: `make season-stats [SEASON=<id>] [FORCE=1]` runs the `RecomputeSeasonStats` use case (SQL in `internal/database/fact_season_aggregate.go`) and recomputes `season_stats` and `season_top_scorer` from the matches already saved. It exists for running editions (2026), where `/competitionstatistics` returns zeros and `/topscorers` returns `GoalsScoredOnPenalty: null`.
+Outside the ingestion chain: the admin's Estatísticas page queues a recompute per edition (or for all of them) and the worker runs the `RecomputeSeasonStats` use case (SQL in `internal/database/fact_season_aggregate.go`), recomputing `season_stats` and `season_top_scorer` from the matches already saved. It exists for running editions (2026), where `/competitionstatistics` returns zeros and `/topscorers` returns `GoalsScoredOnPenalty: null`.
 
-Both tables have a `source` column (`fifa` | `derived`) that tells where each row came from.
+Both tables have a `source` column (`fifa` | `derived`) that tells where each row came from. Every run is recorded in `admin_job_run` (`job_type = 'season_stats'`; `queued` → `running` → `succeeded` | `failed`, with the result JSON or the error), and a partial unique index keeps a single queued/running run per season.
 
 ```mermaid
 sequenceDiagram
-    participant U as make season-stats
+    participant A as admin/
+    participant API as cmd/api
+    participant R as Redis Streams
+    participant W as cmd/worker
     participant UC as RecomputeSeasonStats
     participant DB as PostgreSQL
 
-    U->>UC: seasonID (or all), force
+    A->>API: POST /api/admin/seasons/{id}/stats/recompute?force=
+    API->>DB: INSERT admin_job_run (status = 'queued')
+    alt a run is already queued/running
+        API-->>A: 409 Conflict
+    end
+    API->>R: SEASON_STATS_RECOMPUTE_REQUESTED {run_id, season_id, force}
+    API-->>A: 202 Accepted (run)
+    R->>W: recompute_season_stats_on_requested
+    W->>DB: UPDATE admin_job_run SET status = 'running'
+    W->>UC: seasonID, force
     Note over UC,DB: A single transaction per edition
     UC->>DB: SELECT aggregates from match, match_goal, match_assist,<br/>match_booking, match_player, match_substitution
     UC->>DB: INSERT season_stats (source = 'derived') ON CONFLICT DO UPDATE<br/>WHERE force OR source = 'derived' OR matches_played = 0
@@ -506,7 +518,10 @@ sequenceDiagram
     alt new rows inserted
         UC->>DB: UPDATE rank (RANK() OVER goals DESC, assists DESC, minutes ASC)
     end
+    W->>DB: UPDATE admin_job_run SET status = 'succeeded' | 'failed', result, error
 ```
+
+"Recalcular todas" calls `POST /api/admin/seasons/stats/recompute`, which queues one run per stored season and skips the ones that already have an active run (the answer counts `queued` and `skipped`). A failed handler is retried by the worker on the same run; once its retries are exhausted the event is parked in `failed_event` and the run stays `failed`. A command redelivered for a run that already succeeded is ignored.
 
 ### Who writes what
 
@@ -515,13 +530,13 @@ sequenceDiagram
 | FIFA sends real data, row missing or `fifa` | Writes/updates with `source = 'fifa'`. |
 | FIFA sends zeros, `derived` row | Row preserved. |
 | FIFA sends `matches_played > 0`, `derived` row | FIFA takes the row back (`source = 'fifa'`). |
-| `season-stats` without `FORCE`, `fifa` row with data | Does not touch it (only fills in the `penalty_goals` that FIFA sent as null). |
-| `season-stats` without `FORCE`, row missing, `derived` or with `matches_played = 0` | Writes `derived`. |
-| `season-stats` with `FORCE=1` | Recomputes everything derivable and marks it `derived`. |
+| Recompute without force, `fifa` row with data | Does not touch it (only fills in the `penalty_goals` that FIFA sent as null). |
+| Recompute without force, row missing, `derived` or with `matches_played = 0` | Writes `derived`. |
+| Recompute with force (Forçar) | Recomputes everything derivable and marks it `derived`. |
 
 ### Calculation rules
 
-Validated against the 2022 World Cup: with `FORCE=1`, the result reproduces FIFA's numbers.
+Validated against the 2022 World Cup: with force, the result reproduces FIFA's numbers.
 
 - Played match: `match_status` = `Played`.
 - `regular_score_*` already includes extra time and own goals, and excludes the penalty shootout kicks.
