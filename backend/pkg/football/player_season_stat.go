@@ -14,6 +14,10 @@ const (
 	StatGoalkeeperSaves      = "GoalkeeperSaves"
 	StatGoalkeeperSavesShort = "GKSaves"
 	StatCleanSheets          = "CleanSheets"
+	StatAttempts             = "AttemptAtGoal"
+	StatAttemptsOnTarget     = "AttemptAtGoalOnTarget"
+	StatPasses               = "Passes"
+	StatPassesCompleted      = "PassesCompleted"
 
 	// metersPerKilometer converts FIFA's TotalDistance (meters) to kilometers.
 	metersPerKilometer = 1000
@@ -114,8 +118,8 @@ func ParseStatMetric(key string) (StatMetric, bool) {
 }
 
 // Per90Statistics scales the counting metrics of a player to 90 minutes. It
-// returns nil when minutes is not positive. Goals and assists are included: the
-// caller decides which ones to show.
+// returns nil when minutes is not positive. Goals, assists, shots and passes are
+// included besides the ranked metrics: the caller decides which ones to show.
 func Per90Statistics(stats []Statistic, minutes float64) []Statistic {
 	if minutes <= 0 {
 		return nil
@@ -133,6 +137,10 @@ func Per90Statistics(stats []Statistic, minutes float64) []Statistic {
 
 	counting[StatGoals] = struct{}{}
 	counting[StatAssists] = struct{}{}
+	counting[StatAttempts] = struct{}{}
+	counting[StatAttemptsOnTarget] = struct{}{}
+	counting[StatPasses] = struct{}{}
+	counting[StatPassesCompleted] = struct{}{}
 
 	per90 := make([]Statistic, 0, len(counting))
 
