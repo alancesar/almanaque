@@ -61,9 +61,9 @@ export const useTopSavers = (id: number, enabled = true) =>
   useGet<TopSaverEntry[]>(['top-savers', id], `/seasons/${id}/top-savers`, enabled)
 export const useSeasonAwards = (id: number) => useGet<AwardEntry[]>(['season-awards', id], `/seasons/${id}/awards`, id > 0)
 export const useAwards = () => useGet<AwardEntry[]>(['awards'], '/players/awards')
-export const usePlayerSearch = (query: string) => {
+export const usePlayerSearch = (query: string, enabled = true) => {
   const q = query.trim()
-  return useGet<Player[]>(['player-search', q], `/players/search?q=${encodeURIComponent(q)}`, q.length >= 2)
+  return useGet<Player[]>(['player-search', q], `/players/search?q=${encodeURIComponent(q)}`, enabled && q.length >= 2)
 }
 export const usePlayer = (id: number) => useGet<PlayerProfile>(['player', id], `/players/${id}`, id > 0)
 export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings', id], `/seasons/${id}/standings`)
@@ -97,8 +97,8 @@ export const useTeams = (filter?: { gender?: number; type?: number; ageType?: nu
   )
 }
 export const WORLD_CUP_ID = 17
-export const useTeamSummaries = (competitionId = WORLD_CUP_ID) =>
-  useGet<TeamSummary[]>(['team-summaries', competitionId], `/teams/summaries?competition_id=${competitionId}`)
+export const useTeamSummaries = (competitionId = WORLD_CUP_ID, enabled = true) =>
+  useGet<TeamSummary[]>(['team-summaries', competitionId], `/teams/summaries?competition_id=${competitionId}`, enabled)
 export const useTeamHistory = (teamId: number, competitionId = WORLD_CUP_ID) =>
   useGet<TeamHistory>(
     ['team-history', teamId, competitionId],
