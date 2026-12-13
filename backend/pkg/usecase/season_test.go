@@ -61,19 +61,19 @@ func TestListSeasons_Execute(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	got, err := NewListSeasons(repository).Execute(ctx, competitionID)
+	got, err := NewListSeasons(repository, noHiddenSeasons{}).Execute(ctx, competitionID)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	assertSeasons(t, got, argentinaID, unplayedID, qatarID)
 
-	empty, err := NewListSeasons(repository).Execute(ctx, 300)
+	empty, err := NewListSeasons(repository, noHiddenSeasons{}).Execute(ctx, 300)
 	if err != nil || empty == nil || len(empty) != 0 {
 		t.Errorf("competition without seasons = %+v, %v, want an empty slice", empty, err)
 	}
 
-	if _, err := NewListSeasons(repository).Execute(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := NewListSeasons(repository, noHiddenSeasons{}).Execute(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
 		t.Errorf("unknown competition err = %v, want ErrRecordNotFound", err)
 	}
 }

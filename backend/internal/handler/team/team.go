@@ -48,6 +48,7 @@ type (
 	// Handler serves the team endpoints.
 	Handler struct {
 		responder  *handler.Responder
+		visibility handler.SeasonVisibility
 		teams      Lister
 		team       Getter
 		squad      SquadGetter
@@ -57,9 +58,11 @@ type (
 	}
 )
 
-// NewHandler returns a Handler backed by the given usecases.
+// NewHandler returns a Handler backed by the given usecases. A squad answers
+// 404 when the visibility hides its season.
 func NewHandler(
 	responder *handler.Responder,
+	visibility handler.SeasonVisibility,
 	teams Lister,
 	team Getter,
 	squad SquadGetter,
@@ -69,6 +72,7 @@ func NewHandler(
 ) *Handler {
 	return &Handler{
 		responder:  responder,
+		visibility: visibility,
 		teams:      teams,
 		team:       team,
 		squad:      squad,
@@ -85,7 +89,7 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/summaries", h.Summaries)
 	r.Get("/{teamID}", h.Get)
 	r.Get("/{teamID}/history", h.History)
-	r.Get("/{teamID}/seasons/{seasonID}/squad", h.Squad)
+	r.With(h.responder.RequireVisibleSeason(h.visibility)).Get("/{teamID}/seasons/{seasonID}/squad", h.Squad)
 	r.Get("/{teamID}/head-to-head/{opponentID}", h.HeadToHead)
 
 	return r

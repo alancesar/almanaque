@@ -11,6 +11,7 @@ import (
 
 	"fifa-dataset/internal/bootstrap"
 	eventadapter "fifa-dataset/internal/event"
+	"fifa-dataset/internal/featureflag"
 	"fifa-dataset/internal/fifa"
 	"fifa-dataset/internal/handler"
 	"fifa-dataset/internal/handler/admin"
@@ -34,6 +35,11 @@ const (
 	defaultAPIAddr     = ":8080"
 	defaultLokiPushURL = "http://localhost:3100/loki/api/v1/push"
 	defaultFIFAAPIURL  = "https://api.fifa.com/api/v3"
+	defaultUnleashURL  = "http://localhost:4242/api"
+
+	// defaultUnleashToken is the client token compose.yml seeds in the local
+	// Unleash; any real deployment overrides it.
+	defaultUnleashToken = "default:development.fifa-dataset-local-client-token"
 
 	readHeaderTimeout = 5 * time.Second
 	shutdownTimeout   = 10 * time.Second
@@ -50,6 +56,8 @@ func main() {
 	lokiPushURL := envOrDefault("LOKI_PUSH_URL", defaultLokiPushURL)
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
 	stadiumImagesDir := envOrDefault("STADIUM_IMAGES_DIR", stadiumphoto.DefaultDir)
+	unleashURL := envOrDefault("UNLEASH_URL", defaultUnleashURL)
+	unleashToken := envOrDefault("UNLEASH_API_TOKEN", defaultUnleashToken)
 
 	logger := internallog.New("api", lokiPushURL)
 
@@ -74,6 +82,17 @@ func main() {
 		_ = publisher.Close()
 	}()
 
+	flags, err := featureflag.NewFlags(unleashURL, unleashToken)
+	if err != nil {
+		internallog.Fatal(logger, "create feature flag client", err)
+	}
+
+	defer func() {
+		_ = flags.Close()
+	}()
+
+	visibility := usecase.NewSeasonVisibility(repository, flags)
+
 	fifaClient := fifa.NewClient(fifaAPIURL)
 	eventPublisher := eventadapter.NewPublisher(publisher)
 	responder := handler.NewResponder(logger)
@@ -85,9 +104,9 @@ func main() {
 		).Routes(),
 		Competitions: competition.NewHandler(responder,
 			usecase.NewListCompetitions(repository),
-			usecase.NewListSeasons(repository),
+			usecase.NewListSeasons(repository, visibility),
 		).Routes(),
-		Seasons: season.NewHandler(responder, season.Usecases{
+		Seasons: season.NewHandler(responder, visibility, season.Usecases{
 			Overview:    usecase.NewGetSeasonOverview(repository),
 			TopScorers:  usecase.NewListTopScorers(repository),
 			TopAssists:  usecase.NewListTopAssists(repository),
@@ -102,12 +121,12 @@ func main() {
 			Stadiums:    usecase.NewListStadiums(repository),
 		}).Routes(),
 		Stadiums: stadium.NewHandler(responder, usecase.NewGetStadium(repository), stadiumImagesDir).Routes(),
-		Matches: match.NewHandler(responder,
+		Matches: match.NewHandler(responder, visibility,
 			usecase.NewGetMatch(repository),
 			usecase.NewGetMatchDetails(repository),
 			usecase.NewGetMatchTimeline(repository),
 		).Routes(),
-		Teams: team.NewHandler(responder,
+		Teams: team.NewHandler(responder, visibility,
 			usecase.NewListStoredTeams(repository),
 			usecase.NewGetTeam(repository),
 			usecase.NewGetSquad(repository),

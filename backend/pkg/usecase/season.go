@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"slices"
 
 	"fifa-dataset/pkg/football"
 )
@@ -55,10 +56,16 @@ type (
 		r KnockoutBracketReader
 	}
 
-	// ListSeasons lists a competition's seasons, newest first, each with its
-	// champion and host countries.
+	// HiddenSeasons lists the seasons the public API must not show.
+	HiddenSeasons interface {
+		Hidden(ctx context.Context) (map[uint]struct{}, error)
+	}
+
+	// ListSeasons lists a competition's visible seasons, newest first, each with
+	// its champion and host countries.
 	ListSeasons struct {
-		r SeasonLister
+		r      SeasonLister
+		hidden HiddenSeasons
 	}
 )
 
@@ -85,10 +92,12 @@ func NewGetKnockoutBracket(r KnockoutBracketReader) *GetKnockoutBracket {
 	}
 }
 
-// NewListSeasons wires a ListSeasons from its repository.
-func NewListSeasons(r SeasonLister) *ListSeasons {
+// NewListSeasons wires a ListSeasons from its repository and the rule that
+// hides seasons.
+func NewListSeasons(r SeasonLister, hidden HiddenSeasons) *ListSeasons {
 	return &ListSeasons{
-		r: r,
+		r:      r,
+		hidden: hidden,
 	}
 }
 
@@ -109,10 +118,24 @@ func (uc FetchSeason) Execute(ctx context.Context, seasonID uint) error {
 	return uc.p.PublishSeasonSaved(ctx, season)
 }
 
-// Execute returns the competition's stored seasons, or an error wrapping
-// football.ErrRecordNotFound when the competition is unknown.
+// Execute returns the competition's stored seasons that the public API shows,
+// or an error wrapping football.ErrRecordNotFound when the competition is
+// unknown.
 func (uc ListSeasons) Execute(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error) {
-	return uc.r.ListSeasons(ctx, competitionID)
+	seasons, err := uc.r.ListSeasons(ctx, competitionID)
+	if err != nil {
+		return nil, err
+	}
+
+	hidden, err := uc.hidden.Hidden(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return slices.DeleteFunc(seasons, func(s football.SeasonSummary) bool {
+		_, isHidden := hidden[s.SeasonID]
+		return isHidden
+	}), nil
 }
 
 // Execute returns the overview of the season, or an error wrapping

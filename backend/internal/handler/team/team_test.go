@@ -14,6 +14,10 @@ import (
 )
 
 type (
+	fakeVisibility struct {
+		hidden map[uint]bool
+	}
+
 	fakeLister struct {
 		filter football.TeamFilter
 	}
@@ -50,6 +54,10 @@ func (fakeGetter) Execute(context.Context, uint) (football.Team, error) {
 	return football.Team{}, nil
 }
 
+func (f fakeVisibility) Visible(_ context.Context, seasonID uint) (bool, error) {
+	return !f.hidden[seasonID], nil
+}
+
 func (f *fakeSquad) Execute(_ context.Context, teamID, seasonID uint) (football.Squad, error) {
 	f.teamID, f.seasonID = teamID, seasonID
 	return football.Squad{}, nil
@@ -64,7 +72,7 @@ func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := team.NewHandler(responder, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes()
+	h := team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes()
 
 	tests := []struct {
 		target string
@@ -111,7 +119,7 @@ func TestHandler_List_PassesFilter(t *testing.T) {
 	lister := &fakeLister{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	team.NewHandler(responder, lister, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes().
+	team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, lister, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes().
 		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/?gender=1&type=0&age_type=7", nil))
 
 	if lister.filter.Gender == nil || *lister.filter.Gender != football.Male {
@@ -133,7 +141,7 @@ func TestHandler_Squad_PassesIDs(t *testing.T) {
 	squad := &fakeSquad{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	team.NewHandler(responder, &fakeLister{}, fakeGetter{}, squad, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes().
+	team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, &fakeLister{}, fakeGetter{}, squad, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes().
 		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/1903518/seasons/255711/squad", nil))
 
 	if squad.teamID != 1903518 || squad.seasonID != 255711 {
@@ -147,7 +155,7 @@ func TestHandler_HeadToHead_PassesFilter(t *testing.T) {
 	h2h := &fakeHeadToHead{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	team.NewHandler(responder, &fakeLister{}, fakeGetter{}, &fakeSquad{}, h2h, fakeSummaries{}, fakeHistory{}).Routes().
+	team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, &fakeLister{}, fakeGetter{}, &fakeSquad{}, h2h, fakeSummaries{}, fakeHistory{}).Routes().
 		ServeHTTP(httptest.NewRecorder(), httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/43924/head-to-head/43922?limit=5&competition_id=17", nil))
 
 	if h2h.filter.TeamAID != 43924 || h2h.filter.TeamBID != 43922 {
@@ -160,5 +168,24 @@ func TestHandler_HeadToHead_PassesFilter(t *testing.T) {
 
 	if h2h.filter.RecentLimit == nil || *h2h.filter.RecentLimit != 5 {
 		t.Errorf("limit = %v, want 5", h2h.filter.RecentLimit)
+	}
+}
+
+func TestHandler_Squad_HiddenSeason(t *testing.T) {
+	t.Parallel()
+
+	squad := &fakeSquad{}
+	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	rec := httptest.NewRecorder()
+
+	team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, &fakeLister{}, fakeGetter{}, squad, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes().
+		ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/1903518/seasons/289120/squad", nil))
+
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", rec.Code)
+	}
+
+	if squad.teamID != 0 {
+		t.Errorf("usecase ran for a hidden season (team %d)", squad.teamID)
 	}
 }
