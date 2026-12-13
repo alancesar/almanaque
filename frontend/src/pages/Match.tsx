@@ -5,11 +5,13 @@ import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
 import { MatchHighlights } from '@/components/MatchHighlights'
+import { MatchStatistics } from '@/components/MatchStatistics'
 import { SectionHeading } from '@/components/SectionHeading'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useMatch, useMatchDetails, useMatchStatistics, useOverview, useTeam, useTimeline } from '@/lib/api'
 import { fmtInt, fmtTime, fmtWeekday, isUpcoming, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
 import { usePlayerNames } from '@/lib/players'
+import { teamStatRows } from '@/lib/teamStats'
 import type { MatchDetails, MatchTimeline, PlayerDetails, TeamSheet } from '@/lib/types'
 
 type Names = Map<number, { name: string; short: string; number: number | null; position: number }>
@@ -278,7 +280,10 @@ export default function MatchPage() {
   const away = useTeam(m?.away_team.team_id ?? 0)
   const { names } = usePlayerNames(seasonId, m ? [m.home_team.team_id, m.away_team.team_id] : [])
   const stage = overview.data?.stages.find((s) => s.stage_id === m?.stage_id)
-  const [tab, setTab] = useState<'timeline' | 'lineups' | 'highlights'>('timeline')
+  const [tab, setTab] = useState<'timeline' | 'stats' | 'lineups' | 'highlights'>('timeline')
+
+  const teamRows = statistics.data && m ? teamStatRows(statistics.data, m.home_team.team_id, m.away_team.team_id) : undefined
+  const hasTeamStats = !!teamRows && teamRows.general.length > 0
 
   const hasHighlights = !!statistics.data && (statistics.data.power_ranking.entries.length > 0 || statistics.data.players.length > 0)
   const highlights = hasHighlights && (
@@ -372,6 +377,7 @@ export default function MatchPage() {
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
           <TabsList variant="line" className="h-12 w-full border-b border-nav-border text-nav-muted">
             <TabsTrigger value="timeline" className="text-sm text-nav-muted data-[state=active]:text-white">Linha do tempo</TabsTrigger>
+            {hasTeamStats && <TabsTrigger value="stats" className="text-sm text-nav-muted data-[state=active]:text-white">Estatísticas</TabsTrigger>}
             <TabsTrigger value="lineups" className="text-sm text-nav-muted data-[state=active]:text-white md:hidden">Escalações</TabsTrigger>
             {hasHighlights && <TabsTrigger value="highlights" className="text-sm text-nav-muted data-[state=active]:text-white">Destaques</TabsTrigger>}
           </TabsList>
@@ -379,9 +385,14 @@ export default function MatchPage() {
       </section>
 
       <div className="page-x mt-6 flex flex-col gap-12 md:mt-10 md:flex-row">
-        <div className={`md:w-[776px] ${tab === 'timeline' ? '' : 'hidden'} ${tab === 'lineups' ? 'md:block' : ''} ${tab === 'highlights' ? '' : 'md:block'}`}>
+        <div className={`md:w-[776px] ${tab === 'timeline' ? '' : 'hidden'} ${tab === 'highlights' || tab === 'stats' ? '' : 'md:block'}`}>
           {details.data ? <Timeline d={details.data} tl={timeline.data} names={names} homeId={m.home_team.team_id} codes={{ home: home.data?.country_code, away: away.data?.country_code }} /> : null}
         </div>
+        {hasTeamStats && (
+          <div className={`md:w-[776px] ${tab === 'stats' ? '' : 'hidden'}`}>
+            <MatchStatistics rows={teamRows} homeName={teamName(home.data)} awayName={teamName(away.data)} />
+          </div>
+        )}
         <section className={`md:w-[440px] ${tab === 'lineups' ? '' : 'hidden'} ${tab === 'highlights' ? '' : 'md:block'}`}>
           <div className="hidden md:block"><SectionHeading title="Escalações" /></div>
           <div className="mt-4">

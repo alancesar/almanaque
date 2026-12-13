@@ -302,6 +302,11 @@ A match's stored statistics are served by `GET /api/matches/{id}/statistics` (`f
 player metrics plus the power ranking; empty lists for a match FIFA has no data for, `404` for an unknown match or a
 hidden season). The match page's "Destaques" shows the top of the power ranking (each player's best rank among their
 categories) and a per-team table of the players' metrics; match `TotalDistance` is in meters, shown in km.
+The "Estatísticas" tab of the same page compares the two teams from the `teams` of that response
+(`frontend/src/lib/teamStats.ts`, no route of its own): home and away follow the match, FIFA's team 0 (the contested
+possession) is not a side, a metric neither team has (`XG` in 2022) is left out, and the tab disappears when no row
+is left. Possession is the fdh-api one only: it disagrees with `api.fifa.com` on the 2022 final (46.5 vs 51.9), so the
+screen never mixes the two sources.
 
 The season player statistics are read by two public routes: `GET /api/players/{id}/statistics` (one entry
 per edition, newest first, each with the player's team, minutes and per-90 values; empty list when there is
