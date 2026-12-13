@@ -14,6 +14,10 @@ import (
 )
 
 type (
+	fakeVisibility struct {
+		hidden map[uint]bool
+	}
+
 	fakeGetter struct{}
 
 	fakeDetails struct{}
@@ -26,7 +30,11 @@ func (fakeGetter) Execute(_ context.Context, matchID uint) (football.Match, erro
 		return football.Match{}, football.ErrRecordNotFound
 	}
 
-	return football.Match{}, nil
+	return football.Match{MatchKey: football.MatchKey{SeasonID: matchID % 1000}}, nil
+}
+
+func (f fakeVisibility) Visible(_ context.Context, seasonID uint) (bool, error) {
+	return !f.hidden[seasonID], nil
 }
 
 func (fakeDetails) Execute(context.Context, uint) (football.MatchDetails, error) {
@@ -41,7 +49,7 @@ func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := match.NewHandler(responder, fakeGetter{}, fakeDetails{}, fakeTimeline{}).Routes()
+	h := match.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{777: true}}, fakeGetter{}, fakeDetails{}, fakeTimeline{}).Routes()
 
 	tests := []struct {
 		target string
@@ -51,6 +59,7 @@ func TestHandler_Routes(t *testing.T) {
 		{"/400128145/details", http.StatusOK},
 		{"/400128145/timeline", http.StatusOK},
 		{"/1", http.StatusNotFound},
+		{"/400000777", http.StatusNotFound},
 		{"/abc", http.StatusBadRequest},
 		{"/abc/timeline", http.StatusBadRequest},
 	}

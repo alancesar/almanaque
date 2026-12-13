@@ -17,6 +17,10 @@ import (
 )
 
 type (
+	fakeVisibility struct {
+		hidden map[uint]bool
+	}
+
 	fakeOverview struct {
 		seasonID uint
 		err      error
@@ -50,6 +54,10 @@ type (
 func (f *fakeOverview) Execute(_ context.Context, seasonID uint) (football.SeasonOverview, error) {
 	f.seasonID = seasonID
 	return football.SeasonOverview{Season: football.Season{SeasonID: seasonID}}, f.err
+}
+
+func (f fakeVisibility) Visible(_ context.Context, seasonID uint) (bool, error) {
+	return !f.hidden[seasonID], nil
 }
 
 func (fakeTopScorers) Execute(context.Context, uint) ([]football.TopScorerEntry, error) {
@@ -222,10 +230,41 @@ func TestHandler_TeamsAndStadiums_BadID(t *testing.T) {
 	}
 }
 
+func TestHandler_HiddenSeason(t *testing.T) {
+	t.Parallel()
+
+	const hiddenID = 289120
+
+	h := newServerHiding(&fakeOverview{}, &fakeMatches{}, hiddenID)
+
+	for _, path := range []string{"overview", "top-scorers", "awards", "standings", "bracket", "matches", "teams", "stadiums"} {
+		t.Run(path, func(t *testing.T) {
+			t.Parallel()
+
+			if rec := get(t, h, "/289120/"+path); rec.Code != http.StatusNotFound {
+				t.Errorf("hidden season status = %d, want 404", rec.Code)
+			}
+
+			if rec := get(t, h, "/255711/"+path); rec.Code != http.StatusOK {
+				t.Errorf("visible season status = %d, want 200", rec.Code)
+			}
+		})
+	}
+}
+
 func newServer(overview *fakeOverview, matches *fakeMatches) http.Handler {
+	return newServerHiding(overview, matches)
+}
+
+func newServerHiding(overview *fakeOverview, matches *fakeMatches, hidden ...uint) http.Handler {
+	visibility := fakeVisibility{hidden: map[uint]bool{}}
+	for _, id := range hidden {
+		visibility.hidden[id] = true
+	}
+
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	return season.NewHandler(responder, season.Usecases{
+	return season.NewHandler(responder, visibility, season.Usecases{
 		Overview:    overview,
 		TopScorers:  fakeTopScorers{},
 		TopAssists:  fakeTopAssists{},

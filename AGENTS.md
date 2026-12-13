@@ -23,6 +23,7 @@ Paths in the table are relative to `backend/`.
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
 | `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`): path, download, existence. Filled by `cmd/stadium-images`, served by the stadium handler. |
+| `internal/featureflag`   | Unleash client behind `Flags.Enabled(name)`. Fails closed: a flag it never resolved is off. |
 | `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
@@ -253,6 +254,16 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
   above on existing databases.
 - `FetchMatches` publishes `MATCH_SAVED` only for matches that are neither
   `ToBePlayed` nor `Live`; `FetchStandings` drops lines whose `IdTeam` is not numeric.
+- Visibility: `usecase.SeasonVisibility` (`pkg/usecase/season_visibility.go`) decides
+  what the public API shows. A started season is always shown. Of the upcoming ones
+  only the next of each competition is, and only while the Unleash flag
+  `show-upcoming-seasons` is on (`UNLEASH_URL`, `UNLEASH_API_TOKEN` on `cmd/api`;
+  `make unleash-seed` creates the flag, off, in the local Unleash on `:4242`, whose
+  database comes from `unleash/init.sql` — run it once by hand on an existing
+  Postgres volume). A hidden season is missing from the edition list and answers
+  `404` on `/api/seasons/{id}/*`, on a match of it and on its squads; the admin is
+  not affected. Known leak: player search and profile can still list squad members
+  of a hidden edition.
 - Reads: `?status=ToBePlayed` on `/api/seasons/{id}/matches`; match counts (competition
   list, stadiums) count `Played` only; `SeasonSummary.upcoming` marks a season whose
   `start_date` is in the future.

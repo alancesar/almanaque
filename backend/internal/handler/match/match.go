@@ -30,20 +30,29 @@ type (
 
 	// Handler serves the match endpoints.
 	Handler struct {
-		responder *handler.Responder
-		match     Getter
-		details   DetailsGetter
-		timeline  TimelineGetter
+		responder  *handler.Responder
+		visibility handler.SeasonVisibility
+		match      Getter
+		details    DetailsGetter
+		timeline   TimelineGetter
 	}
 )
 
-// NewHandler returns a Handler backed by the given usecases.
-func NewHandler(responder *handler.Responder, match Getter, details DetailsGetter, timeline TimelineGetter) *Handler {
+// NewHandler returns a Handler backed by the given usecases. A match record
+// answers 404 when the visibility hides its season.
+func NewHandler(
+	responder *handler.Responder,
+	visibility handler.SeasonVisibility,
+	match Getter,
+	details DetailsGetter,
+	timeline TimelineGetter,
+) *Handler {
 	return &Handler{
-		responder: responder,
-		match:     match,
-		details:   details,
-		timeline:  timeline,
+		responder:  responder,
+		visibility: visibility,
+		match:      match,
+		details:    details,
+		timeline:   timeline,
 	}
 }
 
@@ -66,6 +75,10 @@ func (h Handler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	m, err := h.match.Execute(r.Context(), matchID)
+	if err == nil {
+		err = h.responder.CheckVisible(r.Context(), h.visibility, m.SeasonID)
+	}
+
 	h.responder.Respond(w, r, m, err)
 }
 

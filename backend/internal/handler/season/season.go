@@ -93,34 +93,40 @@ type (
 
 	// Handler serves the season endpoints.
 	Handler struct {
-		responder *handler.Responder
-		usecases  Usecases
+		responder  *handler.Responder
+		visibility handler.SeasonVisibility
+		usecases   Usecases
 	}
 )
 
-// NewHandler returns a Handler backed by the given usecases.
-func NewHandler(responder *handler.Responder, usecases Usecases) *Handler {
+// NewHandler returns a Handler backed by the given usecases. Every route
+// answers 404 for a season the visibility hides.
+func NewHandler(responder *handler.Responder, visibility handler.SeasonVisibility, usecases Usecases) *Handler {
 	return &Handler{
-		responder: responder,
-		usecases:  usecases,
+		responder:  responder,
+		visibility: visibility,
+		usecases:   usecases,
 	}
 }
 
 // Routes returns the season routes, to be mounted at /seasons.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
-	r.Get("/{seasonID}/overview", h.Overview)
-	r.Get("/{seasonID}/top-scorers", h.TopScorers)
-	r.Get("/{seasonID}/top-assists", h.TopAssists)
-	r.Get("/{seasonID}/top-attempts", h.TopAttempts)
-	r.Get("/{seasonID}/top-cards", h.TopCards)
-	r.Get("/{seasonID}/top-savers", h.TopSavers)
-	r.Get("/{seasonID}/awards", h.Awards)
-	r.Get("/{seasonID}/standings", h.Standings)
-	r.Get("/{seasonID}/bracket", h.Bracket)
-	r.Get("/{seasonID}/matches", h.Matches)
-	r.Get("/{seasonID}/teams", h.Teams)
-	r.Get("/{seasonID}/stadiums", h.Stadiums)
+	r.Route("/{seasonID}", func(r chi.Router) {
+		r.Use(h.responder.RequireVisibleSeason(h.visibility))
+		r.Get("/overview", h.Overview)
+		r.Get("/top-scorers", h.TopScorers)
+		r.Get("/top-assists", h.TopAssists)
+		r.Get("/top-attempts", h.TopAttempts)
+		r.Get("/top-cards", h.TopCards)
+		r.Get("/top-savers", h.TopSavers)
+		r.Get("/awards", h.Awards)
+		r.Get("/standings", h.Standings)
+		r.Get("/bracket", h.Bracket)
+		r.Get("/matches", h.Matches)
+		r.Get("/teams", h.Teams)
+		r.Get("/stadiums", h.Stadiums)
+	})
 
 	return r
 }

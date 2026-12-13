@@ -151,6 +151,23 @@ func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]footba
 	return seasons, nil
 }
 
+// ListUpcomingSeasons returns the stored seasons that have not started, by
+// competition and start date.
+func (p Postgres) ListUpcomingSeasons(ctx context.Context) ([]football.Season, error) {
+	var rows []entity.Season
+	if err := p.db.SelectContext(ctx, &rows,
+		`SELECT * FROM season WHERE start_date > now() ORDER BY competition_id, start_date, season_id`); err != nil {
+		return nil, err
+	}
+
+	seasons := make([]football.Season, len(rows))
+	for i, row := range rows {
+		seasons[i] = row.ToDomain()
+	}
+
+	return seasons, nil
+}
+
 // GetSeasonOverview returns a season's stored FIFA statistics, the attendance
 // its matches add up to and its stages in playing order, or an error wrapping
 // football.ErrRecordNotFound when the season is unknown.
