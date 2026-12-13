@@ -1,6 +1,6 @@
 {
-  "title": "fifa-dataset \u00b7 pipeline overview",
-  "uid": "fifa-dataset",
+  "title": "almanaque \u00b7 pipeline overview",
+  "uid": "almanaque",
   "timezone": "browser",
   "schemaVersion": 39,
   "version": 1,
@@ -30,7 +30,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "fifa_dataset_stream_pending{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
+          "expr": "fifa_dataset_stream_pending{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCHES_FETCHED|MATCH_SAVED|SEASON_STATS_RECOMPUTE_REQUESTED\"}",
           "legendFormat": "{{stream}} pending"
         },
         {
@@ -38,7 +38,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "fifa_dataset_stream_lag{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
+          "expr": "fifa_dataset_stream_lag{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCHES_FETCHED|MATCH_SAVED|SEASON_STATS_RECOMPUTE_REQUESTED\"}",
           "legendFormat": "{{stream}} lag"
         }
       ],
@@ -64,7 +64,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "fifa_dataset_stream_length{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCH_SAVED\"}",
+          "expr": "fifa_dataset_stream_length{stream=~\"INGESTION_REQUESTED|SEASON_SAVED|STAGES_FETCHED|GROUPS_FETCHED|STADIUMS_FETCHED|SQUADS_FETCHED|MATCHES_FETCHED|MATCH_SAVED|SEASON_STATS_RECOMPUTE_REQUESTED\"}",
           "legendFormat": "{{stream}}"
         }
       ],
@@ -166,7 +166,7 @@
             "type": "loki",
             "uid": "loki"
           },
-          "expr": "{job=~\"consumer|fifa-dataset\"}"
+          "expr": "{service_name=~\"consumer|api\"}"
         }
       ]
     }

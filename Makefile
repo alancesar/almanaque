@@ -9,6 +9,9 @@ BACKEND_DIR  := backend
 FRONTEND_DIR := frontend
 ADMIN_DIR    := admin
 
+-include .env
+export OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_HEADERS OTEL_USER OTEL_PASSWORD
+
 DB_USER ?= fifa
 DB_NAME ?= fifa
 
@@ -36,9 +39,6 @@ help: ## Exibe esta ajuda com os comandos e URLs do projeto
 	@printf "  %-18s %s\n" "API:"        "http://localhost:8080  (/healthz, /api/*)"
 	@printf "  %-18s %s\n" "Worker:"     "http://localhost:2112/metrics"
 	@printf "  %-18s %s\n" "Unleash:"    "http://localhost:4242  (admin / unleash4all)"
-	@printf "  %-18s %s\n" "Grafana:"    "http://localhost:3000  (admin / admin)"
-	@printf "  %-18s %s\n" "Prometheus:" "http://localhost:9090"
-	@printf "  %-18s %s\n" "Loki:"       "http://localhost:3100"
 	@printf "\n"
 
 ##@ Stack Completa
@@ -49,9 +49,7 @@ up: docker-up $(FRONTEND_DIR)/node_modules $(ADMIN_DIR)/node_modules ## Sobe Doc
 	@printf "    Admin:      http://localhost:5174\n"
 	@printf "    API:        http://localhost:8080\n"
 	@printf "    Worker:     http://localhost:2112/metrics\n"
-	@printf "    Unleash:    http://localhost:4242  (admin / unleash4all)\n"
-	@printf "    Grafana:    http://localhost:3000  (admin / admin)\n"
-	@printf "    Prometheus: http://localhost:9090\n\n"
+	@printf "    Unleash:    http://localhost:4242  (admin / unleash4all)\n\n"
 	@pids=""; \
 	kill_tree() { \
 		local pid=$$1; \
@@ -87,7 +85,7 @@ reset: docker-reset ## Para containers e apaga volumes (recria banco e migration
 
 ##@ Docker e Infraestrutura
 
-docker-up: ## Sobe os containers (Postgres, Redis, Unleash, Prometheus, Grafana, Loki) e aguarda ficarem prontos
+docker-up: ## Sobe os containers (Postgres, Redis, Unleash) e aguarda ficarem prontos
 	@echo "==> Subindo containers Docker..."
 	$(COMPOSE) up -d
 	@$(MAKE) --no-print-directory db-wait unleash-seed
@@ -95,7 +93,7 @@ docker-up: ## Sobe os containers (Postgres, Redis, Unleash, Prometheus, Grafana,
 docker-down: ## Para e remove os containers Docker
 	$(COMPOSE) down
 
-docker-reset: ## Remove containers e volumes Docker (apaga dados do Postgres e Loki)
+docker-reset: ## Remove containers e volumes Docker (apaga dados do Postgres)
 	$(COMPOSE) down -v
 
 docker-ps: ## Mostra o status dos containers Docker

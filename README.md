@@ -2,13 +2,13 @@
 
 End-to-end ingestion pipeline, relational dataset, HTTP API, web explorer, and observability stack for **FIFA World Cup** history (all 23 editions, **1930–2026**).
 
-Built in **Go 1.26** (`sqlx`, Watermill + Redis Streams, `chi`) and **React 19** (Vite, Tailwind CSS v4, shadcn/ui, TanStack Query — UI in PT-BR), backed by **PostgreSQL 17**, **Redis 7.4**, **Prometheus**, **Grafana**, and **Loki**.
+Built in **Go 1.26** (`sqlx`, Watermill + Redis Streams, `chi`) and **React 19** (Vite, Tailwind CSS v4, shadcn/ui, TanStack Query — UI in PT-BR), backed by **PostgreSQL 17**, **Redis 7.4**, and an OpenTelemetry-based observability stack (**Collector**, **Prometheus**, **Loki**, **Grafana**).
 
 ---
 
 ## Architecture
 
-The project is split into an asynchronous ingestion pipeline, a read-only HTTP API, a web frontend, and a local observability stack:
+The project is split into an asynchronous ingestion pipeline, a read-only HTTP API, a web frontend, and an opt-in, remote observability stack:
 
 ```mermaid
 flowchart LR
@@ -24,10 +24,11 @@ flowchart LR
     DB --> API["HTTP API\n(backend/cmd/api :8080)"]
     API -- "/api/* proxy" --> FE["Web Explorer\n(frontend/ Vite :5173)"]
 
-    CONS -- ":2112/metrics" --> PROM["Prometheus (:9090)"]
-    CONS -- "slog" --> LOKI["Loki (:3100)"]
-    API -- "slog" --> LOKI
-    PROM --> GRAF["Grafana (:3000)"]
+    CONS -- "OTLP metrics + logs\n(opt-in)" --> OTEL["OTel Collector\n(otel.alancesar.org)"]
+    API -- "OTLP logs\n(opt-in)" --> OTEL
+    OTEL --> PROM["Prometheus"]
+    OTEL --> LOKI["Loki"]
+    PROM --> GRAF["Grafana"]
     LOKI --> GRAF
 ```
 
@@ -71,8 +72,8 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 | [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`) and the ingestion pipeline architecture (`ingestion-pipeline.md`: flows, Redis cache, per-handler diagrams). |
 | [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
 | [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions, trigger ingestion, and recompute each edition's statistics (with the history of the runs). |
-| [observability](observability) | Prometheus scrape config, Loki config, and pre-provisioned Grafana datasources and dashboards. |
-| [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis, Prometheus, Grafana, Loki). |
+| [observability](observability) | Server-side stack (`observability/compose.yml`: OTel Collector, Prometheus, Loki, Grafana behind Traefik) with pre-provisioned Grafana datasources and dashboards. |
+| [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis, Unleash). |
 | [Makefile](Makefile) | Task runner to start the full stack (`make up`), manage Docker/DB, and run tests, linters, and builds across `backend/`, `frontend/`, and `admin/`. |
 | [AGENTS.md](AGENTS.md) | Architecture conventions, lint standards, and contributor guidelines. |
 | [TODO.md](TODO.md) | Open backend/data engineering follow-ups and historical data findings. |
@@ -119,9 +120,6 @@ Services started by [compose.yml](compose.yml):
 |---------|------|-------|
 | PostgreSQL 17 | `5432` | User `fifa`, password `fifa`, database `fifa` |
 | Redis 7.4 | `6379` | Redis Streams broker for Watermill |
-| Prometheus | `9090` | Scrapes worker metrics from `host.docker.internal:2112` |
-| Grafana | `3000` | Login `admin` / `admin`; datasources and 7 dashboards pre-provisioned |
-| Loki | `3100` | Receives structured `slog` logs from worker and API |
 
 ### 2. Ingest Data
 
@@ -235,11 +233,14 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 
 ## Observability
 
-- **Prometheus** (`http://localhost:9090`) scrapes `cmd/worker` on `:2112/metrics`, collecting Watermill router metrics, custom Redis stream/consumer-group lag metrics (`internal/metrics/stream_collector.go`), and parked-event counts (`internal/metrics/parked_events.go`).
-- **Loki** (`http://localhost:3100`) ingests JSON logs pushed by `internal/log` from `worker` and `api`.
-- **Grafana** (`http://localhost:3000`, `admin` / `admin`) auto-provisions Prometheus and Loki datasources alongside 7 dashboards in [observability/grafana/provisioning/dashboards/json/](observability/grafana/provisioning/dashboards/json/):
-  - `fifa-dataset.json` (pipeline overview)
-  - 6 per-stream queue dashboards (`SEASON_SAVED`, `STAGES_FETCHED`, `GROUPS_FETCHED`, `STADIUMS_FETCHED`, `SQUADS_FETCHED`, `MATCH_SAVED`)
+Telemetry is **opt-in** and runs on a server, not locally. The apps export logs (`slog`) and metrics (the worker's Prometheus registry, bridged) over **OTLP/HTTP** with basic auth to the OpenTelemetry Collector (`https://otel.alancesar.org`), which routes metrics to **Prometheus** (`prometheus.alancesar.org`) and logs to **Loki** (`loki.alancesar.org`); **Grafana** (`grafana.alancesar.org`) reads from both. Without credentials nothing is exported and the apps only log to stdout.
+
+- Enable it by setting `OTEL_EXPORTER_OTLP_ENDPOINT` plus `OTEL_USER`/`OTEL_PASSWORD` (or `OTEL_EXPORTER_OTLP_HEADERS`); see [.env.example](.env.example). Code: `backend/internal/telemetry`.
+- The server stack lives in [observability/compose.yml](observability/compose.yml) (secrets in `observability/.env`, see its `.env.example`); it expects the external Docker network `proxy_network` and Traefik.
+- Metrics come from `cmd/worker`: Watermill router metrics, Redis stream/consumer-group lag (`internal/metrics/stream_collector.go`) and parked-event counts (`internal/metrics/parked_events.go`). `:2112/metrics` is still exposed for local debugging.
+- Grafana auto-provisions the Prometheus and Loki datasources alongside 10 dashboards in [observability/grafana/provisioning/dashboards/json/](observability/grafana/provisioning/dashboards/json/):
+  - `almanaque.json` (pipeline overview)
+  - 9 per-stream queue dashboards, one for each stream (`INGESTION_REQUESTED`, `SEASON_SAVED`, `STAGES_FETCHED`, `GROUPS_FETCHED`, `STADIUMS_FETCHED`, `SQUADS_FETCHED`, `MATCHES_FETCHED`, `MATCH_SAVED`, `SEASON_STATS_RECOMPUTE_REQUESTED`)
 
 ---
 

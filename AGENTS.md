@@ -9,7 +9,7 @@ The repo has two apps: `backend/` (everything Go: module `fifa-dataset`, the
 paths in the table below, and `docs/`, `migrations/`, `.golangci.yml`) and
 `frontend/` (React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR). Run Go
 commands from `backend/`; the API is served under `/api` (`/healthz` stays at
-the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml`, `observability/`, and `Makefile` stay at the root. Use
+the root) and the Vite dev server proxies `/api` to `:8080`. `compose.yml`, `observability/`, and `Makefile` stay at the root. `observability/` is the server-side stack (its own `compose.yml`: OTel Collector, Prometheus, Loki, Grafana, deployed behind Traefik, not run locally); the apps export OTLP to it only when `OTEL_EXPORTER_OTLP_ENDPOINT` and credentials are set (`.env.example`, `backend/internal/telemetry`). Use
 `Makefile` (`make help`) to orchestrate the full local stack (`make up` starts
 Docker, waits for Postgres/Redis, and runs `api`, `worker`, `frontend`, and
 `admin`; `make down` / `make reset` manage containers/volumes; `make test`,

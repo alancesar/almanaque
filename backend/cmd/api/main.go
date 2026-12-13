@@ -24,6 +24,7 @@ import (
 	internallog "fifa-dataset/internal/log"
 	"fifa-dataset/internal/router"
 	"fifa-dataset/internal/stadiumphoto"
+	"fifa-dataset/internal/telemetry"
 	"fifa-dataset/pkg/usecase"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
@@ -33,7 +34,6 @@ const (
 	defaultPostgresDSN = "host=localhost user=fifa password=fifa dbname=fifa port=5432 sslmode=disable"
 	defaultRedisAddr   = "localhost:6379"
 	defaultAPIAddr     = ":8080"
-	defaultLokiPushURL = "http://localhost:3100/loki/api/v1/push"
 	defaultFIFAAPIURL  = "https://api.fifa.com/api/v3"
 	defaultUnleashURL  = "http://localhost:4242/api"
 
@@ -53,13 +53,20 @@ func main() {
 	postgresDSN := envOrDefault("POSTGRES_DSN", defaultPostgresDSN)
 	redisAddr := envOrDefault("REDIS_ADDR", defaultRedisAddr)
 	apiAddr := envOrDefault("API_ADDR", defaultAPIAddr)
-	lokiPushURL := envOrDefault("LOKI_PUSH_URL", defaultLokiPushURL)
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
 	stadiumImagesDir := envOrDefault("STADIUM_IMAGES_DIR", stadiumphoto.DefaultDir)
 	unleashURL := envOrDefault("UNLEASH_URL", defaultUnleashURL)
 	unleashToken := envOrDefault("UNLEASH_API_TOKEN", defaultUnleashToken)
 
-	logger := internallog.New("api", lokiPushURL)
+	telem, telemErr := telemetry.Setup(context.Background(), "api")
+	defer telem.Shutdown()
+
+	logger := internallog.New("api", telem.LogHandler())
+	internallog.OnFatal(telem.Shutdown)
+
+	if telemErr != nil {
+		logger.Warn("telemetry disabled", "error", telemErr)
+	}
 
 	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
 	if err != nil {

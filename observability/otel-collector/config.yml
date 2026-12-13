@@ -1,0 +1,38 @@
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+  batch: {}
+
+exporters:
+  # Metrics land in Prometheus through its remote-write receiver. The resource
+  # attributes (service.name -> job, service.instance.id -> instance) become
+  # labels, so dashboards can filter by job="consumer" / "api".
+  prometheusremotewrite:
+    endpoint: http://prometheus:9090/api/v1/write
+  # Logs land in Loki through its native OTLP endpoint (service.name becomes
+  # the service_name stream label).
+  otlphttp/loki:
+    endpoint: http://loki:3100/otlp
+
+extensions:
+  health_check:
+    endpoint: 0.0.0.0:13133
+
+service:
+  extensions: [health_check]
+  pipelines:
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [prometheusremotewrite]
+    logs:
+      receivers: [otlp]
+      processors: [memory_limiter, batch]
+      exporters: [otlphttp/loki]
