@@ -74,7 +74,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 | [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
 | [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions, trigger ingestion, and recompute each edition's statistics (with the history of the runs). |
 | [observability](observability) | Server-side stack (`observability/compose.yml`: OTel Collector, Prometheus, Loki, Grafana behind Traefik) with pre-provisioned Grafana datasources and dashboards. |
-| [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis, Unleash). |
+| [compose.yml](compose.yml) | Local Docker Compose stack (Postgres, Redis). |
 | [Makefile](Makefile) | Task runner to start the full stack (`make up`), manage Docker/DB, and run tests, linters, and builds across `backend/`, `frontend/`, and `admin/`. |
 | [AGENTS.md](AGENTS.md) | Architecture conventions, lint standards, and contributor guidelines. |
 | [TODO.md](TODO.md) | Open backend/data engineering follow-ups and historical data findings. |
