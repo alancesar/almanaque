@@ -20,7 +20,11 @@ type (
 	// Routes are the resource handlers the API serves, each mounted at its
 	// own path.
 	Routes struct {
+		// Admin holds the admin endpoints, served behind AdminGuard; AdminAuth
+		// holds the login routes, the only ones under /api/admin it leaves open.
 		Admin        http.Handler
+		AdminAuth    http.Handler
+		AdminGuard   func(http.Handler) http.Handler
 		Competitions http.Handler
 		Seasons      http.Handler
 		Stadiums     http.Handler
@@ -47,7 +51,13 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 		w.WriteHeader(http.StatusOK)
 	})
 	r.Route("/api", func(api chi.Router) {
-		api.Mount("/admin", routes.Admin)
+		api.Route("/admin", func(admin chi.Router) {
+			admin.Mount("/auth", routes.AdminAuth)
+			admin.Group(func(guarded chi.Router) {
+				guarded.Use(routes.AdminGuard)
+				guarded.Mount("/", routes.Admin)
+			})
+		})
 		api.Mount("/competitions", routes.Competitions)
 		api.Mount("/seasons", routes.Seasons)
 		api.Mount("/stadiums", routes.Stadiums)

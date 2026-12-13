@@ -11,6 +11,11 @@ ADMIN_DIR    := admin
 
 -include .env
 export OTEL_EXPORTER_OTLP_ENDPOINT OTEL_EXPORTER_OTLP_HEADERS OTEL_USER OTEL_PASSWORD
+export OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET OIDC_REDIRECT_URL OIDC_ADMIN_GROUP SESSION_SECRET
+
+# Local runs skip the admin login (there is no Pocket ID on a laptop). Set
+# ADMIN_AUTH_DISABLED=false in .env, with the OIDC_* variables, to test the real login.
+ADMIN_AUTH_DISABLED ?= true
 
 DB_USER ?= fifa
 DB_NAME ?= fifa
@@ -157,7 +162,7 @@ backend: docker-up ## Sobe Docker e inicia API (:8080) e Worker (:2112) juntos
 	wait 2>/dev/null || true
 
 api: ## Inicia apenas a HTTP API Go (:8080)
-	cd $(BACKEND_DIR) && $(GO) run ./cmd/api
+	cd $(BACKEND_DIR) && ADMIN_AUTH_DISABLED=$(ADMIN_AUTH_DISABLED) $(GO) run ./cmd/api
 
 worker: ## Inicia apenas o worker de ingestao Go (:2112/metrics)
 	cd $(BACKEND_DIR) && $(GO) run ./cmd/worker
