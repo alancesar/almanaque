@@ -190,7 +190,8 @@ func (p Postgres) ListSeasonIDs(ctx context.Context) ([]uint, error) {
 // that is missing or has no matches played, top scorer rows that are missing or
 // have no matches played, and the penalty goals of rows FIFA sent as zero.
 // Derived rows are always refreshed. avg_total_attempts, minutes_played,
-// attempts and attempts_on_target cannot be derived and are never touched.
+// attempts and attempts_on_target cannot be derived and are never touched. It
+// also fills a missing champion (see deriveSeasonChampion).
 func (p Postgres) RecomputeSeasonStats(ctx context.Context, seasonID uint, force bool) (football.SeasonRecompute, error) {
 	result := football.SeasonRecompute{SeasonID: seasonID}
 
@@ -257,6 +258,13 @@ func (p Postgres) RecomputeSeasonStats(ctx context.Context, seasonID uint, force
 		}
 
 		result.ScorersWritten = written
+
+		champion, err := deriveSeasonChampion(ctx, tx, seasonID)
+		if err != nil {
+			return err
+		}
+
+		result.ChampionWritten = champion
 
 		return nil
 	})
@@ -660,4 +668,34 @@ func sameGroup(group football.Group, row entity.Standing) bool {
 	}
 
 	return group.GroupID == groupID
+}
+
+// deriveSeasonChampion names the champion of an edition FIFA names none for
+// and that has no "Final" stage: when its last stage is a league (the 1950
+// World Cup's final round) and every match of it is played, the team first in
+// that stage's table is the champion. A champion FIFA sent is never replaced.
+func deriveSeasonChampion(ctx context.Context, tx *sqlx.Tx, seasonID uint) (bool, error) {
+	res, err := tx.ExecContext(ctx, `
+		WITH last_stage AS (
+			SELECT stage_id FROM stage WHERE season_id = $1 ORDER BY "order" DESC LIMIT 1
+		)
+		UPDATE season SET champion_team_id = (
+			SELECT st.team_id FROM standing st
+			WHERE st.stage_id = (SELECT stage_id FROM last_stage) AND st.position = 1
+		), updated_at = now()
+		WHERE season_id = $1
+			AND champion_team_id IS NULL
+			AND NOT EXISTS (SELECT 1 FROM stage WHERE season_id = $1 AND name = 'Final')
+			AND EXISTS (SELECT 1 FROM stage WHERE stage_id = (SELECT stage_id FROM last_stage) AND type = 'League')
+			AND NOT EXISTS (
+				SELECT 1 FROM match WHERE stage_id = (SELECT stage_id FROM last_stage) AND match_status <> 'Played')
+			AND EXISTS (
+				SELECT 1 FROM standing WHERE stage_id = (SELECT stage_id FROM last_stage) AND position = 1)`, seasonID)
+	if err != nil {
+		return false, err
+	}
+
+	rows, err := res.RowsAffected()
+
+	return rows > 0, err
 }

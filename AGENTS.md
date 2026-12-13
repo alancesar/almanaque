@@ -206,7 +206,12 @@ count `Yellow` + `DoubleYellow`, red only `Red`; average attendance ignores
 matches without attendance; top scorer goals exclude own goals and
 `PenaltyShootout`; appearances are starters plus substitutes who came on (from
 `match_substitution`, since 2026 lineups have no `field_status`); rank orders
-by goals, assists, fewer minutes.
+by goals, assists, fewer minutes. The same command fills `season.champion_team_id`
+when FIFA names none (Brazil 1950: no `Final` stage, the title came from a final
+league round): if the last stage is `League` and fully played, the first of its
+`standing` table is the champion; a FIFA champion is never replaced. The
+frontend's `finalOf` (`lib/format.ts`) then shows the champion's last match of
+that round as the "final" (chip "Decisão").
 
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable

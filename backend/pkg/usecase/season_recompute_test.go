@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"database/sql"
 	"testing"
 
 	"fifa-dataset/internal/database"
@@ -255,6 +256,98 @@ func TestRecomputeSeasonStats_UnknownSeason(t *testing.T) {
 	if _, err := uc.Execute(context.Background(), 999, false); err == nil {
 		t.Fatal("want an error for an unknown season")
 	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestRecomputeSeasonStats_DerivesChampionOfFinalLeagueStage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	ctx := context.Background()
+	db := newBackfillDB(t)
+	repository := database.NewPostgres(db)
+	seedFinalLeagueSeason(t, db)
+
+	uc := NewRecomputeSeasonStats(repository)
+
+	results, err := uc.Execute(ctx, recomputeSeasonID, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !results[0].ChampionWritten || loadChampion(t, db) != int64(recomputeAwayID) {
+		t.Fatalf("champion = %d (written %v), want the table leader %d", loadChampion(t, db), results[0].ChampionWritten, recomputeAwayID)
+	}
+
+	// A champion FIFA names is never replaced.
+	mustExec(t, db, `UPDATE season SET champion_team_id = $1 WHERE season_id = $2`, recomputeHomeID, recomputeSeasonID)
+
+	if _, err := uc.Execute(ctx, recomputeSeasonID, true); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := loadChampion(t, db); got != int64(recomputeHomeID) {
+		t.Errorf("champion = %d, want FIFA's %d kept", got, recomputeHomeID)
+	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestRecomputeSeasonStats_NoChampionWithoutFinalLeagueStage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	ctx := context.Background()
+	db := newBackfillDB(t)
+	seedFinalLeagueSeason(t, db)
+	mustExec(t, db, `UPDATE stage SET type = 'GroupStage'`)
+
+	if _, err := NewRecomputeSeasonStats(database.NewPostgres(db)).Execute(ctx, recomputeSeasonID, false); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := loadChampion(t, db); got != 0 {
+		t.Errorf("champion = %d, want none for a group stage", got)
+	}
+}
+
+func loadChampion(t *testing.T, db *sqlx.DB) int64 {
+	t.Helper()
+
+	var champion sql.NullInt64
+	if err := db.Get(&champion, `SELECT champion_team_id FROM season WHERE season_id = $1`, recomputeSeasonID); err != nil {
+		t.Fatal(err)
+	}
+
+	return champion.Int64
+}
+
+// seedFinalLeagueSeason stores a season whose last stage is a league with one
+// played match, the away team leading its table.
+func seedFinalLeagueSeason(t *testing.T, db *sqlx.DB) {
+	t.Helper()
+
+	mustExec(t, db, `INSERT INTO country (country_code, name) VALUES ('BRA', 'Brazil')`)
+	mustExec(t, db, `INSERT INTO confederation (confederation_code, name, country_code) VALUES ('CONMEBOL', 'CONMEBOL', 'BRA')`)
+	mustExec(t, db, `INSERT INTO stadium (stadium_id, name) VALUES (0, 'Test Stadium')`)
+	mustExec(t, db, `INSERT INTO competition (competition_id, name) VALUES (17, 'FIFA World Cup')`)
+	mustExec(t, db, `INSERT INTO season (season_id, competition_id, name) VALUES ($1, 17, 'Brazil 1950')`, recomputeSeasonID)
+	mustExec(t, db, `INSERT INTO stage (stage_id, season_id, competition_id, name, type, "order")
+		VALUES (285073, $1, 17, 'Final Round', 'League', 2)`, recomputeSeasonID)
+
+	for _, id := range []uint{recomputeHomeID, recomputeAwayID} {
+		mustExec(t, db, `INSERT INTO team (team_id, country_code, confederation_code, name) VALUES ($1, 'BRA', 'CONMEBOL', 'Team')`, id)
+	}
+
+	mustExec(t, db, `INSERT INTO match (match_id, competition_id, season_id, stage_id, date, local_date, home_team_id,
+		away_team_id, regular_score_home, regular_score_away, stadium_id, match_status)
+		VALUES (1, 17, $1, 285073, '1950-07-16T16:00:00Z', '1950-07-16T16:00:00Z', $2, $3, 1, 2, 0, 'Played')`,
+		recomputeSeasonID, recomputeHomeID, recomputeAwayID)
+
+	standing := `INSERT INTO standing (season_id, competition_id, stage_id, team_id, position) VALUES ($1, 17, 285073, $2, $3)`
+	mustExec(t, db, standing, recomputeSeasonID, recomputeHomeID, 2)
+	mustExec(t, db, standing, recomputeSeasonID, recomputeAwayID, 1)
 }
 
 // seedRecomputeSeason stores a season with three matches: 1 (2-1 after extra
