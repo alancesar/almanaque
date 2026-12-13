@@ -36,7 +36,7 @@ type (
 
 	// Logger reports pipeline progress.
 	Logger interface {
-		Info(msg string, fields map[string]any)
+		Info(ctx context.Context, msg string, fields map[string]any)
 	}
 
 	// Backfill is the pipeline's entry point: it loads the system data, the competition
@@ -78,12 +78,12 @@ func (uc Backfill) WithSteps(steps IngestionStepSeeder) *Backfill {
 // Everything after that (stages, groups, stadiums, squads, matches, details)
 // runs in cmd/consumer, driven by the event chain.
 func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
-	uc.logger.Info("fetching system data", nil)
+	uc.logger.Info(ctx, "fetching system data", nil)
 	if err := uc.system.Execute(ctx); err != nil {
 		return err
 	}
 
-	uc.logger.Info("fetching competition data", nil)
+	uc.logger.Info(ctx, "fetching competition data", nil)
 	if err := uc.competitions.Execute(ctx, competitionID); err != nil {
 		return err
 	}
@@ -98,7 +98,7 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 	}
 
 	for _, stat := range stats.SeasonStats {
-		uc.logger.Info("fetching season data", map[string]any{"season": stat.Name})
+		uc.logger.Info(ctx, "fetching season data", map[string]any{"season": stat.Name})
 		if err := uc.seasons.Execute(ctx, stat.SeasonID); err != nil {
 			return err
 		}

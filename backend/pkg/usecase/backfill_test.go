@@ -50,7 +50,7 @@ type (
 	fakeChainEventPublisher struct{}
 )
 
-func (fakeLogger) Info(string, map[string]any) {}
+func (fakeLogger) Info(context.Context, string, map[string]any) {}
 
 func (f *fakeSeasonEventPublisher) PublishSeasonSaved(_ context.Context, season football.Season) error {
 	f.published = append(f.published, season)
