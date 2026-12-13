@@ -1,0 +1,322 @@
+# FIFA APIs — map of the data sources
+
+This document gathers the APIs FIFA exposes publicly, what each one returns and
+what was checked live. Verified on **2026-12-13**, against the 2026 World Cup
+final (`IdMatch` `400021543`, `IdIFES` `151710`, season `285023`) and the 2022
+final (`400128145`, season `255711`).
+
+Two separate sources coexist:
+
+| Host | Role | Documentation |
+|---|---|---|
+| `api.fifa.com/api/v3` | Main API. The one the project consumes (`internal/fifa`). | `swagger_v1.json` (in this folder) |
+| `fdh-api.fifa.com/v1` | Advanced statistics (possession, xG, distances...). Used by FIFA's website. | **None.** Found by reading the site's bundle. |
+
+Nothing here requires authentication.
+
+---
+
+## 1. `api.fifa.com/api/v3`
+
+Documented in the official swagger (`https://api.fifa.com/ApiFdcpSwagger/docs/v1`,
+copied to `swagger_v1.json`). The project's rules for using it are in
+`AGENTS.md` ("Adding an Endpoint"): the swagger diverges from reality, nullable
+fields especially, so every new route is checked live.
+
+Routes FIFA's website calls and the project does not use yet (all of them are in
+the swagger): `/teamsqualified/season/{idSeason}`, `/groupstanding/third/{idSeason}`,
+`/watch/season/{idSeason}` and `/watch/match/{idSeason}/{idMatch}`.
+`/picture/flags-{format}-{size}/{ABBR}` (flags) is **not** in the swagger; it
+shows up in the `teamFlag` field of the `powerranking` responses (with the
+`{format}` and `{size}` parameters left unfilled), but it was not tested.
+
+### The swagger's match statistics routes: empty for the 2026 final
+
+| Route | Result |
+|---|---|
+| `/teamstatistics/match/{idMatch}/team/{idTeam}` | `200` with a `null` body |
+| `/playerstatistics/match/{idMatch}/team/{idTeam}/players` | `200` with `Results: []` |
+
+The statistics the match page shows do **not** come from here, but from the
+`fdh-api` (section 2).
+
+### Ball possession exists here too
+
+`BallPossession` appears in `/calendar/matches` and in `/live/football/{idMatch}`
+with `Intervals`, `LastX`, `OverallHome` and `OverallAway`, as a **percentage**
+(0–100). The project does not store this field.
+
+| Match | `calendar/matches` | `live/football` | `fdh-api` (fraction) |
+|---|---|---|---|
+| 2022 final (`400128145`, `IdIFES` `128083`) | 51.88 / 48.12 | 51.88 / 48.12 | 0.465 (ARG), 0.406 (FRA), 0.129 (key `-1`) |
+| 2026 final (`400021543`, `IdIFES` `151710`) | `null` | `null` | 0.602 (ESP), 0.325 (ARG) |
+
+The two `api.fifa.com` endpoints agree. The `fdh-api` does not match them on the
+2022 final, and it carries a third team entry with ID `-1` (probably the
+contested possession, not confirmed). Possession is not comparable across the
+two sources until that difference is understood.
+
+> Careful when querying: `calendar/matches?idSeason=...&idMatch=...` **ignores**
+> the `idMatch` filter and returns the first match of the season. To find a
+> match, list the season (`count=500`) and filter by `IdMatch` on the client.
+
+---
+
+## 2. `fdh-api.fifa.com/v1`
+
+### How it was found
+
+The page `https://www.fifa.com/en/match-centre/match/17/285023/289292/400021543`
+is a React app that loads the statistics at runtime. The bundle
+(`/static/js/main.*.js` and the chunks in `/static/js/*.chunk.js`) defines an
+`axios` client with `baseURL = https://fdh-api.fifa.com/v1` and six functions,
+which are all the routes the site uses:
+
+### Routes
+
+| Route | `{id}` | Content |
+|---|---|---|
+| `GET /stats/match/{id}/teams.json` | **match `IdIFES`** | 141 metrics per team in 2026 (110 in 2022) |
+| `GET /stats/match/{id}/players.json` | match `IdIFES` | 112 metrics per player in 2026 (87 in 2022); 52 players in the 2026 final |
+| `GET /stats/season/{idSeason}/teams.json` | `IdSeason` | 141 metrics per team, every team of the season in one call (48 in 2026, 269 KB) |
+| `GET /stats/season/{idSeason}/team/{idTeam}.json` | `IdSeason`, `IdTeam` | 141 metrics for one team |
+| `GET /stats/season/{idSeason}/players.json` | `IdSeason` | 115 metrics per player, every player of the season (1,259 players, 5.2 MB in 2026; 2.2 MB in 2022) |
+| `GET /powerranking/match/{id}.json` | match `IdIFES` | Performance ranking of the match |
+| `GET /powerranking/season/{idSeason}.json` | `IdSeason` | Performance ranking of the season; only exists for `285023` (404 for `255711` and `17`) |
+
+`/stats/season/{idSeason}/teams.json` is **not** in the bundle: it was found in
+the `DATA_SOURCES.md` of the `Jwuthri/WorldCup2026` repository and confirmed live.
+
+### The match key is the `IdIFES`, not the `IdMatch`
+
+Using the `IdMatch` (`400021543`) returns `404`. The `IdIFES` comes in
+`Properties.IdIFES` of `GET /api/v3/live/football/{idMatch}` and of
+`GET /api/v3/calendar/matches` (`{"IdIFES": "151710"}`).
+
+### Response format
+
+`stats/*.json` is an object indexed by team ID or player ID, and each value is a
+list of `[name, value, isPostMatch]` triples:
+
+```json
+{
+  "43969": [
+    ["Assists", 1, true],
+    ["AttemptAtGoal", 20, true],
+    ["Possession", 0.6016786694526672, true]
+  ]
+}
+```
+
+- The `name` is text. The set of names can grow without notice, so ingestion
+  should treat an unknown name as data, not as an error.
+- `Possession` is a **fraction** (0.60 = 60%), unlike the percentage in
+  `api.fifa.com`.
+- The third element, `isPostMatch`, was `true` in every sample seen. Its exact
+  meaning was not confirmed.
+- In `match/teams.json` and `season/teams.json` the set of names is the same
+  (141). In `match/players.json` there are 112, a subset of the team ones.
+
+`powerranking/match/{id}.json` returns `competitionId`, `matchId`, `period`,
+`fullTime`, `messageTimeUtc`, `outfieldPlayers` and `goalkeepers`. Each player:
+
+```
+teamId, teamName[], teamFlag, playerId, playerName[], playerPicture{id, pictureUrl},
+attackingScore, defensiveScore, creativityScore,
+attackingRank, defensiveRank, creativityRank,
+attackingRankChange, defensiveRankChange, creativityRankChange,
+attackingRankWithinTeam, defensiveRankWithinTeam, creativityRankWithinTeam
+```
+
+`powerranking/season/{id}.json` has `competitionId`, `nMatches`,
+`competitionStage`, `messageTimeUtc`, `outfieldPlayers`, `goalkeepers` and
+`tournamentHistory` (202 outfield players and 28 goalkeepers in 2026). Names
+(`teamName`, `playerName`) come in 12 languages, as `[{locale, description}]`.
+
+### Metrics per team (141, 2026 edition)
+
+Names verified in `/stats/match/151710/teams.json` and in
+`/stats/season/285023/teams.json`. None of them is in the swagger. In 2022 the
+set is smaller (110); see the next section.
+
+```
+Assists, AttemptAtGoal, AttemptAtGoalAgainst, AttemptAtGoalAgainstOnTarget, AttemptAtGoalBlocked,
+AttemptAtGoalFromBallProgression, AttemptAtGoalFromCorner, AttemptAtGoalFromCross,
+AttemptAtGoalFromFreeKicks, AttemptAtGoalFromOther, AttemptAtGoalFromPass, AttemptAtGoalFromPenalty,
+AttemptAtGoalFromRebound, AttemptAtGoalInsideThePenaltyArea,
+AttemptAtGoalInsideThePenaltyAreaOnTarget, AttemptAtGoalOffTarget, AttemptAtGoalOnTarget,
+AttemptAtGoalOutsideThePenaltyArea, AttemptAtGoalOutsideThePenaltyAreaOnTarget,
+AttemptedBallProgressions, AttemptedSwitchesOfPlay, AvgSpeed, BallRecoveryTime, CleanSheets,
+CompletedBallProgressions, CompletedSwitchesOfPlay, Corners, Crosses, CrossesCompleted,
+DefensivePressuresApplied, DirectDefensivePressuresApplied, DirectFreeKicks, DirectRedCards,
+DistanceHighSpeedRunning, DistanceHighSpeedSprinting, DistanceJogging, DistanceLowSpeedSprinting,
+DistanceWalking, DistributionsCompletedUnderPressure, DistributionsUnderPressure,
+FinalThirdEntriesReceptionCentralChannel, FinalThirdEntriesReceptionInsideLeftChannel,
+FinalThirdEntriesReceptionInsideRightChannel, FinalThirdEntriesReceptionLeftChannel,
+FinalThirdEntriesReceptionRightChannel, FinalThirdPitchControl, ForcedTurnovers, FoulsAgainst,
+FoulsFor, FreeKicks, GoalKicks, GoalkeeperDefensiveActionsInsidePenaltyArea,
+GoalkeeperDefensiveActionsOutsidePenaltyArea, GoalkeeperSavePercentage, GoalkeeperSaves,
+GoalkeeperSavesOnTarget, Goals, GoalsConceded, GoalsFromDirectFreeKicks, GoalsInsideThePenaltyArea,
+GoalsOutsideThePenaltyArea, HeadedAttemptAtGoal, IndirectFreeKicks, IndirectRedCards,
+LinebreaksAttempted, LinebreaksAttemptedAllLines, LinebreaksAttemptedAttackingAndMidfieldLine,
+LinebreaksAttemptedAttackingLine, LinebreaksAttemptedAttackingLineCompleted,
+LinebreaksAttemptedAttackingLineCompletedOnly, LinebreaksAttemptedAttackingLineOnly,
+LinebreaksAttemptedCompleted, LinebreaksAttemptedDefensiveLine,
+LinebreaksAttemptedDefensiveLineCompleted, LinebreaksAttemptedDefensiveLineCompletedOnly,
+LinebreaksAttemptedDefensiveLineOnly, LinebreaksAttemptedMidfieldAndDefensiveLine,
+LinebreaksAttemptedMidfieldLine, LinebreaksAttemptedMidfieldLineCompleted,
+LinebreaksAttemptedMidfieldLineCompletedOnly, LinebreaksAttemptedMidfieldLineOnly,
+LinebreaksAttemptedUnderPressure, LinebreaksCompletedAllLines,
+LinebreaksCompletedAttackingAndMidfieldLine, LinebreaksCompletedMidfieldAndDefensiveLine,
+LinebreaksCompletedUnderPressure, MatchesPlayed, NumberOfInvolvements, NumberOfPossessionSequences,
+NumberOfShotEndingSequences, OffersToReceiveInBehind, OffersToReceiveInBetween,
+OffersToReceiveInFront, OffersToReceiveInside, OffersToReceiveOutside, OffersToReceiveTotal,
+Offsides, OwnGoals, Passes, PassesCompleted, Penalties, PenaltiesScored,
+PhaseAggregateAttackingTransition, PhaseAggregateBuildUpOpposed, PhaseAggregateBuildUpUnopposed,
+PhaseAggregateCounterPress, PhaseAggregateCounterattack, PhaseAggregateDefensiveTransition,
+PhaseAggregateFinalThird, PhaseAggregateHighBlock, PhaseAggregateHighPress, PhaseAggregateLongBall,
+PhaseAggregateLowBlock, PhaseAggregateLowPress, PhaseAggregateMidBlock, PhaseAggregateMidPress,
+PhaseAggregateProgression, PhaseAggregateRecovery, PhaseAggregateSetPieces, PitchControl,
+Possession, ReceivedOffersToReceive, ReceptionsBetweenMidfieldAndDefensiveLine, ReceptionsInBehind,
+ReceptionsUnderDirectPressure, ReceptionsUnderIndirectPressure, ReceptionsUnderNoPressure,
+ReceptionsUnderPressure, RedCards, SpeedRuns, Sprints, SubstitutionsIn, SubstitutionsOut,
+TakeOnsCompleted, Threat, ThrowIns, TimePlayed, TopSpeed, TotalDistance, XG, YellowCards
+```
+
+Useful families: `AttemptAtGoal*` (shots by origin and area), `Linebreaks*`
+(line-breaking passes), `Phase*` (phases of play: high/mid/low block, pressing,
+counterattack, transition), `Distance*` and `Sprints` (physical), `XG`,
+`Threat`, `PitchControl`, `ForcedTurnovers`, `BallRecoveryTime`.
+
+### The set of metrics changes by edition
+
+The numbers above (141 per team, 112 per player) hold for **2026**. Comparing
+the 2022 final (`IdIFES` `128083`) with the 2026 final (`151710`):
+
+| | 2022 final | 2026 final |
+|---|---|---|
+| Distinct metrics per team | 110 | 141 |
+| Distinct metrics per player | 87 | 112 |
+| `XG` | does not exist | exists |
+| `TotalDistance` | exists | exists |
+| Keys of `teams.json` | `-1`, `43922`, `43946` | `43969`, `43922` |
+
+- 33 names exist only in 2026 (for example `AttemptAtGoalFromCorner`,
+  `AttemptAtGoalFromCross`, `AvgSpeed`, `BallRecoveryTime`, `CleanSheets`,
+  `DirectRedCards`). Only 2 exist only in 2022 (`GoalkeeperGoalPreventions`,
+  `GoalsConcededFromAttemptAtGoalAgainst`).
+- In 2022 the `-1` team has a single metric, `Possession` (0.129). It looks like
+  the contested possession, with no owner. Not confirmed.
+- Consequence for ingestion: a fixed set of columns cannot be assumed; storage
+  should be by `(name, value)`, not one column per metric, and it must accept the
+  `-1` key, which is not a team.
+
+### What other projects observed
+
+Read from the code of the five most popular repositories that use the `fdh-api`:
+
+- **`estiens/world_cup_json`** (`app/models/json_stat.rb`): guesses the `IdIFES`
+  (`128020 + match number`) and probes from -20 to +20 until the response has the
+  teams, because the number is not exact. Today it is enough to read
+  `Properties.IdIFES`. That code also indexed `teams.json` by the **3-letter FIFA
+  code** (`ARG`), and today the key is the numeric `IdTeam`: the format changed
+  since 2022/2023, which confirms the API is not stable. It also mapped
+  `LinebreaksCompletedAllLines` as "tackles" (the `Tackles` metric does not
+  exist), a questionable translation.
+- **`tonyelhabr/sports_viz`**: uses `stats/match/{IdIFES}/players.json` for the
+  2023 Women's World Cup (season `285026`) and the U20 World Cup (season
+  `284700`), so the route works for other competitions. It notes that the
+  `IdMatch` "won't join with the match stats" and that the `IdIFES` does. In a
+  U20 match (`137442`) it saw **duplicated** records of the same metric for the
+  same player (`TotalDistance`) and resolved it by keeping the largest value. I
+  **did not reproduce duplicates** in the 2022 and 2026 finals (0 repeated
+  pairs), but ingestion should tolerate them. It uses `TimePlayed` to normalise
+  per 90 minutes.
+- **`Bustami/efi-fifa-data-wc-2026`**: walks the matches by `IdIFES` with
+  `Sys.sleep(2)` between calls (caution about request rate, no known limit).
+- **`stiles/notebooks`** (2022 World Cup): reads `season/255711/team/{id}.json`
+  with `pd.read_json`, which yields 3 columns, those of the
+  `[name, value, isPostMatch]` triple; it drops the third.
+- **`liverday/world-cup-api`**: only creates an `axios` client with the
+  `fdh-api` as base (`statsApi`), with no routes, so it adds no information.
+
+### Server behaviour
+
+- Static host behind Akamai, with `Access-Control-Allow-Origin: *`.
+- `Cache-Control: max-age=10`: data refreshes in near real time during a match.
+- Any nonexistent path returns `404` with a 10–11 byte body (`Not found`). The
+  root and `/v1` too.
+- No documentation: `/swagger`, `/swagger.json`, `/openapi.json`, `/docs`,
+  `/api-docs`, `/health`, `/robots.txt`, `/sitemap.xml` and
+  `/.well-known/security.txt` return `404`.
+
+### Risks
+
+- **Undocumented** API: it can change without notice.
+- It was not checked whether FIFA's terms allow using it outside the official
+  site.
+- The format was confirmed only for the editions and matches cited at the top.
+
+---
+
+## 3. ID map across the sources
+
+| ID | Origin | Use |
+|---|---|---|
+| `IdMatch` | `api.fifa.com` | Match key across the project |
+| `IdIFES` | `Properties.IdIFES` of `live/football` and of `calendar/matches` (both give the same value; checked on the 2026 and 2022 finals) | Match key in the `fdh-api` |
+| `IdSeason` | `api.fifa.com` | Same in both APIs (`285023`, `255711`) |
+| `IdTeam` / `IdPlayer` | `api.fifa.com` | Same in both APIs (`43969` = Spain, `229397` = Messi) |
+| `PlayerPicture.PictureUrl` | `api.fifa.com` and `powerranking` | Photo at `digitalhub.fifa.com/transform/{uuid}/{Name}_{id}` |
+
+The project does not store the `IdIFES` today. To consume per-match stats, it
+has to be saved during ingestion (or fetched from `live/football` on each read).
+
+---
+
+## 4. Other hosts seen on the site
+
+| Host | What it is | Verified |
+|---|---|---|
+| `digitalhub.fifa.com` | Player photos (`PlayerPicture.PictureUrl`) | Yes, in issue #52 |
+| `cxm-api.fifa.com/fifaplusweb/api` | The site's content API (`themePalette`) | Only the mention in the page; not tested |
+| `api.fifa.com/api/v3/geo/esigeo.json` | Geographic data used by the site | Only the mention in the bundle; not tested |
+
+## 5. Third-party sources (not verified)
+
+Cited in the `DATA_SOURCES.md` of `Jwuthri/WorldCup2026`. **Not tested.**
+Included only as a starting point.
+
+- `365scores` (`webws.365scores.com`): player rating, heatmap and xG per shot.
+- `Sofascore` (`www.sofascore.com/api/v1`): blocks curl by TLS fingerprint.
+- Post-match PDF reports on the FIFA Training Centre.
+
+---
+
+## 6. Reproducing
+
+```bash
+# A match's IdIFES
+curl -s "https://api.fifa.com/api/v3/live/football/400021543?language=en" \
+  | python3 -c "import sys,json; print(json.load(sys.stdin)['Properties']['IdIFES'])"
+
+# Team statistics for the match
+curl -s https://fdh-api.fifa.com/v1/stats/match/151710/teams.json
+
+# Every team of the season
+curl -s https://fdh-api.fifa.com/v1/stats/season/285023/teams.json
+
+# Performance ranking of the match
+curl -s https://fdh-api.fifa.com/v1/powerranking/match/151710.json
+```
+
+## 7. References
+
+- Issue #54: team and player statistic types (candidate source: `fdh-api`).
+- Issue #52: photos and the coach list.
+- `stiles/world-cup`: uses the `fdh-api` season routes (`/stats/season/{season}/team/{idTeam}.json` and `/players.json`).
+- `Jwuthri/WorldCup2026` (`DATA_SOURCES.md`), `estiens/world_cup_json`,
+  `tonyelhabr/sports_viz`, `bimbocant/world_cup_analyzr`,
+  `Bustami/efi-fifa-data-wc-2026`: use the match routes with `IdIFES`.
+- `stiles/notebooks` (2022 World Cup): uses the season routes. `liverday/world-cup-api`
+  only defines the HTTP client, with no routes.
