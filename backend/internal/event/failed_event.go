@@ -14,11 +14,17 @@ type (
 		SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error
 	}
 
+	// ParkedObserver is told about every event parked, with the reason.
+	ParkedObserver interface {
+		Parked(msg *message.Message, reason string)
+	}
+
 	// FailedEventMiddleware parks events whose handler failed, so a poison
 	// message is acked instead of stalling its queue.
 	FailedEventMiddleware struct {
-		saver  FailedEventSaver
-		parked *prometheus.CounterVec
+		saver    FailedEventSaver
+		parked   *prometheus.CounterVec
+		observer ParkedObserver
 	}
 )
 
@@ -29,6 +35,14 @@ func NewFailedEventMiddleware(saver FailedEventSaver, parked *prometheus.Counter
 		saver:  saver,
 		parked: parked,
 	}
+}
+
+// WithObserver returns the middleware also telling observer about each event it
+// parks.
+func (m FailedEventMiddleware) WithObserver(observer ParkedObserver) *FailedEventMiddleware {
+	m.observer = observer
+
+	return &m
 }
 
 // Middleware wraps h: when h fails, the event is saved as failed and acked; if
@@ -49,6 +63,10 @@ func (m FailedEventMiddleware) Middleware(h message.HandlerFunc) message.Handler
 		}
 
 		m.parked.WithLabelValues(eventType).Inc()
+
+		if m.observer != nil {
+			m.observer.Parked(msg, err.Error())
+		}
 
 		return nil, nil
 	}

@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 
+	"fifa-dataset/pkg/event"
 	"fifa-dataset/pkg/football"
 )
 
@@ -27,6 +28,12 @@ type (
 		SeasonRepository
 	}
 
+	// IngestionStepSeeder records, for an ingestion run, every step of every
+	// season as pending before the first season is published.
+	IngestionStepSeeder interface {
+		SeedIngestionSteps(ctx context.Context, runID uint, seasonIDs []uint) error
+	}
+
 	// Logger reports pipeline progress.
 	Logger interface {
 		Info(msg string, fields map[string]any)
@@ -37,6 +44,7 @@ type (
 	// decided by SeasonVisibility, not here.
 	Backfill struct {
 		statsClient  StatsClient
+		steps        IngestionStepSeeder
 		logger       Logger
 		system       *SystemSetup
 		competitions *FetchCompetition
@@ -54,6 +62,14 @@ func NewBackfill(c BackfillClient, r BackfillRepository, p SeasonEventPublisher,
 		competitions: NewFetchCompetition(c, r),
 		seasons:      NewFetchSeason(c, r, p),
 	}
+}
+
+// WithSteps returns a Backfill that, when the context carries an ingestion run,
+// seeds the steps of its seasons through steps.
+func (uc Backfill) WithSteps(steps IngestionStepSeeder) *Backfill {
+	uc.steps = steps
+
+	return &uc
 }
 
 // Execute is the pipeline's entry point: it loads the system data every
@@ -77,6 +93,10 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 		return err
 	}
 
+	if err := uc.seedSteps(ctx, stats.SeasonStats); err != nil {
+		return err
+	}
+
 	for _, stat := range stats.SeasonStats {
 		uc.logger.Info("fetching season data", map[string]any{"season": stat.Name})
 		if err := uc.seasons.Execute(ctx, stat.SeasonID); err != nil {
@@ -85,4 +105,20 @@ func (uc Backfill) Execute(ctx context.Context, competitionID uint) error {
 	}
 
 	return nil
+}
+
+// seedSteps records the steps of every season of the run ctx carries, before any
+// season is published, so the run cannot end while a season is still to start.
+func (uc Backfill) seedSteps(ctx context.Context, seasons []football.SeasonStats) error {
+	runID := event.RunIDFrom(ctx)
+	if runID == 0 || uc.steps == nil {
+		return nil
+	}
+
+	ids := make([]uint, len(seasons))
+	for i, s := range seasons {
+		ids[i] = s.SeasonID
+	}
+
+	return uc.steps.SeedIngestionSteps(ctx, runID, ids)
 }

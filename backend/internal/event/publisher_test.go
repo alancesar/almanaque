@@ -16,6 +16,7 @@ type (
 	fakeMessagePublisher struct {
 		topics   []string
 		payloads [][]byte
+		metadata []message.Metadata
 	}
 )
 
@@ -23,6 +24,7 @@ func (f *fakeMessagePublisher) Publish(topic string, messages ...*message.Messag
 	for _, msg := range messages {
 		f.topics = append(f.topics, topic)
 		f.payloads = append(f.payloads, msg.Payload)
+		f.metadata = append(f.metadata, msg.Metadata)
 	}
 
 	return nil
@@ -106,7 +108,7 @@ func TestPublisher_PublishIngestionRequested(t *testing.T) {
 
 	fake := &fakeMessagePublisher{}
 
-	if err := NewPublisher(fake).PublishIngestionRequested(t.Context(), 103); err != nil {
+	if err := NewPublisher(fake).PublishIngestionRequested(t.Context(), 9, 103); err != nil {
 		t.Fatal(err)
 	}
 
@@ -121,7 +123,49 @@ func TestPublisher_PublishIngestionRequested(t *testing.T) {
 	if evt.Type != domainevent.IngestionRequested {
 		t.Errorf("envelope type = %s, want %s", evt.Type, domainevent.IngestionRequested)
 	}
+	if evt.Payload.RunID != 9 {
+		t.Errorf("envelope payload RunID = %d, want 9", evt.Payload.RunID)
+	}
 	if evt.Payload.CompetitionID != 103 {
 		t.Errorf("envelope payload CompetitionID = %d, want 103", evt.Payload.CompetitionID)
 	}
+}
+
+func TestPublisher_CarriesRunInMetadata(t *testing.T) {
+	t.Parallel()
+
+	season := football.Season{SeasonID: 255711, CompetitionID: 17}
+
+	t.Run("season events carry the season and the run of the context", func(t *testing.T) {
+		t.Parallel()
+
+		fake := &fakeMessagePublisher{}
+		ctx := domainevent.WithRunID(t.Context(), 9)
+
+		if err := NewPublisher(fake).PublishStagesFetched(ctx, season); err != nil {
+			t.Fatal(err)
+		}
+
+		if got := fake.metadata[0].Get(MetadataRunID); got != "9" {
+			t.Errorf("run_id = %q, want 9", got)
+		}
+
+		if got := fake.metadata[0].Get(MetadataSeasonID); got != "255711" {
+			t.Errorf("season_id = %q, want 255711", got)
+		}
+	})
+
+	t.Run("a context without a run leaves the run out", func(t *testing.T) {
+		t.Parallel()
+
+		fake := &fakeMessagePublisher{}
+
+		if err := NewPublisher(fake).PublishStagesFetched(t.Context(), season); err != nil {
+			t.Fatal(err)
+		}
+
+		if got := fake.metadata[0].Get(MetadataRunID); got != "" {
+			t.Errorf("run_id = %q, want none", got)
+		}
+	})
 }

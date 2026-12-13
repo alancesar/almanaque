@@ -29,7 +29,7 @@ Paths in the table are relative to `backend/`.
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
-| `admin/` (statistics)    | Admin page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
+| `admin/` (statistics, ingestion) | Admin pages: ingestion runs per competition (progress per edition/step) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the
@@ -224,6 +224,16 @@ answers `409` for a second one; "recompute all" queues one run per season and
 skips the ones with an active run. A database created before the table needs
 the idempotent block between the `admin_job_run:start` and `admin_job_run:end`
 markers of `01_schema.sql`, applied with `psql`.
+
+The admin ingestion is also a run (`job_type = 'ingestion'`, `competition_id`,
+one active run per competition, `409` for a second): `RequestIngestion` creates
+it and publishes `INGESTION_REQUESTED` with the `run_id`, the worker's
+`RunIngestion` starts it and `Backfill` seeds `admin_job_step` (season × the 12
+steps of `football.IngestionSteps()`, keyed by handler name) before publishing the
+seasons. The `run_id` and `season_id` travel in the message metadata (not in the
+envelopes); the `StepTracker` middleware records each attempt and `FailedEventMiddleware`
+marks a parked event's step `failed`; the run closes when no step is pending or
+running (`SettleIngestionRun`). Details in `backend/docs/ingestion-pipeline.md` §6.
 
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable

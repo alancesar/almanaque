@@ -5,11 +5,9 @@ export type AvailableCompetition = {
   age_type: number
   ingested: boolean
   seasons: number
-}
-
-export type IngestionResponse = {
-  competition_id: number
-  status: string
+  // Latest ingestion run, with the progress per season (no steps); null when
+  // the competition never had one.
+  last_run: IngestionRun | null
 }
 
 async function parseError(res: Response): Promise<string> {
@@ -32,7 +30,7 @@ export async function listAvailableCompetitions(): Promise<AvailableCompetition[
   return res.json() as Promise<AvailableCompetition[]>
 }
 
-export async function requestIngestion(competitionId: number): Promise<IngestionResponse> {
+export async function requestIngestion(competitionId: number): Promise<JobRun> {
   const res = await fetch(`/api/admin/competitions/${competitionId}/ingest`, {
     method: 'POST',
   })
@@ -40,16 +38,30 @@ export async function requestIngestion(competitionId: number): Promise<Ingestion
     throw new Error(await parseError(res))
   }
 
-  return res.json() as Promise<IngestionResponse>
+  return res.json() as Promise<JobRun>
+}
+
+export async function getIngestion(competitionId: number): Promise<IngestionRun> {
+  const res = await fetch(`/api/admin/competitions/${competitionId}/ingestion`)
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<IngestionRun>
 }
 
 // Numbering of football.JobStatus and football.StatsSource on the backend.
 export const JOB_STATUS = { queued: 0, running: 1, succeeded: 2, failed: 3 } as const
+// Numbering of football.StepStatus.
+export const STEP_STATUS = { pending: 0, running: 1, done: 2, failed: 3 } as const
 export const STATS_SOURCE = { none: 0, fifa: 1, derived: 2 } as const
 
 export type JobRun = {
   run_id: number
+  // Season of a statistics run; zero for an ingestion.
   season_id: number
+  // Competition of an ingestion run; zero for a statistics run.
+  competition_id: number
   force: boolean
   status: number
   recompute?: {
@@ -109,4 +121,24 @@ export async function recomputeAllSeasonStats(force: boolean): Promise<SeasonSta
   }
 
   return res.json() as Promise<SeasonStatsRequest>
+}
+
+export type IngestionStep = {
+  step: string
+  status: number
+  error: string
+}
+
+export type SeasonIngestion = {
+  season_id: number
+  season_name: string
+  steps_total: number
+  steps_done: number
+  steps_failed: number
+  // Only in the run detail, not in the competition list.
+  steps?: IngestionStep[]
+}
+
+export type IngestionRun = JobRun & {
+  seasons: SeasonIngestion[] | null
 }

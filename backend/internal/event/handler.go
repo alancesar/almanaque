@@ -12,9 +12,9 @@ import (
 
 type (
 	// CompetitionExecutor is a usecase driven by an ingestion-requested command
-	// (such as Backfill).
+	// (such as RunIngestion).
 	CompetitionExecutor interface {
-		Execute(ctx context.Context, competitionID uint) error
+		Execute(ctx context.Context, run domainevent.CompetitionIngestion) error
 	}
 
 	// IngestionRequestedHandler adapts a competition ingestion usecase to a
@@ -94,14 +94,14 @@ func NewSeasonEventHandler(exec SeasonExecutor) *SeasonEventHandler {
 }
 
 // Handle decodes an ingestion-requested command and runs the usecase for its
-// competition.
+// run.
 func (h IngestionRequestedHandler) Handle(msg *message.Message) error {
 	var evt domainevent.Competition
 	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
 		return err
 	}
 
-	return h.exec.Execute(msg.Context(), evt.Payload.CompetitionID)
+	return h.exec.Execute(msg.Context(), evt.Payload)
 }
 
 // Handle decodes a season stats recompute command and runs the usecase for it.

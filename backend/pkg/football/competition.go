@@ -41,6 +41,9 @@ type (
 		Competition
 		Ingested bool `json:"ingested"`
 		Seasons  uint `json:"seasons"`
+		// LastRun is the competition's latest ingestion run, with the progress
+		// per season; nil when it was never ingested through the admin.
+		LastRun *IngestionRun `json:"last_run"`
 	}
 
 	// SeasonSummary is a Season with the headline facts a listing shows. The

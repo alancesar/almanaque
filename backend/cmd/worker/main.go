@@ -19,6 +19,7 @@ import (
 	internalmetrics "fifa-dataset/internal/metrics"
 	"fifa-dataset/internal/telemetry"
 	"fifa-dataset/pkg/event"
+	"fifa-dataset/pkg/football"
 	"fifa-dataset/pkg/usecase"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
@@ -119,8 +120,12 @@ func main() {
 	// First middleware is outermost: a failing handler is retried with
 	// backoff first, and only after retries are exhausted is the event parked
 	// to failed_event and acked — a poison message can never stall its queue.
+	// The step tracker is innermost, so it sees every attempt, and it is told
+	// about the parked events to mark their step as failed.
+	stepTracker := eventadapter.NewStepTracker(repository, logger)
+
 	router.AddMiddleware(
-		eventadapter.NewFailedEventMiddleware(repository, parkedEvents).Middleware,
+		eventadapter.NewFailedEventMiddleware(repository, parkedEvents).WithObserver(stepTracker).Middleware,
 		middleware.Retry{
 			MaxRetries:      retryMaxRetries,
 			InitialInterval: retryInitialInterval,
@@ -128,11 +133,12 @@ func main() {
 			Multiplier:      retryMultiplier,
 			Logger:          watermillLogger,
 		}.Middleware,
+		stepTracker.Middleware,
 	)
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := append(pipelineBindings(client, cachedRepo, eventPublisher, logger), adminBindings(repository)...)
+	bindings := append(pipelineBindings(client, cachedRepo, repository, eventPublisher, logger), adminBindings(repository)...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {
@@ -166,37 +172,38 @@ func main() {
 func pipelineBindings(
 	client *cache.CachedClient,
 	cachedRepo *cache.CachedRepository,
+	repository *database.Postgres,
 	eventPublisher *eventadapter.Publisher,
 	logger *slog.Logger,
 ) []consumerBinding {
-	backfill := usecase.NewBackfill(client, cachedRepo, eventPublisher, internallog.NewAdapter(logger))
+	backfill := usecase.NewBackfill(client, cachedRepo, eventPublisher, internallog.NewAdapter(logger)).WithSteps(repository)
 
 	return []consumerBinding{
 		{"backfill_on_ingestion_requested", event.IngestionRequested, "fifa-dataset-backfill",
-			eventadapter.NewIngestionRequestedHandler(backfill).Handle},
-		{"fetch_stages_on_season_saved", event.SeasonSaved, "fifa-dataset-stages",
+			eventadapter.NewIngestionRequestedHandler(usecase.NewRunIngestion(repository, backfill)).Handle},
+		{football.StepStages, event.SeasonSaved, "fifa-dataset-stages",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchStages(client, cachedRepo, eventPublisher)).Handle},
-		{"fetch_groups_on_stages_fetched", event.StagesFetched, "fifa-dataset-groups",
+		{football.StepGroups, event.StagesFetched, "fifa-dataset-groups",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchGroups(client, cachedRepo, eventPublisher)).Handle},
-		{"fetch_stadiums_on_groups_fetched", event.GroupsFetched, "fifa-dataset-stadiums",
+		{football.StepStadiums, event.GroupsFetched, "fifa-dataset-stadiums",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchStadiums(client, cachedRepo, eventPublisher)).Handle},
-		{"fetch_squads_on_stadiums_fetched", event.StadiumsFetched, "fifa-dataset-squads",
+		{football.StepSquads, event.StadiumsFetched, "fifa-dataset-squads",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSquads(client, cachedRepo, eventPublisher)).Handle},
-		{"fetch_matches_on_squads_fetched", event.SquadsFetched, "fifa-dataset-matches",
+		{football.StepMatches, event.SquadsFetched, "fifa-dataset-matches",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatches(client, cachedRepo, eventPublisher)).Handle},
-		{"fetch_season_summary_on_matches_fetched", event.MatchesFetched, "fifa-dataset-season-summary",
+		{football.StepSeasonSummary, event.MatchesFetched, "fifa-dataset-season-summary",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonSummary(client, cachedRepo)).Handle},
-		{"fetch_standings_on_matches_fetched", event.MatchesFetched, "fifa-dataset-standings",
+		{football.StepStandings, event.MatchesFetched, "fifa-dataset-standings",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchStandings(client, cachedRepo)).Handle},
-		{"fetch_top_scorers_on_matches_fetched", event.MatchesFetched, "fifa-dataset-top-scorers",
+		{football.StepTopScorers, event.MatchesFetched, "fifa-dataset-top-scorers",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopScorers(client, cachedRepo)).Handle},
-		{"fetch_top_attempts_on_matches_fetched", event.MatchesFetched, "fifa-dataset-top-attempts",
+		{football.StepTopAttempts, event.MatchesFetched, "fifa-dataset-top-attempts",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopAttempts(client, cachedRepo)).Handle},
-		{"fetch_top_cards_on_matches_fetched", event.MatchesFetched, "fifa-dataset-top-cards",
+		{football.StepTopCards, event.MatchesFetched, "fifa-dataset-top-cards",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopCards(client, cachedRepo)).Handle},
-		{"fetch_top_savers_on_matches_fetched", event.MatchesFetched, "fifa-dataset-top-savers",
+		{football.StepTopSavers, event.MatchesFetched, "fifa-dataset-top-savers",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopSavers(client, cachedRepo)).Handle},
-		{"fetch_season_awards_on_matches_fetched", event.MatchesFetched, "fifa-dataset-season-awards",
+		{football.StepSeasonAwards, event.MatchesFetched, "fifa-dataset-season-awards",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonAwards(client, cachedRepo)).Handle},
 		{"fetch_match_details_on_match_saved", event.MatchSaved, "fifa-dataset-match-details",
 			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(client, cachedRepo)).Handle},
