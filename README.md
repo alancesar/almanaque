@@ -18,7 +18,7 @@ flowchart LR
 
     ADMIN["Admin UI\n(admin/ Vite :5174)"] -- "/api/admin/* proxy" --> API
     API -- "INGESTION_REQUESTED" --> REDIS[("Redis Streams\n(Watermill)")]
-    REDIS -- "14 consumer groups\n(FK-ordered pipeline)" --> CONS
+    REDIS -- "16 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
     CONS -- "retry + dead-letter\n(failed_event)" --> DB[("PostgreSQL 17\n(fifa)")]
 
     DB --> API["HTTP API\n(backend/cmd/api :8080)"]
@@ -44,7 +44,7 @@ flowchart LR
 
 ### Event-Driven Ingestion Pipeline
 
-`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **14 consumer groups** whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
+`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **16 consumer groups** (15 in the ingestion pipeline plus the admin's statistics recompute) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
 
 0. `INGESTION_REQUESTED` → `Backfill` (countries, confederations, competition, seasons → `SEASON_SAVED`)
 1. `SEASON_SAVED` → `FetchStages` (`STAGES_FETCHED`)
@@ -52,8 +52,9 @@ flowchart LR
 3. `GROUPS_FETCHED` → `FetchStadiums` (`STADIUMS_FETCHED`)
 4. `STADIUMS_FETCHED` → `FetchSquads` (`SQUADS_FETCHED`)
 5. `SQUADS_FETCHED` → `FetchMatches` (`MATCHES_FETCHED` + `MATCH_SAVED`)
-6. `MATCHES_FETCHED` → `FetchSeasonSummary`, `FetchStandings`, `FetchTopScorers`, `FetchTopAttempts`, `FetchTopCards`, `FetchTopSavers` (in parallel)
+6. `MATCHES_FETCHED` → `FetchSeasonSummary`, `FetchStandings`, `FetchTopScorers`, `FetchTopAttempts`, `FetchTopCards`, `FetchTopSavers`, `FetchSeasonAwards` (in parallel)
 7. `MATCH_SAVED` → `FetchMatchDetails`, `FetchMatchTimeline` (in parallel)
+8. `SEASON_STATS_RECOMPUTE_REQUESTED` (published by the admin API, outside the chain) → `RunSeasonStatsRecompute`
 
 Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s); exhausted messages are parked in `failed_event` and acknowledged so poison messages never stall a queue.
 
