@@ -16,6 +16,21 @@ services:
       - postgres-data:/var/lib/postgresql/data
       - ./backend/migrations/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./backend/migrations/02_stadium_metadata.sql:/docker-entrypoint-initdb.d/02_stadium_metadata.sql:ro
+      - ./unleash/init.sql:/docker-entrypoint-initdb.d/00_unleash.sql:ro
+
+  # Feature flags. The API reads show-upcoming-seasons from here; the UI is on
+  # :4242 (admin / unleash4all). The tokens below are for local development only.
+  unleash:
+    image: unleashorg/unleash-server:6.6
+    environment:
+      - DATABASE_URL=postgres://fifa:fifa@postgres:5432/unleash
+      - DATABASE_SSL=false
+      - INIT_CLIENT_API_TOKENS=default:development.fifa-dataset-local-client-token
+      - INIT_ADMIN_API_TOKENS=*:*.fifa-dataset-local-admin-token
+    ports:
+      - "4242:4242"
+    depends_on:
+      - postgres
 
   prometheus:
     image: prom/prometheus:v2.55.1

@@ -12,8 +12,12 @@ ADMIN_DIR    := admin
 DB_USER ?= fifa
 DB_NAME ?= fifa
 
+UNLEASH_URL         ?= http://localhost:4242
+UNLEASH_ADMIN_TOKEN ?= *:*.fifa-dataset-local-admin-token
+UNLEASH_FLAG        ?= show-upcoming-seasons
+
 .PHONY: help up dev start down reset \
-	docker-up docker-down docker-reset docker-ps docker-logs db-wait db-wait-postgres db-psql redis-cli \
+	docker-up docker-down docker-reset docker-ps docker-logs db-wait db-wait-postgres db-psql unleash-seed redis-cli \
 	backend api worker stadium-images season-stats frontend admin \
 	install install-backend install-frontend install-admin \
 	build build-backend build-frontend build-admin \
@@ -31,6 +35,7 @@ help: ## Exibe esta ajuda com os comandos e URLs do projeto
 	@printf "  %-18s %s\n" "Admin:"      "http://localhost:5174"
 	@printf "  %-18s %s\n" "API:"        "http://localhost:8080  (/healthz, /api/*)"
 	@printf "  %-18s %s\n" "Worker:"     "http://localhost:2112/metrics"
+	@printf "  %-18s %s\n" "Unleash:"    "http://localhost:4242  (admin / unleash4all)"
 	@printf "  %-18s %s\n" "Grafana:"    "http://localhost:3000  (admin / admin)"
 	@printf "  %-18s %s\n" "Prometheus:" "http://localhost:9090"
 	@printf "  %-18s %s\n" "Loki:"       "http://localhost:3100"
@@ -44,6 +49,7 @@ up: docker-up $(FRONTEND_DIR)/node_modules $(ADMIN_DIR)/node_modules ## Sobe Doc
 	@printf "    Admin:      http://localhost:5174\n"
 	@printf "    API:        http://localhost:8080\n"
 	@printf "    Worker:     http://localhost:2112/metrics\n"
+	@printf "    Unleash:    http://localhost:4242  (admin / unleash4all)\n"
 	@printf "    Grafana:    http://localhost:3000  (admin / admin)\n"
 	@printf "    Prometheus: http://localhost:9090\n\n"
 	@pids=""; \
@@ -81,10 +87,10 @@ reset: docker-reset ## Para containers e apaga volumes (recria banco e migration
 
 ##@ Docker e Infraestrutura
 
-docker-up: ## Sobe os containers (Postgres, Redis, Prometheus, Grafana, Loki) e aguarda ficarem prontos
+docker-up: ## Sobe os containers (Postgres, Redis, Unleash, Prometheus, Grafana, Loki) e aguarda ficarem prontos
 	@echo "==> Subindo containers Docker..."
 	$(COMPOSE) up -d
-	@$(MAKE) --no-print-directory db-wait
+	@$(MAKE) --no-print-directory db-wait unleash-seed
 
 docker-down: ## Para e remove os containers Docker
 	$(COMPOSE) down
@@ -123,6 +129,27 @@ db-wait: db-wait-postgres ## Aguarda PostgreSQL e Redis aceitarem conexoes
 		fi; \
 		sleep 1; \
 	done
+
+unleash-seed: ## Aguarda o Unleash e cria a flag show-upcoming-seasons (desligada) se ela nao existir
+	@echo "==> Aguardando Unleash..."
+	@for i in $$(seq 1 60); do \
+		if curl -fsS $(UNLEASH_URL)/health >/dev/null 2>&1; then \
+			break; \
+		fi; \
+		if [ "$$i" -eq 60 ]; then \
+			echo "Erro: Unleash nao ficou pronto em 60s. Em um volume antigo, crie o banco: make db-psql < unleash/init.sql" >&2; \
+			exit 1; \
+		fi; \
+		sleep 1; \
+	done
+	@code=$$(curl -sS -o /dev/null -w '%{http_code}' -X POST $(UNLEASH_URL)/api/admin/projects/default/features \
+		-H 'Authorization: $(UNLEASH_ADMIN_TOKEN)' -H 'Content-Type: application/json' \
+		-d '{"name":"$(UNLEASH_FLAG)","type":"release"}'); \
+	case "$$code" in \
+		2??) echo "==> Flag $(UNLEASH_FLAG) criada (desligada)." ;; \
+		409) echo "==> Flag $(UNLEASH_FLAG) ja existe." ;; \
+		*) echo "Erro: Unleash respondeu $$code ao criar a flag." >&2; exit 1 ;; \
+	esac
 
 db-psql: ## Abre terminal psql no banco Postgres
 	$(COMPOSE) exec postgres psql -U $(DB_USER) -d $(DB_NAME)
