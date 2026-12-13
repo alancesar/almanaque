@@ -63,6 +63,9 @@ export default function SeasonKnockout() {
   return (
     <main className="pb-16">
       <EditionHeader seasonId={seasonId} />
+      {matches.data && roundStages.length === 0 && (
+        <p className="page-x mt-8 text-sm text-muted-foreground">Esta edição não teve fase de mata-mata.</p>
+      )}
       <div className="page-x mt-8 overflow-x-auto">
         <div className="flex gap-6 pb-3">
           {roundStages.map((s) => (

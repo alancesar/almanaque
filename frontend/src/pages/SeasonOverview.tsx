@@ -5,7 +5,7 @@ import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
 import { MatchRow } from '@/pages/SeasonMatches'
 import { useMatchDetails, useMatches, useOverview, useTopScorers } from '@/lib/api'
-import { fmtDayMonth, fmtDayMonthYear, fmtDec, fmtInt, isUpcoming, SHOOTOUT, stageName, teamName, winnerOf } from '@/lib/format'
+import { finalOf, fmtDayMonth, fmtDayMonthYear, fmtDec, fmtInt, isDerivedFinal, isUpcoming, SHOOTOUT, stageName, teamName, winnerOf } from '@/lib/format'
 import { usePlayerNames } from '@/lib/players'
 import type { GoalDetails, MatchEntry } from '@/lib/types'
 
@@ -41,8 +41,8 @@ function FinalCard({ final, seasonId, championId }: { final: MatchEntry; seasonI
     <div className="rounded-lg bg-foreground p-5 text-white md:p-10">
       <div className="mb-6 flex items-center justify-between text-sm text-nav-muted md:mb-8">
         <span className="flex items-center gap-3">
-          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">Final</span>
-          {fmtDayMonthYear(final.local_date)} · {final.stadium.name}<span className="hidden md:inline"> · {fmtInt(final.attendance)} pessoas</span>
+          <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">{isDerivedFinal(final) ? 'Decisão' : 'Final'}</span>
+          {fmtDayMonthYear(final.local_date)} · {final.stadium.name}{final.attendance > 0 && <span className="hidden md:inline"> · {fmtInt(final.attendance)} pessoas</span>}
         </span>
         <Link to={`/matches/${final.match_id}`} className="hidden font-medium text-white md:block">Ver súmula →</Link>
       </div>
@@ -71,8 +71,7 @@ export default function SeasonOverview() {
   const matches = useMatches(seasonId)
   const { season } = useEdition(seasonId)
   const stats = overview.data?.stats
-  const finalMatch = matches.data?.find((m) => m.stage.name === 'Final')
-  const final = finalMatch && !isUpcoming(finalMatch) ? finalMatch : undefined
+  const final = finalOf(matches.data ?? [], season?.champion?.team_id)
   const upcoming = (matches.data ?? []).filter(isUpcoming).sort((a, b) => a.date.localeCompare(b.date)).slice(0, 8)
   const championId = season?.champion?.team_id ?? (final ? winnerOf(final) ?? undefined : undefined)
   const champPath = championId ? (matches.data ?? []).filter((m) => m.home_team.team_id === championId || m.away_team.team_id === championId) : []

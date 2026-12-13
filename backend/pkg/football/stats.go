@@ -39,6 +39,9 @@ type (
 		StatsWritten bool `json:"stats_written"`
 		// ScorersWritten is how many top scorer rows were inserted or updated.
 		ScorersWritten uint `json:"scorers_written"`
+		// ChampionWritten is whether a champion FIFA left empty was derived
+		// from the table of the season's final league stage.
+		ChampionWritten bool `json:"champion_written"`
 	}
 
 	// CompetitionStats gathers a competition's per-season statistics — for the

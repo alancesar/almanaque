@@ -56,9 +56,9 @@ func run() int {
 	}
 
 	for _, r := range results {
-		if r.StatsWritten || r.ScorersWritten > 0 {
+		if r.StatsWritten || r.ScorersWritten > 0 || r.ChampionWritten {
 			logger.Info("season stats recomputed", "season_id", r.SeasonID, "stats", r.StatsWritten,
-				"scorers", r.ScorersWritten, "force", *force)
+				"scorers", r.ScorersWritten, "champion", r.ChampionWritten, "force", *force)
 		}
 	}
 

@@ -259,9 +259,25 @@ export function matchOutcome(m: Match): 'penalties' | 'extra' | 'regular' {
   return 'regular'
 }
 
-export function isFinal(m: MatchEntry | { stage: Stage }): boolean {
-  return m.stage.name === 'Final'
+const STAGE_LEAGUE = 2
+
+// The match that decided the title. Normally the "Final" stage's match; an
+// edition decided in a final league round (Brazil 1950) has none, so the
+// champion's last match of that round stands in for it. Undefined while it has
+// not been played or the edition has no such match.
+export function finalOf(matches: MatchEntry[], championId?: number): MatchEntry | undefined {
+  const final = matches.find((m) => m.stage.name === 'Final')
+  if (final) return isUpcoming(final) ? undefined : final
+  if (!championId || matches.length === 0) return undefined
+  const lastOrder = Math.max(...matches.map((m) => m.stage.order))
+  return matches
+    .filter((m) => m.stage.order === lastOrder && m.stage.type === STAGE_LEAGUE && !isUpcoming(m))
+    .filter((m) => m.home_team.team_id === championId || m.away_team.team_id === championId)
+    .sort((a, b) => b.date.localeCompare(a.date))[0]
 }
+
+// True for the match finalOf picked when it is not a match of a "Final" stage.
+export const isDerivedFinal = (m: MatchEntry) => m.stage.name !== 'Final'
 
 // "45'+7'" → sortable number (45.07). Empty / unparsable → 0.
 export function minuteValue(minute: string): number {

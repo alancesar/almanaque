@@ -2,19 +2,18 @@ import { Link, useParams } from 'react-router-dom'
 import { Badge } from '@/components/ui/badge'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
-import { useBracket, useCompetitions, useOverview, useSeasons, useTeam } from '@/lib/api'
-import { competitionName, fmtInt, hostName, isUpcoming, seasonYear, teamName, winnerOf } from '@/lib/format'
+import { useCompetitions, useMatches, useOverview, useSeasons, useTeam } from '@/lib/api'
+import { competitionName, finalOf, fmtInt, hostName, seasonYear, teamName, winnerOf } from '@/lib/format'
 import type { SeasonSummary } from '@/lib/types'
 
 const COLS = 'grid grid-cols-[110px_372px_240px_150px_200px_80px_80px_48px] items-center'
 
 function Row({ s, first }: { s: SeasonSummary; first: boolean }) {
   const overview = useOverview(s.season_id)
-  const bracket = useBracket(s.season_id)
-  const finalMatch = bracket.data?.find((st) => st.stage.name === 'Final')?.matches[0]
-  const final = finalMatch && !isUpcoming(finalMatch) ? finalMatch : undefined
+  const matches = useMatches(s.season_id)
+  const final = finalOf(matches.data ?? [], s.champion?.team_id)
   const winner = final ? winnerOf(final) : null
-  const viceId = final ? (final.home_team.team_id === winner ? final.away_team.team_id : final.home_team.team_id) : 0
+  const viceId = final ? (final.home_team.team_id === (s.champion?.team_id ?? winner) ? final.away_team.team_id : final.home_team.team_id) : 0
   const vice = useTeam(viceId)
   const pen = final?.penalty_shootout_score
   const extra = final?.result_type === 3
