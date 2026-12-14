@@ -40,6 +40,7 @@ type (
 		SavePlayer(ctx context.Context, player football.Player) error
 		SavePlayers(ctx context.Context, players []football.Player) error
 		SavePlayerPhotos(ctx context.Context, photos []football.PlayerPhoto) error
+		SaveCoaches(ctx context.Context, coaches []football.Coach) error
 		MissingPlayerIDs(ctx context.Context, ids []uint) ([]uint, error)
 		SaveSquadPlayers(ctx context.Context, squadPlayers []football.SquadPlayer) error
 		SaveMatches(ctx context.Context, matches []football.Match) error

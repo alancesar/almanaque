@@ -8,6 +8,9 @@ import "time"
 const (
 	Manager          CoachRole = 0
 	AssistantManager CoachRole = 1
+	// UnknownCoachRole is FIFA's own 9999, and what a stored name this code does
+	// not recognise reads as.
+	UnknownCoachRole CoachRole = 9999
 )
 
 type (
@@ -41,5 +44,18 @@ func (r CoachRole) String() string {
 		return "AssistantManager"
 	default:
 		return "Unknown"
+	}
+}
+
+// ParseCoachRole is the inverse of CoachRole.String: it maps the name back to the
+// CoachRole, returning UnknownCoachRole for a name it does not recognise.
+func ParseCoachRole(s string) CoachRole {
+	switch s {
+	case "Manager":
+		return Manager
+	case "AssistantManager":
+		return AssistantManager
+	default:
+		return UnknownCoachRole
 	}
 }

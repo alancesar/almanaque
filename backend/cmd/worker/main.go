@@ -245,6 +245,8 @@ func pipelineBindings(
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatchStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
 		{football.StepPlayerPhotos, event.MatchesFetched, "fifa-dataset-player-photos",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchPlayerPhotos(client, cachedRepo, eventPublisher)).Handle},
+		{football.StepCoaches, event.MatchesFetched, "fifa-dataset-coaches",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchCoaches(client, cachedRepo)).Handle},
 		{"fetch_match_details_on_match_saved", event.MatchSaved, "fifa-dataset-match-details",
 			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 		{"fetch_match_timeline_on_match_saved", event.MatchSaved, "fifa-dataset-match-timeline",

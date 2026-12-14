@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"almanaque/internal/handler"
@@ -35,7 +36,17 @@ type (
 	fakeSummaries struct{}
 
 	fakeHistory struct{}
+
+	fakeCoaches struct {
+		teamID, seasonID uint
+	}
 )
+
+func (f *fakeCoaches) Execute(_ context.Context, teamID, seasonID uint) ([]football.Coach, error) {
+	f.teamID, f.seasonID = teamID, seasonID
+
+	return nil, nil
+}
 
 func (fakeSummaries) Execute(context.Context, uint) ([]football.TeamSummary, error) {
 	return []football.TeamSummary{}, nil
@@ -187,5 +198,41 @@ func TestHandler_Squad_HiddenSeason(t *testing.T) {
 
 	if squad.teamID != 0 {
 		t.Errorf("usecase ran for a hidden season (team %d)", squad.teamID)
+	}
+}
+
+func TestHandler_Coaches_PassesIDsAndAnswersAnEmptyList(t *testing.T) {
+	t.Parallel()
+
+	coaches := &fakeCoaches{}
+	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	rec := httptest.NewRecorder()
+
+	team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).
+		WithCoaches(coaches).Routes().
+		ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/1903518/seasons/255711/coaches", nil))
+
+	if coaches.teamID != 1903518 || coaches.seasonID != 255711 {
+		t.Errorf("coaches args = (%d, %d), want (1903518, 255711)", coaches.teamID, coaches.seasonID)
+	}
+
+	if rec.Code != http.StatusOK || strings.TrimSpace(rec.Body.String()) != "[]" {
+		t.Errorf("response = %d %q, want 200 []", rec.Code, rec.Body.String())
+	}
+}
+
+func TestHandler_Coaches_HiddenSeasonIs404(t *testing.T) {
+	t.Parallel()
+
+	coaches := &fakeCoaches{}
+	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	rec := httptest.NewRecorder()
+
+	team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).
+		WithCoaches(coaches).Routes().
+		ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/1903518/seasons/289120/coaches", nil))
+
+	if rec.Code != http.StatusNotFound || coaches.teamID != 0 {
+		t.Errorf("code = %d, usecase called = %v, want 404 and not called", rec.Code, coaches.teamID != 0)
 	}
 }
