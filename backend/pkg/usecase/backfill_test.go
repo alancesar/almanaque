@@ -221,7 +221,7 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 		return
 	}
 
-	for _, file := range []string{"01_schema.sql", "02_stadium_metadata.sql", "03_seed_player.sql"} {
+	for _, file := range []string{"01_schema.sql", "02_stadium_metadata.sql"} {
 		body, err := fs.ReadFile(migrationsDir, file)
 		if err != nil {
 			t.Fatalf("read %s: %v", file, err)

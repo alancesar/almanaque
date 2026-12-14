@@ -72,7 +72,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 | [backend/cmd/layout](backend/cmd/layout) | Custom static analyzer verifying code structure and entity layout conventions. |
 | [backend/internal](backend/internal) | Transport (`fifa`), persistence (`database`), pub/sub (`event`), HTTP (`handler`, `router`), `bootstrap`, `log`, `metrics`, `layout`. |
 | [backend/pkg](backend/pkg) | Domain types (`football`), event contracts (`event`), and application use cases (`usecase`). |
-| [backend/migrations](backend/migrations) | Hand-written SQL init scripts mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`, plus a seed for one omitted player. One-off data patches live in [backend/patches](backend/patches). |
+| [backend/migrations](backend/migrations) | Hand-written SQL init scripts mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`, One-off data patches live in [backend/patches](backend/patches). |
 | [backend/docs](backend/docs) | FIFA Swagger reference (`swagger_v1.json`) and the ingestion pipeline architecture (`ingestion-pipeline.md`: flows, Redis cache, per-handler diagrams). |
 | [frontend](frontend) | React 19 + Vite + Tailwind v4 + shadcn/ui web explorer (UI in PT-BR). |
 | [admin](admin) | Standalone React 19 + Vite + Tailwind v4 + shadcn/ui admin UI (`:5174`) to browse FIFA competitions, trigger ingestion, recompute each edition's statistics (with the history of the runs), download the stadium photos of an edition, and refresh the FIFA team ranking. |
@@ -261,7 +261,6 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 
 - **`01_schema.sql`** — Core relational schema (explicit FIFA numeric primary keys, foreign keys, indexes, admin change triggers), plus the seed rows the application expects (the `show-upcoming-seasons` flag and `BRA` as the first broadcast country).
 - **`02_stadium_metadata.sql`** — Dedicated metadata table seeded with capacity, opening year, latitude/longitude, and photo URLs for all 214 World Cup stadiums (1930–2026), joined via `LEFT JOIN` on reads so fresh databases and tests retain curated metadata before ingestion.
-- **`03_seed_player.sql`** — Seed row for Poland 1938 player `58666` (Fryedryk Szerfke), who appears in match events but is omitted from FIFA's 1938 squad endpoint.
 - **`backend/patches/historical_missing_substitution_incoming_players.sql`** — One-off historical data patch (in [backend/patches](backend/patches), not mounted in `initdb.d`) restoring 8 missing incoming substitute player IDs (`player_on_id`) in matches from 1970–1990 where FIFA's `IdPlayerOn` field is blank.
 
 ### Stats Provenance (`source`)
