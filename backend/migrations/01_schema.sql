@@ -78,6 +78,8 @@ CREATE TABLE player (
     birth_date timestamp with time zone,
     weight double precision NOT NULL DEFAULT 0,
     height double precision NOT NULL DEFAULT 0,
+    photo_url text NOT NULL DEFAULT '',
+    photo_guid text NOT NULL DEFAULT '',
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
     CONSTRAINT player_pkey PRIMARY KEY (player_id)
