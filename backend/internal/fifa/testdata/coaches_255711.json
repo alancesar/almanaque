@@ -1,0 +1,66 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdTeam": "43879",
+      "IdCoach": "357966",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Regis BOGAERT"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Regis BOGAERT"
+        }
+      ],
+      "BirthDate": "1961-03-03T00:00:00Z",
+      "Role": 1,
+      "IdCountry": "FRA",
+      "JoinDate": null,
+      "LeaveDate": null,
+      "CompetitionDebut": null,
+      "DebutDate": null,
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "SpecialStatus": 0,
+      "Properties": {
+        "IdIFES": "357966"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdTeam": "43879",
+      "IdCoach": "177583",
+      "Name": [
+        {
+          "Locale": "en-GB",
+          "Description": "Aliou Cissé"
+        }
+      ],
+      "Alias": [
+        {
+          "Locale": "en-GB",
+          "Description": "Aliou CISSE"
+        }
+      ],
+      "BirthDate": "1976-03-24T00:00:00Z",
+      "Role": 0,
+      "IdCountry": "SEN",
+      "JoinDate": null,
+      "LeaveDate": null,
+      "CompetitionDebut": null,
+      "DebutDate": null,
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "SpecialStatus": 0,
+      "Properties": {
+        "IdIFES": "177583"
+      },
+      "IsUpdateable": null
+    }
+  ]
+}

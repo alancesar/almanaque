@@ -1,0 +1,138 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdTeam": "1902465",
+      "IdPlayer": "319554",
+      "IdSeason": null,
+      "PlayerName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Adem LJAJIC"
+        }
+      ],
+      "ShortName": [
+        {
+          "Locale": "en-GB",
+          "Description": "LJAJIĆ"
+        }
+      ],
+      "TeamType": null,
+      "JerseyNum": 22,
+      "MatchesPlayed": null,
+      "Position": 2,
+      "BirthDate": "1991-09-29T00:00:00Z",
+      "DebutDate": null,
+      "JoinDate": "2009-12-08T00:00:00Z",
+      "LeaveDate": "2031-12-31T00:00:00Z",
+      "PreferredFoot": null,
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "CompetitionDebut": null,
+      "RealPosition": 2,
+      "RealPositionSide": 3,
+      "Goals": null,
+      "RedCards": null,
+      "YellowCards": null,
+      "MediaContent": [],
+      "PositionLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Midfielder"
+        }
+      ],
+      "RealPositionLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Midfielder"
+        }
+      ],
+      "RealPositionSideLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Unknown"
+        }
+      ],
+      "SpecialStatus": 0,
+      "Weight": 74.0,
+      "Height": 182.0,
+      "IdCountry": "SRB",
+      "PlayerPicture": {
+        "Id": null,
+        "PictureUrl": null
+      },
+      "ActiveStatus": 0,
+      "Properties": {
+        "IdIFES": "319554"
+      },
+      "IsUpdateable": null
+    },
+    {
+      "IdTeam": "1902465",
+      "IdPlayer": "291438",
+      "IdSeason": null,
+      "PlayerName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Aleksandar KOLAROV"
+        }
+      ],
+      "ShortName": [
+        {
+          "Locale": "en-GB",
+          "Description": "KOLAROV"
+        }
+      ],
+      "TeamType": null,
+      "JerseyNum": 11,
+      "MatchesPlayed": null,
+      "Position": 1,
+      "BirthDate": "1985-11-10T00:00:00Z",
+      "DebutDate": null,
+      "JoinDate": "2008-08-01T00:00:00Z",
+      "LeaveDate": "2009-11-30T00:00:00Z",
+      "PreferredFoot": null,
+      "PictureUrl": null,
+      "ThumbnailUrl": null,
+      "CompetitionDebut": null,
+      "RealPosition": 1,
+      "RealPositionSide": 3,
+      "Goals": null,
+      "RedCards": null,
+      "YellowCards": null,
+      "MediaContent": [],
+      "PositionLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Defender"
+        }
+      ],
+      "RealPositionLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Defender"
+        }
+      ],
+      "RealPositionSideLocalized": [
+        {
+          "Locale": "en-GB",
+          "Description": "Unknown"
+        }
+      ],
+      "SpecialStatus": 0,
+      "Weight": 83.0,
+      "Height": 187.0,
+      "IdCountry": "SRB",
+      "PlayerPicture": {
+        "Id": null,
+        "PictureUrl": null
+      },
+      "ActiveStatus": 0,
+      "Properties": {
+        "IdIFES": "291438"
+      },
+      "IsUpdateable": null
+    }
+  ]
+}

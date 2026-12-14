@@ -37,6 +37,23 @@ type (
 		IDCountry string          `json:"IdCountry"`
 	}
 
+	// SeasonPlayerResponse is one entry of FIFA's season player list, from
+	// GET /players/seasons/{idSeason}. Only the picture is read from it: the
+	// rest is what the squads endpoint already gives. The top-level PictureUrl is
+	// always null, the picture is the PlayerPicture block.
+	SeasonPlayerResponse struct {
+		IDPlayer      string `json:"IdPlayer"`
+		PlayerPicture struct {
+			ID         string `json:"Id"`
+			PictureURL string `json:"PictureUrl"`
+		} `json:"PlayerPicture"`
+	}
+
+	// SeasonPlayersResponse is FIFA's season player list. It has its own type
+	// because mapping drops the players without a picture, which is most of the
+	// editions.
+	SeasonPlayersResponse []SeasonPlayerResponse
+
 	// PlayerSquadResponse is FIFA's player squad payload.
 	PlayerSquadResponse struct {
 		IDTeam     string          `json:"IdTeam"`
@@ -51,6 +68,26 @@ type (
 		IDCountry  string          `json:"IdCountry"`
 	}
 )
+
+// ToDomain maps the list to the pictures it carries, leaving out the players
+// FIFA has none for (a null or empty PictureUrl, and an empty Id).
+func (sr SeasonPlayersResponse) ToDomain() []football.PlayerPhoto {
+	photos := make([]football.PlayerPhoto, 0, len(sr))
+
+	for _, player := range sr {
+		if player.PlayerPicture.PictureURL == "" {
+			continue
+		}
+
+		photos = append(photos, football.PlayerPhoto{
+			PlayerID:    stringToUint(player.IDPlayer),
+			PictureGUID: player.PlayerPicture.ID,
+			PictureURL:  player.PlayerPicture.PictureURL,
+		})
+	}
+
+	return photos
+}
 
 // ToDomain maps the response to its domain entity.
 func (pr PlayerResponse) ToDomain() football.Player {

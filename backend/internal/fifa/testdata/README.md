@@ -44,6 +44,9 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 | `broadcasts_null.json` | `/watch/season/289120/BRA` | None (what an edition or country with nothing answers: `null`) | 5 B |
 | `player_58666.json` | `/players/58666` | None (Poland 1938, absent from the squads endpoint: zero weight/height, null pictures) | 1 K |
 | `player_null.json` | `/players/999999999` | None (what an unknown player answers: 200 with a bare `null`) | 4 B |
+| `season_players_255711.json` | `/players/seasons/255711?count=1000` | `Results[:3]` (3 of 831); all 3 have a `PlayerPicture`; captured 2026-12-14 | 5 K |
+| `season_players_254645.json` | `/players/seasons/254645?count=1000` | `Results[:2]` (2 of 736), Russia 2018: `PlayerPicture` is `{Id: null, PictureUrl: null}`; captured 2026-12-14 | 3 K |
+| `coaches_255711.json` | `/coaches/season/255711?count=500` | `Results` filtered to the team of the first entry (2 of 117): an assistant (`Role` 1) and the manager (`Role` 0) | 1 K |
 | `empty_results.json` | `/groupstanding/third/255711` | None (what an edition without the ranking answers) | 15 B |
 | `top_scorers.json` | `/topseasonplayerstatistics/season/255711/topscorers` | `PlayerStatsList` trimmed to the first 3 of 117 | 2 K |
 | `season_bracket.json` | `/seasonbracket/season/255711` | last stage of each of `KnockoutStages`/`GroupsStages`, one match each, `Groups` emptied; `Winner` (Argentina) untouched | 4 K |

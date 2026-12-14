@@ -25,6 +25,11 @@ import (
 
 const (
 	defaultTimeout = 30 * time.Second
+
+	// seasonPlayersPageSize and seasonCoachesPageSize are above the largest list
+	// seen (831 players, 181 coaches), so one page holds the season.
+	seasonPlayersPageSize = 1000
+	seasonCoachesPageSize = 500
 )
 
 type (
@@ -159,6 +164,47 @@ func (c Client) GetSquads(ctx context.Context, competitionID, seasonID uint) ([]
 	}
 
 	return mapSlice[football.Squad](response.Results), nil
+}
+
+// GetPlayerPhotos returns the picture of every player of a season that FIFA has
+// one for, the source of the photo URL and its GUID.
+//
+// GET /players/seasons/{idSeason}?count=1000. The default page holds fewer
+// players than the 2022 World Cup's 831, so the page size is raised the way
+// GetCountries does; the list has no continuation token at that size. Only the
+// 2022 and 2026 World Cups carry pictures (checked on every men's edition), the
+// others come back as an empty slice.
+func (c Client) GetPlayerPhotos(ctx context.Context, seasonID uint) ([]football.PlayerPhoto, error) {
+	url := fmt.Sprintf("%s/players/seasons/%d?count=%d", c.BasePath, seasonID, seasonPlayersPageSize)
+
+	var response SearchResponse[SeasonPlayerResponse]
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return SeasonPlayersResponse(response.Results).ToDomain(), nil
+}
+
+// GetCoaches returns the coaches of a season, managers and assistants, each
+// with the team they work for.
+//
+// GET /coaches/season/{idSeason}?count=500. The 2026 World Cup lists 181 and the
+// page size is raised for the same reason as in GetPlayerPhotos. An edition FIFA
+// has nothing for comes back as an empty slice.
+func (c Client) GetCoaches(ctx context.Context, seasonID uint) ([]football.Coach, error) {
+	url := fmt.Sprintf("%s/coaches/season/%d?count=%d", c.BasePath, seasonID, seasonCoachesPageSize)
+
+	var response SearchResponse[TeamCoachResponse]
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	coaches := make([]football.Coach, len(response.Results))
+	for i, coach := range response.Results {
+		coaches[i] = coach.ToDomain(seasonID)
+	}
+
+	return coaches, nil
 }
 
 // GetTeam returns a team — club or national side.
