@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/command'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useCompetitions, useHeadToHead, useTeams } from '@/lib/api'
 import {
   ageTypeLabel,
@@ -447,20 +448,24 @@ function HeadToHeadContent({
 
           <div className="flex items-center justify-between gap-8">
             <div className="flex w-[380px] shrink-0 flex-col gap-2.5">
-              <button
-                type="button"
-                onClick={() => setPickerSide('a')}
-                className="group flex max-w-full cursor-pointer items-center gap-3.5 text-left"
-                title="Trocar primeira seleção"
-              >
-                <Flag code={teamA.country_code} w={46} h={32} className="rounded-sm border-white/15" />
-                <span className="flex min-w-0 items-center gap-2">
-                  <span className="font-display-title truncate text-[56px] leading-[54px] tracking-tight text-white">
-                    {nameA}
-                  </span>
-                  <ChevronDown className="size-4 shrink-0 text-[#9A9EA6] transition-colors group-hover:text-white" />
-                </span>
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => setPickerSide('a')}
+                    className="group flex max-w-full cursor-pointer items-center gap-3.5 text-left"
+                  >
+                    <Flag code={teamA.country_code} w={46} h={32} className="rounded-sm border-white/15" />
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="font-display-title truncate text-[56px] leading-[54px] tracking-tight text-white">
+                        {nameA}
+                      </span>
+                      <ChevronDown className="size-4 shrink-0 text-[#9A9EA6] transition-colors group-hover:text-white" />
+                    </span>
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Trocar primeira seleção</TooltipContent>
+              </Tooltip>
               <div className="flex items-center gap-2.5">
                 <span className="text-xs text-[#9A9EA6]">{teamMeta(teamA)}</span>
                 {sideA.form.length > 0 && <span className="text-base leading-none text-[#3A3D45]">•</span>}
@@ -503,20 +508,24 @@ function HeadToHeadContent({
             </div>
 
             <div className="flex w-[380px] shrink-0 flex-col items-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setPickerSide('b')}
-                className="group flex max-w-full cursor-pointer items-center gap-3.5 text-right"
-                title="Trocar segunda seleção"
-              >
-                <span className="flex min-w-0 items-center gap-2">
-                  <ChevronDown className="size-4 shrink-0 text-[#9A9EA6] transition-colors group-hover:text-white" />
-                  <span className="font-display-title truncate text-[56px] leading-[54px] tracking-tight text-white">
-                    {nameB}
-                  </span>
-                </span>
-                <Flag code={teamB.country_code} w={46} h={32} className="rounded-sm border-white/15" />
-              </button>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    onClick={() => setPickerSide('b')}
+                    className="group flex max-w-full cursor-pointer items-center gap-3.5 text-right"
+                  >
+                    <span className="flex min-w-0 items-center gap-2">
+                      <ChevronDown className="size-4 shrink-0 text-[#9A9EA6] transition-colors group-hover:text-white" />
+                      <span className="font-display-title truncate text-[56px] leading-[54px] tracking-tight text-white">
+                        {nameB}
+                      </span>
+                    </span>
+                    <Flag code={teamB.country_code} w={46} h={32} className="rounded-sm border-white/15" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Trocar segunda seleção</TooltipContent>
+              </Tooltip>
               <div className="flex items-center gap-2.5">
                 <FormBadges form={sideB.form} />
                 {sideB.form.length > 0 && <span className="text-base leading-none text-[#3A3D45]">•</span>}

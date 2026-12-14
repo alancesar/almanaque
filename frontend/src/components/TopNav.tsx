@@ -3,6 +3,7 @@ import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { Moon, Search, Sun } from 'lucide-react'
 import { useTheme } from '@/lib/theme'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Flag } from '@/components/Flag'
 import { useCompetitions, useCompetitionSeasons, usePlayerSearch, useTeamSummaries } from '@/lib/api'
 import { competitionName, playerName, seasonYear, teamName } from '@/lib/format'
@@ -74,15 +75,19 @@ export function TopNav() {
           </NavLink>
         </nav>
         <div className="flex items-center gap-2 md:gap-3">
-        <button
-          type="button"
-          onClick={toggle}
-          aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}
-          title={dark ? 'Tema claro' : 'Tema escuro'}
-          className="flex size-9 items-center justify-center rounded-md text-nav-muted hover:text-white"
-        >
-          {dark ? <Sun className="size-5 md:size-4" /> : <Moon className="size-5 md:size-4" />}
-        </button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-label={dark ? 'Usar tema claro' : 'Usar tema escuro'}
+              className="flex size-9 items-center justify-center rounded-md text-nav-muted hover:text-white"
+            >
+              {dark ? <Sun className="size-5 md:size-4" /> : <Moon className="size-5 md:size-4" />}
+            </button>
+          </TooltipTrigger>
+          <TooltipContent>{dark ? 'Tema claro' : 'Tema escuro'}</TooltipContent>
+        </Tooltip>
         <button
           type="button"
           onClick={() => setOpen(true)}

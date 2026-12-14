@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useStandings, useThirdPlace } from '@/lib/api'
 import { groupName, teamName } from '@/lib/format'
@@ -27,8 +28,6 @@ export default function SeasonGroups() {
   const thirds = useThirdPlace(seasonId).data ?? []
   const [selected, setSelected] = useState<number | null>(null)
   const groups = [...(standings.data ?? [])].sort((a, b) => a.group.order - b.group.order)
-  const chip = (active: boolean) =>
-    `h-8 shrink-0 rounded-full border px-3.5 text-xs font-semibold ${active ? 'border-foreground bg-foreground text-background' : 'border-border'}`
 
   return (
     <main className="pb-16">
@@ -36,13 +35,23 @@ export default function SeasonGroups() {
       <div className="page-x mt-6 hidden items-center gap-6 text-xs text-muted-foreground md:flex">
         <span className="flex items-center gap-2"><span className="h-3 w-[3px] bg-success" /> Classificado às oitavas</span>
       </div>
-      <div className="page-x mt-5 flex gap-2 overflow-x-auto [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
-        <button type="button" className={chip(selected === null)} onClick={() => setSelected(null)}>Todos</button>
-        {groups.map(({ group }) => (
-          <button key={group.group_id} type="button" className={chip(selected === group.group_id)} onClick={() => setSelected(group.group_id)}>
-            {groupName(group.name).replace(/^Grupo\s+/i, '')}
-          </button>
-        ))}
+      <div className="page-x mt-5 overflow-x-auto [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden">
+        <ToggleGroup
+          type="single"
+          variant="pill"
+          size="sm"
+          spacing={2}
+          value={selected === null ? 'all' : String(selected)}
+          onValueChange={(v) => v && setSelected(v === 'all' ? null : Number(v))}
+          aria-label="Grupo"
+        >
+          <ToggleGroupItem value="all">Todos</ToggleGroupItem>
+          {groups.map(({ group }) => (
+            <ToggleGroupItem key={group.group_id} value={String(group.group_id)}>
+              {groupName(group.name).replace(/^Grupo\s+/i, '')}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
       <div className="page-x mt-6 grid grid-cols-1 gap-x-16 gap-y-10 md:grid-cols-2">
         {groups.map(({ group, entries }) => (
