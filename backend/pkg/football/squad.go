@@ -39,6 +39,13 @@ type (
 		// assigned one yet.
 		JerseyNum *uint          `json:"jersey_num"`
 		Position  PlayerPosition `json:"position"`
+		// Goals counts the player's goals for the team in the season's played
+		// matches, shootout kicks and own goals excluded.
+		Goals uint `json:"goals"`
+		// Started and Captain describe the team's last played match: whether
+		// the player began it and whether they wore the armband.
+		Started bool `json:"started"`
+		Captain bool `json:"captain"`
 	}
 
 	// Squad is one team's registered players for a competition and season.

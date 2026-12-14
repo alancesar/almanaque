@@ -12,6 +12,36 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+const (
+	// squadPlayerStatsQuery derives, for each player of a team's squad ($1 team,
+	// $2 season, $3 the played match status), the goals scored in played matches
+	// (shootout kicks and own goals excluded, as in the season top scorers) and
+	// whether they started and captained the team's last played match.
+	squadPlayerStatsQuery = `
+		WITH team_matches AS (
+			SELECT match_id, date, match_number
+			FROM match
+			WHERE season_id = $2 AND match_status = $3 AND (home_team_id = $1 OR away_team_id = $1)
+		),
+		last_match AS (
+			SELECT match_id FROM team_matches ORDER BY date DESC, match_number DESC, match_id DESC LIMIT 1
+		)
+		SELECT
+			sp.player_id,
+			(SELECT count(*) FROM match_goal mg
+				WHERE mg.team_id = $1 AND mg.player_id = sp.player_id
+					AND mg.match_id IN (SELECT match_id FROM team_matches)
+					AND mg.period <> 'PenaltyShootout' AND mg.type <> 'Own') AS goals,
+			EXISTS (SELECT 1 FROM match_player mp
+				WHERE mp.match_id = (SELECT match_id FROM last_match) AND mp.team_id = $1
+					AND mp.player_id = sp.player_id AND mp.status = 'Start') AS started,
+			EXISTS (SELECT 1 FROM match_player mp
+				WHERE mp.match_id = (SELECT match_id FROM last_match) AND mp.team_id = $1
+					AND mp.player_id = sp.player_id AND mp.captain) AS captain
+		FROM squad_player sp
+		WHERE sp.team_id = $1 AND sp.season_id = $2`
+)
+
 // GetSquadPlayer returns a team's squad entry for a player in a season, or an
 // error wrapping football.ErrRecordNotFound when there is none.
 func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error) {
@@ -60,6 +90,16 @@ func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonI
 		return football.Squad{}, err
 	}
 
+	var stats []entity.SquadPlayerStat
+	if err := p.db.SelectContext(ctx, &stats, squadPlayerStatsQuery, teamID, seasonID, football.MatchStatusPlayed.String()); err != nil {
+		return football.Squad{}, err
+	}
+
+	statsByPlayer := make(map[uint]entity.SquadPlayerStat, len(stats))
+	for _, stat := range stats {
+		statsByPlayer[stat.PlayerID] = stat
+	}
+
 	squad := football.Squad{
 		CompetitionID: season.CompetitionID,
 		SeasonID:      seasonID,
@@ -68,7 +108,7 @@ func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonI
 	}
 
 	for i, row := range rows {
-		squad.Players[i] = row.ToDomain()
+		squad.Players[i] = statsByPlayer[row.PlayerID].Apply(row.ToDomain())
 		if player, ok := players[row.PlayerID]; ok {
 			squad.Players[i].Player = player
 		}

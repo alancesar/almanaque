@@ -338,6 +338,9 @@ export type SquadPlayer = Player & {
   team_id: number
   jersey_num: number | null
   position: number
+  goals: number
+  started: boolean
+  captain: boolean
 }
 
 export type Squad = { players: SquadPlayer[] }
