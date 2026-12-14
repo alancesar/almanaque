@@ -232,6 +232,9 @@ league round): if the last stage is `League` and fully played, the first of its
 `standing` table is the champion; a FIFA champion is never replaced. The
 frontend's `finalOf` (`lib/format.ts`) then shows the champion's last match of
 that round as the "final" (chip "Decisão").
+The team history reads the same table for the runner-up: `ListSeasonRunnersUp` returns the second of
+that last league stage for an edition with no `Final` stage and every match played, so Brazil 1950
+shows as vice-champion (`TeamEdition.RunnerUp`).
 
 Each admin recompute is a row of `admin_job_run` (`job_type`, `season_id`,
 `force`, `status` queued → running → succeeded | failed, `result` JSON, `error`,

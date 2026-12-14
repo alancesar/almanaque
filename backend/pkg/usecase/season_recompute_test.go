@@ -312,6 +312,43 @@ func TestRecomputeSeasonStats_NoChampionWithoutFinalLeagueStage(t *testing.T) {
 	}
 }
 
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestListSeasonRunnersUp_FinalLeagueStage(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	ctx := context.Background()
+	db := newBackfillDB(t)
+	repository := database.NewPostgres(db)
+	seedFinalLeagueSeason(t, db)
+
+	got, err := repository.ListSeasonRunnersUp(ctx, 17)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 1 || got[recomputeSeasonID] != recomputeHomeID {
+		t.Fatalf("runners-up = %v, want the second of the table (%d) for season %d", got, recomputeHomeID, recomputeSeasonID)
+	}
+
+	// An edition with a "Final" stage takes its runner-up from that match, not from the table.
+	mustExec(t, db, `INSERT INTO stage (stage_id, season_id, competition_id, name, type, "order")
+		VALUES (285074, $1, 17, 'Final', 'Knockout', 3)`, recomputeSeasonID)
+
+	if got, err = repository.ListSeasonRunnersUp(ctx, 17); err != nil || len(got) != 0 {
+		t.Errorf("runners-up = %v (err %v), want none for an edition with a Final", got, err)
+	}
+
+	// A league stage with an unplayed match has no final table yet.
+	mustExec(t, db, `DELETE FROM stage WHERE stage_id = 285074`)
+	mustExec(t, db, `UPDATE match SET match_status = 'ToBePlayed'`)
+
+	if got, err = repository.ListSeasonRunnersUp(ctx, 17); err != nil || len(got) != 0 {
+		t.Errorf("runners-up = %v (err %v), want none while the league stage is unfinished", got, err)
+	}
+}
+
 func loadChampion(t *testing.T, db *sqlx.DB) int64 {
 	t.Helper()
 

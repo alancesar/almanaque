@@ -50,7 +50,8 @@ type (
 		// the third-place match aside.
 		Stage    string `json:"stage"`
 		Champion bool   `json:"champion"`
-		// RunnerUp tells whether the team lost the final.
+		// RunnerUp tells whether the team lost the final or, in an edition
+		// without one, finished second in the final league round.
 		RunnerUp bool `json:"runner_up"`
 	}
 
