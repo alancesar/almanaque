@@ -121,6 +121,13 @@ export type JobRun = {
     skipped: number
     failed: number
   }
+  // What a broadcasts refresh stored; absent until it finishes.
+  broadcasts?: {
+    countries: number
+    failed: number
+    matches: number
+    channels: number
+  }
   error: string
   requested_at: string
   // Zero time ("0001-01-01T00:00:00Z") until the run reaches that state.
@@ -298,4 +305,61 @@ export async function setFeatureFlag(name: string, enabled: boolean): Promise<Fe
   }
 
   return res.json() as Promise<FeatureFlag>
+}
+
+export type BroadcastCountry = {
+  country_code: string
+  created_at: string
+  // Broadcasts stored for the season asked for; zero in the plain country list.
+  matches: number
+  channels: number
+}
+
+export type SeasonBroadcasts = {
+  season_id: number
+  countries: BroadcastCountry[]
+  last_run: JobRun | null
+}
+
+export async function listBroadcastCountries(): Promise<BroadcastCountry[]> {
+  const res = await apiFetch('/api/admin/broadcast-countries')
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<BroadcastCountry[]>
+}
+
+export async function addBroadcastCountry(code: string): Promise<void> {
+  const res = await apiFetch(`/api/admin/broadcast-countries/${encodeURIComponent(code)}`, { method: 'PUT' })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+}
+
+// The broadcasts already stored for the country stay.
+export async function removeBroadcastCountry(code: string): Promise<void> {
+  const res = await apiFetch(`/api/admin/broadcast-countries/${encodeURIComponent(code)}`, { method: 'DELETE' })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+}
+
+export async function getSeasonBroadcasts(seasonId: number): Promise<SeasonBroadcasts> {
+  const res = await apiFetch(`/api/admin/seasons/${seasonId}/broadcasts`)
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<SeasonBroadcasts>
+}
+
+// Queues the refresh of the season's broadcasts for every configured country.
+export async function refreshSeasonBroadcasts(seasonId: number): Promise<JobRun> {
+  const res = await apiFetch(`/api/admin/seasons/${seasonId}/broadcasts/refresh`, { method: 'POST' })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<JobRun>
 }
