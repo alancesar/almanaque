@@ -34,6 +34,12 @@ type (
 		Execute(ctx context.Context, matchID uint) (football.MatchStatistics, error)
 	}
 
+	// BroadcastsGetter is the usecase behind where to watch a match in a country
+	// (an empty country is the default one).
+	BroadcastsGetter interface {
+		Execute(ctx context.Context, matchID uint, countryCode string) ([]football.Broadcast, error)
+	}
+
 	// Handler serves the match endpoints.
 	Handler struct {
 		responder  *handler.Responder
@@ -42,6 +48,7 @@ type (
 		details    DetailsGetter
 		timeline   TimelineGetter
 		statistics StatisticsGetter
+		broadcasts BroadcastsGetter
 	}
 )
 
@@ -65,6 +72,13 @@ func NewHandler(
 	}
 }
 
+// WithBroadcasts returns a Handler that also serves where to watch a match.
+func (h Handler) WithBroadcasts(broadcasts BroadcastsGetter) *Handler {
+	h.broadcasts = broadcasts
+
+	return &h
+}
+
 // Routes returns the match routes, to be mounted at /matches.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
@@ -72,6 +86,10 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/{matchID}/details", h.Details)
 	r.Get("/{matchID}/timeline", h.Timeline)
 	r.Get("/{matchID}/statistics", h.Statistics)
+
+	if h.broadcasts != nil {
+		r.Get("/{matchID}/broadcasts", h.Broadcasts)
+	}
 
 	return r
 }
@@ -137,4 +155,28 @@ func (h Handler) Statistics(w http.ResponseWriter, r *http.Request) {
 
 	statistics, err := h.statistics.Execute(r.Context(), matchID)
 	h.responder.Respond(w, r, statistics, err)
+}
+
+// Broadcasts serves the channels that show a match in the country of the
+// country query parameter (Brazil when absent). A country that is not
+// configured answers 400, and a match of a hidden season 404.
+func (h Handler) Broadcasts(w http.ResponseWriter, r *http.Request) {
+	matchID, err := handler.URLUint(r, "matchID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	m, err := h.match.Execute(r.Context(), matchID)
+	if err == nil {
+		err = h.responder.CheckVisible(r.Context(), h.visibility, m.SeasonID)
+	}
+
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	broadcasts, err := h.broadcasts.Execute(r.Context(), matchID, r.URL.Query().Get("country"))
+	handler.RespondList(h.responder, w, r, broadcasts, err)
 }

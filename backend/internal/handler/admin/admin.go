@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 
 	"almanaque/internal/adminevents"
@@ -83,6 +84,43 @@ type (
 		Requester StadiumPhotosRequester
 	}
 
+	// BroadcastsLister is the usecase behind what is stored of a season's
+	// broadcasts and its last refresh run.
+	BroadcastsLister interface {
+		Execute(ctx context.Context, seasonID uint) (football.SeasonBroadcasts, error)
+	}
+
+	// BroadcastsRequester is the usecase that queues the refresh of a season's
+	// broadcasts.
+	BroadcastsRequester interface {
+		Execute(ctx context.Context, seasonID uint) (football.JobRun, error)
+	}
+
+	// BroadcastCountriesLister is the usecase behind the countries whose
+	// broadcasts are fetched.
+	BroadcastCountriesLister interface {
+		Execute(ctx context.Context) ([]football.BroadcastCountry, error)
+	}
+
+	// BroadcastCountryAdder is the usecase that adds a country to that list.
+	BroadcastCountryAdder interface {
+		Execute(ctx context.Context, countryCode string) error
+	}
+
+	// BroadcastCountryRemover is the usecase that takes a country off that list.
+	BroadcastCountryRemover interface {
+		Execute(ctx context.Context, countryCode string) error
+	}
+
+	// Broadcasts groups the usecases behind the broadcasts endpoints.
+	Broadcasts struct {
+		Lister    BroadcastsLister
+		Requester BroadcastsRequester
+		Countries BroadcastCountriesLister
+		Adder     BroadcastCountryAdder
+		Remover   BroadcastCountryRemover
+	}
+
 	// TeamRankingsGetter is the usecase behind the state of the stored world
 	// rankings.
 	TeamRankingsGetter interface {
@@ -133,6 +171,7 @@ type (
 		photos       StadiumPhotos
 		rankings     TeamRankings
 		flags        FeatureFlags
+		broadcasts   Broadcasts
 		events       EventSource
 	}
 )
@@ -167,6 +206,13 @@ func (h Handler) WithEvents(events EventSource) *Handler {
 	return &h
 }
 
+// WithBroadcasts returns a Handler that also serves the broadcasts endpoints.
+func (h Handler) WithBroadcasts(broadcasts Broadcasts) *Handler {
+	h.broadcasts = broadcasts
+
+	return &h
+}
+
 // Routes returns the admin routes, to be mounted at /admin.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
@@ -179,6 +225,13 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/seasons/{seasonID}/stadium-photos", h.ListStadiumPhotos)
 	r.Post("/seasons/{seasonID}/stadium-photos/download", h.DownloadStadiumPhotos)
 	r.Post("/seasons/{seasonID}/stadium-photos/{stadiumID}/download", h.DownloadStadiumPhoto)
+	if h.broadcasts.Lister != nil {
+		r.Get("/broadcast-countries", h.ListBroadcastCountries)
+		r.Put("/broadcast-countries/{countryCode}", h.AddBroadcastCountry)
+		r.Delete("/broadcast-countries/{countryCode}", h.RemoveBroadcastCountry)
+		r.Get("/seasons/{seasonID}/broadcasts", h.ListSeasonBroadcasts)
+		r.Post("/seasons/{seasonID}/broadcasts/refresh", h.RefreshSeasonBroadcasts)
+	}
 	r.Get("/rankings", h.GetTeamRankings)
 	r.Post("/rankings/refresh", h.RefreshTeamRankings)
 	if h.events != nil {
@@ -314,6 +367,60 @@ func (h Handler) DownloadStadiumPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 
 	run, err := h.photos.Requester.Execute(r.Context(), seasonID, stadiumID)
+	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
+}
+
+// ListBroadcastCountries serves the countries whose broadcasts are fetched.
+func (h Handler) ListBroadcastCountries(w http.ResponseWriter, r *http.Request) {
+	countries, err := h.broadcasts.Countries.Execute(r.Context())
+	handler.RespondList(h.responder, w, r, countries, err)
+}
+
+// AddBroadcastCountry adds the country in the URL to the list; a code that is
+// not three letters answers 400. Adding one already there changes nothing.
+func (h Handler) AddBroadcastCountry(w http.ResponseWriter, r *http.Request) {
+	code := chi.URLParam(r, "countryCode")
+
+	err := h.broadcasts.Adder.Execute(r.Context(), code)
+	h.responder.Respond(w, r, struct {
+		CountryCode string `json:"country_code"`
+	}{strings.ToUpper(code)}, err)
+}
+
+// RemoveBroadcastCountry takes the country in the URL off the list, keeping the
+// broadcasts already stored; one not on the list answers 404.
+func (h Handler) RemoveBroadcastCountry(w http.ResponseWriter, r *http.Request) {
+	if err := h.broadcasts.Remover.Execute(r.Context(), chi.URLParam(r, "countryCode")); err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// ListSeasonBroadcasts serves what is stored of seasonID's broadcasts per
+// country and the last refresh run.
+func (h Handler) ListSeasonBroadcasts(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := h.seasonID(r)
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	broadcasts, err := h.broadcasts.Lister.Execute(r.Context(), seasonID)
+	h.responder.Respond(w, r, broadcasts, err)
+}
+
+// RefreshSeasonBroadcasts queues the refresh of seasonID's broadcasts; a run
+// still active for the season answers 409.
+func (h Handler) RefreshSeasonBroadcasts(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := h.seasonID(r)
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	run, err := h.broadcasts.Requester.Execute(r.Context(), seasonID)
 	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
 }
 
