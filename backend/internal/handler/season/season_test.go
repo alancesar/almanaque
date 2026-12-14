@@ -58,6 +58,8 @@ type (
 
 	fakeTeamRankings struct{}
 
+	fakeTeamProfiles struct{}
+
 	fakePowerRanking struct{}
 )
 
@@ -80,6 +82,10 @@ func (fakeTeamRankings) Execute(_ context.Context, _ uint, metric string) (footb
 	}
 
 	return football.TeamStatRanking{Metric: metric, Unit: football.UnitCount, Entries: []football.TeamStatRankingEntry{}}, nil
+}
+
+func (fakeTeamProfiles) Execute(context.Context, uint) ([]football.TeamProfile, error) {
+	return nil, nil
 }
 
 func (fakePowerRanking) Execute(_ context.Context, _ uint, category string) (football.SeasonPowerRanking, error) {
@@ -324,6 +330,35 @@ func TestHandler_TeamRankings(t *testing.T) {
 	}
 }
 
+func TestHandler_TeamProfiles(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		target string
+		status int
+	}{
+		{"serves the profiles", "/255711/team-profiles", http.StatusOK},
+		{"maps a bad season id to 400", "/abc/team-profiles", http.StatusBadRequest},
+		{"hides a hidden season", "/289120/team-profiles", http.StatusNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, newServerHiding(&fakeOverview{}, &fakeMatches{}, 289120), tt.target)
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.status)
+			}
+
+			if tt.status == http.StatusOK && strings.TrimSpace(rec.Body.String()) != "[]" {
+				t.Fatalf("body = %q, want an empty list, not null", rec.Body.String())
+			}
+		})
+	}
+}
+
 func TestHandler_PowerRanking(t *testing.T) {
 	t.Parallel()
 
@@ -400,6 +435,7 @@ func newServerHiding(overview *fakeOverview, matches *fakeMatches, hidden ...uin
 		Stadiums:       fakeStadiums{},
 		PlayerRankings: fakePlayerRankings{},
 		TeamRankings:   fakeTeamRankings{},
+		TeamProfiles:   fakeTeamProfiles{},
 		PowerRanking:   fakePowerRanking{},
 		Probabilities:  fakeProbabilities{},
 	}).Routes()

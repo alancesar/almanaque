@@ -304,6 +304,73 @@ func (p Postgres) ListSeasonTeamStatRanking(
 	return entries, nil
 }
 
+// ListSeasonTeamStats returns, for every metric, the teams of a season with the
+// raw value FIFA sent (the larger one when the metric has several names) and
+// the matches each has played, in one query. The map is keyed by the metric's
+// public key and each list is in no particular order: TeamStatMetric.Rank
+// decides unit, average and order. The -1 entry (team 0) is left out.
+func (p Postgres) ListSeasonTeamStats(
+	ctx context.Context, seasonID uint, metrics []football.TeamStatMetric,
+) (map[string][]football.TeamStatRankingEntry, error) {
+	names := []string{football.StatMatchesPlayed}
+	for _, m := range metrics {
+		names = append(names, m.Names...)
+	}
+
+	var rows []entity.SeasonTeamStat
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT season_id, team_id, name, value
+		FROM season_team_stat
+		WHERE season_id = $1 AND team_id <> 0 AND name = ANY($2::text[])
+		ORDER BY team_id`,
+		seasonID, names); err != nil {
+		return nil, err
+	}
+
+	byTeam := make(map[uint]map[string]float64)
+	teamIDs := make([]uint, 0)
+
+	for _, row := range rows {
+		if byTeam[row.TeamID] == nil {
+			byTeam[row.TeamID] = make(map[string]float64)
+			teamIDs = append(teamIDs, row.TeamID)
+		}
+
+		byTeam[row.TeamID][row.Name] = row.Value
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	result := make(map[string][]football.TeamStatRankingEntry, len(metrics))
+
+	for _, m := range metrics {
+		for _, teamID := range teamIDs {
+			value, found := 0.0, false
+
+			for _, name := range m.Names {
+				if v, ok := byTeam[teamID][name]; ok && (!found || v > value) {
+					value, found = v, true
+				}
+			}
+
+			if !found {
+				continue
+			}
+
+			result[m.Key] = append(result[m.Key], football.TeamStatRankingEntry{
+				Team:          teams[teamID],
+				MatchesPlayed: uint(byTeam[teamID][football.StatMatchesPlayed]),
+				Value:         value,
+			})
+		}
+	}
+
+	return result, nil
+}
+
 // ListSeasonPowerRanking returns the best players of a season in one power
 // ranking category, by FIFA's rank, at most limit of them. An edition with no
 // power ranking answers an empty list.

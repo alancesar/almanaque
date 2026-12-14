@@ -56,6 +56,50 @@ func TestSeasonHighlights_TeamRanking(t *testing.T) {
 }
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestSeasonTeamProfiles(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	db := newBackfillDB(t)
+	repository := database.NewPostgres(db)
+	ctx := t.Context()
+
+	seedWorldCup(t, repository)
+
+	err := repository.SaveSeasonStatistics(ctx, football.SeasonStatistics{
+		SeasonID: playerStatsSeasonID,
+		Teams: []football.TeamStatistics{
+			{TeamID: 1, Statistics: []football.Statistic{
+				{Name: football.StatMatchesPlayed, Value: 4}, {Name: football.StatSprints, Value: 800},
+				{Name: football.StatPitchControl, Value: 55.25}, {Name: football.StatHighSpeedRunning, Value: 400000},
+			}},
+			{TeamID: 2, Statistics: []football.Statistic{
+				{Name: football.StatMatchesPlayed, Value: 2}, {Name: football.StatSprints, Value: 600},
+				{Name: football.StatPitchControl, Value: 48},
+			}},
+			// The -1 entry is not a team: it must not get a profile.
+			{TeamID: 0, Statistics: []football.Statistic{{Name: football.StatSprints, Value: 9999}}},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	profiles, err := NewListSeasonTeamProfiles(repository).Execute(ctx, playerStatsSeasonID)
+	if err != nil || len(profiles) != 2 || profiles[0].Team.TeamID != 1 || profiles[1].Team.TeamID != 2 {
+		t.Fatalf("profiles = %+v, err = %v, want teams 1 and 2", profiles, err)
+	}
+
+	assertTeamProfiles(t, profiles)
+
+	empty, err := NewListSeasonTeamProfiles(repository).Execute(ctx, 999)
+	if err != nil || empty == nil || len(empty) != 0 {
+		t.Fatalf("unknown season profiles = %#v, err = %v, want an empty list", empty, err)
+	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
 func TestSeasonHighlights_PowerRanking(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration tests in short mode.")
@@ -107,5 +151,46 @@ func TestSeasonHighlights_PowerRanking(t *testing.T) {
 	empty, err := uc.Execute(ctx, 289120, football.PowerRankingAttacking)
 	if err != nil || empty.Entries == nil || len(empty.Entries) != 0 {
 		t.Errorf("empty = %+v, err = %v, want an empty non-nil list", empty, err)
+	}
+}
+
+// assertTeamProfiles checks the profiles TestSeasonTeamProfiles stores: ranks,
+// per-match averages, the pitch control kept as an average and an absent metric.
+func assertTeamProfiles(t *testing.T, profiles []football.TeamProfile) {
+	t.Helper()
+
+	byKey := func(p football.TeamProfile) map[string]football.TeamProfileMetric {
+		m := make(map[string]football.TeamProfileMetric, len(p.Metrics))
+		for _, metric := range p.Metrics {
+			m[metric.Key] = metric
+		}
+
+		return m
+	}
+
+	one, two := byKey(profiles[0]), byKey(profiles[1])
+
+	// Team 2 sprints 300 a match, team 1 only 200: rank 2 of 2 for the team that
+	// played more, with the total beside the average.
+	if s := one["sprints"]; s.Value != 200 || s.Total != 800 || s.Rank != 2 || s.Of != 2 || profiles[0].MatchesPlayed != 4 {
+		t.Errorf("team 1 sprints = %+v, matches = %d", s, profiles[0].MatchesPlayed)
+	}
+
+	if s := two["sprints"]; s.Value != 300 || s.Rank != 1 {
+		t.Errorf("team 2 sprints = %+v", s)
+	}
+
+	// The pitch control is an average: not divided by the matches played.
+	if c := one["pitch-control"]; c.Value != 55.25 || c.PerMatch || c.Rank != 1 {
+		t.Errorf("team 1 pitch control = %+v", c)
+	}
+
+	// A metric a team has no value for is absent, never a zero.
+	if _, ok := two["high-speed-running"]; ok {
+		t.Error("team 2 has a high-speed-running entry without data")
+	}
+
+	if hs := one["high-speed-running"]; hs.Value != 100 || hs.Of != 1 {
+		t.Errorf("team 1 high speed running = %+v, want 100 km a match, of 1", hs)
 	}
 }
