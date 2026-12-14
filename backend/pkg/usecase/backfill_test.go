@@ -205,63 +205,30 @@ func newBackfillDB(t *testing.T) *sqlx.DB {
 
 // ensureTestSchema applies the SQL init scripts in backend/migrations/ to
 // fifa_test when its tables are not yet present. Postgres's
-// docker-entrypoint-initdb.d only initializes the default fifa database.
+// docker-entrypoint-initdb.d only initializes the default fifa database. A
+// fifa_test created by an older schema has to be dropped to pick up a change.
 func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 	t.Helper()
 
 	migrationsDir := os.DirFS("../../migrations")
-	scripts := []struct {
-		table string
-		file  string
-	}{
-		{"public.stadium", "01_schema.sql"},
-		{"public.stadium_metadata", "02_stadium_metadata.sql"},
+
+	var reg *string
+	if err := db.Get(&reg, "SELECT to_regclass($1)", "public.stadium"); err != nil {
+		t.Fatalf("check table public.stadium: %v", err)
 	}
 
-	for _, s := range scripts {
-		var reg *string
-		if err := db.Get(&reg, "SELECT to_regclass($1)", s.table); err != nil {
-			t.Fatalf("check table %s: %v", s.table, err)
-		}
-		if reg != nil {
-			continue
-		}
+	if reg != nil {
+		return
+	}
 
-		body, err := fs.ReadFile(migrationsDir, s.file)
+	for _, file := range []string{"01_schema.sql", "02_stadium_metadata.sql", "03_seed_player.sql"} {
+		body, err := fs.ReadFile(migrationsDir, file)
 		if err != nil {
-			t.Fatalf("read %s: %v", s.file, err)
+			t.Fatalf("read %s: %v", file, err)
 		}
 
 		if _, err := db.ExecContext(t.Context(), string(body)); err != nil {
-			t.Fatalf("exec %s: %v", s.file, err)
-		}
-	}
-
-	// A fifa_test created before the admin job history existed: apply the
-	// idempotent block the schema marks.
-	body, err := fs.ReadFile(migrationsDir, "01_schema.sql")
-	if err != nil {
-		t.Fatalf("read 01_schema.sql: %v", err)
-	}
-
-	script := string(body)
-	for _, block := range []string{"admin_job_run", "feature_flag", "season_qualified_team", "third_place_standing", "broadcast"} {
-		start, end := strings.Index(script, "-- "+block+":start"), strings.Index(script, "-- "+block+":end")
-		if start < 0 || end <= start {
-			continue
-		}
-
-		if _, err := db.ExecContext(context.Background(), script[start:end]); err != nil {
-			t.Fatalf("apply %s: %v", block, err)
-		}
-	}
-
-	// A fifa_test created before the source column existed keeps its old
-	// tables: add the column the way the schema comments describe.
-	for _, table := range []string{"season_stats", "season_top_scorer"} {
-		if _, err := db.ExecContext(t.Context(), `ALTER TABLE `+table+` ADD COLUMN IF NOT EXISTS source text NOT NULL
-			DEFAULT 'fifa' CHECK (source IN ('fifa', 'derived'))`); err != nil {
-			t.Fatalf("add %s.source: %v", table, err)
+			t.Fatalf("exec %s: %v", file, err)
 		}
 	}
 }

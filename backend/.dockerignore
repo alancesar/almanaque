@@ -1,5 +1,6 @@
 docs
 migrations
+patches
 Dockerfile
 .dockerignore
 .golangci.yml
