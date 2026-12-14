@@ -18,6 +18,7 @@ import (
 	"almanaque/internal/fifa"
 	internallog "almanaque/internal/log"
 	internalmetrics "almanaque/internal/metrics"
+	"almanaque/internal/playerphoto"
 	"almanaque/internal/stadiumphoto"
 	"almanaque/internal/telemetry"
 	"almanaque/pkg/event"
@@ -76,6 +77,7 @@ func main() {
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
 	fdhAPIURL := envOrDefault("FDH_API_URL", defaultFDHAPIURL)
 	stadiumImagesDir := envOrDefault("STADIUM_IMAGES_DIR", stadiumphoto.DefaultDir)
+	playerImagesDir := envOrDefault("PLAYER_IMAGES_DIR", playerphoto.DefaultDir)
 
 	registry := prometheus.NewRegistry()
 
@@ -138,6 +140,14 @@ func main() {
 	parkedEvents := internalmetrics.NewParkedEventsCounter()
 	registry.MustRegister(parkedEvents)
 
+	playerPhotoDownloads := internalmetrics.NewPlayerPhotoDownloads()
+	registry.MustRegister(playerPhotoDownloads.Collector())
+
+	playerPhotos := usecase.NewFetchPlayerPhoto(
+		playerphoto.NewStore(playerImagesDir, playerphoto.NewClient()),
+		cache.NewPhotoMarker(cacheStore),
+	).WithObserver(playerPhotoDownloads)
+
 	// First middleware is outermost: the trace span covers every attempt, and
 	// a failing handler is retried with backoff first. Only after retries are
 	// exhausted is the event parked to failed_event and acked — a poison
@@ -161,7 +171,7 @@ func main() {
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, logger), adminBindings(repository, fifa.NewClient(fifaAPIURL), stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient()))...)
+	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, playerPhotos, logger), adminBindings(repository, fifa.NewClient(fifaAPIURL), stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient()))...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {
@@ -189,7 +199,7 @@ func main() {
 	}
 }
 
-// pipelineBindings wires the 20 consumer groups of the ingestion pipeline in
+// pipelineBindings wires the 23 consumer groups of the ingestion pipeline in
 // FK order, starting from INGESTION_REQUESTED (Backfill) through season
 // aggregates, match details and match timelines.
 func pipelineBindings(
@@ -199,6 +209,7 @@ func pipelineBindings(
 	cachedRepo *cache.CachedRepository,
 	repository *database.Postgres,
 	eventPublisher *eventadapter.Publisher,
+	playerPhotos *usecase.FetchPlayerPhoto,
 	logger *slog.Logger,
 ) []consumerBinding {
 	backfill := usecase.NewBackfill(client, cachedRepo, eventPublisher, internallog.NewAdapter(logger)).WithSteps(repository)
@@ -247,6 +258,8 @@ func pipelineBindings(
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchPlayerPhotos(client, cachedRepo, eventPublisher)).Handle},
 		{football.StepCoaches, event.MatchesFetched, "fifa-dataset-coaches",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchCoaches(client, cachedRepo)).Handle},
+		{"download_player_photo_on_player_photo_saved", event.PlayerPhotoSaved, "fifa-dataset-player-photo-download",
+			eventadapter.NewPlayerPhotoHandler(playerPhotos).Handle},
 		{"fetch_match_details_on_match_saved", event.MatchSaved, "fifa-dataset-match-details",
 			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 		{"fetch_match_timeline_on_match_saved", event.MatchSaved, "fifa-dataset-match-timeline",

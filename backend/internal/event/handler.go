@@ -84,6 +84,17 @@ type (
 		exec MatchExecutor
 	}
 
+	// PlayerPhotoExecutor is the usecase driven by a player-photo-saved event.
+	PlayerPhotoExecutor interface {
+		Execute(ctx context.Context, photo football.PlayerPhoto) error
+	}
+
+	// PlayerPhotoHandler adapts the player photo download usecase to a watermill
+	// handler.
+	PlayerPhotoHandler struct {
+		exec PlayerPhotoExecutor
+	}
+
 	// SeasonExecutor is one season-chain usecase step.
 	SeasonExecutor interface {
 		Execute(ctx context.Context, season football.Season) error
@@ -141,6 +152,14 @@ func NewTeamRankingsRefreshRequestedHandler(exec TeamRankingsRefreshExecutor) *T
 // event.
 func NewMatchSavedHandler(exec MatchExecutor) *MatchSavedHandler {
 	return &MatchSavedHandler{
+		exec: exec,
+	}
+}
+
+// NewPlayerPhotoHandler returns a handler that runs exec for each
+// player-photo-saved event.
+func NewPlayerPhotoHandler(exec PlayerPhotoExecutor) *PlayerPhotoHandler {
+	return &PlayerPhotoHandler{
 		exec: exec,
 	}
 }
@@ -217,6 +236,16 @@ func (h MatchSavedHandler) Handle(msg *message.Message) error {
 // Handle decodes a season-chain event and runs the usecase step for its season.
 func (h SeasonEventHandler) Handle(msg *message.Message) error {
 	var evt domainevent.Season
+	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
+		return err
+	}
+
+	return h.exec.Execute(msg.Context(), evt.Payload)
+}
+
+// Handle decodes a player-photo-saved event and runs the usecase for its photo.
+func (h PlayerPhotoHandler) Handle(msg *message.Message) error {
+	var evt domainevent.PlayerPhoto
 	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
 		return err
 	}

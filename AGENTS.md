@@ -24,7 +24,7 @@ Paths in the table are relative to `backend/`.
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
 | `internal/photostore`    | The shared part of the photo stores: `<id>.<ext>` path, existence, download through a temp file (size limit, `image/*` check, 429 as `football.ErrRateLimited`), the HTTP client. Parametrized by a `Config` (extension, User-Agent). |
 | `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`, files `<id>.img`) on top of `photostore`: path, download, existence, and the `Store` the use cases get. Filled by the admin's photo download run (the worker), served by the stadium handler. |
-| `internal/playerphoto`   | Player photos on disk (`PLAYER_IMAGES_DIR`, default `data/players`, files `<id>.img`) on top of `photostore`. The store; the download consumer comes later (#53). `internal/handler/player` serves the photo. |
+| `internal/playerphoto`   | Player photos on disk (`PLAYER_IMAGES_DIR`, default `data/players`, files `<id>.img`) on top of `photostore`. The `FetchPlayerPhoto` consumer in the worker writes it and `internal/handler/player` serves the photo. |
 | `internal/featureflag`   | `feature_flag` table behind `Flags.Enabled(name)`, cached and refreshed every 15 s. Fails closed: a flag it never loaded is off. |
 | `internal/auth`          | Admin authentication: OIDC login against Pocket ID (`zitadel/oidc`), the session cookie and the `RequireAdmin` middleware. |
 | `internal/adminevents`   | The admin's event stream: listens to the `admin_changes` Postgres notifications and fans them out (coalesced) to the SSE subscribers. |
@@ -327,7 +327,16 @@ profile, the route does not check season visibility (the known leak above).
 The player pictures (`GET /players/seasons/{id}?count=1000`, `PlayerPicture`) are read by the step
 `fetch_player_photos_on_matches_fetched` into `player.photo_url` and `player.photo_guid`; only the 2022 and 2026 World
 Cups have them. The step publishes `PLAYER_PHOTO_SAVED` for every picture it lists, new or not (at-least-once: the
-download consumer, #53, is the idempotent side and skips what it has). The cached `football.Player` does not carry the picture.
+download consumer is the idempotent side and skips what it has). The cached `football.Player` does not carry the picture.
+
+The download is `FetchPlayerPhoto` (`download_player_photo_on_player_photo_saved`, group `fifa-dataset-player-photo-download`, not an
+ingestion step): it skips a photo whose file is in `PLAYER_IMAGES_DIR` and whose GUID equals the one in Redis
+(`player_photo:{id}`, no expiry, fail-open: a lost marker only costs a repeated download), otherwise it downloads and
+then records the GUID. Only `https://digitalhub.fifa.com` URLs are fetched (the URL comes in an event); anything else
+fails with `ErrInvalidInput` and is parked. The router hands the consumer one message at a time and the use case caps the
+downloads in flight; a 429 returns `ErrRateLimited` and the router's retry (1 s to 30 s, 5 attempts) backs off. The
+counter `fifa_dataset_player_photo_downloads_total{result=downloaded|skipped|failed}` follows it. The API and the worker must
+see the same `PLAYER_IMAGES_DIR`.
 
 The coaches (`GET /coaches/season/{id}?count=500`) are read by the step `fetch_coaches_on_matches_fetched` into
 `coach`, keyed `(season_id, team_id, coach_id)` and carrying every coach FIFA lists, the manager (`Role` 0) and the
