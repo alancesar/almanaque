@@ -39,6 +39,7 @@ type (
 		GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error)
 		SavePlayer(ctx context.Context, player football.Player) error
 		SavePlayers(ctx context.Context, players []football.Player) error
+		MissingPlayerIDs(ctx context.Context, ids []uint) ([]uint, error)
 		SaveSquadPlayers(ctx context.Context, squadPlayers []football.SquadPlayer) error
 		SaveMatches(ctx context.Context, matches []football.Match) error
 		SaveSeasonHostTeams(ctx context.Context, seasonID uint, teamIDs []uint) error
@@ -233,6 +234,41 @@ func (r CachedRepository) SavePlayers(ctx context.Context, players []football.Pl
 	_ = r.store.SetMany(ctx, entries, r.ttl)
 
 	return nil
+}
+
+// MissingPlayerIDs asks Redis which of the ids are known players and only
+// sends the rest to the underlying repository, so the common case (every
+// player already stored this run) costs one MGet. A Redis error sends all of
+// them. Only players saved through this decorator are cached, so an id found in
+// PostgreSQL is not warmed here: there is no player to store under its key.
+func (r CachedRepository) MissingPlayerIDs(ctx context.Context, ids []uint) ([]uint, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+
+	keys := make([]string, len(ids))
+	for i, id := range ids {
+		keys[i] = uintKey(keyPrefixPlayer, id)
+	}
+
+	cached, err := r.store.MGet(ctx, keys)
+	if err != nil {
+		return r.IngestionRepository.MissingPlayerIDs(ctx, ids)
+	}
+
+	unknown := make([]uint, 0, len(ids))
+
+	for i, id := range ids {
+		if _, hit := cached[keys[i]]; !hit {
+			unknown = append(unknown, id)
+		}
+	}
+
+	if len(unknown) == 0 {
+		return nil, nil
+	}
+
+	return r.IngestionRepository.MissingPlayerIDs(ctx, unknown)
 }
 
 // ListStagesBySeasonID checks Redis before querying the underlying repository.

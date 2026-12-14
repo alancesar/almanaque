@@ -24,8 +24,9 @@ type (
 
 	// FetchMatchTimeline saves a match's penalties and assists.
 	FetchMatchTimeline struct {
-		c MatchTimelineClient
-		r MatchTimelineRepository
+		c       MatchTimelineClient
+		r       MatchTimelineRepository
+		players *EnsurePlayers
 	}
 
 	// GetMatchTimeline reads a match's stored penalties, in kick order, and assists.
@@ -49,6 +50,14 @@ func NewGetMatchTimeline(r MatchTimelineReader) *GetMatchTimeline {
 	}
 }
 
+// WithPlayerFallback returns a FetchMatchTimeline that first saves, through ensure, the
+// players its payload references that the squads left out.
+func (uc FetchMatchTimeline) WithPlayerFallback(ensure *EnsurePlayers) *FetchMatchTimeline {
+	uc.players = ensure
+
+	return &uc
+}
+
 // Execute fetches and saves the penalties and assists of a match. Unlike
 // FetchMatchDetails it never skips: a match with neither leaves no row to
 // tell it was already fetched, and saving is an upsert, so running it again
@@ -56,6 +65,10 @@ func NewGetMatchTimeline(r MatchTimelineReader) *GetMatchTimeline {
 func (uc FetchMatchTimeline) Execute(ctx context.Context, matchID uint) error {
 	timeline, err := uc.c.GetMatchTimeline(ctx, matchID)
 	if err != nil {
+		return err
+	}
+
+	if err := uc.players.Execute(ctx, matchTimelinePlayerIDs(timeline)); err != nil {
 		return err
 	}
 

@@ -198,9 +198,8 @@ func (p Player) ToDomain() football.Player { ... } // entity -> domain
 `migrations/01_schema.sql` is the single source of truth for the schema
 (every table, primary key, and foreign key, hand-written — no `AutoMigrate`),
 followed by `migrations/02_stadium_metadata.sql` for curated secondary stadium
-attributes and `migrations/03_seed_player.sql` for one player FIFA's squad endpoint
-omits. They read as the first load of a new database: no `IF NOT EXISTS`, no upgrade
-blocks. All three are mounted read-only into Postgres's
+attributes. They read as the first load of a new database: no `IF NOT EXISTS`, no upgrade
+blocks. Both are mounted read-only into Postgres's
 `/docker-entrypoint-initdb.d/` in `compose.yml` so a fresh database volume is
 initialized automatically on first boot (integration tests apply them from disk
 when creating `fifa_test`). Because Postgres only runs init scripts against an
@@ -343,6 +342,13 @@ overview (`SeasonHighlights`, `SeasonPowerRanking`) hides each card or block tha
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
 (an undecided side or an unplayed score is NULL, never `0`).
+
+Players the squads endpoint omits (one who played a match can be missing, as `58666`, Poland 1938) are not
+seeded: the handlers that save rows pointing at `player` call `usecase.EnsurePlayers` first, which fetches the
+missing ones from `GET /players/{id}` (`Client.GetPlayer`; FIFA answers an unknown id with `200` and `null`,
+which fails the event with `ErrRecordNotFound` instead of creating a placeholder). `squad_player` stays FIFA's
+list; `GetSquadByTeamAndSeasonID` adds, on read, the players in `match_player` for that team and season with no
+`squad_player` row. Details in `backend/docs/ingestion-pipeline.md`, "Missing players".
 
 ## Upcoming Seasons
 

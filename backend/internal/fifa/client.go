@@ -175,6 +175,27 @@ func (c Client) GetTeam(ctx context.Context, teamID uint) (football.Team, error)
 	return team.ToDomain(), nil
 }
 
+// GetPlayer returns a single player, the fallback for one the squads endpoint
+// omits but a match or a ranking references.
+//
+// GET /players/{idPlayer}. Player 58666 (Szerfke, Poland 1938) is one the squads
+// miss. FIFA answers an unknown ID with 200 and a bare null, which comes back as
+// football.ErrRecordNotFound.
+func (c Client) GetPlayer(ctx context.Context, playerID uint) (football.Player, error) {
+	url := fmt.Sprintf("%s/players/%d", c.BasePath, playerID)
+
+	var response *PlayerResponse
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return football.Player{}, err
+	}
+
+	if response == nil {
+		return football.Player{}, fmt.Errorf("%w: player_id %d", football.ErrRecordNotFound, playerID)
+	}
+
+	return response.ToDomain(), nil
+}
+
 // GetStagesBySeasonID returns a season's stages — group stage, round of 32, up
 // to the final. Sort by Stage.Order to get them in playing order.
 //

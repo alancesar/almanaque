@@ -121,6 +121,42 @@ func (p Postgres) SavePlayers(ctx context.Context, players []football.Player) er
 	})
 }
 
+// MissingPlayerIDs returns the ids that have no stored player, in the order
+// given, without repeats.
+func (p Postgres) MissingPlayerIDs(ctx context.Context, ids []uint) ([]uint, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+
+	query, args, err := sqlx.In(`SELECT player_id FROM player WHERE player_id IN (?)`, ids)
+	if err != nil {
+		return nil, err
+	}
+
+	var stored []uint
+	if err := p.db.SelectContext(ctx, &stored, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	seen := make(map[uint]struct{}, len(ids))
+	for _, id := range stored {
+		seen[id] = struct{}{}
+	}
+
+	missing := make([]uint, 0)
+
+	for _, id := range ids {
+		if _, ok := seen[id]; ok {
+			continue
+		}
+
+		seen[id] = struct{}{}
+		missing = append(missing, id)
+	}
+
+	return missing, nil
+}
+
 // GetRefereeByID returns the referee with the given ID, or an error wrapping
 // football.ErrRecordNotFound when there is none.
 func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.Referee, error) {

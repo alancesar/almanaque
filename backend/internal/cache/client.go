@@ -13,6 +13,7 @@ const (
 	keyPrefixFIFAConfederations = "ingest:fifa:confederations"
 	keyPrefixFIFATeam           = "ingest:fifa:team:"
 	keyPrefixFIFACity           = "ingest:fifa:city:"
+	keyPrefixFIFAPlayer         = "ingest:fifa:player:"
 	keyPrefixFIFATimeline       = "ingest:fifa:timeline:"
 )
 
@@ -31,6 +32,7 @@ type (
 		GetCity(ctx context.Context, cityID uint) (football.City, error)
 		GetSquads(ctx context.Context, competitionID, seasonID uint) ([]football.Squad, error)
 		GetTeam(ctx context.Context, teamID uint) (football.Team, error)
+		GetPlayer(ctx context.Context, playerID uint) (football.Player, error)
 		GetQualifiedTeams(ctx context.Context, seasonID uint) ([]football.QualifiedTeam, error)
 		GetBroadcasts(ctx context.Context, seasonID uint, countryCode string) ([]football.Broadcast, error)
 		GetMatchesBySeasonID(ctx context.Context, seasonID uint) ([]football.Match, error)
@@ -129,6 +131,24 @@ func (c CachedClient) GetTeam(ctx context.Context, teamID uint) (football.Team, 
 	setJSON(ctx, c.store, key, team, c.ttl)
 
 	return team, nil
+}
+
+// GetPlayer checks Redis before calling the FIFA API. Only a found player is
+// cached: an unknown one stays an error, so a retry asks FIFA again.
+func (c CachedClient) GetPlayer(ctx context.Context, playerID uint) (football.Player, error) {
+	key := uintKey(keyPrefixFIFAPlayer, playerID)
+	if cached, ok := getJSON[football.Player](ctx, c.store, key); ok {
+		return cached, nil
+	}
+
+	player, err := c.IngestionClient.GetPlayer(ctx, playerID)
+	if err != nil {
+		return football.Player{}, err
+	}
+
+	setJSON(ctx, c.store, key, player, c.ttl)
+
+	return player, nil
 }
 
 // GetCity checks Redis before calling the FIFA API.

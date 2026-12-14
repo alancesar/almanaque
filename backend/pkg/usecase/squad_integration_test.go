@@ -2,6 +2,7 @@ package usecase
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	"almanaque/internal/database"
@@ -70,6 +71,63 @@ func TestSquad_ListsEveryRegisteredPlayer(t *testing.T) {
 
 	if len(squad.Players) != 4 {
 		t.Errorf("players = %d, want the 4 registered ones", len(squad.Players))
+	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestSquad_IncludesPlayersWhoPlayedButFIFAOmitted(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	db := newBackfillDB(t)
+	seedSquadSeason(t, db)
+
+	// A player the squads endpoint left out, who still played for the home team
+	// in both matches (shirt 9, then 10) and scored in the first.
+	const omitted uint = 6
+
+	mustExec(t, db, `INSERT INTO player (player_id, name) VALUES ($1, 'Omitted')`, omitted)
+
+	player := `INSERT INTO match_player (match_id, competition_id, season_id, stage_id, team_id, sequence, player_id,
+		status, shirt_number, "position") VALUES ($1, 17, $2, 285073, $3, 5, $4, 'Sub', $5, 'Forward')`
+	mustExec(t, db, player, 1, squadSeasonID, squadHomeID, omitted, 9)
+	mustExec(t, db, player, 2, squadSeasonID, squadHomeID, omitted, 10)
+	mustExec(t, db, `INSERT INTO match_goal (match_id, competition_id, season_id, stage_id, team_id, sequence, player_id,
+		player_team_id, type, minute, period) VALUES (1, 17, $1, 285073, $2, 9, $3, $2, 'Goal', '70', 'SecondHalf')`,
+		squadSeasonID, squadHomeID, omitted)
+
+	squad, err := database.NewPostgres(db).GetSquadByTeamAndSeasonID(t.Context(), squadHomeID, squadSeasonID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(squad.Players) != 5 {
+		t.Fatalf("players = %d, want the 4 registered ones and the omitted one", len(squad.Players))
+	}
+
+	var got football.SquadPlayer
+
+	for _, p := range squad.Players {
+		if p.PlayerID == omitted {
+			got = p
+		}
+	}
+
+	if got.PlayerID != omitted {
+		t.Fatalf("player %d is missing from the squad: %+v", omitted, squad.Players)
+	}
+
+	if got.JerseyNum == nil || *got.JerseyNum != 10 || got.Position != football.Forward || got.Goals != 1 || got.Name != "Omitted" {
+		t.Errorf("omitted player = %+v, want shirt 10 (latest match), Forward, 1 goal, named", got)
+	}
+
+	// FIFA's list is untouched: the player is derived, not stored as registered.
+	assertCount(t, db, "squad_player", 5)
+
+	// A team with neither a squad nor a match still has none.
+	if _, err := database.NewPostgres(db).GetSquadByTeamAndSeasonID(t.Context(), 999, squadSeasonID); !errors.Is(err, football.ErrRecordNotFound) {
+		t.Errorf("unknown team err = %v, want ErrRecordNotFound", err)
 	}
 }
 

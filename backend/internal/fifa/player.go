@@ -24,6 +24,19 @@ type (
 		ActualMinutesPlayed uint               `json:"ActualMinutesPlayed"`
 	}
 
+	// PlayerResponse is FIFA's payload for a single player, from
+	// GET /players/{idPlayer}. Weight and Height come as 0.0 and the dates and
+	// pictures as null for the old players it knows little about.
+	PlayerResponse struct {
+		IDPlayer  string          `json:"IdPlayer"`
+		Name      LocalizedString `json:"Name"`
+		Alias     LocalizedString `json:"Alias"`
+		BirthDate time.Time       `json:"BirthDate"`
+		Weight    float32         `json:"Weight"`
+		Height    float32         `json:"Height"`
+		IDCountry string          `json:"IdCountry"`
+	}
+
 	// PlayerSquadResponse is FIFA's player squad payload.
 	PlayerSquadResponse struct {
 		IDTeam     string          `json:"IdTeam"`
@@ -38,6 +51,18 @@ type (
 		IDCountry  string          `json:"IdCountry"`
 	}
 )
+
+// ToDomain maps the response to its domain entity.
+func (pr PlayerResponse) ToDomain() football.Player {
+	return football.Player{
+		PlayerID:  stringToUint(pr.IDPlayer),
+		Name:      pr.Name.Value(),
+		ShortName: pr.Alias.Value(),
+		BirthDate: pr.BirthDate,
+		Weight:    pr.Weight,
+		Height:    pr.Height,
+	}
+}
 
 // ToDomain maps the response to its domain entity.
 func (pr PlayerSquadResponse) ToDomain(seasonID uint) football.SquadPlayer {

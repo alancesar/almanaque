@@ -24,8 +24,9 @@ type (
 
 	// FetchTopAttempts saves the attempts table of a season.
 	FetchTopAttempts struct {
-		c TopAttemptClient
-		r TopAttemptRepository
+		c       TopAttemptClient
+		r       TopAttemptRepository
+		players *EnsurePlayers
 	}
 
 	// ListTopAttempts reads a season's stored attempts table.
@@ -49,6 +50,14 @@ func NewListTopAttempts(r TopAttemptReader) *ListTopAttempts {
 	}
 }
 
+// WithPlayerFallback returns a FetchTopAttempts that first saves, through ensure, the
+// players its payload references that the squads left out.
+func (uc FetchTopAttempts) WithPlayerFallback(ensure *EnsurePlayers) *FetchTopAttempts {
+	uc.players = ensure
+
+	return &uc
+}
+
 // Execute fetches and saves the attempts table of the season, keeping only
 // players who recorded at least one attempt.
 func (uc FetchTopAttempts) Execute(ctx context.Context, season football.Season) error {
@@ -63,6 +72,15 @@ func (uc FetchTopAttempts) Execute(ctx context.Context, season football.Season) 
 		if player.Attempts > 0 {
 			attempts = append(attempts, player)
 		}
+	}
+
+	ids := make([]uint, len(attempts))
+	for i, attempt := range attempts {
+		ids[i] = attempt.PlayerID
+	}
+
+	if err := uc.players.Execute(ctx, ids); err != nil {
+		return err
 	}
 
 	return uc.r.SaveTopAttempts(ctx, attempts)

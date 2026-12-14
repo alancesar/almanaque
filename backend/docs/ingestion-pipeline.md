@@ -104,6 +104,8 @@ Every key uses the `ingest:` prefix and **fail-open** degradation (Redis failure
 | `CachedClient` | `GetConfederations` | `ingest:fifa:confederations` | Read-through on backfill re-runs |
 | `CachedClient` | `GetTeam` | `ingest:fifa:team:{teamID}` | Auxiliary read-through for direct calls |
 | `CachedClient` | `GetCity` | `ingest:fifa:city:{cityID}` | Auxiliary read-through for direct calls |
+| `CachedRepository` | `MissingPlayerIDs` | `ingest:player:{id}` (same keys) | `MGet` first; only the ids Redis does not know go to PostgreSQL (`SELECT player_id ... IN`). An id found in PostgreSQL is not warmed: there is no player to store under its key |
+| `CachedClient` | `GetPlayer` | `ingest:fifa:player:{id}` | Read-through, found players only: an unknown player (`null`) stays an error and is asked again |
 | `CachedClient` | `GetMatchTimeline` | `ingest:fifa:timeline:{matchID}` | Avoids re-fetching ~1,000+ timelines during the ingestion window |
 
 ---
@@ -419,7 +421,8 @@ sequenceDiagram
 
     H->>CC: GetTopScorers(seasonID)
     CC->>F: GET /topseasonplayerstatistics/season/{seasonID}/topscorers
-    Note over H: Filters in memory, keeping only players with Goals > 0
+    Note over H: Filters in memory, keeping only players with Goals > 0 (noise filter, like cards, attempts and saves)
+    H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer, SavePlayers (see Missing players)
     H->>CR: SaveTopScorers(scorers)
     CR->>DB: TX + batch INSERT season_top_scorer (source = 'fifa') ON CONFLICT (season_id, player_id) DO UPDATE<br/>WHERE season_top_scorer.source <> 'derived' OR EXCLUDED.matches_played > 0
     Note over DB: Same protection rule as season_stats: a 'derived' row is not zeroed by FIFA. A null GoalsScoredOnPenalty (2026) is stored as 0 and filled in later by the recompute.
@@ -483,6 +486,7 @@ sequenceDiagram
         else Does not exist (false is not cached)
             H->>CC: GetMatchDetails(matchID)
             CC->>F: GET /live/football/{matchID}
+            H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer, SavePlayers (see Missing players)
             H->>CR: SaveMatchDetails(details)
             CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away)
             Note over CR,DB: Atomic rollback on error — never leaves a half-saved match
@@ -519,6 +523,22 @@ sequenceDiagram
         Note over CR: Short-circuit (0 Postgres queries)
     end
 ```
+
+---
+
+### Missing players (`EnsurePlayers`)
+
+The squads endpoint is the only source of the `player` table, and a player who played a match can
+be missing from it (Szerfke, `58666`, Poland 1938). Every foreign key to `player` would then fail,
+so the handlers that save rows pointing at players (`FetchMatchDetails`, `FetchMatchTimeline`,
+`FetchTopScorers`, `FetchTopAttempts`, `FetchTopCards`, `FetchTopSavers`, `FetchSeasonAwards`) call
+`EnsurePlayers` (`pkg/usecase/ensure_players.go`, attached with `WithPlayerFallback`) right before
+the save: `MissingPlayerIDs` (Redis `MGet`, then PostgreSQL for the rest), then `GET /players/{id}`
+for each missing one, then `SavePlayers`. FIFA answers an unknown id with `200` and a bare `null`,
+which fails the handler with `ErrRecordNotFound` naming the id: no placeholder row is created, the
+event is parked in `failed_event` and the gap stays visible. The squad read
+(`GetSquadByTeamAndSeasonID`) shows these players anyway: it adds the ones in `match_player` for the
+team and season that `squad_player` lacks, with the shirt number and position of their latest match.
 
 ---
 

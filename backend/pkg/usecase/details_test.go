@@ -1,10 +1,12 @@
 package usecase
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -149,6 +151,83 @@ func TestSaveMatchDetails_RollbackOnFailure(t *testing.T) {
 	exists, err := repository.HasMatchDetails(t.Context(), matchDetailsFixtureID)
 	if err != nil || exists {
 		t.Errorf("HasMatchDetails() = (%v, %v), want (false, nil) after rollback", exists, err)
+	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestFetchMatchDetails_Execute_FetchesPlayersTheSquadsOmitted(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	var playerHits atomic.Int32
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		if id, ok := strings.CutPrefix(r.URL.Path, "/players/"); ok {
+			playerHits.Add(1)
+
+			name := []map[string]string{{"Locale": "en-GB", "Description": "Player " + id}}
+			_ = json.NewEncoder(w).Encode(map[string]any{
+				"IdPlayer": id, "Name": name, "Alias": name, "BirthDate": nil,
+				"Weight": 0.0, "Height": 0.0, "IdCountry": "BRA",
+			})
+
+			return
+		}
+
+		body, err := os.ReadFile(filepath.Join("testdata", "details.json"))
+		if err != nil {
+			t.Errorf("read fixture: %v", err)
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+
+			return
+		}
+
+		_, _ = w.Write(body)
+	}))
+	t.Cleanup(srv.Close)
+
+	db := newBackfillDB(t)
+	client := fifa.NewClient(srv.URL)
+	repository := database.NewPostgres(db)
+
+	mustExec(t, db, `INSERT INTO country (country_code, name) VALUES ('BRA', 'Brazil')`)
+	mustExec(t, db, `INSERT INTO confederation (confederation_code, name, country_code) VALUES ('CONMEBOL', 'CONMEBOL', 'BRA')`)
+	mustExec(t, db, `INSERT INTO stadium (stadium_id, name) VALUES (0, 'Test Stadium')`)
+	mustExec(t, db, `INSERT INTO competition (competition_id, name) VALUES (17, 'FIFA World Cup')`)
+	mustExec(t, db, `INSERT INTO season (season_id, competition_id, name) VALUES (255711, 17, 'Qatar 2022')`)
+	mustExec(t, db, `INSERT INTO stage (stage_id, season_id, competition_id, name) VALUES (285073, 255711, 17, 'Final')`)
+	mustExec(t, db, `INSERT INTO team (team_id, country_code, confederation_code, name) VALUES (43922, 'BRA', 'CONMEBOL', 'Team A')`)
+	mustExec(t, db, `INSERT INTO team (team_id, country_code, confederation_code, name) VALUES (43976, 'BRA', 'CONMEBOL', 'Team B')`)
+
+	// Only some of the players exist, as when the squads omit the rest.
+	for _, playerID := range matchDetailsFixturePlayerIDs[:4] {
+		mustExec(t, db, `INSERT INTO player (player_id, name) VALUES ($1, 'Player')`, playerID)
+	}
+
+	match := football.Match{
+		MatchKey: football.MatchKey{MatchID: matchDetailsFixtureID, CompetitionID: 17, SeasonID: 255711, StageID: 285073},
+		HomeTeam: football.MatchTeam{TeamID: 43922},
+		AwayTeam: football.MatchTeam{TeamID: 43976},
+	}
+	if err := repository.SaveMatch(t.Context(), match); err != nil {
+		t.Fatal(err)
+	}
+
+	uc := NewFetchMatchDetails(client, repository).WithPlayerFallback(NewEnsurePlayers(client, repository))
+	if err := uc.Execute(t.Context(), matchDetailsFixtureID); err != nil {
+		t.Fatal(err)
+	}
+
+	// The 8 players that were missing are fetched and stored, the 4 present ones are not.
+	assertCount(t, db, "player", len(matchDetailsFixturePlayerIDs))
+	assertCount(t, db, "match_player", 4)
+	assertCount(t, db, "match_goal", 3)
+
+	if got, want := int(playerHits.Load()), len(matchDetailsFixturePlayerIDs)-4; got != want {
+		t.Errorf("player fetches = %d, want %d", got, want)
 	}
 }
 
