@@ -1,6 +1,7 @@
 import type { MatchEntry, Match, Stage, Team } from './types'
 
-// FIFA 3-letter codes → flagcdn codes. Unknown codes render a neutral box.
+// FIFA 3-letter codes → flagcdn codes. A code without one falls back to FIFA's own flag
+// (fifaFlagUrl), and only a code FIFA lacks too renders a neutral box.
 const FLAGS: Record<string, string> = {
   ALG: 'dz', ANG: 'ao', ARG: 'ar', AUS: 'au', AUT: 'at', BEL: 'be', BOL: 'bo', BRA: 'br', BUL: 'bg',
   CAN: 'ca', CHI: 'cl', CHN: 'cn', CIV: 'ci', CMR: 'cm', COL: 'co', CPV: 'cv', CRC: 'cr', CRO: 'hr',
@@ -25,10 +26,19 @@ const NAMES_PT: Record<string, string> = {
 
 const regionNames = new Intl.DisplayNames(['pt-BR'], { type: 'region' })
 
+// FIFA serves a flag per country code at /picture/flags-sq-{size}/{code}: PNGs of 42x28, 70x46,
+// 150x100 and 250x167 for sizes 1 to 4 (the other formats answer an empty 200). It covers 234 of
+// the 235 codes of /countries, the extinct ones included (SCG), which flagcdn lacks.
+function fifaFlagUrl(code: string, width: number): string | null {
+  if (!/^[A-Z]{3}$/.test(code)) return null
+  return `https://api.fifa.com/api/v3/picture/flags-sq-${width <= 80 ? 2 : 4}/${code}`
+}
+
+// Resolves a flag: the bundled SVG of an extinct country, then flagcdn, then FIFA's own.
 export function flagUrl(code: string, width = 80): string | null {
   if (HISTORIC_FLAGS.has(code)) return `/flags/${code}.svg`
   const iso = FLAGS[code]
-  return iso ? `https://flagcdn.com/w${width}/${iso}.png` : null
+  return iso ? `https://flagcdn.com/w${width}/${iso}.png` : fifaFlagUrl(code, width)
 }
 
 export function teamName(t?: Team | null): string {

@@ -23,10 +23,23 @@ copied to `swagger_v1.json`). The project's rules for using it are in
 `AGENTS.md` ("Adding an Endpoint"): the swagger diverges from reality, nullable
 fields especially, so every new route is checked live.
 
-Routes FIFA's website calls and the project does not use yet: `/picture/flags-{format}-{size}/{ABBR}`
-(flags), which is **not** in the swagger; it shows up in the `teamFlag` field of the
-`powerranking` responses (with the `{format}` and `{size}` parameters left
-unfilled), but it was not tested.
+Every route of the swagger the project needs is used (`/watch` and the flags below were the last
+ones). `/picture/flags-{format}-{size}/{ABBR}` is **not** in the swagger; it shows up in the
+`teamFlag` field of the `powerranking` responses, with the `{format}` and `{size}` parameters left
+unfilled.
+
+### `/picture/flags-{format}-{size}/{ABBR}` (used, by the frontend)
+
+Checked live on 2026-12-14 against the 235 codes of `/countries`. Only the format `sq` answers an
+image (a PNG with a 3:2 flag, whatever the name says): size 1 is 42x28, 2 is 70x46, 3 is 150x100 and
+4 is 250x167. `1x1`, `4x3` and `3x2` answer `200` with an **empty body**, for every size and code, so a
+status check is not enough. `sq-2` carries data for 234 of the 235 codes (the exception is `VDR`, North
+Vietnam), the extinct countries `SCG` (Serbia and Montenegro) and `TCH`/`URS`/`YUG`/`GDR` included. The
+frontend's flagcdn table maps only 88 codes, so 147 codes (Finland, Iceland, Thailand, Venezuela, the
+Serbia and Montenegro of 2006...) used to render an empty box. The frontend now resolves a flag as the
+bundled SVG of an extinct country, then flagcdn, then this route (`sq-2` up to 80 px, `sq-4` above it),
+and a neutral box only when none has one. The responses carry `Access-Control-Allow-Origin: *` and
+`Cache-Control: public, max-age=3600, s-maxage=2592000`.
 
 ### `/teamsqualified/season/{idSeason}` (used)
 
