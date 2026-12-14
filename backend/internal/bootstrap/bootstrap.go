@@ -1,6 +1,8 @@
 package bootstrap
 
 import (
+	"time"
+
 	"almanaque/internal/database"
 
 	"github.com/XSAM/otelsql"
@@ -39,7 +41,22 @@ func NewDependencies(dsn, redisAddr string) (*database.Postgres, *redis.Client, 
 
 	repository := database.NewPostgres(db)
 
-	redisClient := redis.NewClient(&redis.Options{Addr: redisAddr})
+	// Every stream subscriber of the worker polls with a blocking XREADGROUP
+	// over this one client, next to the publisher and the cache. The go-redis
+	// default pool (10×GOMAXPROCS) is close to the subscriber count on a
+	// small container, and an exhausted pool fails with "connection pool
+	// timeout". So the size is fixed above the subscriber count instead of
+	// following the CPU count. The idle and lifetime limits retire a
+	// connection before the server or a proxy in between can close it
+	// unnoticed.
+	redisClient := redis.NewClient(&redis.Options{
+		Addr:            redisAddr,
+		PoolSize:        64,
+		MinIdleConns:    8,
+		ConnMaxIdleTime: 4 * time.Minute,
+		ConnMaxLifetime: 30 * time.Minute,
+		PoolTimeout:     10 * time.Second,
+	})
 
 	if err := redisotel.InstrumentTracing(redisClient); err != nil {
 		_ = db.Close()
