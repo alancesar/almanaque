@@ -11,6 +11,7 @@ import type {
   SeasonPowerRanking,
   TeamStatMetric,
   TeamStatRanking,
+  Coach,
   CompetitionSummary,
   HeadToHead,
   KnockoutStage,
@@ -144,6 +145,8 @@ export const useTeamHistory = (teamId: number, competitionId = WORLD_CUP_ID) =>
   )
 export const useSquad = (teamId: number, seasonId: number) =>
   useGet<Squad>(['squad', teamId, seasonId], `/teams/${teamId}/seasons/${seasonId}/squad`)
+export const useCoaches = (teamId: number, seasonId: number) =>
+  useGet<Coach[]>(['coaches', teamId, seasonId], `/teams/${teamId}/seasons/${seasonId}/coaches`, teamId > 0 && seasonId > 0)
 export const useHeadToHead = (
   teamId: number,
   opponentId: number,

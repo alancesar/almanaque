@@ -262,6 +262,18 @@ export type PlayerProfile = {
   awards: AwardEntry[]
 }
 
+// football.CoachRole: 0 manager, 1 assistant (FIFA also has 9999, unknown).
+export type Coach = {
+  coach_id: number
+  season_id: number
+  team_id: number
+  name: string
+  birth_date: string
+  country_code: string
+  role: number
+  join_date: string
+}
+
 export type Score = { home: number; away: number }
 
 export type Location = { latitude: number; longitude: number }

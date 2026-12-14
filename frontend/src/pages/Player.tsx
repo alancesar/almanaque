@@ -1,10 +1,11 @@
 import { Link, useParams } from 'react-router-dom'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
+import { PlayerPhoto } from '@/components/PlayerPhoto'
 import { PlayerStatistics } from '@/components/PlayerStatistics'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePlayer } from '@/lib/api'
-import { awardLabel, playerName, teamName } from '@/lib/format'
+import { ageAt, awardLabel, birthDay, fmtBirth, playerName, teamName } from '@/lib/format'
 
 export default function PlayerPage() {
   const id = Number(useParams().playerId)
@@ -29,16 +30,37 @@ export default function PlayerPage() {
 
   const { player, awards } = profile.data
   const team = awards[0]?.team
+  const birth = birthDay(player.birth_date)
 
   return (
     <main className="pb-16">
       <div className="page-x border-b border-border pb-4 pt-6 md:pb-10 md:pt-10">
         <Crumbs items={[{ label: 'Início', to: '/' }, { label: 'Jogadores', to: '/players' }, { label: playerName(player) }]} />
-        <div className="flex items-center gap-4 pt-4 md:pt-5">
-          {team && <Flag code={team.country_code} w={56} h={37} />}
-          <h1 className="font-display-title text-[44px] leading-[44px] md:text-[80px] md:leading-[76px]">
-            {playerName(player)}
-          </h1>
+        <div className="flex items-end gap-5 pt-4 md:gap-8 md:pt-5">
+          <PlayerPhoto
+            playerId={id}
+            name={playerName(player)}
+            className="h-[110px] w-[92px] md:h-[184px] md:w-[152px]"
+          />
+          <div className="flex min-w-0 flex-col gap-2 pb-1 md:gap-3">
+            {team && (
+              <p className="flex items-center gap-2.5 text-sm text-muted-foreground">
+                <Flag code={team.country_code} w={28} h={19} />
+                {teamName(team)}
+              </p>
+            )}
+            <h1 className="font-display-title text-[44px] leading-[44px] md:text-[80px] md:leading-[76px]">
+              {playerName(player)}
+            </h1>
+            {birth && (
+              <p className="flex items-baseline gap-3">
+                <span className="font-display-title text-[22px] leading-none md:text-[28px]">{ageAt(birth)} ANOS</span>
+                <span className="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
+                  Nasc. {fmtBirth(birth)}
+                </span>
+              </p>
+            )}
+          </div>
         </div>
       </div>
 

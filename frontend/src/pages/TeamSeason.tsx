@@ -3,8 +3,9 @@ import { ChampionPath, pathResult } from '@/components/ChampionPath'
 import { Crumbs } from '@/components/Crumbs'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
-import { useMatches, useSquad, useTeam } from '@/lib/api'
-import { competitionName, groupName, isUpcoming, teamName } from '@/lib/format'
+import { TeamCoaches } from '@/components/TeamCoaches'
+import { useCoaches, useMatches, useSquad, useTeam } from '@/lib/api'
+import { competitionName, groupName, headCoach, isUpcoming, teamName, titleCase } from '@/lib/format'
 
 const POSITIONS_M: [number, string][] = [[0, 'Goleiros'], [1, 'Defensores'], [2, 'Meio-campistas'], [3, 'Atacantes']]
 const POSITIONS_F: [number, string][] = [[0, 'Goleiras'], [1, 'Defensoras'], [2, 'Meio-campistas'], [3, 'Atacantes']]
@@ -15,6 +16,8 @@ export default function TeamSeason() {
   const teamId = Number(tid)
   const team = useTeam(teamId)
   const squad = useSquad(teamId, seasonId)
+  const coaches = useCoaches(teamId, seasonId)
+  const head = headCoach(coaches.data ?? [])
   const matches = useMatches(seasonId, teamId)
   const { competition, season } = useEdition(seasonId)
   const list = [...(matches.data ?? [])].sort((a, b) => a.date.localeCompare(b.date))
@@ -71,6 +74,12 @@ export default function TeamSeason() {
               {t?.confederation_code}{group ? ` · ${groupName(group.name)}` : ''}
             </p>
             <h1 className="font-display-title text-[88px] leading-[80px]">{teamName(t)}</h1>
+            {head && (
+              <p className="mt-2 flex items-baseline gap-2.5">
+                <span className="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">Técnico</span>
+                <span className="text-base font-semibold">{titleCase(head.name)}</span>
+              </p>
+            )}
           </div>
         </div>
         <div className="flex gap-10">
@@ -112,6 +121,9 @@ export default function TeamSeason() {
         </section>
         <div className="flex-1">
           <ChampionPath title="Campanha" teamId={teamId} matches={list} />
+          <div className="mt-12">
+            <TeamCoaches coaches={coaches.data ?? []} />
+          </div>
         </div>
       </div>
     </main>
