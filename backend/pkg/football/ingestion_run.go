@@ -24,6 +24,7 @@ const (
 	// the matches (and their IdIFES) already stored.
 	StepSeasonStatistics = "fetch_season_statistics_on_matches_fetched"
 	StepMatchStatistics  = "fetch_match_statistics_on_matches_fetched"
+	StepPlayerPhotos     = "fetch_player_photos_on_matches_fetched"
 
 	StepPending StepStatus = 0
 	StepRunning StepStatus = 1
@@ -83,6 +84,7 @@ func IngestionSteps() []string {
 		StepStages, StepGroups, StepStadiums, StepSquads, StepMatches,
 		StepSeasonSummary, StepStandings, StepThirdPlace, StepTopScorers, StepTopAttempts,
 		StepTopCards, StepTopSavers, StepSeasonAwards, StepQualifiedTeams, StepBroadcasts, StepSeasonStatistics, StepMatchStatistics,
+		StepPlayerPhotos,
 	}
 }
 

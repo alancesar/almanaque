@@ -25,7 +25,7 @@ flowchart TD
         DLQ["failed_event (after 5 retries)"]
     end
 
-    subgraph Consumer["cmd/consumer (17 Consumer Groups)"]
+    subgraph Consumer["cmd/consumer (18 Consumer Groups)"]
         H0["0. backfill_on_ingestion_requested (Backfill)"]
         H1["1. fetch_stages_on_season_saved"]
         H2["2. fetch_groups_on_stages_fetched"]
@@ -41,6 +41,7 @@ flowchart TD
         H8d["11. fetch_top_savers_on_matches_fetched"]
         H8e["fetch_season_statistics_on_matches_fetched"]
         H8f["fetch_match_statistics_on_matches_fetched"]
+        H8g["fetch_player_photos_on_matches_fetched"]
 
         H9["12. fetch_match_details_on_match_saved"]
         H10["13. fetch_match_timeline_on_match_saved"]
@@ -69,6 +70,8 @@ flowchart TD
     S6 --> H8d
     S6 --> H8e
     S6 --> H8f
+    S6 --> H8g
+    H8g -->|"publish (1 per picture)"| S8(("PLAYER_PHOTO_SAVED"))
     H8e -.-> FDH
     H8f -.-> FDH
 
@@ -462,6 +465,30 @@ Mapping rules (in `internal/fifa/fdh.go`): the `-1` team key is team 0 (not a te
 
 ---
 
+### Handler 8g: `fetch_player_photos_on_matches_fetched`
+
+- **Stream**: `MATCHES_FETCHED` | **Consumer Group**: `fifa-dataset-player-photos` | **Usecase**: `FetchPlayerPhotos`
+
+Reads `GET /players/seasons/{id}?count=1000` through `CachedClient` (a pass-through, nothing cached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that leaves a row whose GUID is unchanged untouched. It runs after the squads, which created the players; one not stored is skipped. It then publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for **every** picture it listed, new or not: the events are at-least-once and the download consumer is the idempotent side (it skips a picture whose file is stored and whose GUID it already downloaded), so running an edition again costs one message per player and no download, and a publish that failed on an attempt is made up for on the retry. Only the 2022 and 2026 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds. Nothing consumes `PLAYER_PHOTO_SAVED` yet (the download is #53).
+
+```mermaid
+sequenceDiagram
+    participant H as FetchPlayerPhotos
+    participant CC as CachedClient
+    participant CR as Postgres
+    participant R as Redis
+    participant F as FIFA API
+
+    H->>CC: GetPlayerPhotos(seasonID)
+    CC->>F: GET /players/seasons/{seasonID}?count=1000
+    H->>CR: SavePlayerPhotos(photos)
+    loop Each picture
+        H->>R: XADD PLAYER_PHOTO_SAVED
+    end
+```
+
+---
+
 ### Handler 9: `fetch_match_details_on_match_saved`
 - **Stream**: `MATCH_SAVED` | **Consumer Group**: `fifa-dataset-match-details` | **Usecase**: `FetchMatchDetails`
 
@@ -614,7 +641,7 @@ Every ingestion started from the admin is a row of `admin_job_run` (`job_type = 
 
 The worker runs `RunIngestion`: `StartJobRun`, then `Backfill` with the run in the context. `Backfill` seeds `admin_job_step` (one row per season and step, `pending`) for every season **before** publishing the first `SEASON_SAVED`, so the run cannot end while a season is still to start. A failure of `Backfill` itself closes the run `failed` (a retry reuses the row). If it succeeds, `SettleIngestionRun` closes a run that has no step left (no seasons).
 
-The steps are the 17 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details and timelines are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
+The steps are the 18 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details and timelines are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
 
 The trace crosses the same hop: `Publisher.publish` opens a `publish <event>` span and injects the W3C `traceparent` into `message.Metadata`, next to `run_id`/`season_id`; `event.TraceMiddleware`, the outermost of the worker router (outside `Retry`, so one span covers every attempt), extracts it and opens `consume <event>`. Everything a handler does and every event it publishes then hangs under that span, so an admin ingestion is a single trace from the API request to the last season step. Without telemetry configured the tracer is a no-op and nothing is injected.
 

@@ -87,6 +87,7 @@ const STEP_LABELS: Record<string, string> = {
   fetch_broadcasts_on_matches_fetched: 'Transmissões',
   fetch_season_statistics_on_matches_fetched: 'Estatísticas da edição',
   fetch_match_statistics_on_matches_fetched: 'Estatísticas das partidas',
+  fetch_player_photos_on_matches_fetched: 'Fotos dos jogadores',
 }
 
 function isActive(run: JobRun | null): boolean {

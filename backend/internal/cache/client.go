@@ -33,6 +33,7 @@ type (
 		GetSquads(ctx context.Context, competitionID, seasonID uint) ([]football.Squad, error)
 		GetTeam(ctx context.Context, teamID uint) (football.Team, error)
 		GetPlayer(ctx context.Context, playerID uint) (football.Player, error)
+		GetPlayerPhotos(ctx context.Context, seasonID uint) ([]football.PlayerPhoto, error)
 		GetQualifiedTeams(ctx context.Context, seasonID uint) ([]football.QualifiedTeam, error)
 		GetBroadcasts(ctx context.Context, seasonID uint, countryCode string) ([]football.Broadcast, error)
 		GetMatchesBySeasonID(ctx context.Context, seasonID uint) ([]football.Match, error)
