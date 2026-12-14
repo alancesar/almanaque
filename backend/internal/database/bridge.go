@@ -13,12 +13,40 @@ import (
 )
 
 const (
+	// squadCTE is a team's squad in a season ($1 team, $2 season): FIFA's
+	// squad_player list plus the players who played a match for the team and are
+	// not in it, which the squads endpoint sometimes omits (Poland 1938). Those
+	// take the shirt number and position of their latest match, and a zero shirt
+	// number, FIFA's "unknown", reads as none. squad_player itself stays FIFA's
+	// list.
+	squadCTE = `
+		squad AS (
+			SELECT player_id, jersey_num, "position"
+			FROM squad_player
+			WHERE team_id = $1 AND season_id = $2
+			UNION ALL
+			(SELECT DISTINCT ON (mp.player_id) mp.player_id, NULLIF(mp.shirt_number, 0), mp."position"
+			FROM match_player mp
+			JOIN match m ON m.match_id = mp.match_id
+			WHERE mp.team_id = $1 AND mp.season_id = $2
+				AND NOT EXISTS (
+					SELECT 1 FROM squad_player sp
+					WHERE sp.team_id = $1 AND sp.season_id = $2 AND sp.player_id = mp.player_id)
+			ORDER BY mp.player_id, m.date DESC, m.match_id DESC)
+		)`
+
+	// squadRowsQuery lists the squad of squadCTE by jersey number.
+	squadRowsQuery = `WITH` + squadCTE + `
+		SELECT $1::bigint AS team_id, player_id, $2::bigint AS season_id, jersey_num, "position"
+		FROM squad
+		ORDER BY jersey_num NULLS LAST, player_id`
+
 	// squadPlayerStatsQuery derives, for each player of a team's squad ($1 team,
 	// $2 season, $3 the played match status), the goals scored in played matches
 	// (shootout kicks and own goals excluded, as in the season top scorers) and
 	// whether they started and captained the team's last played match.
-	squadPlayerStatsQuery = `
-		WITH team_matches AS (
+	squadPlayerStatsQuery = `WITH` + squadCTE + `,
+		team_matches AS (
 			SELECT match_id, date, match_number
 			FROM match
 			WHERE season_id = $2 AND match_status = $3 AND (home_team_id = $1 OR away_team_id = $1)
@@ -38,8 +66,7 @@ const (
 			EXISTS (SELECT 1 FROM match_player mp
 				WHERE mp.match_id = (SELECT match_id FROM last_match) AND mp.team_id = $1
 					AND mp.player_id = sp.player_id AND mp.captain) AS captain
-		FROM squad_player sp
-		WHERE sp.team_id = $1 AND sp.season_id = $2`
+		FROM squad sp`
 )
 
 // GetSquadPlayer returns a team's squad entry for a player in a season, or an
@@ -61,13 +88,13 @@ func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID
 }
 
 // GetSquadByTeamAndSeasonID returns every player a team registered for a
-// season, by jersey number and with the players' names, or an error wrapping
-// football.ErrRecordNotFound when the team has no squad that season.
+// season, by jersey number and with the players' names, plus the ones who played
+// for it though FIFA's squad list omits them, or an error wrapping
+// football.ErrRecordNotFound when the team has neither that season.
 func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
 	var rows []entity.SquadPlayer
 	if err := p.db.SelectContext(ctx, &rows,
-		`SELECT * FROM squad_player WHERE team_id = $1 AND season_id = $2 ORDER BY jersey_num NULLS LAST, player_id`,
-		teamID, seasonID); err != nil {
+		squadRowsQuery, teamID, seasonID); err != nil {
 		return football.Squad{}, err
 	}
 
