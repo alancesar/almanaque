@@ -76,6 +76,15 @@ func (p Publisher) PublishStadiumPhotosDownloadRequested(ctx context.Context, ru
 	}, nil)
 }
 
+// PublishBroadcastsRefreshRequested publishes the command that refreshes the
+// broadcasts of seasonID, reporting on run runID.
+func (p Publisher) PublishBroadcastsRefreshRequested(ctx context.Context, runID, seasonID uint) error {
+	return p.publish(ctx, domainevent.BroadcastsRefreshRequested, domainevent.BroadcastsRefresh{
+		Type:    domainevent.BroadcastsRefreshRequested,
+		Payload: domainevent.BroadcastsRefreshRun{RunID: runID, SeasonID: seasonID},
+	}, nil)
+}
+
 // PublishTeamRankingsRefreshRequested publishes the command that refreshes
 // FIFA's world rankings, reporting on run runID.
 func (p Publisher) PublishTeamRankingsRefreshRequested(ctx context.Context, runID uint) error {

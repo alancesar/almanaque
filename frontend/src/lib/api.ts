@@ -1,6 +1,7 @@
 import { useQueries, useQuery } from '@tanstack/react-query'
 import type {
   AwardEntry,
+  Broadcast,
   Player,
   PlayerProfile,
   PlayerSeasonStatistics,
@@ -116,6 +117,7 @@ export const useMatchDetails = (id: number, enabled = true) => useGet<MatchDetai
 export const useTimeline = (id: number, enabled = true) => useGet<MatchTimeline>(['timeline', id], `/matches/${id}/timeline`, enabled)
 export const useMatchStatistics = (id: number, enabled = true) =>
   useGet<MatchStatistics>(['match-statistics', id], `/matches/${id}/statistics`, enabled)
+export const useMatchBroadcasts = (id: number) => useGet<Broadcast[]>(['match-broadcasts', id], `/matches/${id}/broadcasts`, id > 0)
 export const useTeam = (id: number) => useGet<Team>(['team', id], `/teams/${id}`, id > 0)
 export const useTeams = (filter?: { gender?: number; type?: number; ageType?: number }, enabled = true) => {
   const params = new URLSearchParams()

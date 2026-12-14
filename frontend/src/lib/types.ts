@@ -185,6 +185,15 @@ export type MatchStatistics = {
   power_ranking: { entries: PowerRankingEntry[] }
 }
 
+export type Broadcast = {
+  match_id: number
+  country_code: string
+  channel_id: number
+  name: string
+  logo_url: string
+  url: string
+}
+
 export type PlayerSeasonStatistics = {
   season_id: number
   competition_id: number

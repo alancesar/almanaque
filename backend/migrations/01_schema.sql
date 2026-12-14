@@ -707,7 +707,7 @@ ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
 -- if any step failed, else 'succeeded'.
 --
 -- The block is idempotent: on a database created before it (or before the
--- 'ingestion', 'stadium_photos' and 'team_rankings' job types), apply it with psql
+-- 'ingestion', 'stadium_photos', 'team_rankings' and 'broadcasts' job types), apply it with psql
 -- (the lines between the two markers).
 -- admin_job_run:start
 CREATE TABLE IF NOT EXISTS admin_job_run (
@@ -731,6 +731,7 @@ ALTER TABLE admin_job_run ADD CONSTRAINT admin_job_run_job_type_check CHECK (
     (job_type = 'season_stats' AND season_id IS NOT NULL)
     OR (job_type = 'ingestion' AND competition_id IS NOT NULL)
     OR (job_type = 'stadium_photos' AND season_id IS NOT NULL)
+    OR (job_type = 'broadcasts' AND season_id IS NOT NULL)
     OR job_type = 'team_rankings');
 
 DROP INDEX IF EXISTS uq_admin_job_run_active;
@@ -740,6 +741,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_competition ON admin_j
     WHERE job_type = 'ingestion' AND status IN ('queued', 'running');
 CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_stadium_photos ON admin_job_run ((true))
     WHERE job_type = 'stadium_photos' AND status IN ('queued', 'running');
+CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_broadcasts ON admin_job_run (season_id)
+    WHERE job_type = 'broadcasts' AND status IN ('queued', 'running');
 CREATE UNIQUE INDEX IF NOT EXISTS uq_admin_job_run_active_team_rankings ON admin_job_run ((true))
     WHERE job_type = 'team_rankings' AND status IN ('queued', 'running');
 CREATE INDEX IF NOT EXISTS idx_admin_job_run_last ON admin_job_run (season_id, job_type, requested_at DESC);
@@ -850,6 +853,36 @@ CREATE TABLE IF NOT EXISTS third_place_standing (
     PRIMARY KEY (stage_id, team_id)
 );
 -- third_place_standing:end
+
+-- Where to watch: the channels FIFA lists for a match in a country (GET /watch/season/{id}/{country}).
+-- broadcast_country is the list of countries the ingestion fetches, edited in the admin; BRA is
+-- seeded. It has no foreign key to country: the code is FIFA's and the list is configuration.
+-- match_broadcast holds one row per match, country and channel, replaced per season and country on
+-- each fetch (the schedule changes), so a country removed from the list keeps what it had stored.
+--
+-- The block is idempotent: on a database created before it (and before the 'broadcasts' job type
+-- of the admin_job_run block), apply both with psql (the lines between the markers).
+-- broadcast:start
+CREATE TABLE IF NOT EXISTS broadcast_country (
+    country_code text PRIMARY KEY CHECK (country_code ~ '^[A-Z]{3}$'),
+    created_at timestamp with time zone NOT NULL DEFAULT now()
+);
+
+INSERT INTO broadcast_country (country_code) VALUES ('BRA')
+ON CONFLICT (country_code) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS match_broadcast (
+    match_id bigint NOT NULL REFERENCES match (match_id),
+    country_code text NOT NULL CHECK (country_code ~ '^[A-Z]{3}$'),
+    channel_id bigint NOT NULL,
+    name text NOT NULL DEFAULT '',
+    logo_url text NOT NULL DEFAULT '',
+    url text NOT NULL DEFAULT '',
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    PRIMARY KEY (match_id, country_code, channel_id)
+);
+-- broadcast:end
 
 -- feature_flag holds the switches the admin page turns on and off; the API reads
 -- them (cached, refreshed every few seconds) to decide what it shows. A flag the

@@ -400,6 +400,25 @@ func (c Client) GetThirdPlaceStandings(ctx context.Context, seasonID uint) ([]fo
 	return mapSlice[football.Standing](response.Results), nil
 }
 
+// GetBroadcasts returns the channels that show a season's matches in one
+// country, one entry per match and channel; countryCode is FIFA's three-letter
+// code ("BRA").
+//
+// GET /watch/season/{idSeason}/{idCountry}. The route without a country is 8.6 MB
+// for all 85 countries and ignores query filters; with one it is about 97 KB
+// (BRA, 2026). A season or country FIFA lists nothing for answers 200 with a
+// bare null, which comes back as an empty list.
+func (c Client) GetBroadcasts(ctx context.Context, seasonID uint, countryCode string) ([]football.Broadcast, error) {
+	url := fmt.Sprintf("%s/watch/season/%d/%s", c.BasePath, seasonID, countryCode)
+
+	var response BroadcastsResponse
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return response.ToDomain(), nil
+}
+
 // GetTopScorers returns a season's scoring table: FIFA's own count of goals
 // (shootout kicks left out) and assists per player.
 //

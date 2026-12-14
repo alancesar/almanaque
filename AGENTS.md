@@ -31,7 +31,7 @@ Paths in the table are relative to `backend/`.
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
-| `admin/` (statistics, ingestion, photos, rankings) | Admin pages: the Rankings page (last stored FIFA ranking per gender, queues its refresh, use cases `RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`), ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
+| `admin/` (statistics, ingestion, photos, broadcasts, rankings) | Admin pages: the Transmissões page (the countries whose broadcasts are fetched and a per-edition refresh, use cases `RequestBroadcastsRefresh` / `RunBroadcastsRefresh`), the Rankings page (last stored FIFA ranking per gender, queues its refresh, use cases `RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`), ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the
@@ -241,7 +241,7 @@ markers of `01_schema.sql`, applied with `psql`.
 The admin ingestion is also a run (`job_type = 'ingestion'`, `competition_id`,
 one active run per competition, `409` for a second): `RequestIngestion` creates
 it and publishes `INGESTION_REQUESTED` with the `run_id`, the worker's
-`RunIngestion` starts it and `Backfill` seeds `admin_job_step` (season × the 14
+`RunIngestion` starts it and `Backfill` seeds `admin_job_step` (season × the
 steps of `football.IngestionSteps()`, keyed by handler name) before publishing the
 seasons. The `run_id` and `season_id` travel in the message metadata (not in the
 envelopes); the `StepTracker` middleware records each attempt and `FailedEventMiddleware`
@@ -275,6 +275,22 @@ advantage; fixtures with an undecided or unranked side are left out). The rankin
 run it after the ingestion. A database created before needs the idempotent block between the
 `admin_job_run:start` and `admin_job_run:end` markers and the one between `team_ranking:start` and
 `team_ranking:end`, applied with `psql`.
+
+Where to watch is a fifth job type (`job_type = 'broadcasts'`, one `season_id`, one active run per season,
+`409` for a second). FIFA's `GET /watch/season/{id}/{country}` (about 97 KB; the route without a country is
+8.6 MB and ignores filters) is read for each country of `broadcast_country`, a list edited in the admin's
+Transmissões tab (`GET/PUT/DELETE /api/admin/broadcast-countries[/{code}]`, three letters, `BRA` seeded; the
+`feature_flag` table is boolean-only, so it cannot hold a list) and stored in `match_broadcast`, one row per
+match, country and channel, replaced per season and country on each fetch (a country with an empty answer is
+cleared, the others are untouched; removing a country from the list keeps what it stored). Two ways in: the
+chain step `fetch_broadcasts_on_matches_fetched`, which skips editions that have ended (their schedule no longer
+changes), and the admin's "Atualizar transmissões" run (`BROADCASTS_REFRESH_REQUESTED`, `RunBroadcastsRefresh`),
+which fetches any edition. There is no scheduler: a later refresh is the button, or the next ingestion. A country
+FIFA fails on is counted in the run's result (`failed`) and does not stop the others. `GET
+/api/matches/{id}/broadcasts?country=` serves a match's channels (Brazil by default, `400` for a country that is
+not on the list, `404` for a hidden season) and the match page shows "Onde assistir" only when it is not empty.
+A database created before needs the block between the `broadcast:start` and `broadcast:end` markers and the
+`admin_job_run:start`/`admin_job_run:end` one (it widens the job type check), applied with `psql`.
 
 The admin follows its jobs through Server-Sent Events: `GET /api/admin/events` (behind `RequireAdmin`, exempt
 from the 30 s request timeout in `internal/router`) sends `event: changed` with `{"topic":"job"|"photos"}`

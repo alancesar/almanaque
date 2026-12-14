@@ -47,6 +47,18 @@ type (
 		exec StadiumPhotosDownloadExecutor
 	}
 
+	// BroadcastsRefreshExecutor is the usecase driven by a broadcasts refresh
+	// command.
+	BroadcastsRefreshExecutor interface {
+		Execute(ctx context.Context, run domainevent.BroadcastsRefreshRun) error
+	}
+
+	// BroadcastsRefreshRequestedHandler adapts the broadcasts refresh usecase to
+	// a watermill handler.
+	BroadcastsRefreshRequestedHandler struct {
+		exec BroadcastsRefreshExecutor
+	}
+
 	// TeamRankingsRefreshExecutor is the usecase driven by a team rankings
 	// refresh command.
 	TeamRankingsRefreshExecutor interface {
@@ -109,6 +121,14 @@ func NewStadiumPhotosDownloadRequestedHandler(exec StadiumPhotosDownloadExecutor
 	}
 }
 
+// NewBroadcastsRefreshRequestedHandler returns a handler that runs exec for
+// each broadcasts refresh command.
+func NewBroadcastsRefreshRequestedHandler(exec BroadcastsRefreshExecutor) *BroadcastsRefreshRequestedHandler {
+	return &BroadcastsRefreshRequestedHandler{
+		exec: exec,
+	}
+}
+
 // NewTeamRankingsRefreshRequestedHandler returns a handler that runs exec for
 // each team rankings refresh command.
 func NewTeamRankingsRefreshRequestedHandler(exec TeamRankingsRefreshExecutor) *TeamRankingsRefreshRequestedHandler {
@@ -157,6 +177,16 @@ func (h SeasonStatsRecomputeRequestedHandler) Handle(msg *message.Message) error
 // Handle decodes a stadium photos download command and runs the usecase for it.
 func (h StadiumPhotosDownloadRequestedHandler) Handle(msg *message.Message) error {
 	var evt domainevent.StadiumPhotosDownload
+	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
+		return err
+	}
+
+	return h.exec.Execute(msg.Context(), evt.Payload)
+}
+
+// Handle decodes a broadcasts refresh command and runs the usecase for it.
+func (h BroadcastsRefreshRequestedHandler) Handle(msg *message.Message) error {
+	var evt domainevent.BroadcastsRefresh
 	if err := json.Unmarshal(msg.Payload, &evt); err != nil {
 		return err
 	}

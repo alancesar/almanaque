@@ -10,6 +10,7 @@ const (
 	IngestionJob     JobType = 1
 	StadiumPhotosJob JobType = 2
 	TeamRankingsJob  JobType = 3
+	BroadcastsJob    JobType = 4
 
 	JobQueued    JobStatus = 0
 	JobRunning   JobStatus = 1
@@ -48,6 +49,8 @@ type (
 		StadiumPhotos *StadiumPhotosResult `json:"stadium_photos,omitempty"`
 		// TeamRankings is what a team rankings refresh stored; nil until it finishes.
 		TeamRankings *TeamRankingsResult `json:"team_rankings,omitempty"`
+		// Broadcasts is what a broadcasts refresh stored; nil until it finishes.
+		Broadcasts *BroadcastsResult `json:"broadcasts,omitempty"`
 		// Error is why the run failed; empty otherwise.
 		Error       string    `json:"error"`
 		RequestedAt time.Time `json:"requested_at"`
@@ -91,6 +94,8 @@ func (t JobType) String() string {
 		return "stadium_photos"
 	case TeamRankingsJob:
 		return "team_rankings"
+	case BroadcastsJob:
+		return "broadcasts"
 	default:
 		return "Unknown"
 	}
@@ -134,6 +139,8 @@ func ParseJobType(s string) JobType {
 		return StadiumPhotosJob
 	case "team_rankings":
 		return TeamRankingsJob
+	case "broadcasts":
+		return BroadcastsJob
 	default:
 		return SeasonStatsJob
 	}

@@ -4,11 +4,12 @@ import { Link, useParams } from 'react-router-dom'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
+import { MatchBroadcasts } from '@/components/MatchBroadcasts'
 import { MatchHighlights } from '@/components/MatchHighlights'
 import { MatchStatistics } from '@/components/MatchStatistics'
 import { SectionHeading } from '@/components/SectionHeading'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useMatch, useMatchDetails, useMatchStatistics, useOverview, useTeam, useTimeline } from '@/lib/api'
+import { useMatch, useMatchBroadcasts, useMatchDetails, useMatchStatistics, useOverview, useTeam, useTimeline } from '@/lib/api'
 import { fmtInt, fmtTime, fmtWeekday, isUpcoming, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
 import { usePlayerNames } from '@/lib/players'
 import { teamStatRows } from '@/lib/teamStats'
@@ -274,6 +275,7 @@ export default function MatchPage() {
   const details = useMatchDetails(matchId, !scheduled)
   const timeline = useTimeline(matchId, !scheduled)
   const statistics = useMatchStatistics(matchId, !scheduled)
+  const broadcasts = useMatchBroadcasts(matchId)
   const overview = useOverview(seasonId)
   const { season } = useEdition(seasonId)
   const home = useTeam(m?.home_team.team_id ?? 0)
@@ -383,6 +385,12 @@ export default function MatchPage() {
           </TabsList>
         </Tabs>
       </section>
+
+      {!!broadcasts.data?.length && (
+        <div className="page-x mt-6 md:mt-10">
+          <MatchBroadcasts broadcasts={broadcasts.data} />
+        </div>
+      )}
 
       <div className="page-x mt-6 flex flex-col gap-12 md:mt-10 md:flex-row">
         <div className={`md:w-[776px] ${tab === 'timeline' ? '' : 'hidden'} ${tab === 'highlights' || tab === 'stats' ? '' : 'md:block'}`}>

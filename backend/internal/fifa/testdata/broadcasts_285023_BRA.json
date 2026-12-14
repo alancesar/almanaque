@@ -1,0 +1,116 @@
+{
+ "IdSeason": "285023",
+ "IdCompetition": "17",
+ "IdCountry": "BRA",
+ "IdCountryIso3166Alpha2": "BR",
+ "CountryName": [
+  {
+   "Locale": "en-GB",
+   "Description": "Brazil"
+  }
+ ],
+ "Matches": [
+  {
+   "IdMatch": "400021443",
+   "Date": "2026-06-11T19:00:00Z",
+   "Sources": [
+    {
+     "IdChannel": "914",
+     "Name": "GETV",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/914.png",
+     "TvChannelUrl": "https://globoplay.globo.com/categorias/ge-tv/",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": " https://globoplay.globo.com/categorias/ge-tv/",
+     "Language": "Portuguese Brazil"
+    },
+    {
+     "IdChannel": "30",
+     "Name": "Globoplay",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/30.png",
+     "TvChannelUrl": "https://globoplay.globo.com/sportv/ao-vivo/7339108/",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": "https://globoplay.globo.com/tv-globo/ao-vivo/6120663/",
+     "Language": "Portuguese Brazil"
+    },
+    {
+     "IdChannel": "451",
+     "Name": "Cazé TV",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/451.png",
+     "TvChannelUrl": "https://youtube.com/c/cazetv",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": "https://www.youtube.com/@CazeTV",
+     "Language": "Portuguese Brazil"
+    }
+   ]
+  },
+  {
+   "IdMatch": "400021543",
+   "Date": "2026-07-19T19:00:00Z",
+   "Sources": [
+    {
+     "IdChannel": "451",
+     "Name": "Cazé TV",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/451.png",
+     "TvChannelUrl": "https://youtube.com/c/cazetv",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": "https://www.youtube.com/@CazeTV",
+     "Language": "Portuguese Brazil"
+    },
+    {
+     "IdChannel": "30",
+     "Name": "Globoplay",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/30.png",
+     "TvChannelUrl": "https://globoplay.globo.com/sportv/ao-vivo/7339108/",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": "https://globoplay.globo.com/tv-globo/ao-vivo/6120663/",
+     "Language": "Portuguese Brazil"
+    },
+    {
+     "IdChannel": "914",
+     "Name": "GETV",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/914.png",
+     "TvChannelUrl": "https://globoplay.globo.com/categorias/ge-tv/",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": "https://globoplay.globo.com/categorias/ge-tv/\t",
+     "Language": "Portuguese Brazil"
+    },
+    {
+     "IdChannel": "25",
+     "Name": "TV Globo",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/25.png",
+     "TvChannelUrl": "https://redeglobo.globo.com/",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": "https://redeglobo.globo.com/",
+     "Language": "Portuguese Brazil"
+    },
+    {
+     "IdChannel": "26",
+     "Name": "sportv",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/26.png",
+     "TvChannelUrl": "https://canaisglobo.globo.com/c/sportv/",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": "https://canaisglobo.globo.com/c/sportv/",
+     "Language": "Portuguese Brazil"
+    },
+    {
+     "IdChannel": "901",
+     "Name": "SBT",
+     "Logo": "https://extranets.fifa.com/TvStationPhotos/901.png",
+     "TvChannelUrl": "https://www.sbt.com.br/",
+     "IOsUrl": "",
+     "AndroidUrl": "",
+     "Url": "https://www.sbt.com.br/",
+     "Language": "Portuguese Brazil"
+    }
+   ]
+  }
+ ]
+}

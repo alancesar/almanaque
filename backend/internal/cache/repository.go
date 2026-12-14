@@ -43,6 +43,8 @@ type (
 		SaveMatches(ctx context.Context, matches []football.Match) error
 		SaveSeasonHostTeams(ctx context.Context, seasonID uint, teamIDs []uint) error
 		SaveSeasonQualifiedTeams(ctx context.Context, seasonID uint, teamIDs []uint) error
+		ListBroadcastCountries(ctx context.Context, seasonID uint) ([]football.BroadcastCountry, error)
+		SaveSeasonBroadcasts(ctx context.Context, seasonID uint, countryCode string, broadcasts []football.Broadcast) error
 		SaveSeasonChampion(ctx context.Context, seasonID, teamID uint) error
 		SaveSeasonStats(ctx context.Context, stats football.SeasonStats) error
 		SaveStandings(ctx context.Context, standings []football.Standing) error

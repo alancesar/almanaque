@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { getMe, logout, type Me } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { BroadcastsPage } from '@/pages/BroadcastsPage'
 import { CompetitionsPage } from '@/pages/CompetitionsPage'
 import { FeatureFlagsPage } from '@/pages/FeatureFlagsPage'
 import { SeasonStatsPage } from '@/pages/SeasonStatsPage'
@@ -12,6 +13,7 @@ const TABS = [
   { id: 'competitions', label: 'Competições' },
   { id: 'stats', label: 'Estatísticas' },
   { id: 'photos', label: 'Fotos' },
+  { id: 'broadcasts', label: 'Transmissões' },
   { id: 'rankings', label: 'Rankings' },
   { id: 'flags', label: 'Flags' },
 ] as const
@@ -95,6 +97,7 @@ export function App() {
       {tab === 'competitions' && <CompetitionsPage />}
       {tab === 'stats' && <SeasonStatsPage />}
       {tab === 'photos' && <StadiumPhotosPage />}
+      {tab === 'broadcasts' && <BroadcastsPage />}
       {tab === 'rankings' && <TeamRankingsPage />}
       {tab === 'flags' && <FeatureFlagsPage />}
     </>
