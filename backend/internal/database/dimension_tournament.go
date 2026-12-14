@@ -151,10 +151,12 @@ func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]footba
 	return seasons, nil
 }
 
-// ListSeasonRunnersUp maps the season ID to the team that finished second in
-// the last stage of the competition's editions that have no "Final" stage,
-// when that stage is a league whose matches are all played (the 1950 World
-// Cup's final round). It is the counterpart of deriveSeasonChampion.
+// ListSeasonRunnersUp maps a season ID to its runner-up, for the editions
+// decided without a final match (the 1950 World Cup): no "Final" stage, a
+// last stage of type League with every match played, and the runner-up is the
+// second of its table. Any other edition is absent from the map, its
+// runner-up being the loser of the final. It pairs with deriveSeasonChampion,
+// which takes the first of the same table.
 func (p Postgres) ListSeasonRunnersUp(ctx context.Context, competitionID uint) (map[uint]uint, error) {
 	var rows []struct {
 		SeasonID uint `db:"season_id"`

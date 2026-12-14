@@ -21,8 +21,9 @@ type (
 	TeamHistoryReader interface {
 		ListTeamMatchResults(ctx context.Context, competitionID uint) ([]football.TeamMatchResult, error)
 		ListSeasons(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error)
-		// ListSeasonRunnersUp maps the season ID to the runner-up of the
-		// editions that have no "Final" stage.
+		// ListSeasonRunnersUp maps a season ID to its runner-up for the
+		// editions decided by a final league round instead of a final match;
+		// any other edition is absent.
 		ListSeasonRunnersUp(ctx context.Context, competitionID uint) (map[uint]uint, error)
 	}
 
@@ -161,8 +162,9 @@ func summarize(results []football.TeamMatchResult, seasons []football.SeasonSumm
 	return summary
 }
 
-// edition builds the team's campaign in one season. runnerUpID is the team
-// that finished second in an edition without a final match, 0 otherwise.
+// edition builds the team's campaign in one season. runnerUpID is the
+// edition's runner-up when it has no final match (see ListSeasonRunnersUp),
+// 0 otherwise.
 func edition(results []football.TeamMatchResult, season football.SeasonSummary, runnerUpID uint) football.TeamEdition {
 	e := football.TeamEdition{
 		TeamRecord: tally(results),
