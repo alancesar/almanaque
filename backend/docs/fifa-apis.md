@@ -84,6 +84,27 @@ seeded), replaced per season and country on each fetch. The step
 `fetch_broadcasts_on_matches_fetched` skips editions that have ended; the admin's "Atualizar
 transmissões" run fetches any edition. Served by `GET /api/matches/{id}/broadcasts?country=`.
 
+### `/live/football/{idMatch}`: `Officials` and `OfficialityStatus` (#48)
+
+`Officials` is stored in `match_official` by `FetchMatchDetails`, one row per official with the job it
+did in that match (`OfficialType`, the `football.OfficialType` enum; swagger `0=Unknow … 13=Timekeeper`).
+Checked on all 64 matches of Qatar 2022 (`255711`): 9 officials every time, types `1, 2, 3, 4, 5, 7, 8, 9, 10`
+(referee, two assistants, fourth official, VAR, offside VAR, assistant VAR, support VAR, reserve assistant);
+`6`, `11`, `12` and `13` never appear.
+
+- `OfficialType` is not `football.RefereeRole`: the numbers coincide and the meanings do not (`4` is the
+  fourth official here, a reserve referee there). Do not reuse one for the other.
+- `OfficialId` is the `IdReferee` of `GET /seasonreferees/season/{id}` of the same season: all 576
+  officials of the 64 matches are in that season's 129 referees. A comparison across different seasons finds
+  nothing, which is how the first check wrongly concluded they did not join. It is not a foreign key, because
+  the referees are a separate fetch.
+- A referee's season `Role` is not the match's `OfficialType`: the same person can be the fourth official in one
+  match and a VAR in another (`Role` 1 held the fourth official in 56 matches, `2` in 8, and `0` the VAR in 4).
+  The per-match job is the one stored.
+- `OfficialityStatus` is `1` (`MainEvents`) in every match, in `live/football` and in `calendar/matches`
+  alike (64 of 64). `0` and `2` were never seen, so it carries no information and is not decoded or stored.
+  Look at it again only if a live match shows another value.
+
 ### `/players/{idPlayer}` (used, as a fallback)
 
 One player. The ingestion asks for it only when a match, a ranking or an award references a player
@@ -408,6 +429,7 @@ Read from the code of the five most popular repositories that use the `fdh-api`:
 |---|---|---|
 | `IdMatch` | `api.fifa.com` | Match key across the project |
 | `IdIFES` | `Properties.IdIFES` of `live/football` and of `calendar/matches` (both give the same value; checked on the 2026 and 2022 finals) | Match key in the `fdh-api` |
+| `OfficialId` (`live/football`) | `api.fifa.com` | Same as `IdReferee` of `seasonreferees/season/{id}` for the match's season (#48) |
 | `IdSeason` | `api.fifa.com` | Same in both APIs (`285023`, `255711`) |
 | `IdTeam` / `IdPlayer` | `api.fifa.com` | Same in both APIs (`43969` = Spain, `229397` = Messi) |
 | `PlayerPicture.PictureUrl` | `api.fifa.com` and `powerranking` | Photo at `digitalhub.fifa.com/transform/{uuid}/{Name}_{id}` |

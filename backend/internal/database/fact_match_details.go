@@ -1,9 +1,11 @@
 package database
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"almanaque/internal/database/entity"
 	"almanaque/pkg/football"
@@ -58,6 +60,11 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 		return football.MatchDetails{}, err
 	}
 
+	var officials []entity.MatchOfficial
+	if err := p.db.SelectContext(ctx, &officials, `SELECT * FROM match_official WHERE match_id = $1 ORDER BY official_id`, matchID); err != nil {
+		return football.MatchDetails{}, err
+	}
+
 	details := football.MatchDetails{
 		MatchKey: football.MatchKey{
 			MatchID:       match.MatchID,
@@ -66,9 +73,20 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 			StageID:       match.StageID,
 			GroupID:       match.GroupID,
 		},
-		HomeTeam: entity.InitTeamSheet(match.HomeTeam),
-		AwayTeam: entity.InitTeamSheet(match.AwayTeam),
+		HomeTeam:  entity.InitTeamSheet(match.HomeTeam),
+		AwayTeam:  entity.InitTeamSheet(match.AwayTeam),
+		Officials: make([]football.MatchOfficial, len(officials)),
 	}
+
+	for i, official := range officials {
+		details.Officials[i] = official.ToDomain()
+	}
+
+	// official_type is stored by name, so the crew is put in FIFA's order
+	// (referee first, then the assistants, the fourth official and the VAR).
+	slices.SortStableFunc(details.Officials, func(a, b football.MatchOfficial) int {
+		return cmp.Compare(a.Type, b.Type)
+	})
 
 	appendPlayersInTeamSheet(players, &details)
 	appendBookingsInTeamSheet(bookings, &details)
@@ -131,7 +149,16 @@ func (p Postgres) SaveMatchDetails(ctx context.Context, details football.MatchDe
 			return err
 		}
 
-		return p.saveTeamSheetTx(ctx, tx, details.MatchKey, details.AwayTeam)
+		if err := p.saveTeamSheetTx(ctx, tx, details.MatchKey, details.AwayTeam); err != nil {
+			return err
+		}
+
+		officials := make([]entity.MatchOfficial, len(details.Officials))
+		for i, official := range details.Officials {
+			officials[i] = entity.NewMatchOfficial(details.MatchKey, official)
+		}
+
+		return p.saveMatchOfficials(ctx, tx, officials)
 	})
 }
 
@@ -243,6 +270,22 @@ func (p Postgres) saveMatchSubstitutions(ctx context.Context, tx *sqlx.Tx, rows 
 			player_off_id = EXCLUDED.player_off_id, player_on_id = EXCLUDED.player_on_id,
 			minute = EXCLUDED.minute, period = EXCLUDED.period, reason = EXCLUDED.reason,
 			substitute_position = EXCLUDED.substitute_position`, rows)
+}
+
+func (p Postgres) saveMatchOfficials(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchOfficial) error {
+	return execBatch(ctx, tx, `
+		INSERT INTO match_official (
+			match_id, competition_id, season_id, stage_id, group_id,
+			official_id, official_type, name, short_name, country_code
+		) VALUES (
+			:match_id, :competition_id, :season_id, :stage_id, :group_id,
+			:official_id, :official_type, :name, :short_name, :country_code
+		)
+		ON CONFLICT (match_id, official_id, official_type) DO UPDATE SET
+			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
+			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
+			name = EXCLUDED.name, short_name = EXCLUDED.short_name,
+			country_code = EXCLUDED.country_code`, rows)
 }
 
 func appendPlayersInTeamSheet(players []entity.MatchPlayer, details *football.MatchDetails) {

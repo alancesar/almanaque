@@ -19,7 +19,6 @@ type (
 		MatchDay             string             `json:"MatchDay"`
 		MatchNumber          uint               `json:"MatchNumber"`
 		MatchStatus          uint               `json:"MatchStatus"`
-		OfficialityStatus    *uint              `json:"OfficialityStatus"`
 		HomeTeamPenaltyScore uint               `json:"HomeTeamPenaltyScore"`
 		AwayTeamPenaltyScore uint               `json:"AwayTeamPenaltyScore"`
 		Attendance           string             `json:"Attendance"`
@@ -137,9 +136,21 @@ type (
 // ToDomain maps the response to its domain entity.
 func (d MatchDetailsResponse) ToDomain() football.MatchDetails {
 	return football.MatchDetails{
-		MatchKey: d.toMatchKey(),
-		HomeTeam: d.HomeTeam.ToDomain(),
-		AwayTeam: d.AwayTeam.ToDomain(),
+		MatchKey:  d.toMatchKey(),
+		HomeTeam:  d.HomeTeam.ToDomain(),
+		AwayTeam:  d.AwayTeam.ToDomain(),
+		Officials: mapSlice[football.MatchOfficial](d.Officials),
+	}
+}
+
+// ToDomain maps the response to its domain entity.
+func (or OfficialResponse) ToDomain() football.MatchOfficial {
+	return football.MatchOfficial{
+		OfficialID:  stringToUint(or.OfficialID),
+		Type:        football.OfficialType(or.OfficialType),
+		Name:        or.Name.Value(),
+		ShortName:   or.NameShort.Value(),
+		CountryCode: or.IDCountry,
 	}
 }
 

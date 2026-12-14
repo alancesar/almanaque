@@ -80,6 +80,26 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 	assertCount(t, db, "match_goal", 3)
 	assertCount(t, db, "match_booking", 2)
 	assertCount(t, db, "match_substitution", 2)
+	assertCount(t, db, "match_official", 2)
+
+	stored, err := repository.GetMatchDetails(t.Context(), matchDetailsFixtureID)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	wantOfficials := []football.MatchOfficial{
+		{OfficialID: 327975, Type: football.OfficialTypeMain, Name: "Szymon MARCINIAK", ShortName: "S. Marciniak", CountryCode: "POL"},
+		{OfficialID: 314292, Type: football.OfficialTypeLineman1, Name: "Pawel SOKOLNICKI", ShortName: "P. Sokolnicki", CountryCode: "POL"},
+	}
+	if len(stored.Officials) != len(wantOfficials) {
+		t.Fatalf("len(Officials) = %d, want %d", len(stored.Officials), len(wantOfficials))
+	}
+
+	for i, want := range wantOfficials {
+		if stored.Officials[i] != want {
+			t.Errorf("Officials[%d] = %+v, want %+v", i, stored.Officials[i], want)
+		}
+	}
 
 	// Details are already saved, so a second Execute must be a no-op rather
 	// than re-fetching and re-saving (or erroring).
@@ -95,6 +115,7 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 	assertCount(t, db, "match_goal", 3)
 	assertCount(t, db, "match_booking", 2)
 	assertCount(t, db, "match_substitution", 2)
+	assertCount(t, db, "match_official", 2)
 }
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
