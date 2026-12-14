@@ -7,11 +7,13 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/player"
+	"almanaque/internal/playerphoto"
 	"almanaque/pkg/football"
 )
 
@@ -150,6 +152,46 @@ func TestHandler_Statistics(t *testing.T) {
 	}
 }
 
+func TestHandler_Photo(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	if err := os.WriteFile(playerphoto.Path(dir, 7), []byte("\x89PNG\r\n\x1a\nbody"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	h := newPhotoServer(dir)
+
+	rec := get(t, h, "/7/photo")
+	if rec.Code != http.StatusOK || !strings.HasPrefix(rec.Header().Get("Content-Type"), "image/png") {
+		t.Errorf("status = %d, content type = %q, want 200 image/png", rec.Code, rec.Header().Get("Content-Type"))
+	}
+
+	if got := rec.Header().Get("Cache-Control"); got != "public, max-age=604800" {
+		t.Errorf("Cache-Control = %q, want a week of public cache", got)
+	}
+
+	if !strings.HasSuffix(rec.Body.String(), "body") {
+		t.Errorf("body = %q, want the stored bytes", rec.Body.String())
+	}
+
+	// no photo is the normal case (only 2022 and 2026 have pictures), not an error
+	for target, status := range map[string]int{"/8/photo": http.StatusNotFound, "/abc/photo": http.StatusBadRequest} {
+		if rec := get(t, h, target); rec.Code != status {
+			t.Errorf("%s status = %d, want %d", target, rec.Code, status)
+		}
+	}
+}
+
+// Without a photo directory the route is not mounted, like the team coaches.
+func TestHandler_Photo_NotMountedWithoutDir(t *testing.T) {
+	t.Parallel()
+
+	if rec := get(t, newServer(&fakeProfile{}, &fakeSearch{}, &fakeStatistics{}), "/7/photo"); rec.Code != http.StatusNotFound {
+		t.Errorf("status = %d, want 404", rec.Code)
+	}
+}
+
 func newServer(profile *fakeProfile, search *fakeSearch, stats *fakeStatistics) http.Handler {
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
@@ -163,4 +205,10 @@ func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder
 	h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
 
 	return rec
+}
+
+func newPhotoServer(dir string) http.Handler {
+	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+
+	return player.NewHandler(responder, fakeAwards{}, &fakeProfile{}, &fakeSearch{}, &fakeStatistics{}).WithPhotos(dir).Routes()
 }

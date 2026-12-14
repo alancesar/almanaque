@@ -1,15 +1,21 @@
 // Package player serves the player endpoints: every individual award, a
-// player's profile and the search by name.
+// player's profile, the search by name and the stored photo.
 package player
 
 import (
 	"context"
 	"net/http"
+	"os"
 
 	"almanaque/internal/handler"
+	"almanaque/internal/playerphoto"
 	"almanaque/pkg/football"
 
 	"github.com/go-chi/chi/v5"
+)
+
+const (
+	photoCacheControl = "public, max-age=604800"
 )
 
 type (
@@ -40,6 +46,7 @@ type (
 		profile   ProfileGetter
 		search    Searcher
 		stats     StatisticsLister
+		photoDir  string
 	}
 )
 
@@ -56,6 +63,14 @@ func NewHandler(
 	}
 }
 
+// WithPhotos returns a Handler that also serves the player photos stored under
+// dir (PLAYER_IMAGES_DIR, the directory the worker downloads them to).
+func (h Handler) WithPhotos(dir string) *Handler {
+	h.photoDir = dir
+
+	return &h
+}
+
 // Routes returns the player routes, to be mounted at /players.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
@@ -63,6 +78,10 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/search", h.Search)
 	r.Get("/{playerID}", h.Get)
 	r.Get("/{playerID}/statistics", h.Statistics)
+
+	if h.photoDir != "" {
+		r.Get("/{playerID}/photo", h.Photo)
+	}
 
 	return r
 }
@@ -102,4 +121,39 @@ func (h Handler) Statistics(w http.ResponseWriter, r *http.Request) {
 
 	stats, err := h.stats.Execute(r.Context(), playerID)
 	handler.RespondList(h.responder, w, r, stats, err)
+}
+
+// Photo serves the stored photo of a player, or 404 when there is none: FIFA has
+// pictures for the 2022 and 2026 World Cups only, so the 404 is the normal
+// answer for most players and the frontend shows a placeholder for it.
+func (h Handler) Photo(w http.ResponseWriter, r *http.Request) {
+	playerID, err := handler.URLUint(r, "playerID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	if !playerphoto.Exists(h.photoDir, playerID) {
+		http.NotFound(w, r)
+		return
+	}
+
+	//nolint:gosec // the path is photoDir plus a numeric player ID: nothing in it comes from the request as text
+	file, err := os.Open(playerphoto.Path(h.photoDir, playerID))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer func() { _ = file.Close() }()
+
+	info, err := file.Stat()
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	w.Header().Set("Cache-Control", photoCacheControl)
+	// The file is stored as <id>.img: ServeContent with no name sniffs the bytes
+	// instead of trusting the host's mime database for that extension.
+	http.ServeContent(w, r, "", info.ModTime(), file)
 }

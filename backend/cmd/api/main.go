@@ -24,6 +24,7 @@ import (
 	"almanaque/internal/handler/stadium"
 	"almanaque/internal/handler/team"
 	internallog "almanaque/internal/log"
+	"almanaque/internal/playerphoto"
 	"almanaque/internal/router"
 	"almanaque/internal/stadiumphoto"
 	"almanaque/internal/telemetry"
@@ -52,6 +53,7 @@ func main() {
 	apiAddr := envOrDefault("API_ADDR", defaultAPIAddr)
 	fifaAPIURL := envOrDefault("FIFA_API_URL", defaultFIFAAPIURL)
 	stadiumImagesDir := envOrDefault("STADIUM_IMAGES_DIR", stadiumphoto.DefaultDir)
+	playerImagesDir := envOrDefault("PLAYER_IMAGES_DIR", playerphoto.DefaultDir)
 
 	telem, telemErr := telemetry.Setup(context.Background(), "api")
 	defer telem.Shutdown()
@@ -176,7 +178,7 @@ func main() {
 			usecase.NewGetPlayerProfile(repository),
 			usecase.NewSearchPlayers(repository),
 			usecase.NewGetPlayerSeasonStats(repository, visibility),
-		).Routes(),
+		).WithPhotos(playerImagesDir).Routes(),
 	})
 
 	server := &http.Server{
