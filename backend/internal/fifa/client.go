@@ -382,6 +382,24 @@ func (c Client) GetQualifiedTeams(ctx context.Context, seasonID uint) ([]footbal
 	return mapSlice[football.QualifiedTeam](response.Results), nil
 }
 
+// GetThirdPlaceStandings returns the ranking of the third-placed teams of a
+// season's groups, best first: Position is the rank in that ranking, and the
+// qualification status says which of them go through.
+//
+// GET /groupstanding/third/{idSeason}. Only editions where the best third-placed
+// teams advance have it (the 2026 World Cup lists 12); any other answers with an
+// empty list. Same lines as GetStandings, so it reuses StandingResponse.
+func (c Client) GetThirdPlaceStandings(ctx context.Context, seasonID uint) ([]football.Standing, error) {
+	url := fmt.Sprintf("%s/groupstanding/third/%d", c.BasePath, seasonID)
+
+	var response SearchResponse[StandingResponse]
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return mapSlice[football.Standing](response.Results), nil
+}
+
 // GetTopScorers returns a season's scoring table: FIFA's own count of goals
 // (shootout kicks left out) and assists per player.
 //
