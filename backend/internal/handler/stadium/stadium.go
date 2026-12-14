@@ -4,9 +4,9 @@ import (
 	"context"
 	"net/http"
 
-	"fifa-dataset/internal/handler"
-	"fifa-dataset/internal/stadiumphoto"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/handler"
+	"almanaque/internal/stadiumphoto"
+	"almanaque/pkg/football"
 
 	"github.com/go-chi/chi/v5"
 )

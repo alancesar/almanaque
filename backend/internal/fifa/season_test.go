@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 func TestClient_GetSeason(t *testing.T) {

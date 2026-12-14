@@ -22,7 +22,8 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM alpine:3.22 AS runtime
 RUN apk add --no-cache ca-certificates tzdata && \
-    adduser -D -H -u 10001 app
+    adduser -D -H -u 10001 app && \
+    mkdir -p /data/stadiums && chown app /data/stadiums
 USER app
 
 FROM runtime AS worker

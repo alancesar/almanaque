@@ -1,7 +1,7 @@
 package fifa
 
 import (
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 type (

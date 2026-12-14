@@ -5,9 +5,9 @@ import (
 	"errors"
 	"testing"
 
-	"fifa-dataset/internal/database"
-	"fifa-dataset/pkg/event"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/database"
+	"almanaque/pkg/event"
+	"almanaque/pkg/football"
 )
 
 type (

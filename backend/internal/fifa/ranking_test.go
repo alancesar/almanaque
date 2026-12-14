@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 func TestClient_GetApprovedRankings(t *testing.T) {

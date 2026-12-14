@@ -1,6 +1,6 @@
 package entity
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// SeasonPlayerRanking holds the key, rank and appearance columns shared by

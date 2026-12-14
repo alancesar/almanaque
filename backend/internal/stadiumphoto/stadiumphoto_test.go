@@ -7,8 +7,8 @@ import (
 	"os"
 	"testing"
 
-	"fifa-dataset/internal/stadiumphoto"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/stadiumphoto"
+	"almanaque/pkg/football"
 )
 
 func TestDownload(t *testing.T) {

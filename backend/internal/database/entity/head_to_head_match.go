@@ -1,6 +1,6 @@
 package entity
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// HeadToHeadMatch is the query result ListHeadToHeadMatches scans: a match

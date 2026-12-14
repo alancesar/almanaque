@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 type (

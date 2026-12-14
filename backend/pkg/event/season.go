@@ -1,6 +1,6 @@
 package event
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 // Type values for the season-chain events: SeasonSaved starts the chain and the
 // // *Fetched values mark each stage of it as it completes.

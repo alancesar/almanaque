@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 type (

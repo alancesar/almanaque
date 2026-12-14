@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"fifa-dataset/internal/router"
+	"almanaque/internal/router"
 
 	"github.com/go-chi/chi/v5"
 	"go.opentelemetry.io/otel"

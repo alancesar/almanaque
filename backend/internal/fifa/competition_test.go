@@ -3,7 +3,7 @@ package fifa
 import (
 	"testing"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 func TestClient_GetCompetition(t *testing.T) {

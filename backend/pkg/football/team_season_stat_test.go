@@ -3,7 +3,7 @@ package football_test
 import (
 	"testing"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 func TestParseTeamStatMetric(t *testing.T) {

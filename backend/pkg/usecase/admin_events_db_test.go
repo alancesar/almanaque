@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"fifa-dataset/internal/adminevents"
+	"almanaque/internal/adminevents"
 )
 
 // The job_events block of migrations/01_schema.sql announces every change to the

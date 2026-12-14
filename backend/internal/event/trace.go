@@ -10,7 +10,7 @@ import (
 )
 
 const (
-	tracerName      = "fifa-dataset/event"
+	tracerName      = "almanaque/event"
 	messagingSystem = "redis_streams"
 )
 

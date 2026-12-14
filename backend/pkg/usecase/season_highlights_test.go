@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"fifa-dataset/pkg/football"
-	"fifa-dataset/pkg/usecase"
+	"almanaque/pkg/football"
+	"almanaque/pkg/usecase"
 )
 
 type (

@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"fifa-dataset/internal/database"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/database"
+	"almanaque/pkg/football"
 )
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start

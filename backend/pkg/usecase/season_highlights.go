@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 // powerRankingLimit is how many players a season power ranking category lists.

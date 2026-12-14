@@ -8,9 +8,9 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"fifa-dataset/internal/handler"
-	"fifa-dataset/internal/handler/match"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/handler"
+	"almanaque/internal/handler/match"
+	"almanaque/pkg/football"
 )
 
 type (

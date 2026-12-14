@@ -5,8 +5,8 @@ import (
 	"testing"
 	"time"
 
-	"fifa-dataset/internal/database"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/database"
+	"almanaque/pkg/football"
 )
 
 // seedWorldCup stores the rows the season read-model tests hang off: Argentina

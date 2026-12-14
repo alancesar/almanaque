@@ -18,7 +18,7 @@ import (
 	"strconv"
 	"time"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )

@@ -1,7 +1,7 @@
 package bootstrap
 
 import (
-	"fifa-dataset/internal/database"
+	"almanaque/internal/database"
 
 	"github.com/XSAM/otelsql"
 	"github.com/jmoiron/sqlx"

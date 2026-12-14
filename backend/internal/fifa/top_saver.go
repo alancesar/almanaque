@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// TopSaverResponse is a goalkeeper entry in FIFA's season top savers payload.

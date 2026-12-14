@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"fifa-dataset/internal/adminevents"
+	"almanaque/internal/adminevents"
 )
 
 type (

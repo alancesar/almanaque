@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// TeamRefResponse is FIFA's minimal team reference ({ IdTeam }) used in

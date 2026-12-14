@@ -3,7 +3,7 @@ package fifa
 import (
 	"strconv"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 type (

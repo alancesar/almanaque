@@ -12,10 +12,10 @@ import (
 	"strings"
 	"testing"
 
-	"fifa-dataset/internal/adminevents"
-	"fifa-dataset/internal/handler"
-	"fifa-dataset/internal/handler/admin"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/adminevents"
+	"almanaque/internal/handler"
+	"almanaque/internal/handler/admin"
+	"almanaque/pkg/football"
 )
 
 type (

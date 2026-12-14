@@ -4,7 +4,7 @@ import (
 	"context"
 	"strings"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 const (

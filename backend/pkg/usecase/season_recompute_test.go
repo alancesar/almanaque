@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"testing"
 
-	"fifa-dataset/internal/database"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/database"
+	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 )

@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strconv"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 const (
