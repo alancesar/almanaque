@@ -10,6 +10,7 @@ x-backend-env: &backend-env
   FIFA_API_URL: ${FIFA_API_URL:-https://api.fifa.com/api/v3}
   FDH_API_URL: ${FDH_API_URL:-https://fdh-api.fifa.com/v1}
   STADIUM_IMAGES_DIR: /data/stadiums
+  PLAYER_IMAGES_DIR: /data/players
   OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
   OTEL_USER: ${OTEL_USER:-}
   OTEL_PASSWORD: ${OTEL_PASSWORD:-}
@@ -43,6 +44,7 @@ services:
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
     volumes:
       - stadium-photos:/data/stadiums
+      - player-photos:/data/players
     depends_on:
       redis:
         condition: service_healthy
@@ -64,6 +66,7 @@ services:
       FDH_REQUEST_DELAY: ${FDH_REQUEST_DELAY:-2s}
     volumes:
       - stadium-photos:/data/stadiums
+      - player-photos:/data/players
     depends_on:
       redis:
         condition: service_healthy
@@ -115,3 +118,4 @@ networks:
 volumes:
   redis-data:
   stadium-photos:
+  player-photos:
