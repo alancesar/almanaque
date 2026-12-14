@@ -1,12 +1,10 @@
-import { useQueries } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
 import { ChampionPath, pathResult } from '@/components/ChampionPath'
 import { Crumbs } from '@/components/Crumbs'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { useMatches, useSquad, useTeam } from '@/lib/api'
-import { competitionName, groupName, isUpcoming, SHOOTOUT, teamName } from '@/lib/format'
-import type { MatchDetails } from '@/lib/types'
+import { competitionName, groupName, isUpcoming, teamName } from '@/lib/format'
 
 const POSITIONS_M: [number, string][] = [[0, 'Goleiros'], [1, 'Defensores'], [2, 'Meio-campistas'], [3, 'Atacantes']]
 const POSITIONS_F: [number, string][] = [[0, 'Goleiras'], [1, 'Defensoras'], [2, 'Meio-campistas'], [3, 'Atacantes']]
@@ -22,32 +20,6 @@ export default function TeamSeason() {
   const list = [...(matches.data ?? [])].sort((a, b) => a.date.localeCompare(b.date))
   // Matches still to be played have no result, goals or team sheets yet.
   const played = list.filter((m) => !isUpcoming(m))
-
-  const details = useQueries({
-    queries: played.map((m) => ({
-      queryKey: ['details', m.match_id],
-      queryFn: async () => {
-        const res = await fetch(`/api/matches/${m.match_id}/details`)
-        if (!res.ok) throw new Error(String(res.status))
-        return (await res.json()) as MatchDetails
-      },
-    })),
-  })
-
-  const goalsBy = new Map<number, number>()
-  details.forEach((q) => {
-    const d = q.data
-    if (!d) return
-    const sheet = d.home_team.team_id === teamId ? d.home_team : d.away_team
-    for (const g of sheet.goals) {
-      if (g.period === SHOOTOUT || g.type === 3) continue
-      goalsBy.set(g.player_id, (goalsBy.get(g.player_id) ?? 0) + 1)
-    }
-  })
-  const lastDetails = details[details.length - 1]?.data
-  const lastSheet = lastDetails && (lastDetails.home_team.team_id === teamId ? lastDetails.home_team : lastDetails.away_team)
-  const starters = new Set(lastSheet?.players.filter((p) => p.status === 1).map((p) => p.player_id))
-  const captain = lastSheet?.players.find((p) => p.captain)?.player_id
 
   let w = 0, d = 0, l = 0, gf = 0, ga = 0
   for (const m of played) {
@@ -127,10 +99,10 @@ export default function TeamSeason() {
                     <span>Gols</span>
                   </div>
                   {rows.map((p) => (
-                    <div key={p.player_id} className={`flex h-9 items-center gap-3 border-b border-border text-sm ${starters.has(p.player_id) ? 'font-semibold' : ''}`}>
+                    <div key={p.player_id} className={`flex h-9 items-center gap-3 border-b border-border text-sm ${p.started ? 'font-semibold' : ''}`}>
                       <span className="w-6 text-muted-foreground">{p.jersey_num ?? ''}</span>
-                      <span className="flex-1">{p.short_name || p.name}{p.player_id === captain && <span className="ml-2 text-xs text-muted-foreground">C</span>}</span>
-                      <span>{goalsBy.get(p.player_id) ?? '–'}</span>
+                      <span className="flex-1">{p.short_name || p.name}{p.captain && <span className="ml-2 text-xs text-muted-foreground">C</span>}</span>
+                      <span>{p.goals || '–'}</span>
                     </div>
                   ))}
                 </div>
