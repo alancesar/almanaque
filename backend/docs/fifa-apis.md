@@ -91,6 +91,23 @@ the squads endpoint omitted (`58666`, Szerfke, Poland 1938: `Weight` and `Height
 filled, `PictureUrl` and `PlayerPicture` `null`). An unknown id answers `200` with a bare `null`, not
 a 404. `PlayerResponse` maps `Name` and `Alias` (localized) to `Name` and `ShortName`.
 
+### `/players/seasons/{idSeason}` and `/coaches/season/{idSeason}` (read by the client, not stored yet, #52)
+
+Both return 50 results by default (the coaches also a `ContinuationToken`), so the client asks for
+`count=1000` and `count=500`: one page then holds the whole season (831 players in 2022, 181 coaches in 2026).
+
+- **Pictures.** `PlayerPicture` is `{Id, PictureUrl}` (`digitalhub.fifa.com`); the top-level `PictureUrl` is
+  always `null`. `Id` is the version of the picture, written `ED0D521C-8D83-45C7-ABFCAE45BF479906` (not a
+  canonical UUID). Checked on every men's World Cup edition: **only 2022 (831 of 831 players) and 2026
+  (528 of 528) have pictures**; 2018 and all the older ones send `{Id: null, PictureUrl: null}` for every
+  player. `BirthDate` is filled for every player of every edition. `Client.GetPlayerPhotos` drops the
+  players without a picture.
+- **Coaches.** `IdCoach`, `IdTeam`, `Name` (localized), `BirthDate`, `IdCountry`, `Role`, `JoinDate`.
+  `Role` is `0` manager or `1` assistant (the swagger also lists `9999`, unknown; not seen). Each team has
+  exactly one manager (32 in 2022, 48 in 2026) and the assistants vary (85 and 133). `JoinDate` is `null`
+  and `PictureUrl` is `null` for every coach seen. Every edition checked answers (13 to 181), the older
+  ones with the managers only.
+
 ### The swagger's match statistics routes: empty for the 2026 final
 
 | Route | Result |
@@ -438,7 +455,7 @@ curl -s https://fdh-api.fifa.com/v1/powerranking/match/151710.json
 ## 7. References
 
 - Issue #54: team and player statistic types (candidate source: `fdh-api`).
-- Issue #52: photos and the coach list.
+- Issue #52: photos and the coach list (the client reads both; storing them is the next step).
 - `stiles/world-cup`: uses the `fdh-api` season routes (`/stats/season/{season}/team/{idTeam}.json` and `/players.json`).
 - `Jwuthri/WorldCup2026` (`DATA_SOURCES.md`), `estiens/world_cup_json`,
   `tonyelhabr/sports_viz`, `bimbocant/world_cup_analyzr`,

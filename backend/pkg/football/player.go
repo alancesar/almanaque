@@ -24,4 +24,17 @@ type (
 		// Height is in centimetres, 0 when FIFA has no figure.
 		Height float32 `json:"height"`
 	}
+
+	// PlayerPhoto is the picture FIFA publishes for a player, as listed in
+	// GET /players/seasons/{idSeason}. A player without a picture has no
+	// PlayerPhoto: FIFA sends one for the 2022 and 2026 World Cups only.
+	PlayerPhoto struct {
+		PlayerID uint `json:"player_id"`
+		// PictureGUID identifies the picture version, not the player: it changes
+		// when FIFA replaces the photo. FIFA writes it as 8-4-4-4-16 hex digits,
+		// not a canonical UUID, so treat it as an opaque string.
+		PictureGUID string `json:"picture_guid"`
+		// PictureURL points to FIFA's digitalhub CDN.
+		PictureURL string `json:"picture_url"`
+	}
 )
