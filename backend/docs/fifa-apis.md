@@ -418,6 +418,12 @@ tracked steps (issue #82; see `ingestion-pipeline.md`, "Handlers 8e and 8f"). Th
 stored by `(name, value)` in `match_team_stat`, `match_player_stat`, `season_team_stat`,
 `season_player_stat`, `match_power_ranking` and `season_power_ranking`.
 
+Not every edition carries every metric (checked on `/stats/season/{id}/teams.json`, issue #86): the 2026 World Cup
+(`285023`) has the `PhaseAggregate*`, `Linebreaks*`, `Threat`, `PitchControl` and `Sprints` families, while the 2022 one
+(`255711`, 94 names) only has `DistanceHighSpeedRunning`, `DistanceHighSpeedSprinting` and `ForcedTurnovers` of the
+profile metrics. `PitchControl` is an average (55.25), not a total; the unit of `PhaseAggregate*` and `Threat` is not
+documented.
+
 ---
 
 ## 4. Other hosts seen on the site

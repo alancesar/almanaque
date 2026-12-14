@@ -368,6 +368,19 @@ season total beside it (`total`), so a running edition does not favour the teams
 orders the fewest first and keeps a clean sheet (`0`); team 0 (FIFA's `-1` entry) never ranks. The frontend's
 overview (`SeasonHighlights`, `SeasonPowerRanking`) hides each card or block that comes back empty.
 
+The team tactical profile (issue #86) reads the same `season_team_stat` rows. `football.TeamStatMetrics()` carries a
+`Group` per metric (`threat`, `physical`, `linebreaks`, `phases`, in display order); a metric with no group
+(`goals-conceded`) is a ranking only. Every grouped metric is also served by `team-rankings/{key}` (`threat`,
+`pitch-control`, `forced-turnovers`, `high-speed-running`, `high-speed-sprinting`, `sprints`, `linebreaks-*`, `phase-*`),
+and `GET /api/seasons/{id}/team-profiles` serves every team's profile in one read (`ListSeasonTeamStats`, one
+query): per team, each metric with its `value` (per match, `total` beside it, except the averages `pitch-control` and
+`possession`), `rank` and `of` (the teams that have the metric: a zero from FIFA is "no data" and is left out, never
+ranked last). A metric an edition lacks is absent from the profile, never a zero: the 2022 World Cup only has
+`DistanceHighSpeedRunning`, `DistanceHighSpeedSprinting` and `ForcedTurnovers`, the 2026 one has all of them. The
+`PhaseAggregate*` and `Threat` units are not documented by FIFA, so they are served as `score`: only the order between
+teams means something. The frontend's `Perfil tático` (team page) and sort/compare (edition's teams) hide what comes
+back empty.
+
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
 (an undecided side or an unplayed score is NULL, never `0`).
