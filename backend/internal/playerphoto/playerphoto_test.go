@@ -1,0 +1,124 @@
+package playerphoto_test
+
+import (
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"almanaque/internal/playerphoto"
+	"almanaque/pkg/football"
+)
+
+func TestDownload(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		handler http.HandlerFunc
+		wantErr error
+	}{
+		{
+			name: "stores an image",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "image/jpeg")
+				_, _ = w.Write([]byte("jpeg bytes"))
+			},
+		},
+		{
+			name: "rejects a page",
+			handler: func(w http.ResponseWriter, _ *http.Request) {
+				w.Header().Set("Content-Type", "text/html")
+				_, _ = w.Write([]byte("<html>"))
+			},
+			wantErr: playerphoto.ErrNotImage,
+		},
+		{
+			name:    "reports a rate limit",
+			handler: func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTooManyRequests) },
+			wantErr: football.ErrRateLimited,
+		},
+		{
+			name:    "reports another status",
+			handler: func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNotFound) },
+			wantErr: playerphoto.ErrUnexpectedStatus,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			server := httptest.NewServer(tt.handler)
+			defer server.Close()
+
+			dir := t.TempDir()
+
+			err := playerphoto.Download(t.Context(), server.Client(), dir, 370456, server.URL)
+			if !errors.Is(err, tt.wantErr) {
+				t.Fatalf("error = %v, want %v", err, tt.wantErr)
+			}
+
+			if got := playerphoto.Exists(dir, 370456); got != (tt.wantErr == nil) {
+				t.Errorf("Exists = %v, want %v", got, tt.wantErr == nil)
+			}
+
+			entries, _ := os.ReadDir(dir)
+			if tt.wantErr != nil && len(entries) != 0 {
+				t.Errorf("dir holds %d files after a failure, want none", len(entries))
+			}
+		})
+	}
+}
+
+func TestStore(t *testing.T) {
+	t.Parallel()
+
+	var gotAgent string
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAgent = r.Header.Get("User-Agent")
+
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("png bytes"))
+	}))
+	defer server.Close()
+
+	dir := t.TempDir()
+	store := playerphoto.NewStore(dir, server.Client())
+
+	if store.Exists(8) {
+		t.Fatal("Exists before download = true, want false")
+	}
+
+	if err := store.Download(t.Context(), 8, server.URL); err != nil {
+		t.Fatalf("Download: %v", err)
+	}
+
+	if !store.Exists(8) {
+		t.Error("Exists after download = false, want true")
+	}
+
+	if want := filepath.Join(dir, "8.img"); store.Path(8) != want || playerphoto.Path(dir, 8) != want {
+		t.Errorf("Path = %q and %q, want %q", store.Path(8), playerphoto.Path(dir, 8), want)
+	}
+
+	if gotAgent != "almanaque-player-images/1.0" {
+		t.Errorf("User-Agent = %q, want the player one", gotAgent)
+	}
+
+	body, err := os.ReadFile(store.Path(8))
+	if err != nil || string(body) != "png bytes" {
+		t.Errorf("stored file = %q, %v", body, err)
+	}
+}
+
+func TestStore_UsesItsOwnDirectory(t *testing.T) {
+	t.Parallel()
+
+	if playerphoto.DefaultDir == "data/stadiums" {
+		t.Fatal("players and stadiums must not share a default directory")
+	}
+}

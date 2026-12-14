@@ -22,7 +22,9 @@ Paths in the table are relative to `backend/`.
 | `internal/database`      | Persistence. `Postgres` repository (sqlx); db entities in `internal/database/entity`.       |
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
-| `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`): path, download, existence, and the `Store` the use cases get. Filled by the admin's photo download run (the worker), served by the stadium handler. |
+| `internal/photostore`    | The shared part of the photo stores: `<id>.<ext>` path, existence, download through a temp file (size limit, `image/*` check, 429 as `football.ErrRateLimited`), the HTTP client. Parametrized by a `Config` (extension, User-Agent). |
+| `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`, files `<id>.img`) on top of `photostore`: path, download, existence, and the `Store` the use cases get. Filled by the admin's photo download run (the worker), served by the stadium handler. |
+| `internal/playerphoto`   | Player photos on disk (`PLAYER_IMAGES_DIR`, default `data/players`, files `<id>.img`) on top of `photostore`. The store only; the download consumer and the photo route come later (#53). |
 | `internal/featureflag`   | `feature_flag` table behind `Flags.Enabled(name)`, cached and refreshed every 15 s. Fails closed: a flag it never loaded is off. |
 | `internal/auth`          | Admin authentication: OIDC login against Pocket ID (`zitadel/oidc`), the session cookie and the `RequireAdmin` middleware. |
 | `internal/adminevents`   | The admin's event stream: listens to the `admin_changes` Postgres notifications and fans them out (coalesced) to the SSE subscribers. |
