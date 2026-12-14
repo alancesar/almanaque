@@ -140,6 +140,7 @@ func main() {
 			TopSavers:      usecase.NewListTopSavers(repository),
 			Awards:         usecase.NewListSeasonAwards(repository),
 			Standings:      usecase.NewGetGroupStandings(repository),
+			ThirdPlace:     usecase.NewListThirdPlaceStandings(repository),
 			Bracket:        usecase.NewGetKnockoutBracket(repository),
 			Matches:        usecase.NewListMatches(repository),
 			Teams:          usecase.NewListTeams(repository),

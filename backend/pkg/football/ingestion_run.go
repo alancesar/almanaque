@@ -12,6 +12,7 @@ const (
 	StepMatches        = "fetch_matches_on_squads_fetched"
 	StepSeasonSummary  = "fetch_season_summary_on_matches_fetched"
 	StepStandings      = "fetch_standings_on_matches_fetched"
+	StepThirdPlace     = "fetch_third_place_on_matches_fetched"
 	StepTopScorers     = "fetch_top_scorers_on_matches_fetched"
 	StepTopAttempts    = "fetch_top_attempts_on_matches_fetched"
 	StepTopCards       = "fetch_top_cards_on_matches_fetched"
@@ -79,7 +80,7 @@ func (s StepStatus) String() string {
 func IngestionSteps() []string {
 	return []string{
 		StepStages, StepGroups, StepStadiums, StepSquads, StepMatches,
-		StepSeasonSummary, StepStandings, StepTopScorers, StepTopAttempts,
+		StepSeasonSummary, StepStandings, StepThirdPlace, StepTopScorers, StepTopAttempts,
 		StepTopCards, StepTopSavers, StepSeasonAwards, StepQualifiedTeams, StepSeasonStatistics, StepMatchStatistics,
 	}
 }

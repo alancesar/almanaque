@@ -55,6 +55,12 @@ type (
 		Execute(ctx context.Context, seasonID uint) ([]football.GroupStanding, error)
 	}
 
+	// ThirdPlaceLister is the usecase behind a season's ranking of third-placed
+	// teams.
+	ThirdPlaceLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.ThirdPlaceEntry, error)
+	}
+
 	// BracketGetter is the usecase behind a season's knockout bracket.
 	BracketGetter interface {
 		Execute(ctx context.Context, seasonID uint) ([]football.KnockoutStage, error)
@@ -109,6 +115,7 @@ type (
 		TopSavers      TopSaverLister
 		Awards         AwardLister
 		Standings      StandingsGetter
+		ThirdPlace     ThirdPlaceLister
 		Bracket        BracketGetter
 		Matches        MatchLister
 		Teams          TeamLister
@@ -150,6 +157,7 @@ func (h Handler) Routes() chi.Router {
 		r.Get("/top-savers", h.TopSavers)
 		r.Get("/awards", h.Awards)
 		r.Get("/standings", h.Standings)
+		r.Get("/third-place", h.ThirdPlace)
 		r.Get("/bracket", h.Bracket)
 		r.Get("/matches", h.Matches)
 		r.Get("/teams", h.Teams)
@@ -257,6 +265,19 @@ func (h Handler) Standings(w http.ResponseWriter, r *http.Request) {
 
 	standings, err := h.usecases.Standings.Execute(r.Context(), seasonID)
 	handler.RespondList(h.responder, w, r, standings, err)
+}
+
+// ThirdPlace serves the ranking of a season's third-placed teams, best first. An
+// edition without the ranking answers an empty list.
+func (h Handler) ThirdPlace(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	entries, err := h.usecases.ThirdPlace.Execute(r.Context(), seasonID)
+	handler.RespondList(h.responder, w, r, entries, err)
 }
 
 // Bracket serves a season's knockout rounds with their matches.

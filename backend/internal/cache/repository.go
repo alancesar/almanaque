@@ -46,6 +46,7 @@ type (
 		SaveSeasonChampion(ctx context.Context, seasonID, teamID uint) error
 		SaveSeasonStats(ctx context.Context, stats football.SeasonStats) error
 		SaveStandings(ctx context.Context, standings []football.Standing) error
+		SaveThirdPlaceStandings(ctx context.Context, seasonID uint, standings []football.Standing) error
 		SaveTopScorers(ctx context.Context, scorers []football.TopScorer) error
 		SaveTopAttempts(ctx context.Context, attempts []football.TopAttempt) error
 		SaveTopCards(ctx context.Context, cards []football.TopCard) error

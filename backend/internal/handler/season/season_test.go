@@ -40,6 +40,8 @@ type (
 
 	fakeStandings struct{}
 
+	fakeThirdPlace struct{}
+
 	fakeBracket struct{}
 
 	fakeTeams struct{}
@@ -120,6 +122,10 @@ func (fakeStandings) Execute(context.Context, uint) ([]football.GroupStanding, e
 	return nil, nil
 }
 
+func (fakeThirdPlace) Execute(context.Context, uint) ([]football.ThirdPlaceEntry, error) {
+	return nil, nil
+}
+
 func (fakeBracket) Execute(context.Context, uint) ([]football.KnockoutStage, error) {
 	return nil, nil
 }
@@ -192,7 +198,7 @@ func TestHandler_Lists_RenderEmptyArray(t *testing.T) {
 
 	for _, path := range []string{
 		"top-scorers", "top-assists", "top-attempts", "top-cards", "top-savers", "awards",
-		"standings", "bracket", "matches", "teams", "stadiums", "probabilities",
+		"standings", "third-place", "bracket", "matches", "teams", "stadiums", "probabilities",
 	} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
@@ -351,7 +357,7 @@ func TestHandler_HiddenSeason(t *testing.T) {
 
 	h := newServerHiding(&fakeOverview{}, &fakeMatches{}, hiddenID)
 
-	for _, path := range []string{"overview", "top-scorers", "awards", "standings", "bracket", "matches", "teams", "stadiums", "probabilities"} {
+	for _, path := range []string{"overview", "top-scorers", "awards", "standings", "third-place", "bracket", "matches", "teams", "stadiums", "probabilities"} {
 		t.Run(path, func(t *testing.T) {
 			t.Parallel()
 
@@ -387,6 +393,7 @@ func newServerHiding(overview *fakeOverview, matches *fakeMatches, hidden ...uin
 		TopSavers:      fakeTopSavers{},
 		Awards:         fakeAwards{},
 		Standings:      fakeStandings{},
+		ThirdPlace:     fakeThirdPlace{},
 		Bracket:        fakeBracket{},
 		Matches:        matches,
 		Teams:          fakeTeams{},

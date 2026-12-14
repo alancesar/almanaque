@@ -189,7 +189,7 @@ func main() {
 	}
 }
 
-// pipelineBindings wires the 18 consumer groups of the ingestion pipeline in
+// pipelineBindings wires the 19 consumer groups of the ingestion pipeline in
 // FK order, starting from INGESTION_REQUESTED (Backfill) through season
 // aggregates, match details and match timelines.
 func pipelineBindings(
@@ -220,6 +220,8 @@ func pipelineBindings(
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonSummary(client, cachedRepo)).Handle},
 		{football.StepStandings, event.MatchesFetched, "fifa-dataset-standings",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchStandings(client, cachedRepo)).Handle},
+		{football.StepThirdPlace, event.MatchesFetched, "fifa-dataset-third-place",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchThirdPlaceStandings(client, cachedRepo)).Handle},
 		{football.StepTopScorers, event.MatchesFetched, "fifa-dataset-top-scorers",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopScorers(client, cachedRepo)).Handle},
 		{football.StepTopAttempts, event.MatchesFetched, "fifa-dataset-top-attempts",

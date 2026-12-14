@@ -818,6 +818,39 @@ CREATE TABLE IF NOT EXISTS season_qualified_team (
 );
 -- season_qualified_team:end
 
+-- third_place_standing is FIFA's ranking of the third-placed teams of the groups
+-- (GET /groupstanding/third/{id}), for the editions where the best ones go through
+-- to the knockout stage: one row per team, with the same columns as standing, where
+-- position is the rank among the thirds, not the position in the group (the group
+-- table keeps that one). An edition without the ranking has no row. Each run
+-- replaces the season's rows, since a team can leave the ranking while the groups
+-- are still being played.
+--
+-- The block is idempotent: on a database created before it, apply it with psql
+-- (the lines between the two markers).
+-- third_place_standing:start
+CREATE TABLE IF NOT EXISTS third_place_standing (
+    season_id bigint NOT NULL REFERENCES season (season_id),
+    competition_id bigint NOT NULL,
+    stage_id bigint NOT NULL REFERENCES stage (stage_id),
+    group_id bigint REFERENCES "group" (group_id),
+    team_id bigint NOT NULL REFERENCES team (team_id),
+    position bigint NOT NULL DEFAULT 0 CHECK (position >= 0),
+    played bigint NOT NULL DEFAULT 0 CHECK (played >= 0),
+    won bigint NOT NULL DEFAULT 0 CHECK (won >= 0),
+    drawn bigint NOT NULL DEFAULT 0 CHECK (drawn >= 0),
+    lost bigint NOT NULL DEFAULT 0 CHECK (lost >= 0),
+    goals_for bigint NOT NULL DEFAULT 0 CHECK (goals_for >= 0),
+    goals_against bigint NOT NULL DEFAULT 0 CHECK (goals_against >= 0),
+    goal_difference bigint NOT NULL DEFAULT 0,
+    points bigint NOT NULL DEFAULT 0 CHECK (points >= 0),
+    qualification_status text NOT NULL DEFAULT '',
+    fair_play_coefficient double precision NOT NULL DEFAULT 0,
+    team_conduct_score bigint NOT NULL DEFAULT 0,
+    PRIMARY KEY (stage_id, team_id)
+);
+-- third_place_standing:end
+
 -- feature_flag holds the switches the admin page turns on and off; the API reads
 -- them (cached, refreshed every few seconds) to decide what it shows. A flag the
 -- code asks about but the table lacks counts as off. Only the seeded flags exist:
