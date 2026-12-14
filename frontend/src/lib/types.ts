@@ -242,6 +242,31 @@ export type TeamStatRanking = {
   entries: TeamStatRankingEntry[]
 }
 
+// A team's tactical profile in one edition (GET /seasons/{id}/team-profiles). The metric keys are open
+// (the API adds one without a frontend release), so they are plain strings; only the groups are fixed.
+export type TeamProfileGroup = 'threat' | 'physical' | 'linebreaks' | 'phases'
+
+export type TeamProfileMetric = {
+  key: string
+  group: TeamProfileGroup
+  // 'score' is FIFA's undocumented unit (phases of play, threat): only the order between teams means something.
+  unit: 'count' | 'km' | '%' | 'score'
+  // The value is a per-match average, with the season total in `total`; false for an average such as the pitch control.
+  per_match: boolean
+  value: number
+  total?: number
+  // Place among the `of` teams the edition has the metric for (1 is the highest value, not necessarily the best).
+  rank: number
+  of: number
+}
+
+export type TeamProfile = {
+  team: Team
+  matches_played: number
+  // Only the metrics the edition has data for, in the API's display order.
+  metrics: TeamProfileMetric[]
+}
+
 export type PowerRankingCategory = 'attacking' | 'defensive' | 'creativity' | 'in_possession' | 'defending_the_goal'
 
 export type SeasonPowerRankingEntry = {

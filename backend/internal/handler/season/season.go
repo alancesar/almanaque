@@ -93,6 +93,12 @@ type (
 		Execute(ctx context.Context, seasonID uint, metric string) (football.TeamStatRanking, error)
 	}
 
+	// TeamProfileLister is the usecase behind the tactical profile of every
+	// team of a season, built from the fdh-api statistics.
+	TeamProfileLister interface {
+		Execute(ctx context.Context, seasonID uint) ([]football.TeamProfile, error)
+	}
+
 	// PowerRankingLister is the usecase behind the top of a season's power
 	// ranking category.
 	PowerRankingLister interface {
@@ -122,6 +128,7 @@ type (
 		Stadiums       StadiumLister
 		PlayerRankings PlayerRankingLister
 		TeamRankings   TeamRankingLister
+		TeamProfiles   TeamProfileLister
 		PowerRanking   PowerRankingLister
 		Probabilities  ProbabilityLister
 	}
@@ -164,6 +171,7 @@ func (h Handler) Routes() chi.Router {
 		r.Get("/stadiums", h.Stadiums)
 		r.Get("/player-rankings/{metric}", h.PlayerRankings)
 		r.Get("/team-rankings/{metric}", h.TeamRankings)
+		r.Get("/team-profiles", h.TeamProfiles)
 		r.Get("/power-ranking", h.PowerRanking)
 		r.Get("/probabilities", h.Probabilities)
 	})
@@ -367,6 +375,23 @@ func (h Handler) TeamRankings(w http.ResponseWriter, r *http.Request) {
 
 	ranking, err := h.usecases.TeamRankings.Execute(r.Context(), seasonID, chi.URLParam(r, "metric"))
 	h.responder.Respond(w, r, ranking, err)
+}
+
+// TeamProfiles serves the tactical profile of every team of a season: each
+// fdh-api metric with the team's value and its rank among the teams that have it.
+func (h Handler) TeamProfiles(w http.ResponseWriter, r *http.Request) {
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	profiles, err := h.usecases.TeamProfiles.Execute(r.Context(), seasonID)
+	if profiles == nil {
+		profiles = []football.TeamProfile{}
+	}
+
+	h.responder.Respond(w, r, profiles, err)
 }
 
 // PowerRanking serves the top of a season's power ranking category (the

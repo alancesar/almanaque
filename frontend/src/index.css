@@ -32,6 +32,9 @@
   --nav-search: #1c1d21;
   --nav-border: #2a2c30;
   --radius: 10px;
+  /* Radar series (Paper tokens --chart-1/--chart-2): team A is the ink line, team B the accent fill. */
+  --chart-1: #0e0f11;
+  --chart-2: #ffd60a;
 }
 
 .dark {
@@ -53,6 +56,8 @@
   --input: #2a2c30;
   --ink: #17181b;
   --draw: #6f7279;
+  --chart-1: #f5f5f4;
+  --chart-2: #ffd60a;
   color-scheme: dark;
 }
 
@@ -78,6 +83,8 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ink: var(--ink);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
   --color-nav-muted: var(--nav-muted);
   --color-nav-search: var(--nav-search);
   --color-nav-border: var(--nav-border);
