@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom'
 import { EditionHeader, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { usePlayerRankings, useTopAssists, useTopAttempts, useTopCards, useTopSavers, useTopScorers } from '@/lib/api'
 import { fmtDec, fmtInt, teamName } from '@/lib/format'
@@ -240,25 +241,19 @@ export default function SeasonTopScorers() {
     <main className="pb-16">
       <EditionHeader seasonId={seasonId} />
       <div className="page-x mt-8 flex items-center justify-between">
-        <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium" role="tablist" aria-label="Critério">
-          {visibleCriteria.map((c) => {
-            const active = c.key === criterion
-            return (
-              <button
+        <Tabs value={criterion} onValueChange={(v) => setCriterion(v as Criterion)}>
+          <TabsList variant="line" aria-label="Critério" className="h-auto flex-wrap gap-x-6 gap-y-2 p-0 text-sm">
+            {visibleCriteria.map((c) => (
+              <TabsTrigger
                 key={c.key}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCriterion(c.key)}
-                className={`cursor-pointer pb-1 transition-colors ${
-                  active ? 'border-b-2 border-foreground text-foreground' : 'text-muted-foreground hover:text-foreground'
-                }`}
+                value={c.key}
+                className="h-auto flex-none rounded-none px-0 pb-1 text-muted-foreground after:inset-x-0 after:bottom-0 data-[state=active]:text-foreground"
               >
                 {c.label}
-              </button>
-            )
-          })}
-        </div>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </Tabs>
         <Select value={effectiveTeamId} onValueChange={setTeamId}>
           <SelectTrigger className="h-10 w-[200px]">
             <SelectValue placeholder="Seleção" />

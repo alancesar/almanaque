@@ -2,20 +2,14 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
+import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { usePlayerSearch, useAwards, WORLD_CUP_ID } from '@/lib/api'
 import { AWARDS, MAIN_AWARDS, awardLabel, playerName, teamName } from '@/lib/format'
 import type { AwardEntry } from '@/lib/types'
-import { cn } from '@/lib/utils'
 
 const MOST_AWARDED = 12
-
-function chip(active: boolean) {
-  return cn(
-    'shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors',
-    active ? 'border-foreground bg-foreground font-semibold text-background' : 'border-border hover:bg-muted/50',
-  )
-}
 
 type Laureate = { playerId: number; entry: AwardEntry; awards: AwardEntry[] }
 
@@ -89,12 +83,22 @@ function WinnersByAward({ entries }: { entries: AwardEntry[] }) {
   return (
     <section className="flex flex-col gap-4">
       <h2 className="font-display-title text-[32px] leading-none md:text-[40px]">Vencedores por prêmio</h2>
-      <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-        {MAIN_AWARDS.map((k) => (
-          <button key={k} type="button" className={chip(kind === k)} onClick={() => setKind(k)}>
-            {AWARDS[k].short}
-          </button>
-        ))}
+      <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <ToggleGroup
+          type="single"
+          variant="pill"
+          size="sm"
+          spacing={2}
+          value={String(kind)}
+          onValueChange={(v) => v && setKind(Number(v))}
+          aria-label="Prêmio"
+        >
+          {MAIN_AWARDS.map((k) => (
+            <ToggleGroupItem key={k} value={String(k)}>
+              {AWARDS[k].short}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
       </div>
       {kind === 8 && (
         <p className="text-xs text-muted-foreground">A FIFA não publicou o Melhor Jovem de 2022 e 2026.</p>
@@ -141,12 +145,12 @@ export default function Players() {
       </div>
 
       <div className="page-x mt-4 flex flex-col gap-8 md:mt-8 md:gap-12">
-        <input
+        <Input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Buscar jogador pelo nome…"
           aria-label="Buscar jogador"
-          className="h-11 w-full rounded-md border border-border bg-background px-3.5 text-sm md:max-w-md"
+          className="h-11 px-3.5 text-sm md:max-w-md"
         />
 
         {searching ? (

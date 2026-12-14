@@ -2,11 +2,13 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
+import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group'
 import { useTeamSummaries } from '@/lib/api'
 import { fmtInt, teamName } from '@/lib/format'
 import type { TeamSummary } from '@/lib/types'
-import { cn } from '@/lib/utils'
 
 const CONFEDERATIONS = ['UEFA', 'CONMEBOL', 'CAF', 'AFC', 'CONCACAF', 'OFC']
 
@@ -18,12 +20,7 @@ const SORTS = {
 
 type SortKey = keyof typeof SORTS
 
-function chip(active: boolean) {
-  return cn(
-    'shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] font-medium transition-colors',
-    active ? 'border-foreground bg-foreground font-semibold text-background' : 'border-border hover:bg-muted/50',
-  )
-}
+const ALL = 'all'
 
 function TeamCard({ t }: { t: TeamSummary }) {
   return (
@@ -91,36 +88,45 @@ export default function Teams() {
 
       <div className="page-x mt-4 flex flex-col gap-4 md:mt-8 md:gap-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="-mx-4 flex gap-2 overflow-x-auto px-4 md:mx-0 md:px-0">
-            <button type="button" className={chip(!confederation)} onClick={() => setConfederation('')}>
-              Todas
-            </button>
-            {CONFEDERATIONS.map((c) => (
-              <button key={c} type="button" className={chip(confederation === c)} onClick={() => setConfederation(c)}>
-                {c}
-              </button>
-            ))}
+          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+            <ToggleGroup
+              type="single"
+              variant="pill"
+              size="sm"
+              spacing={2}
+              value={confederation || ALL}
+              onValueChange={(v) => v && setConfederation(v === ALL ? '' : v)}
+              aria-label="Confederação"
+            >
+              <ToggleGroupItem value={ALL}>Todas</ToggleGroupItem>
+              {CONFEDERATIONS.map((c) => (
+                <ToggleGroupItem key={c} value={c}>
+                  {c}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
           <div className="flex items-center gap-4">
-            <input
+            <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Filtrar por nome…"
               aria-label="Filtrar por nome"
-              className="h-9 w-full rounded-md border border-border bg-background px-3 text-sm md:w-60"
+              className="w-full text-sm md:w-60"
             />
-            <label className="hidden items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground md:flex">
-              Ordenar:
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value as SortKey)}
-                className="bg-transparent font-semibold text-foreground"
-              >
-                {Object.entries(SORTS).map(([k, v]) => (
-                  <option key={k} value={k}>{v.label}</option>
-                ))}
-              </select>
-            </label>
+            <div className="hidden items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground md:flex">
+              <span id="teams-sort">Ordenar:</span>
+              <Select value={sort} onValueChange={(v) => setSort(v as SortKey)}>
+                <SelectTrigger aria-labelledby="teams-sort" className="h-9 w-auto gap-2 border-0 bg-transparent px-1 font-semibold text-foreground shadow-none">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {Object.entries(SORTS).map(([k, v]) => (
+                    <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
           </div>
         </div>
 
