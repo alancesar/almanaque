@@ -171,7 +171,7 @@ Vite serves the app locally (default `http://localhost:5173`) and proxies `/api`
 
 ## Admin authentication
 
-`/api/admin/*` is open only to members of one Pocket ID group. The API itself runs the OIDC login (authorization code + PKCE, confidential client) and keeps the session in a signed, encrypted, `HttpOnly` cookie, so the rule holds on every path that reaches the API; the public frontend's nginx also answers `404` for `/api/admin/`. The public routes and `/healthz` stay open.
+`/api/admin/*` is open only to members of one Pocket ID group. The API itself runs the OIDC login (authorization code + PKCE, confidential client) and keeps the session in a signed, encrypted, `HttpOnly` cookie, so the rule holds on every path that reaches the API; the public site's nginx (`deploy/web/default.conf.template`) also answers `404` for `/api/admin/`, and the API is not published: in `deploy/compose.yml` only `web` is on Traefik's network. The public routes and `/healthz` stay open.
 
 | Variable | Purpose |
 |----------|---------|
@@ -277,7 +277,7 @@ GitHub Actions (`.github/workflows/`) test, build and deploy the project; images
 | Workflow | Runs on | What it does |
 |----------|---------|--------------|
 | `ci.yml` | pull requests, pushes to any branch but `main` | `golangci-lint`, `cmd/layout`, `go test ./...` against a Postgres service, and `lint` + `build` of `frontend/` and `admin/`. |
-| `cd.yml` | pushes to `main`, tags `v*` | Runs CI, then builds and pushes `ghcr.io/<owner>/almanaque-{api,worker,frontend,admin}` (tags `latest` on `main`, `sha-<short>`, and `X.Y.Z` / `X.Y` on a `v*` tag). On `main` it then deploys to the VPS over SSH. |
+| `cd.yml` | pushes to `main`, tags `v*` | Runs CI, then builds and pushes `ghcr.io/<owner>/almanaque-{backend,frontend}` (`backend` holds the `api` and `worker` binaries, the compose picks one with `command`; `frontend` is one nginx serving the public site and the admin by host, see `deploy/web`) (tags `latest` on `main`, `sha-<short>`, and `X.Y.Z` / `X.Y` on a `v*` tag). On `main` it then deploys to the VPS over SSH. |
 
 **Deploy.** `VPS_PATH` is a clone of this repository on the VPS (remote `origin` must be reachable from it, e.g. via a read-only deploy key).
 The `deploy` job runs `git fetch && git reset --hard` there, logs in to ghcr.io when `GHCR_TOKEN` is set, and runs

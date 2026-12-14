@@ -1,7 +1,8 @@
 # syntax=docker/dockerfile:1
 
 # Build context: backend/  (docker build -f backend/Dockerfile backend)
-# Targets: `api` (default) and `worker`.
+# One image with both binaries. The default command runs the API; the worker
+# is the same image with `command: ["worker"]`.
 
 FROM golang:1.26-alpine AS build
 WORKDIR /src
@@ -21,18 +22,14 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker
 
 FROM alpine:3.22 AS runtime
+# The photo directories exist (owned by `app`) so a fresh named volume mounted
+# on them inherits that owner: the worker writes there, the API reads.
 RUN apk add --no-cache ca-certificates tzdata && \
     adduser -D -H -u 10001 app && \
-    mkdir -p /data/stadiums && chown app /data/stadiums
+    mkdir -p /data/stadiums /data/players && chown app /data/stadiums /data/players
 USER app
 
-FROM runtime AS worker
-COPY --from=build /out/worker /usr/local/bin/worker
-EXPOSE 2112
-ENTRYPOINT ["/usr/local/bin/worker"]
-
-# Last stage = default target when none is given.
-FROM runtime AS api
 COPY --from=build /out/api /usr/local/bin/api
-EXPOSE 8080
-ENTRYPOINT ["/usr/local/bin/api"]
+COPY --from=build /out/worker /usr/local/bin/worker
+EXPOSE 8080 2112
+CMD ["api"]

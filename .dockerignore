@@ -1,0 +1,9 @@
+.git
+.github
+.agents
+backend
+observability
+**/node_modules
+**/dist
+**/.DS_Store
+**/*.md
