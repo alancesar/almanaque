@@ -462,9 +462,11 @@ the body. Keep commits narrow — one endpoint or one concern each.
 
 ## Documentation
 
-The `redator` agent (`.claude/agents/redator.md`) reviews and fixes code comments and `.md` prose
-against the `golang-documentation`, `golang-code-style` and `golang-naming` skills. By default it works on
-the branch diff against `main`; run it before opening a PR that touches Go code or docs.
+The `editor` agent (`.claude/agents/editor.md`) audits and fixes code comments and `.md` prose,
+checking each claim against the code, with the `golang-documentation`, `golang-code-style`,
+`golang-naming`, `golang-lint` and `golang-error-handling` skills. It runs only when explicitly asked
+(`@editor`), never on its own or as a step of another task. By default it works on the branch diff against
+`main`; it reports findings as `bloqueante`, `importante` or `sugestão`.
 
 ## Pull Requests
 
