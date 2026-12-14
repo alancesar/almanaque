@@ -1,4 +1,4 @@
-import type { MatchEntry, Match, Stage, Team } from './types'
+import type { Coach, MatchEntry, Match, Stage, Team } from './types'
 
 // FIFA 3-letter codes → flagcdn codes. A code without one falls back to FIFA's own flag
 // (fifaFlagUrl), and only a code FIFA lacks too renders a neutral box.
@@ -332,6 +332,40 @@ export function stadiumPhotoUrl(s: { stadium_id: number; photo_url?: string }): 
 }
 
 export const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase())
+
+// The API serves the photo it downloaded and answers 404 for the players it has none
+// for (every edition but the 2022 and 2026 World Cups), so the caller shows a placeholder.
+export const playerPhotoUrl = (playerId: number) => `/api/players/${playerId}/photo`
+
+// First letters of the first and last words of a name: "Kylian Mbappe" is "KM".
+export function initials(name: string): string {
+  const words = name.split(/\s+/).filter(Boolean)
+  if (words.length === 0) return ''
+  const first = words[0][0]
+  return (words.length === 1 ? first : first + words[words.length - 1][0]).toUpperCase()
+}
+
+// A birth date is a calendar day at midnight UTC, and FIFA's missing one arrives as the
+// zero time (year 1): that is "unknown", not a person born in year 1.
+export function birthDay(iso?: string): Date | null {
+  // Read the year off the string: new Date(1, 0, 1) is 1901, so utcDay cannot tell year 1.
+  if (!iso || Number(iso.slice(0, 4)) < 1850) return null
+  const d = utcDay(iso)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+export function ageAt(birth: Date, now: Date = new Date()): number {
+  const years = now.getFullYear() - birth.getFullYear()
+  const hadBirthday =
+    now.getMonth() > birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() >= birth.getDate())
+  return hadBirthday ? years : years - 1
+}
+
+// football.CoachRole 0 is the manager; the API lists the manager first.
+export const MANAGER = 0
+export const headCoach = (coaches: Coach[]) => coaches.find((c) => c.role === MANAGER)
+
+export const fmtBirth = (birth: Date) => `${dayMonth.format(birth).replace('.', '').replace(' de ', ' ')} ${birth.getFullYear()}`
 
 export function fmtCoord(loc: { latitude: number; longitude: number }): string {
   const lat = `${fmtDec(Math.abs(loc.latitude), 4)}° ${loc.latitude >= 0 ? 'N' : 'S'}`
