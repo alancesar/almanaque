@@ -25,7 +25,7 @@ flowchart TD
         DLQ["failed_event (after 5 retries)"]
     end
 
-    subgraph Consumer["cmd/consumer (19 Consumer Groups)"]
+    subgraph Consumer["cmd/consumer (23 Consumer Groups)"]
         H0["0. backfill_on_ingestion_requested (Backfill)"]
         H1["1. fetch_stages_on_season_saved"]
         H2["2. fetch_groups_on_stages_fetched"]
@@ -46,6 +46,7 @@ flowchart TD
 
         H9["12. fetch_match_details_on_match_saved"]
         H10["13. fetch_match_timeline_on_match_saved"]
+        H8i["download_player_photo_on_player_photo_saved"]
     end
 
     S0 --> H0
@@ -79,6 +80,7 @@ flowchart TD
 
     S7 --> H9
     S7 --> H10
+    S8 --> H8i
 
     Consumer -.-> CC
     Consumer -.-> CR
@@ -471,7 +473,7 @@ Mapping rules (in `internal/fifa/fdh.go`): the `-1` team key is team 0 (not a te
 
 - **Stream**: `MATCHES_FETCHED` | **Consumer Group**: `fifa-dataset-player-photos` | **Usecase**: `FetchPlayerPhotos`
 
-Reads `GET /players/seasons/{id}?count=1000` through `CachedClient` (a pass-through, nothing cached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that leaves a row whose GUID is unchanged untouched. It runs after the squads, which created the players; one not stored is skipped. It then publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for **every** picture it listed, new or not: the events are at-least-once and the download consumer is the idempotent side (it skips a picture whose file is stored and whose GUID it already downloaded), so running an edition again costs one message per player and no download, and a publish that failed on an attempt is made up for on the retry. Only the 2022 and 2026 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds. Nothing consumes `PLAYER_PHOTO_SAVED` yet (the download is #53).
+Reads `GET /players/seasons/{id}?count=1000` through `CachedClient` (a pass-through, nothing cached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that leaves a row whose GUID is unchanged untouched. It runs after the squads, which created the players; one not stored is skipped. It then publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for **every** picture it listed, new or not: the events are at-least-once and the download consumer is the idempotent side (it skips a picture whose file is stored and whose GUID it already downloaded), so running an edition again costs one message per player and no download, and a publish that failed on an attempt is made up for on the retry. Only the 2022 and 2026 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds.
 
 ```mermaid
 sequenceDiagram
@@ -511,6 +513,40 @@ sequenceDiagram
     end
     H->>CR: SaveCoaches(coaches)
     CR->>CR: TX + batch INSERT coach ON CONFLICT DO UPDATE
+```
+
+---
+
+### Handler 8i: `download_player_photo_on_player_photo_saved`
+
+- **Stream**: `PLAYER_PHOTO_SAVED` | **Consumer Group**: `fifa-dataset-player-photo-download` | **Usecase**: `FetchPlayerPhoto`
+
+Not an ingestion step (it is not in `football.IngestionSteps()`, like match details): the run does not wait for it. One event per player, the payload is the `football.PlayerPhoto`, so the handler needs no lookup. It is the idempotent side of an at-least-once stream:
+
+- **Skip** when the player's file exists in `PLAYER_IMAGES_DIR` **and** the GUID recorded in Redis (`player_photo:{id}`, no expiry, written by `cache.PhotoMarker`) equals the event's. The disk is the truth for "exists", Redis for "which version"; a flushed Redis, a deleted file or a new GUID downloads again.
+- **Download** through `playerphoto.Store` (temp file and atomic rename), and only then record the GUID: a failure leaves no marker and the retry starts over.
+- **URL check**: only `https://digitalhub.fifa.com` is fetched (no other host, no user info), because the URL travels in an event. Anything else (or an event without player or GUID) fails with `ErrInvalidInput` without a request; it is retried like any error and then parked in `failed_event`, where it is visible. Redirects of the HTTP client are not restricted.
+- **Concurrency**: the Redis subscriber delivers one message at a time to a consumer group, so a worker downloads one photo at a time; the use case also caps the downloads in flight (4) in case that ever changes. Several workers multiply it.
+- **Rate limit**: a 429 returns an error wrapping `football.ErrRateLimited` and the router's `Retry` middleware backs off (1 s doubling to 30 s, 5 attempts); after that the event is parked and a later ingestion run publishes it again.
+- **Metric**: `fifa_dataset_player_photo_downloads_total{result}` with `downloaded`, `skipped` and `failed` (each failed attempt, retries included).
+
+```mermaid
+sequenceDiagram
+    participant H as FetchPlayerPhoto
+    participant D as Disk (PLAYER_IMAGES_DIR)
+    participant R as Redis
+    participant F as digitalhub.fifa.com
+
+    H->>H: validate URL (https, digitalhub.fifa.com)
+    H->>D: Exists(playerID)
+    H->>R: GET player_photo:{playerID}
+    alt stored and same GUID
+        H-->>H: skip
+    else missing, replaced or marker lost
+        H->>F: GET PictureURL
+        H->>D: temp file + rename {playerID}.img
+        H->>R: SET player_photo:{playerID} = GUID
+    end
 ```
 
 ---

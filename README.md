@@ -18,7 +18,7 @@ flowchart LR
 
     ADMIN["Admin UI\n(admin/ Vite :5174)"] -- "/api/admin/* proxy" --> API
     API -- "INGESTION_REQUESTED" --> REDIS[("Redis Streams\n(Watermill)")]
-    REDIS -- "18 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
+    REDIS -- "27 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
     CONS -- "retry + dead-letter\n(failed_event)" --> DB[("PostgreSQL 17\n(fifa)")]
 
     DB --> API["HTTP API\n(backend/cmd/api :8080)"]
@@ -46,7 +46,7 @@ flowchart LR
 
 ### Event-Driven Ingestion Pipeline
 
-`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **20 consumer groups** (17 in the ingestion pipeline plus the admin's statistics recompute and stadium photo download) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
+`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **27 consumer groups** (23 in the ingestion pipeline plus the admin's statistics recompute, stadium photo download, broadcasts refresh and team rankings refresh) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
 
 0. `INGESTION_REQUESTED` → `Backfill` (countries, confederations, competition, seasons → `SEASON_SAVED`)
 1. `SEASON_SAVED` → `FetchStages` (`STAGES_FETCHED`)
@@ -54,7 +54,8 @@ flowchart LR
 3. `GROUPS_FETCHED` → `FetchStadiums` (`STADIUMS_FETCHED`)
 4. `STADIUMS_FETCHED` → `FetchSquads` (`SQUADS_FETCHED`)
 5. `SQUADS_FETCHED` → `FetchMatches` (`MATCHES_FETCHED` + `MATCH_SAVED`)
-6. `MATCHES_FETCHED` → `FetchSeasonSummary`, `FetchStandings`, `FetchTopScorers`, `FetchTopAttempts`, `FetchTopCards`, `FetchTopSavers`, `FetchSeasonAwards`, `FetchPlayerPhotos`, `FetchCoaches` (in parallel; the last one publishes `PLAYER_PHOTO_SAVED` for each player picture, with no consumer yet)
+6. `MATCHES_FETCHED` → `FetchSeasonSummary`, `FetchStandings`, `FetchTopScorers`, `FetchTopAttempts`, `FetchTopCards`, `FetchTopSavers`, `FetchSeasonAwards`, `FetchPlayerPhotos`, `FetchCoaches` (in parallel; `FetchPlayerPhotos` publishes `PLAYER_PHOTO_SAVED` for each player picture)
+6b. `PLAYER_PHOTO_SAVED` → `FetchPlayerPhoto` (downloads the photo to `PLAYER_IMAGES_DIR`, skipping the ones already stored with the same GUID)
 7. `MATCH_SAVED` → `FetchMatchDetails`, `FetchMatchTimeline` (in parallel)
 8. `SEASON_STATS_RECOMPUTE_REQUESTED` (published by the admin API, outside the chain) → `RunSeasonStatsRecompute`
 9. `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` (published by the admin API, outside the chain) → `RunStadiumPhotosDownload`
@@ -154,7 +155,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below); the Fotos tab lists the stadiums of an edition with the state of each photo and queues the download of the missing ones, or the retry of one stadium. The worker writes the photos and the API serves them from the same `STADIUM_IMAGES_DIR` (default `data/stadiums`), so both must see the same directory (a shared volume if they run as separate containers). Player photos follow the same rule with `PLAYER_IMAGES_DIR` (default `data/players`, provisioned in `deploy/compose.yml`): the API serves them at `GET /api/players/{id}/photo` (`404` when there is none).
+Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below); the Fotos tab lists the stadiums of an edition with the state of each photo and queues the download of the missing ones, or the retry of one stadium. The worker writes the photos and the API serves them from the same `STADIUM_IMAGES_DIR` (default `data/stadiums`), so both must see the same directory (a shared volume if they run as separate containers). Player photos follow the same rule with `PLAYER_IMAGES_DIR` (default `data/players`, the `player-photos` volume in `deploy/compose.yml`): the worker's `FetchPlayerPhoto` consumer writes them and the API serves them at `GET /api/players/{id}/photo` (`404` when there is none).
 
 ### 5. Run the Frontend
 

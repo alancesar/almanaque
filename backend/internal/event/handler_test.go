@@ -14,6 +14,11 @@ import (
 )
 
 type (
+	playerPhotoExecutorSpy struct {
+		got football.PlayerPhoto
+		err error
+	}
+
 	fakeCompetitionExecutor struct {
 		competitionIDs []uint
 		err            error
@@ -97,6 +102,12 @@ func (f *fakeMatchExecutor) Execute(_ context.Context, matchID uint) error {
 
 	f.matchIDs = append(f.matchIDs, matchID)
 	return nil
+}
+
+func (s *playerPhotoExecutorSpy) Execute(_ context.Context, photo football.PlayerPhoto) error {
+	s.got = photo
+
+	return s.err
 }
 
 func TestSeasonEventHandler_Handle(t *testing.T) {
@@ -408,4 +419,23 @@ func TestTeamRankingsRefreshRequestedHandler_Handle(t *testing.T) {
 			t.Errorf("err = %v, want %v", err, wantErr)
 		}
 	})
+}
+
+func TestPlayerPhotoHandler_Handle(t *testing.T) {
+	t.Parallel()
+
+	spy := &playerPhotoExecutorSpy{}
+	payload := []byte(`{"type":"PLAYER_PHOTO_SAVED","payload":{"player_id":7,"picture_guid":"A","picture_url":"https://digitalhub.fifa.com/a"}}`)
+
+	if err := NewPlayerPhotoHandler(spy).Handle(message.NewMessage("1", payload)); err != nil {
+		t.Fatal(err)
+	}
+
+	if spy.got.PlayerID != 7 || spy.got.PictureGUID != "A" || spy.got.PictureURL != "https://digitalhub.fifa.com/a" {
+		t.Fatalf("got %+v", spy.got)
+	}
+
+	if err := NewPlayerPhotoHandler(spy).Handle(message.NewMessage("2", []byte("{"))); err == nil {
+		t.Fatal("want a decode error")
+	}
 }
