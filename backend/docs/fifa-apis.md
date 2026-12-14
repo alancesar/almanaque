@@ -24,8 +24,7 @@ copied to `swagger_v1.json`). The project's rules for using it are in
 fields especially, so every new route is checked live.
 
 Routes FIFA's website calls and the project does not use yet (all of them are in
-the swagger): `/groupstanding/third/{idSeason}`, `/watch/season/{idSeason}` and
-`/watch/match/{idSeason}/{idMatch}`. `/picture/flags-{format}-{size}/{ABBR}`
+the swagger): `/watch/season/{idSeason}` and `/watch/match/{idSeason}/{idMatch}`. `/picture/flags-{format}-{size}/{ABBR}`
 (flags) is **not** in the swagger; it shows up in the `teamFlag` field of the
 `powerranking` responses (with the `{format}` and `{size}` parameters left
 unfilled), but it was not tested.
@@ -40,6 +39,18 @@ lists its 32), but the project only needs it for upcoming ones. The step
 `fetch_qualified_teams_on_matches_fetched` stores the teams missing from `team`
 (through `GET /teams/{id}`) and links them in `season_qualified_team`, which the
 edition's team list unions with the teams found in its matches.
+
+### `/groupstanding/third/{idSeason}` (used)
+
+The ranking of the third-placed teams of the groups, for the editions where the best
+ones advance. Same lines as `/standings/season/{id}/stage/{id}` (so `StandingResponse`
+decodes it), but `Position` is the **rank among the thirds** (1 to 12), `IdGroup` says
+which group the team finished third in, and `FairPlayCoefficient` is missing (the
+tie-break is `TeamConductScore`). The 2026 World Cup (`285023`) lists 12, ranks 1 to 8
+`ConfirmedQualified` and 9 to 12 `Eliminated`; 2022 (`255711`) answers `{"Results":[]}`
+without an error. Stored in `third_place_standing` (not in `standing`, whose
+`(stage_id, team_id)` key already holds the group line), replaced whole on each run, and
+served by `GET /api/seasons/{id}/third-place`.
 
 ### The swagger's match statistics routes: empty for the 2026 final
 

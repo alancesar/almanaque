@@ -131,6 +131,82 @@ func (p Postgres) SaveStandings(ctx context.Context, standings []football.Standi
 	})
 }
 
+// SaveThirdPlaceStandings replaces a season's ranking of third-placed teams in
+// a single transaction. An empty ranking leaves what is stored alone: FIFA
+// answers empty for an edition without the ranking, and for one whose groups
+// have not started.
+func (p Postgres) SaveThirdPlaceStandings(ctx context.Context, seasonID uint, standings []football.Standing) error {
+	if len(standings) == 0 {
+		return nil
+	}
+
+	type standingKey struct {
+		stageID uint
+		teamID  uint
+	}
+
+	rows := dedupeByKey(standings, func(s football.Standing) standingKey {
+		return standingKey{stageID: s.StageID, teamID: s.TeamID}
+	}, entity.NewStanding)
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM third_place_standing WHERE season_id = $1`, seasonID); err != nil {
+			return err
+		}
+
+		return execBatch(ctx, tx, `
+			INSERT INTO third_place_standing (
+				season_id, competition_id, stage_id, group_id, team_id, "position", played, won, drawn, lost,
+				goals_for, goals_against, goal_difference, points, qualification_status,
+				fair_play_coefficient, team_conduct_score
+			) VALUES (
+				:season_id, :competition_id, :stage_id, :group_id, :team_id, :position, :played, :won, :drawn, :lost,
+				:goals_for, :goals_against, :goal_difference, :points, :qualification_status,
+				:fair_play_coefficient, :team_conduct_score
+			)`, rows)
+	})
+}
+
+// ListThirdPlaceStandings returns a season's ranking of third-placed teams,
+// best first, each with its team and group. An edition without the ranking
+// returns an empty slice.
+func (p Postgres) ListThirdPlaceStandings(ctx context.Context, seasonID uint) ([]football.ThirdPlaceEntry, error) {
+	var rows []entity.Standing
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT * FROM third_place_standing WHERE season_id = $1 ORDER BY "position", team_id`, seasonID); err != nil {
+		return nil, err
+	}
+
+	groupByID, err := p.groupsBySeason(ctx, seasonID)
+	if err != nil {
+		return nil, err
+	}
+
+	teamIDs := make([]uint, len(rows))
+	for i, row := range rows {
+		teamIDs[i] = row.TeamID
+	}
+
+	teams, err := p.teamsByID(ctx, teamIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	entries := make([]football.ThirdPlaceEntry, len(rows))
+
+	for i, row := range rows {
+		entries[i] = football.ThirdPlaceEntry{
+			StandingEntry: football.StandingEntry{Standing: row.ToDomain(), Team: teams[row.TeamID]},
+		}
+
+		if groupID, ok := nullID(row.GroupID); ok {
+			entries[i].Group = groupByID[groupID]
+		}
+	}
+
+	return entries, nil
+}
+
 // ListTopScorers returns a season's scoring table by FIFA's rank, each line
 // with its player and team. An unknown season, or one without the table
 // stored, returns an empty slice.

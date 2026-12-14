@@ -45,6 +45,54 @@ func TestClient_GetStandings(t *testing.T) {
 	}
 }
 
+func TestClient_GetThirdPlaceStandings(t *testing.T) {
+	t.Parallel()
+
+	c := newClientTestClient(t, "/groupstanding/third/285023", "standings_third_285023.json")
+
+	got, err := c.GetThirdPlaceStandings(t.Context(), 285023)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 3 {
+		t.Fatalf("len(standings) = %d, want 3", len(got))
+	}
+
+	// Ranks 1, 8 and 9 of the 12 third-placed teams of the 2026 World Cup.
+	first, lastIn, firstOut := got[0], got[1], got[2]
+	assertEqual(t, first.SeasonID, uint(285023))
+	assertEqual(t, first.StageID, uint(289273))
+	assertEqual(t, first.TeamID, uint(20014))
+	assertEqual(t, first.Position, uint(1))
+	assertEqual(t, first.Points, uint(4))
+	assertEqual(t, first.QualificationStatus, "ConfirmedQualified")
+
+	if first.GroupID == nil || *first.GroupID != 289285 {
+		t.Errorf("GroupID = %v, want 289285", first.GroupID)
+	}
+
+	assertEqual(t, lastIn.Position, uint(8))
+	assertEqual(t, lastIn.QualificationStatus, "ConfirmedQualified")
+	assertEqual(t, firstOut.Position, uint(9))
+	assertEqual(t, firstOut.QualificationStatus, "Eliminated")
+}
+
+func TestClient_GetThirdPlaceStandings_Empty(t *testing.T) {
+	t.Parallel()
+
+	c := newClientTestClient(t, "/groupstanding/third/255711", "empty_results.json")
+
+	got, err := c.GetThirdPlaceStandings(t.Context(), 255711)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got) != 0 {
+		t.Errorf("len(standings) = %d, want 0 for an edition without the ranking", len(got))
+	}
+}
+
 func TestStandingResponse_ToDomain_NoGroup(t *testing.T) {
 	t.Parallel()
 

@@ -320,6 +320,9 @@ export type StandingEntry = {
 
 export type GroupStanding = { group: Group; entries: StandingEntry[] }
 
+// A line of the ranking of third-placed teams: position is the rank among the thirds.
+export type ThirdPlaceEntry = StandingEntry & { group: Group }
+
 export type KnockoutStage = { stage: Stage; matches: Match[] }
 
 export type SquadPlayer = Player & {
