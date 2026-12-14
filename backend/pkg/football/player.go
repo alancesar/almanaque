@@ -9,9 +9,8 @@ type (
 	// shirt number and position change from season to season and live on
 	// SquadPlayer instead.
 	//
-	// A Player currently only ever arrives embedded in a Squad: FIFA serves
-	// one directly from GET /players/{idPlayer}, but fifa.Client does not wire
-	// that endpoint up yet.
+	// A Player arrives embedded in a Squad, or alone from
+	// GET /players/{idPlayer} when the squads omit one who played.
 	Player struct {
 		PlayerID uint `json:"player_id"`
 		// Name is the player's full name, with the surname upper-cased the way

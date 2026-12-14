@@ -84,6 +84,13 @@ seeded), replaced per season and country on each fetch. The step
 `fetch_broadcasts_on_matches_fetched` skips editions that have ended; the admin's "Atualizar
 transmissões" run fetches any edition. Served by `GET /api/matches/{id}/broadcasts?country=`.
 
+### `/players/{idPlayer}` (used, as a fallback)
+
+One player. The ingestion asks for it only when a match, a ranking or an award references a player
+the squads endpoint omitted (`58666`, Szerfke, Poland 1938: `Weight` and `Height` `0.0`, `BirthDate`
+filled, `PictureUrl` and `PlayerPicture` `null`). An unknown id answers `200` with a bare `null`, not
+a 404. `PlayerResponse` maps `Name` and `Alias` (localized) to `Name` and `ShortName`.
+
 ### The swagger's match statistics routes: empty for the 2026 final
 
 | Route | Result |

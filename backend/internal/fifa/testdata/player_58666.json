@@ -1,0 +1,35 @@
+{
+  "IdPlayer": "58666",
+  "Name": [
+    {
+      "Locale": "en-GB",
+      "Description": "Fryedryk SZERFKE"
+    }
+  ],
+  "Alias": [
+    {
+      "Locale": "en-GB",
+      "Description": "Fryedryk SZERFKE"
+    }
+  ],
+  "BirthDate": "1909-09-07T00:00:00Z",
+  "Weight": 0.0,
+  "Height": 0.0,
+  "BirthPlace": null,
+  "IdCountry": "POL",
+  "InternationalCaps": 1,
+  "InternationalDebut": null,
+  "TopCompetitionDebut": null,
+  "PictureUrl": null,
+  "ThumbnailUrl": null,
+  "TwitterAccount": null,
+  "PreferredFoot": null,
+  "MediaContent": [],
+  "LocalizedTwitterAccounts": null,
+  "Goals": 0,
+  "PlayerPicture": null,
+  "Properties": {
+    "IdIFES": "58666"
+  },
+  "IsUpdateable": null
+}
