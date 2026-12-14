@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
-import { useStandings } from '@/lib/api'
+import { useStandings, useThirdPlace } from '@/lib/api'
 import { groupName, teamName } from '@/lib/format'
 
 const COLS = 'grid grid-cols-[1fr_32px_40px_44px] items-center md:grid-cols-[1fr_repeat(7,32px)_44px]'
@@ -24,6 +24,7 @@ const HEADERS: [string, string][] = [
 export default function SeasonGroups() {
   const seasonId = Number(useParams().seasonId)
   const standings = useStandings(seasonId)
+  const thirds = useThirdPlace(seasonId).data ?? []
   const [selected, setSelected] = useState<number | null>(null)
   const groups = [...(standings.data ?? [])].sort((a, b) => a.group.order - b.group.order)
   const chip = (active: boolean) =>
@@ -78,6 +79,41 @@ export default function SeasonGroups() {
           </section>
         ))}
       </div>
+      {thirds.length > 0 && (
+        <section className="page-x mt-12">
+          <div className={`${COLS} border-b-2 border-foreground pb-2`}>
+            <h2 className="font-display-title text-2xl leading-none">Melhores terceiros</h2>
+            {HEADERS.map(([h, label], i) => (
+              <span key={h} className={`text-center ${MOBILE_COLS.has(i) ? '' : 'hidden md:block'}`}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <button type="button" aria-label={label} className="cursor-help text-xs font-semibold text-muted-foreground">{h}</button>
+                  </TooltipTrigger>
+                  <TooltipContent>{label}</TooltipContent>
+                </Tooltip>
+              </span>
+            ))}
+          </div>
+          {thirds.map((e) => (
+            <div
+              key={e.team_id}
+              className={`${COLS} h-12 border-b border-border border-l-[3px] pl-3 text-sm ${e.qualification_status === 'ConfirmedQualified' ? 'border-l-success' : 'border-l-transparent'}`}
+            >
+              <span className="flex items-center gap-3">
+                <span className="w-4 text-muted-foreground">{e.position}</span>
+                <Flag code={e.team.country_code} />
+                <Link to={`/seasons/${seasonId}/teams/${e.team_id}`} className="font-medium hover:underline">{teamName(e.team)}</Link>
+                <span className="text-xs text-muted-foreground">{groupName(e.group.name)}</span>
+              </span>
+              {[e.played, e.won, e.drawn, e.lost, e.goals_for, e.goals_against, e.goal_difference > 0 ? `+${e.goal_difference}` : e.goal_difference].map((v, i) => (
+                <span key={i} className={`text-center text-muted-foreground ${MOBILE_COLS.has(i) ? '' : 'hidden md:block'}`}>{v}</span>
+              ))}
+              <span className="text-center font-display text-xl font-extrabold">{e.points}</span>
+            </div>
+          ))}
+          <p className="mt-3 text-xs text-muted-foreground">Os melhores terceiros colocados avançam às oitavas; a faixa verde marca os já classificados.</p>
+        </section>
+      )}
     </main>
   )
 }

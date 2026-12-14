@@ -14,6 +14,7 @@ import type {
   HeadToHead,
   KnockoutStage,
   GroupStanding,
+  ThirdPlaceEntry,
   Match,
   MatchDetails,
   MatchEntry,
@@ -96,6 +97,7 @@ export const usePowerRanking = (seasonId: number, category: PowerRankingCategory
   useGet<SeasonPowerRanking>(['power-ranking', seasonId, category], `/seasons/${seasonId}/power-ranking?category=${category}`, seasonId > 0)
 export const usePlayer = (id: number) => useGet<PlayerProfile>(['player', id], `/players/${id}`, id > 0)
 export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings', id], `/seasons/${id}/standings`)
+export const useThirdPlace = (id: number) => useGet<ThirdPlaceEntry[]>(['third-place', id], `/seasons/${id}/third-place`)
 export const useBracket = (id: number) => useGet<KnockoutStage[]>(['bracket', id], `/seasons/${id}/bracket`)
 export const useSeasonTeams = (id: number) => useGet<SeasonTeam[]>(['season-teams', id], `/seasons/${id}/teams`)
 export const useStadiums = (id: number) => useGet<StadiumSummary[]>(['stadiums', id], `/seasons/${id}/stadiums`)

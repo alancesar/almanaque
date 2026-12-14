@@ -376,6 +376,14 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
   (`ListSeasonTeams`) shows them before any fixture names them. A database created before
   needs the idempotent block between the `season_qualified_team:start` and
   `season_qualified_team:end` markers of `01_schema.sql`, applied with `psql`.
+- Third places: `FetchThirdPlaceStandings` (`GET /groupstanding/third/{id}`) stores FIFA's ranking
+  of the third-placed teams in `third_place_standing` (same columns as `standing`, where `position`
+  is the rank among the thirds), replacing the season's rows on each run; an edition without the
+  ranking (the list comes back empty) keeps nothing. `GET /api/seasons/{id}/third-place` serves it
+  (`ThirdPlaceEntry`: the standing line, the team and the group) and the frontend's Grupos page shows
+  the block only when it is not empty. A database created before needs the idempotent block between
+  the `third_place_standing:start` and `third_place_standing:end` markers of `01_schema.sql`, applied
+  with `psql`.
 - Reads: `?status=ToBePlayed` on `/api/seasons/{id}/matches`; match counts (competition
   list, stadiums) count `Played` only; `SeasonSummary.upcoming` marks a season whose
   `start_date` is in the future.
