@@ -95,7 +95,7 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GHCR_TOKEN }}
         run: |
           # The token goes over stdin, never on a command line.
-          [ -n "$GHCR_TOKEN" ] || { echo "No GHCR_TOKEN: assuming public packages."; exit 0; }
+          [ -n "$GHCR_TOKEN" ] && [ -n "$GHCR_USER" ] || { echo "::warning::GHCR_USER/GHCR_TOKEN not set: skipping docker login, the packages must be public."; exit 0; }
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy -p "${VPS_PORT:-22}" \
             "$VPS_USER@$VPS_HOST" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
       - name: Update the clone, pull images and restart
@@ -108,9 +108,12 @@ jobs:
         run: |
           # VPS_PATH is the clone of this repo. The tag matches the 7-char
           # sha tag that docker/metadata-action (type=sha) pushes.
+          [ -n "$VPS_PATH" ] || { echo "::error::Secret VPS_PATH is empty: set it to the path of the repository clone on the VPS."; exit 1; }
           ssh -i ~/.ssh/id_deploy -p "${VPS_PORT:-22}" "$VPS_USER@$VPS_HOST" \
             "cd '$VPS_PATH' && IMAGE_TAG='${IMAGE_TAG:0:11}' bash -s" <<'REMOTE'
           set -euo pipefail
+          # An empty or wrong VPS_PATH would otherwise fail with a bare git error.
+          git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "::error::$PWD is not a git clone: point VPS_PATH at the repository root (the directory that holds deploy/compose.yml)."; exit 1; }
           git fetch origin main
           git reset --hard FETCH_HEAD
           export IMAGE_TAG
