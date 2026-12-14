@@ -15,10 +15,6 @@ const FLAGS: Record<string, string> = {
   ZAI: 'cd', COD: 'cd', BIH: 'ba',
 }
 
-// Extinct countries have no flagcdn entry; their flags are served from public/flags
-// (Wikimedia Commons, public domain: see public/flags/README.md).
-const HISTORIC_FLAGS = new Set(['YUG', 'TCH', 'URS', 'GDR'])
-
 const NAMES_PT: Record<string, string> = {
   ENG: 'Inglaterra', SCO: 'Escócia', WAL: 'País de Gales', NIR: 'Irlanda do Norte', FRG: 'Alemanha Ocidental',
   GER: 'Alemanha', TCH: 'Tchecoslováquia', URS: 'União Soviética', YUG: 'Iugoslávia', GDR: 'Alemanha Oriental',
@@ -35,9 +31,9 @@ function fifaFlagUrl(code: string, width: number): string | null {
   return `https://api.fifa.com/api/v3/picture/flags-sq-${width <= 80 ? 2 : 4}/${code}`
 }
 
-// Resolves a flag: the bundled SVG of an extinct country, then flagcdn, then FIFA's own.
+// Resolves a flag: flagcdn when it has one, otherwise FIFA's own (the extinct countries, such as
+// URS, YUG, TCH and GDR, which flagcdn lacks).
 export function flagUrl(code: string, width = 80): string | null {
-  if (HISTORIC_FLAGS.has(code)) return `/flags/${code}.svg`
   const iso = FLAGS[code]
   return iso ? `https://flagcdn.com/w${width}/${iso}.png` : fifaFlagUrl(code, width)
 }
