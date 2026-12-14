@@ -45,6 +45,12 @@ export default function SeasonTeams() {
                       {t.won}V {t.drawn}E {t.lost}D · <b className="text-foreground">{t.points} pts</b>
                     </span>
                   </div>
+                ) : t.played === 0 ? (
+                  // Qualified, but no match of the edition has been played yet.
+                  <div className="border-t border-border pt-3 text-xs text-muted-foreground">
+                    {group ? `${groupName(group)} · ` : ''}
+                    <b className="text-foreground">Classificada</b>
+                  </div>
                 ) : (
                   <div className="border-t border-border pt-3 text-xs text-muted-foreground">Sem fase de grupos</div>
                 )}

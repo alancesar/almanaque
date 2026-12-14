@@ -371,6 +371,11 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
   `404` on `/api/seasons/{id}/*`, on a match of it and on its squads; the admin is
   not affected. Known leak: player search and profile can still list squad members
   of a hidden edition.
+- Teams: `FetchQualifiedTeams` (`GET /teamsqualified/season/{id}`) stores the teams FIFA
+  lists as qualified in `season_qualified_team`, so an edition's team list
+  (`ListSeasonTeams`) shows them before any fixture names them. A database created before
+  needs the idempotent block between the `season_qualified_team:start` and
+  `season_qualified_team:end` markers of `01_schema.sql`, applied with `psql`.
 - Reads: `?status=ToBePlayed` on `/api/seasons/{id}/matches`; match counts (competition
   list, stadiums) count `Played` only; `SeasonSummary.upcoming` marks a season whose
   `start_date` is in the future.

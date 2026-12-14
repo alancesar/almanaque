@@ -82,6 +82,7 @@ const STEP_LABELS: Record<string, string> = {
   fetch_top_cards_on_matches_fetched: 'Cartões',
   fetch_top_savers_on_matches_fetched: 'Defesas',
   fetch_season_awards_on_matches_fetched: 'Prêmios',
+  fetch_qualified_teams_on_matches_fetched: 'Times classificados',
   fetch_season_statistics_on_matches_fetched: 'Estatísticas da edição',
   fetch_match_statistics_on_matches_fetched: 'Estatísticas das partidas',
 }
