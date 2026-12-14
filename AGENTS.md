@@ -29,7 +29,8 @@ Paths in the table are relative to `backend/`.
 | `internal/router`        | The `cmd/api` router: middleware stack and where each handler package is mounted.            |
 | `pkg/football`           | Domain entities. No transport, no JSON quirks, no knowledge of FIFA's wire format.          |
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
-| `migrations/`            | Hand-written SQL init scripts, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
+| `migrations/`            | Hand-written SQL init scripts for a new database, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
+| `patches/`               | One-off data patches for existing databases (not mounted).                                  |
 | `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
 | `admin/` (statistics, ingestion, photos, broadcasts, rankings) | Admin pages: the Transmissões page (the countries whose broadcasts are fetched and a per-edition refresh, use cases `RequestBroadcastsRefresh` / `RunBroadcastsRefresh`), the Rankings page (last stored FIFA ranking per gender, queues its refresh, use cases `RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`), ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
@@ -197,14 +198,18 @@ func (p Player) ToDomain() football.Player { ... } // entity -> domain
 `migrations/01_schema.sql` is the single source of truth for the schema
 (every table, primary key, and foreign key, hand-written — no `AutoMigrate`),
 followed by `migrations/02_stadium_metadata.sql` for curated secondary stadium
-attributes. Both are mounted read-only into Postgres's
+attributes and `migrations/03_seed_player.sql` for one player FIFA's squad endpoint
+omits. They read as the first load of a new database: no `IF NOT EXISTS`, no upgrade
+blocks. All three are mounted read-only into Postgres's
 `/docker-entrypoint-initdb.d/` in `compose.yml` so a fresh database volume is
 initialized automatically on first boot (integration tests apply them from disk
 when creating `fifa_test`). Because Postgres only runs init scripts against an
-empty data volume, recreating the volume (`docker compose down -v`) or applying
-a new script manually via `psql` is required when updating an existing database.
-A column added to an existing table also needs an `ALTER TABLE ... ADD COLUMN IF
-NOT EXISTS` on existing databases (the schema comments carry it for `source`).
+empty data volume, a change to the schema needs the volume recreated
+(`docker compose down -v`) or, on a database that must keep its data, an
+`ALTER TABLE` / `CREATE TABLE` written by hand and applied with `psql`; the scripts
+are then updated to the final shape, as if the database had been created with it.
+`backend/patches/` holds one-off data patches for existing databases (not mounted in
+`initdb.d`).
 
 `season_stats` and `season_top_scorer` carry `source` (`fifa` | `derived`).
 The admin's statistics recompute writes `derived` rows from `match`, `match_goal`,
@@ -234,9 +239,7 @@ timestamps): the API creates it `queued` and publishes
 `RecomputeSeasonStats` and closes it (a retry reuses the same row). A partial
 unique index allows one queued/running run per job type and season, and the API
 answers `409` for a second one; "recompute all" queues one run per season and
-skips the ones with an active run. A database created before the table needs
-the idempotent block between the `admin_job_run:start` and `admin_job_run:end`
-markers of `01_schema.sql`, applied with `psql`.
+skips the ones with an active run.
 
 The admin ingestion is also a run (`job_type = 'ingestion'`, `competition_id`,
 one active run per competition, `409` for a second): `RequestIngestion` creates
@@ -259,10 +262,7 @@ fail the run: it is recorded on the stadium (`stadium_photo`: last attempt, erro
 counted in the run's result (`downloaded`/`skipped`/`failed`); only a database or context error
 fails the run. The disk is the source of truth for "stored": a photo is stored when its file
 exists in `STADIUM_IMAGES_DIR`, and `stadium_photo` only records attempts, so a file deleted by
-hand reads as pending again. The API and the worker must see the same `STADIUM_IMAGES_DIR`. A
-database created before this needs the idempotent block between the `admin_job_run:start` and
-`admin_job_run:end` markers (it also widens the job type check) and the one between
-`stadium_photo:start` and `stadium_photo:end`, applied with `psql`.
+hand reads as pending again. The API and the worker must see the same `STADIUM_IMAGES_DIR`.
 
 The FIFA team ranking is a fourth job type (`job_type = 'team_rankings'`, global: one active run in the whole
 system, `409` for another). The worker's `RunTeamRankingsRefresh` reads the approved ranking of each gender
@@ -272,9 +272,7 @@ with each refresh. It has no foreign key to `team` (205 teams per gender, the pr
 public `GET /api/seasons/{id}/probabilities` turns the latest points of both sides of an upcoming match into
 home/draw/away chances with `football.WinProbability` (Davidson model on top of the Elo-like points, no home
 advantage; fixtures with an undecided or unranked side are left out). The ranking is a separate refresh, so
-run it after the ingestion. A database created before needs the idempotent block between the
-`admin_job_run:start` and `admin_job_run:end` markers and the one between `team_ranking:start` and
-`team_ranking:end`, applied with `psql`.
+run it after the ingestion.
 
 Where to watch is a fifth job type (`job_type = 'broadcasts'`, one `season_id`, one active run per season,
 `409` for a second). FIFA's `GET /watch/season/{id}/{country}` (about 97 KB; the route without a country is
@@ -289,8 +287,6 @@ which fetches any edition. There is no scheduler: a later refresh is the button,
 FIFA fails on is counted in the run's result (`failed`) and does not stop the others. `GET
 /api/matches/{id}/broadcasts?country=` serves a match's channels (Brazil by default, `400` for a country that is
 not on the list, `404` for a hidden season) and the match page shows "Onde assistir" only when it is not empty.
-A database created before needs the block between the `broadcast:start` and `broadcast:end` markers and the
-`admin_job_run:start`/`admin_job_run:end` one (it widens the job type check), applied with `psql`.
 
 The admin follows its jobs through Server-Sent Events: `GET /api/admin/events` (behind `RequireAdmin`, exempt
 from the 30 s request timeout in `internal/router`) sends `event: changed` with `{"topic":"job"|"photos"}`
@@ -299,9 +295,7 @@ one shared `EventSource`; a 30 s poll stays as a fallback). The signal comes fro
 triggers on `admin_job_run`, `admin_job_step` and `stadium_photo` run `pg_notify('admin_changes', table)`, so the
 worker needs no code to announce a change, and `internal/adminevents` listens on one dedicated connection and
 coalesces a burst into one event per topic per 300 ms. A reverse proxy must not buffer the stream
-(`admin/nginx.conf.template` has the location). A database created before needs the idempotent block between the
-`job_events:start` and `job_events:end` markers of `01_schema.sql`, applied with `psql`; the integration test
-database only gets it when it is created.
+(`admin/nginx.conf.template` has the location).
 
 The fdh-api statistics (FIFA's undocumented `fdh-api.fifa.com`, `docs/fifa-apis.md` §2) live in
 `match_team_stat`, `match_player_stat`, `season_team_stat`, `season_player_stat` (rows of `(name, value)`,
@@ -311,8 +305,7 @@ match's key in that API. Team 0 is FIFA's `-1` entry (not a team); team and play
 The two steps `fetch_season_statistics_on_matches_fetched` and `fetch_match_statistics_on_matches_fetched`
 read it through `fifa.FDHClient`, which treats a 404 as "no data", never as a failure; the match step only
 asks for played matches with an `ifes_id` and no stored stats, waiting `FDH_REQUEST_DELAY` (default 2s)
-between requests. A database created before it needs `ALTER TABLE match ADD COLUMN IF NOT EXISTS ifes_id
-bigint;` and the block between the `fdh_stats:start` and `fdh_stats:end` markers of `01_schema.sql`.
+between requests.
 
 A match's stored statistics are served by `GET /api/matches/{id}/statistics` (`football.MatchStatistics`: team and
 player metrics plus the power ranking; empty lists for a match FIFA has no data for, `404` for an unknown match or a
@@ -349,17 +342,7 @@ overview (`SeasonHighlights`, `SeasonPowerRanking`) hides each card or block tha
 
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
-(an undecided side or an unplayed score is NULL, never `0`). A database created
-before that change needs:
-
-```sql
-ALTER TABLE match
-    ALTER COLUMN home_team_id DROP NOT NULL,
-    ALTER COLUMN away_team_id DROP NOT NULL,
-    ALTER COLUMN attendance DROP NOT NULL, ALTER COLUMN attendance DROP DEFAULT,
-    ALTER COLUMN regular_score_home DROP NOT NULL, ALTER COLUMN regular_score_home DROP DEFAULT,
-    ALTER COLUMN regular_score_away DROP NOT NULL, ALTER COLUMN regular_score_away DROP DEFAULT;
-```
+(an undecided side or an unplayed score is NULL, never `0`).
 
 ## Upcoming Seasons
 
@@ -371,16 +354,14 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
 - `football.MatchTeam.TeamID == 0` means the side is undecided (`PlaceHolderHome/Away`
   say which slot); the database stores NULL. Scores are NULL only for `ToBePlayed`.
 - `Backfill` loads every season, upcoming ones included; what the public API shows is
-  decided by `SeasonVisibility` (below). A database created before fixtures were
-  stored needs the `match` `ALTER` above before the worker ingests an upcoming season.
+  decided by `SeasonVisibility` (below).
 - `FetchMatches` publishes `MATCH_SAVED` only for matches that are neither
   `ToBePlayed` nor `Live`; `FetchStandings` drops lines whose `IdTeam` is not numeric.
 - Visibility: `usecase.SeasonVisibility` (`pkg/usecase/season_visibility.go`) decides
   what the public API shows. A started season is always shown. Of the upcoming ones
   only the next of each competition is, and only while the `show-upcoming-seasons`
-  flag is on. Flags live in the `feature_flag` table (seeded off in `01_schema.sql`;
-  the idempotent block between the `feature_flag:start` and `feature_flag:end` markers
-  creates it on an existing database, applied with `psql`) and are switched in the
+  flag is on. Flags live in the `feature_flag` table (seeded off in `01_schema.sql`)
+  and are switched in the
   admin's "Flags" tab (`GET /api/admin/flags`, `PUT /api/admin/flags/{name}`); the API
   caches them and picks a change up within 15 s. The admin toggles the seeded flags, it
   does not create new ones. A hidden season is missing from the edition list and answers
@@ -389,17 +370,13 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
   of a hidden edition.
 - Teams: `FetchQualifiedTeams` (`GET /teamsqualified/season/{id}`) stores the teams FIFA
   lists as qualified in `season_qualified_team`, so an edition's team list
-  (`ListSeasonTeams`) shows them before any fixture names them. A database created before
-  needs the idempotent block between the `season_qualified_team:start` and
-  `season_qualified_team:end` markers of `01_schema.sql`, applied with `psql`.
+  (`ListSeasonTeams`) shows them before any fixture names them.
 - Third places: `FetchThirdPlaceStandings` (`GET /groupstanding/third/{id}`) stores FIFA's ranking
   of the third-placed teams in `third_place_standing` (same columns as `standing`, where `position`
   is the rank among the thirds), replacing the season's rows on each run; an edition without the
   ranking (the list comes back empty) keeps nothing. `GET /api/seasons/{id}/third-place` serves it
   (`ThirdPlaceEntry`: the standing line, the team and the group) and the frontend's Grupos page shows
-  the block only when it is not empty. A database created before needs the idempotent block between
-  the `third_place_standing:start` and `third_place_standing:end` markers of `01_schema.sql`, applied
-  with `psql`.
+  the block only when it is not empty.
 - Reads: `?status=ToBePlayed` on `/api/seasons/{id}/matches`; match counts (competition
   list, stadiums) count `Played` only; `SeasonSummary.upcoming` marks a season whose
   `start_date` is in the future.

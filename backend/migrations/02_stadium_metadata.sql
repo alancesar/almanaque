@@ -3,8 +3,7 @@
 --
 -- Kept in a table of its own without a foreign key to stadium so Postgres's
 -- docker-entrypoint-initdb.d can seed it before FIFA ingestion populates
--- stadium, and so fresh databases and integration tests retain the data
--- without re-applying a manual UPDATE patch.
+-- stadium.
 --
 -- Sources: openfootball/worldcup (2014-2026 tournament capacities and
 -- coordinates) and Wikidata / Wikipedia / Wikimedia Commons (1930-2010 venues,
@@ -448,5 +447,4 @@ INSERT INTO stadium_metadata (stadium_id, capacity, opened_year, latitude, longi
     -- Dallas Stadium (Dallas, USA; 2026)
     (400257526, 94000, 2009, 32.747778, -97.092778, 'https://commons.wikimedia.org/wiki/Special:FilePath/Arlington_June_2020_4_(AT%26T_Stadium).jpg?width=500'),
     -- New York/New Jersey Stadium (New Jersey, USA; 2026)
-    (400257536, 82500, 2010, 40.813528, -74.074361, 'https://commons.wikimedia.org/wiki/Special:FilePath/New_Meadowlands_Stadium_Mezz_Corner.jpg?width=500')
-ON CONFLICT (stadium_id) DO NOTHING;
+    (400257536, 82500, 2010, 40.813528, -74.074361, 'https://commons.wikimedia.org/wiki/Special:FilePath/New_Meadowlands_Stadium_Mezz_Corner.jpg?width=500');

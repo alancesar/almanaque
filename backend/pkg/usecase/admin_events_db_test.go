@@ -8,7 +8,7 @@ import (
 	"almanaque/internal/adminevents"
 )
 
-// The job_events block of migrations/01_schema.sql announces every change to the
+// The notify triggers of migrations/01_schema.sql announce every change to the
 // tables the worker writes its progress to; the admin's event stream relies on it.
 //
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
