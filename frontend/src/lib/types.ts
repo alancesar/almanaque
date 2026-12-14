@@ -214,6 +214,40 @@ export type PlayerStatRanking = {
   entries: PlayerStatRankingEntry[]
 }
 
+export type TeamStatMetric = 'xg' | 'distance' | 'possession' | 'goals-conceded'
+
+export type TeamStatRankingEntry = {
+  rank: number
+  team: Team
+  matches_played: number
+  // What the ranking orders by, in the metric's unit (a per-match average when `per_match`).
+  value: number
+  // Season total, only for a per-match metric.
+  total?: number
+}
+
+export type TeamStatRanking = {
+  metric: TeamStatMetric
+  unit: 'count' | 'km' | '%'
+  per_match: boolean
+  entries: TeamStatRankingEntry[]
+}
+
+export type PowerRankingCategory = 'attacking' | 'defensive' | 'creativity' | 'in_possession' | 'defending_the_goal'
+
+export type SeasonPowerRankingEntry = {
+  rank: number
+  player: Player
+  team: Team
+  score: number
+  rank_change?: number
+}
+
+export type SeasonPowerRanking = {
+  category: PowerRankingCategory
+  entries: SeasonPowerRankingEntry[]
+}
+
 export type PlayerProfile = {
   player: Player & { birth_date: string }
   awards: AwardEntry[]

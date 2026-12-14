@@ -53,6 +53,10 @@ type (
 	}
 
 	fakePlayerRankings struct{}
+
+	fakeTeamRankings struct{}
+
+	fakePowerRanking struct{}
 )
 
 func (f *fakeOverview) Execute(_ context.Context, seasonID uint) (football.SeasonOverview, error) {
@@ -66,6 +70,22 @@ func (fakePlayerRankings) Execute(_ context.Context, _ uint, metric string) (foo
 	}
 
 	return football.PlayerStatRanking{Metric: metric, Unit: football.UnitCount, Entries: []football.PlayerStatRankingEntry{}}, nil
+}
+
+func (fakeTeamRankings) Execute(_ context.Context, _ uint, metric string) (football.TeamStatRanking, error) {
+	if _, ok := football.ParseTeamStatMetric(metric); !ok {
+		return football.TeamStatRanking{}, football.ErrInvalidInput
+	}
+
+	return football.TeamStatRanking{Metric: metric, Unit: football.UnitCount, Entries: []football.TeamStatRankingEntry{}}, nil
+}
+
+func (fakePowerRanking) Execute(_ context.Context, _ uint, category string) (football.SeasonPowerRanking, error) {
+	if category != "" && !football.IsPowerRankingCategory(category) {
+		return football.SeasonPowerRanking{}, football.ErrInvalidInput
+	}
+
+	return football.SeasonPowerRanking{Category: category, Entries: []football.SeasonPowerRankingEntry{}}, nil
 }
 
 func (f fakeVisibility) Visible(_ context.Context, seasonID uint) (bool, error) {
@@ -272,6 +292,58 @@ func TestHandler_PlayerRankings(t *testing.T) {
 	}
 }
 
+func TestHandler_TeamRankings(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		target string
+		status int
+	}{
+		{"serves a known ranking", "/255711/team-rankings/possession", http.StatusOK},
+		{"maps an unknown ranking to 400", "/255711/team-rankings/aura", http.StatusBadRequest},
+		{"maps a bad season id to 400", "/abc/team-rankings/xg", http.StatusBadRequest},
+		{"hides a hidden season", "/289120/team-rankings/xg", http.StatusNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, newServerHiding(&fakeOverview{}, &fakeMatches{}, 289120), tt.target)
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.status)
+			}
+		})
+	}
+}
+
+func TestHandler_PowerRanking(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		target string
+		status int
+	}{
+		{"serves the default category", "/285023/power-ranking", http.StatusOK},
+		{"serves a given category", "/285023/power-ranking?category=defensive", http.StatusOK},
+		{"maps an unknown category to 400", "/285023/power-ranking?category=aura", http.StatusBadRequest},
+		{"hides a hidden season", "/289120/power-ranking", http.StatusNotFound},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			rec := get(t, newServerHiding(&fakeOverview{}, &fakeMatches{}, 289120), tt.target)
+			if rec.Code != tt.status {
+				t.Fatalf("status = %d, want %d", rec.Code, tt.status)
+			}
+		})
+	}
+}
+
 func TestHandler_HiddenSeason(t *testing.T) {
 	t.Parallel()
 
@@ -320,6 +392,8 @@ func newServerHiding(overview *fakeOverview, matches *fakeMatches, hidden ...uin
 		Teams:          fakeTeams{},
 		Stadiums:       fakeStadiums{},
 		PlayerRankings: fakePlayerRankings{},
+		TeamRankings:   fakeTeamRankings{},
+		PowerRanking:   fakePowerRanking{},
 		Probabilities:  fakeProbabilities{},
 	}).Routes()
 }

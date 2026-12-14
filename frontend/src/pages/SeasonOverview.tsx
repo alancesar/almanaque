@@ -3,6 +3,8 @@ import { ChampionPath } from '@/components/ChampionPath'
 import { EditionHeader, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
+import { SeasonHighlights } from '@/components/SeasonHighlights'
+import { SeasonPowerRanking } from '@/components/SeasonPowerRanking'
 import { MatchRow } from '@/pages/SeasonMatches'
 import { useMatchDetails, useMatches, useOverview, useProbabilities, useTopScorers } from '@/lib/api'
 import { finalOf, fmtDayMonth, fmtDayMonthYear, fmtDec, fmtInt, isDerivedFinal, isUpcoming, SHOOTOUT, stageName, teamName, winnerOf } from '@/lib/format'
@@ -122,6 +124,8 @@ export default function SeasonOverview() {
         </section>
       )}
 
+      <SeasonHighlights seasonId={seasonId} />
+
       <div className="page-x mt-10 flex flex-col gap-10 md:mt-12 md:flex-row md:gap-12">
         <section className="md:w-[402px]">
           <SectionHeading title="Artilharia" note={<Link to={`/seasons/${seasonId}/top-scorers`} className="md:hidden">Ver todos</Link>} />
@@ -157,6 +161,8 @@ export default function SeasonOverview() {
           {championId && <ChampionPath title="Campanha da campeã" teamId={championId} matches={champPath} />}
         </div>
       </div>
+
+      <SeasonPowerRanking seasonId={seasonId} />
     </main>
   )
 }

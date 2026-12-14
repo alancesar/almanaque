@@ -320,6 +320,17 @@ larger value; per-90 values exist only for counting metrics, and a ranking line 
 (`football.MinMinutesForPer90Ranking`). `Goals` and `Assists` on the player's statistics come from
 `season_top_scorer`, never from FIFA's counters, so the player page and the top scorers agree.
 
+The season team statistics and the power ranking feed the overview's highlights through two more public
+routes: `GET /api/seasons/{id}/team-rankings/{metric}` (`xg`, `distance`, `possession`, `goals-conceded`, defined
+in `football.TeamStatMetrics()`; an unknown metric is `400`, an edition without the metric an empty ranking) and
+`GET /api/seasons/{id}/power-ranking?category=` (`attacking` by default, then `defensive`, `creativity`,
+`in_possession`, `defending_the_goal`; the top 10 by FIFA's rank, an empty list for an edition FIFA publishes none
+for, which today is the 2026 World Cup only). Conventions: the season `Possession` is already a percentage (57.9;
+the match one is a fraction) and is served as is; `xg`, `distance` and `goals-conceded` are served per match played (`value`) with the
+season total beside it (`total`), so a running edition does not favour the teams that played more; `goals-conceded`
+orders the fewest first and keeps a clean sheet (`0`); team 0 (FIFA's `-1` entry) never ranks. The frontend's
+overview (`SeasonHighlights`, `SeasonPowerRanking`) hides each card or block that comes back empty.
+
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
 (an undecided side or an unplayed score is NULL, never `0`). A database created
