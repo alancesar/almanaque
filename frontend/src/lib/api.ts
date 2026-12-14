@@ -9,6 +9,7 @@ import type {
   PlayerStatRanking,
   PowerRankingCategory,
   SeasonPowerRanking,
+  TeamProfile,
   TeamStatMetric,
   TeamStatRanking,
   Coach,
@@ -95,6 +96,8 @@ export const useTeamRankings = (seasonId: number, metrics: TeamStatMetric[]) =>
       enabled: seasonId > 0,
     })),
   })
+export const useTeamProfiles = (seasonId: number) =>
+  useGet<TeamProfile[]>(['team-profiles', seasonId], `/seasons/${seasonId}/team-profiles`, seasonId > 0)
 export const usePowerRanking = (seasonId: number, category: PowerRankingCategory) =>
   useGet<SeasonPowerRanking>(['power-ranking', seasonId, category], `/seasons/${seasonId}/power-ranking?category=${category}`, seasonId > 0)
 export const usePlayer = (id: number) => useGet<PlayerProfile>(['player', id], `/players/${id}`, id > 0)
