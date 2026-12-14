@@ -102,6 +102,14 @@ func (p Publisher) PublishMatchSaved(ctx context.Context, match football.Match) 
 	}, nil)
 }
 
+// PublishPlayerPhotoSaved publishes the player-photo-saved event for photo.
+func (p Publisher) PublishPlayerPhotoSaved(ctx context.Context, photo football.PlayerPhoto) error {
+	return p.publish(ctx, domainevent.PlayerPhotoSaved, domainevent.PlayerPhoto{
+		Type:    domainevent.PlayerPhotoSaved,
+		Payload: photo,
+	}, nil)
+}
+
 // PublishSeasonSaved publishes the season saved event for season.
 func (p Publisher) PublishSeasonSaved(ctx context.Context, season football.Season) error {
 	return p.publishSeason(ctx, domainevent.SeasonSaved, season)
