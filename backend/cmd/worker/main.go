@@ -189,7 +189,7 @@ func main() {
 	}
 }
 
-// pipelineBindings wires the 19 consumer groups of the ingestion pipeline in
+// pipelineBindings wires the 20 consumer groups of the ingestion pipeline in
 // FK order, starting from INGESTION_REQUESTED (Backfill) through season
 // aggregates, match details and match timelines.
 func pipelineBindings(
@@ -234,6 +234,8 @@ func pipelineBindings(
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonAwards(client, cachedRepo)).Handle},
 		{football.StepQualifiedTeams, event.MatchesFetched, "fifa-dataset-qualified-teams",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchQualifiedTeams(client, cachedRepo)).Handle},
+		{football.StepBroadcasts, event.MatchesFetched, "fifa-dataset-broadcasts",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchBroadcasts(client, cachedRepo)).Handle},
 		{football.StepSeasonStatistics, event.MatchesFetched, "fifa-dataset-season-statistics",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
 		{football.StepMatchStatistics, event.MatchesFetched, "fifa-dataset-match-statistics",
@@ -247,16 +249,18 @@ func pipelineBindings(
 
 // adminBindings wires the consumer groups of the commands the admin API
 // publishes, which run outside the ingestion chain.
-// The rankings are read straight from FIFA: they change on their own schedule and
-// the ingestion cache would serve a stale publication.
-func adminBindings(repository *database.Postgres, rankings usecase.TeamRankingClient, photos usecase.StadiumPhotoStore) []consumerBinding {
+// The rankings and the broadcasts are read straight from FIFA: they change on their
+// own schedule and the ingestion cache would serve a stale publication.
+func adminBindings(repository *database.Postgres, fifaClient *fifa.Client, photos usecase.StadiumPhotoStore) []consumerBinding {
 	return []consumerBinding{
 		{"recompute_season_stats_on_requested", event.SeasonStatsRecomputeRequested, "fifa-dataset-season-stats-recompute",
 			eventadapter.NewSeasonStatsRecomputeRequestedHandler(usecase.NewRunSeasonStatsRecompute(repository)).Handle},
 		{"download_stadium_photos_on_requested", event.StadiumPhotosDownloadRequested, "fifa-dataset-stadium-photos",
 			eventadapter.NewStadiumPhotosDownloadRequestedHandler(usecase.NewRunStadiumPhotosDownload(repository, photos)).Handle},
+		{"refresh_broadcasts_on_requested", event.BroadcastsRefreshRequested, "fifa-dataset-broadcasts-refresh",
+			eventadapter.NewBroadcastsRefreshRequestedHandler(usecase.NewRunBroadcastsRefresh(fifaClient, repository)).Handle},
 		{"refresh_team_rankings_on_requested", event.TeamRankingsRefreshRequested, "fifa-dataset-team-rankings",
-			eventadapter.NewTeamRankingsRefreshRequestedHandler(usecase.NewRunTeamRankingsRefresh(rankings, repository)).Handle},
+			eventadapter.NewTeamRankingsRefreshRequestedHandler(usecase.NewRunTeamRankingsRefresh(fifaClient, repository)).Handle},
 	}
 }
 
