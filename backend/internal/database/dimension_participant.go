@@ -147,7 +147,8 @@ func (p Postgres) SaveReferee(ctx context.Context, referee football.Referee) err
 	return err
 }
 
-// ListSeasonTeams returns the teams that played a season, ordered by group,
+// ListSeasonTeams returns the teams that played a season, or that FIFA lists as
+// qualified for it, ordered by group,
 // position and name, each with its line in the stored group table when it has
 // one. An unknown season returns an empty slice.
 func (p Postgres) ListSeasonTeams(ctx context.Context, seasonID uint) ([]football.SeasonTeam, error) {
@@ -155,7 +156,9 @@ func (p Postgres) ListSeasonTeams(ctx context.Context, seasonID uint) ([]footbal
 	if err := p.db.SelectContext(ctx, &teamIDs, `
 		SELECT home_team_id FROM match WHERE season_id = $1 AND home_team_id > 0
 		UNION
-		SELECT away_team_id FROM match WHERE season_id = $1 AND away_team_id > 0`, seasonID); err != nil {
+		SELECT away_team_id FROM match WHERE season_id = $1 AND away_team_id > 0
+		UNION
+		SELECT team_id FROM season_qualified_team WHERE season_id = $1`, seasonID); err != nil {
 		return nil, err
 	}
 

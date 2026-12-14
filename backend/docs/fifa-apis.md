@@ -24,11 +24,22 @@ copied to `swagger_v1.json`). The project's rules for using it are in
 fields especially, so every new route is checked live.
 
 Routes FIFA's website calls and the project does not use yet (all of them are in
-the swagger): `/teamsqualified/season/{idSeason}`, `/groupstanding/third/{idSeason}`,
-`/watch/season/{idSeason}` and `/watch/match/{idSeason}/{idMatch}`.
-`/picture/flags-{format}-{size}/{ABBR}` (flags) is **not** in the swagger; it
-shows up in the `teamFlag` field of the `powerranking` responses (with the
-`{format}` and `{size}` parameters left unfilled), but it was not tested.
+the swagger): `/groupstanding/third/{idSeason}`, `/watch/season/{idSeason}` and
+`/watch/match/{idSeason}/{idMatch}`. `/picture/flags-{format}-{size}/{ABBR}`
+(flags) is **not** in the swagger; it shows up in the `teamFlag` field of the
+`powerranking` responses (with the `{format}` and `{size}` parameters left
+unfilled), but it was not tested.
+
+### `/teamsqualified/season/{idSeason}` (used)
+
+Lists the teams that have a place in a season, before any fixture names them
+(Women's World Cup 2027, `289120`: 29 of 32; World Cup 2026: 48). A result has
+`IdCompetition`, `IdSeason`, `IdStage` (always `null`), `IdTeam`, `IdCountry`,
+`TeamName` (localized) and `TeamType`. It answers for finished seasons too (2022
+lists its 32), but the project only needs it for upcoming ones. The step
+`fetch_qualified_teams_on_matches_fetched` stores the teams missing from `team`
+(through `GET /teams/{id}`) and links them in `season_qualified_team`, which the
+edition's team list unions with the teams found in its matches.
 
 ### The swagger's match statistics routes: empty for the 2026 final
 

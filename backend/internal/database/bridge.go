@@ -129,6 +129,26 @@ func (p Postgres) SaveSeasonHostTeams(ctx context.Context, seasonID uint, teamID
 	})
 }
 
+// SaveSeasonQualifiedTeams stores the teams FIFA lists as qualified for the
+// season in a single transaction; rows already stored are left untouched.
+func (p Postgres) SaveSeasonQualifiedTeams(ctx context.Context, seasonID uint, teamIDs []uint) error {
+	if len(teamIDs) == 0 {
+		return nil
+	}
+
+	rows := make([]entity.SeasonQualifiedTeam, len(teamIDs))
+	for i, teamID := range teamIDs {
+		rows[i] = entity.SeasonQualifiedTeam{SeasonID: seasonID, TeamID: teamID}
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO season_qualified_team (season_id, team_id)
+			VALUES (:season_id, :team_id)
+			ON CONFLICT (season_id, team_id) DO NOTHING`, rows)
+	})
+}
+
 // listSeasonHosts returns, by season ID, the countries of the teams hosting
 // each season of the competition.
 func (p Postgres) listSeasonHosts(ctx context.Context, competitionID uint) (map[uint][]football.Country, error) {

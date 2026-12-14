@@ -245,7 +245,7 @@ func ensureTestSchema(t *testing.T, db *sqlx.DB) {
 	}
 
 	script := string(body)
-	for _, block := range []string{"admin_job_run", "feature_flag"} {
+	for _, block := range []string{"admin_job_run", "feature_flag", "season_qualified_team"} {
 		start, end := strings.Index(script, "-- "+block+":start"), strings.Index(script, "-- "+block+":end")
 		if start < 0 || end <= start {
 			continue

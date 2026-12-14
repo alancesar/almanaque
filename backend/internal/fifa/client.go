@@ -366,6 +366,22 @@ func (c Client) GetStandings(ctx context.Context, seasonID, stageID uint) ([]foo
 	return mapSlice[football.Standing](response.Results), nil
 }
 
+// GetQualifiedTeams returns the teams FIFA lists as qualified for a season,
+// before any match names them.
+//
+// GET /teamsqualified/season/{idSeason}. Women's World Cup 2027 (289120) lists
+// 29 of its 32 teams. A season with no list answers with an empty page.
+func (c Client) GetQualifiedTeams(ctx context.Context, seasonID uint) ([]football.QualifiedTeam, error) {
+	url := fmt.Sprintf("%s/teamsqualified/season/%d?count=500", c.BasePath, seasonID)
+
+	var response SearchResponse[QualifiedTeamResponse]
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return mapSlice[football.QualifiedTeam](response.Results), nil
+}
+
 // GetTopScorers returns a season's scoring table: FIFA's own count of goals
 // (shootout kicks left out) and assists per player.
 //
