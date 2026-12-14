@@ -1,13 +1,14 @@
 import { useState } from 'react'
+import { Check, Plus } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
 import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
-import { TeamRadar } from '@/components/TeamRadar'
+import { TeamCompare } from '@/components/TeamCompare'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useSeasonTeams, useStandings, useTeamProfiles } from '@/lib/api'
 import { groupName, teamName } from '@/lib/format'
-import { availableAxes, fmtMetric, metricLabel, metricOf, MIN_RADAR_AXES, percentile, sharedAxes, sortOptions } from '@/lib/teamProfile'
+import { availableAxes, fmtMetric, metricLabel, metricOf, MIN_RADAR_AXES, percentile, sharedAxes, sortOptions, teamsCount } from '@/lib/teamProfile'
 import type { SeasonTeam, TeamProfile } from '@/lib/types'
 
 const CAMPAIGN = 'campaign'
@@ -16,7 +17,14 @@ const MAX_COMPARED = 2
 // The value of the metric the list is sorted by, on the card: the reason for the order.
 function SortedMetric({ metric, profile }: { metric: string; profile?: TeamProfile }) {
   const m = profile && metricOf(profile, metric)
-  if (!m) return <div className="text-xs text-muted-foreground">Sem dado nesta edição</div>
+  if (!m) {
+    return (
+      <div>
+        <div className="text-xs text-muted-foreground">{metricLabel(metric)}</div>
+        <div className="mt-1 font-display-title text-2xl leading-none text-muted-foreground" title="Sem dado nesta edição">—</div>
+      </div>
+    )
+  }
   return (
     <div>
       <div className="text-xs text-muted-foreground">{metricLabel(metric)}</div>
@@ -60,6 +68,8 @@ export default function SeasonTeams() {
     setCompared((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id].slice(-MAX_COMPARED)))
   const pair = compared.map((id) => byTeam.get(id)).filter((p): p is TeamProfile => !!p)
   const pairAxes = pair.length === MAX_COMPARED ? sharedAxes(axes, pair[0], pair[1]) : []
+  const status =
+    pair.length === MAX_COMPARED ? `${MAX_COMPARED} selecionadas` : `${compared.length} de ${MAX_COMPARED} selecionadas · escolha mais um time`
 
   return (
     <main className="pb-16">
@@ -67,11 +77,27 @@ export default function SeasonTeams() {
       <div className="page-x mt-10">
         <SectionHeading title="Seleções" note={`${list.length} seleções`} />
 
-        {options.length > 0 && (
-          <div className="mt-4 flex items-center justify-end gap-1.5 text-sm text-muted-foreground">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+            {profiles.length > 0 && (
+              <span>
+                Valores por jogo · posição entre {teamsCount(profiles[0])} seleções
+                {canCompare && ` · marque até ${MAX_COMPARED} times para comparar`}
+              </span>
+            )}
+            {canCompare && compared.length > 0 && (
+              <span className="hidden items-center gap-3 md:flex">
+                <span className="text-foreground">{status}</span>
+                <button type="button" onClick={() => setCompared([])} className="font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-foreground">
+                  Limpar
+                </button>
+              </span>
+            )}
+          </div>
+          <div className="ml-auto flex items-center gap-1.5 text-sm text-muted-foreground">
             <span id="season-teams-sort">Ordenar:</span>
             <Select value={metric} onValueChange={setSort}>
-              <SelectTrigger aria-labelledby="season-teams-sort" className="h-9 w-auto gap-2 border-0 bg-transparent px-1 font-semibold text-foreground shadow-none">
+              <SelectTrigger aria-labelledby="season-teams-sort" className="h-11 w-auto gap-2 border-0 bg-transparent px-1 font-semibold text-foreground shadow-none md:h-9">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -87,15 +113,11 @@ export default function SeasonTeams() {
               </SelectContent>
             </Select>
           </div>
-        )}
+        </div>
 
-        {canCompare && pair.length === MAX_COMPARED && pairAxes.length >= MIN_RADAR_AXES && (
-          <section id="compare" className="mt-6 rounded-lg border border-border p-5" aria-label="Comparação entre duas seleções">
-            <TeamRadar axes={pairAxes} a={pair[0]} b={pair[1]} />
-          </section>
-        )}
+        {canCompare && pair.length === MAX_COMPARED && <TeamCompare axes={pairAxes} a={pair[0]} b={pair[1]} />}
 
-        <div className="mt-6 grid grid-cols-4 gap-4">
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {shown.map((t) => {
             const group = t.group_id ? groups.get(t.group_id) : undefined
             const profile = byTeam.get(t.team_id)
@@ -143,8 +165,9 @@ export default function SeasonTeams() {
                     aria-pressed={on}
                     disabled={!profile}
                     onClick={() => toggle(t.team_id)}
-                    className={`absolute bottom-4 right-5 h-10 rounded-md md:h-8 border px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-40 ${on ? 'border-foreground bg-foreground text-primary-foreground' : 'border-border bg-background hover:bg-muted'}`}
+                    className={`absolute bottom-4 right-5 inline-flex h-11 items-center gap-1.5 rounded-md border px-3 text-xs font-semibold md:h-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground disabled:cursor-not-allowed disabled:opacity-40 ${on ? 'border-foreground bg-foreground text-primary-foreground' : 'border-border bg-background hover:bg-muted'}`}
                   >
+                    {on ? <Check aria-hidden className="size-3.5" /> : <Plus aria-hidden className="size-3.5" />}
                     {on ? 'Selecionado' : 'Comparar'}
                   </button>
                 )}
@@ -154,18 +177,14 @@ export default function SeasonTeams() {
         </div>
 
         {canCompare && compared.length > 0 && (
-          <div className="sticky bottom-0 z-10 mt-6 flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3 text-sm">
-            <span>
-              {pair.length === MAX_COMPARED
-                ? `${MAX_COMPARED} selecionadas`
-                : `${compared.length} de ${MAX_COMPARED} selecionadas · escolha mais um time`}
-            </span>
+          <div className="sticky bottom-0 z-10 mt-6 flex items-center justify-between gap-3 rounded-lg border border-border bg-background px-4 py-3 text-sm md:hidden">
+            <span>{status}</span>
             <span className="flex items-center gap-2">
               {pair.length === MAX_COMPARED && (
                 <button
                   type="button"
                   onClick={() => document.getElementById('compare')?.scrollIntoView({ behavior: 'smooth' })}
-                  className="h-10 rounded-md bg-foreground px-3 md:h-8 text-xs font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                  className="h-11 rounded-md bg-foreground px-3 text-xs font-semibold text-primary-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
                 >
                   Comparar
                 </button>
@@ -173,7 +192,7 @@ export default function SeasonTeams() {
               <button
                 type="button"
                 onClick={() => setCompared([])}
-                className="h-10 rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted md:h-8 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
+                className="h-11 rounded-md border border-border px-3 text-xs font-semibold hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground"
               >
                 Limpar
               </button>
