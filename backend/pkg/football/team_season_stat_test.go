@@ -83,3 +83,62 @@ func TestTeamStatMetric_Rank(t *testing.T) {
 		})
 	}
 }
+
+func TestTeamStatMetrics_Profile(t *testing.T) {
+	t.Parallel()
+
+	groups := map[string]bool{
+		football.TeamStatGroupThreat: true, football.TeamStatGroupPhysical: true,
+		football.TeamStatGroupLinebreaks: true, football.TeamStatGroupPhases: true, "": true,
+	}
+	keys := make(map[string]bool)
+	phases := 0
+
+	for _, m := range football.TeamStatMetrics() {
+		if keys[m.Key] {
+			t.Errorf("duplicate key %q", m.Key)
+		}
+
+		keys[m.Key] = true
+
+		if !groups[m.Group] {
+			t.Errorf("metric %q has unknown group %q", m.Key, m.Group)
+		}
+
+		if m.Group == football.TeamStatGroupPhases {
+			phases++
+		}
+	}
+
+	if phases != 17 {
+		t.Errorf("phases = %d, want 17", phases)
+	}
+
+	// The team ranking served since #87 keeps its keys, and the defensive
+	// ranking stays out of the profile.
+	for _, key := range []string{"xg", "distance", "possession", "goals-conceded"} {
+		if !keys[key] {
+			t.Errorf("lost the %q ranking", key)
+		}
+	}
+
+	if m, _ := football.ParseTeamStatMetric("goals-conceded"); m.Group != "" {
+		t.Errorf("goals-conceded group = %q, want none", m.Group)
+	}
+}
+
+func TestTeamStatMetric_Rank_Mean(t *testing.T) {
+	t.Parallel()
+
+	metric, ok := football.ParseTeamStatMetric("pitch-control")
+	if !ok {
+		t.Fatal("pitch-control not found")
+	}
+
+	got := metric.Rank([]football.TeamStatRankingEntry{
+		{Team: football.Team{TeamID: 1}, MatchesPlayed: 4, Value: 55.25},
+	})
+	if len(got) != 1 || got[0].Value != 55.25 || got[0].Total != 0 {
+		t.Fatalf("rank = %+v, want the average untouched and no total", got)
+	}
+}
