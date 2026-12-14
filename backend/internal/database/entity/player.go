@@ -15,6 +15,11 @@ type (
 		BirthDate sql.NullTime `db:"birth_date"`
 		Weight    float64      `db:"weight"`
 		Height    float64      `db:"height"`
+		// PhotoURL and PhotoGUID are FIFA's picture of the player, empty when it has
+		// none. They are written by SavePlayerPhotos only, so NewPlayer leaves them
+		// empty and ToDomain does not carry them.
+		PhotoURL  string `db:"photo_url"`
+		PhotoGUID string `db:"photo_guid"`
 		Timestamps
 	}
 )
