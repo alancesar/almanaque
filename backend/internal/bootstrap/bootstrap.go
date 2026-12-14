@@ -41,12 +41,14 @@ func NewDependencies(dsn, redisAddr string) (*database.Postgres, *redis.Client, 
 
 	repository := database.NewPostgres(db)
 
-	// The worker runs ~18 stream subscribers, each looping on a blocking
-	// XREADGROUP, over this one client. go-redis sizes the pool at
-	// 10×GOMAXPROCS, which is smaller than that on a 1-CPU container, so
-	// the subscribers starve the handlers and the publisher ("connection
-	// pool timeout"). Size it explicitly, keep a few warm connections, and
-	// recycle idle ones before a proxy or NAT silently drops them.
+	// Every stream subscriber of the worker polls with a blocking XREADGROUP
+	// over this one client, next to the publisher and the cache. The go-redis
+	// default pool (10×GOMAXPROCS) is close to the subscriber count on a
+	// small container, and an exhausted pool fails with "connection pool
+	// timeout". So the size is fixed above the subscriber count instead of
+	// following the CPU count. The idle and lifetime limits retire a
+	// connection before the server or a proxy in between can close it
+	// unnoticed.
 	redisClient := redis.NewClient(&redis.Options{
 		Addr:            redisAddr,
 		PoolSize:        64,
