@@ -323,6 +323,12 @@ The player pictures (`GET /players/seasons/{id}?count=1000`, `PlayerPicture`) ar
 Cups have them. The step publishes `PLAYER_PHOTO_SAVED` for every picture it lists, new or not (at-least-once: the
 download consumer, #53, is the idempotent side and skips what it has). The cached `football.Player` does not carry the picture.
 
+The coaches (`GET /coaches/season/{id}?count=500`) are read by the step `fetch_coaches_on_matches_fetched` into
+`coach`, keyed `(season_id, team_id, coach_id)` and carrying every coach FIFA lists, the manager (`Role` 0) and the
+assistants (`Role` 1), with the role stored as the `football.CoachRole` name. `GET
+/api/teams/{id}/seasons/{seasonID}/coaches` serves a team's coaches, manager first (`404` for a hidden season, an empty
+list when there are none). FIFA sends no coach picture, `JoinDate` or `PictureUrl`.
+
 The season player statistics are read by two public routes: `GET /api/players/{id}/statistics` (one entry
 per edition, newest first, each with the player's team, minutes and per-90 values; empty list when there is
 none; editions `SeasonVisibility` hides are dropped) and `GET /api/seasons/{id}/player-rankings/{metric}`

@@ -29,6 +29,11 @@ type (
 		Execute(ctx context.Context, teamID, seasonID uint) (football.Squad, error)
 	}
 
+	// CoachLister is the usecase behind a team's coaches in a season.
+	CoachLister interface {
+		Execute(ctx context.Context, teamID, seasonID uint) ([]football.Coach, error)
+	}
+
 	// HeadToHeadGetter is the usecase behind the historical matchup between
 	// two teams.
 	HeadToHeadGetter interface {
@@ -55,6 +60,7 @@ type (
 		headToHead HeadToHeadGetter
 		summaries  SummaryLister
 		history    HistoryGetter
+		coaches    CoachLister
 	}
 )
 
@@ -82,6 +88,13 @@ func NewHandler(
 	}
 }
 
+// WithCoaches returns a Handler that also serves a team's coaches in a season.
+func (h Handler) WithCoaches(coaches CoachLister) *Handler {
+	h.coaches = coaches
+
+	return &h
+}
+
 // Routes returns the team routes, to be mounted at /teams.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
@@ -90,6 +103,9 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/{teamID}", h.Get)
 	r.Get("/{teamID}/history", h.History)
 	r.With(h.responder.RequireVisibleSeason(h.visibility)).Get("/{teamID}/seasons/{seasonID}/squad", h.Squad)
+	if h.coaches != nil {
+		r.With(h.responder.RequireVisibleSeason(h.visibility)).Get("/{teamID}/seasons/{seasonID}/coaches", h.Coaches)
+	}
 	r.Get("/{teamID}/head-to-head/{opponentID}", h.HeadToHead)
 
 	return r
@@ -168,6 +184,25 @@ func (h Handler) Squad(w http.ResponseWriter, r *http.Request) {
 
 	squad, err := h.squad.Execute(r.Context(), teamID, seasonID)
 	h.responder.Respond(w, r, squad, err)
+}
+
+// Coaches serves a team's coaches in a season, the manager first. An edition
+// without any answers an empty list.
+func (h Handler) Coaches(w http.ResponseWriter, r *http.Request) {
+	teamID, err := handler.URLUint(r, "teamID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	seasonID, err := handler.URLUint(r, "seasonID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	coaches, err := h.coaches.Execute(r.Context(), teamID, seasonID)
+	handler.RespondList(h.responder, w, r, coaches, err)
 }
 
 // HeadToHead serves the historical matchup record between two teams, optionally

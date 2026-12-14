@@ -216,6 +216,48 @@ func (p Postgres) SaveSeasonQualifiedTeams(ctx context.Context, seasonID uint, t
 	})
 }
 
+// SaveCoaches stores the coaches of a season in a single transaction, replacing the
+// data of one already stored (FIFA corrects names and roles).
+func (p Postgres) SaveCoaches(ctx context.Context, coaches []football.Coach) error {
+	type coachKey struct {
+		seasonID, teamID, coachID uint
+	}
+
+	rows := dedupeByKey(coaches, func(c football.Coach) coachKey {
+		return coachKey{seasonID: c.SeasonID, teamID: c.TeamID, coachID: c.CoachID}
+	}, entity.NewCoach)
+	if len(rows) == 0 {
+		return nil
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
+			INSERT INTO coach (season_id, team_id, coach_id, name, birth_date, country_code, role, join_date, created_at, updated_at)
+			VALUES (:season_id, :team_id, :coach_id, :name, :birth_date, :country_code, :role, :join_date, now(), now())
+			ON CONFLICT (season_id, team_id, coach_id) DO UPDATE SET
+				name = EXCLUDED.name, birth_date = EXCLUDED.birth_date, country_code = EXCLUDED.country_code,
+				role = EXCLUDED.role, join_date = EXCLUDED.join_date, updated_at = now()`, rows)
+	})
+}
+
+// ListCoachesByTeamAndSeasonID returns a team's coaches in a season, the manager
+// first and then the assistants by name; empty when FIFA listed none.
+func (p Postgres) ListCoachesByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) ([]football.Coach, error) {
+	var rows []entity.Coach
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT * FROM coach WHERE team_id = $1 AND season_id = $2
+		ORDER BY (role = 'Manager') DESC, name, coach_id`, teamID, seasonID); err != nil {
+		return nil, err
+	}
+
+	coaches := make([]football.Coach, len(rows))
+	for i, row := range rows {
+		coaches[i] = row.ToDomain()
+	}
+
+	return coaches, nil
+}
+
 // listSeasonHosts returns, by season ID, the countries of the teams hosting
 // each season of the competition.
 func (p Postgres) listSeasonHosts(ctx context.Context, competitionID uint) (map[uint][]football.Country, error) {

@@ -446,6 +446,24 @@ CREATE TABLE season_award (
 -- (GET /teamsqualified/season/{id}), before any match names them: an upcoming
 -- edition lists its teams here while its fixtures still show placeholders. It
 -- is what the edition's team list adds to the teams found in its matches.
+-- The coaches FIFA lists for a team in a season (GET /coaches/season/{id}): the
+-- manager and the assistants, told apart by role (the String of football.CoachRole).
+-- A coach can work for another team in another edition, so the key carries both.
+-- country_code is FIFA's and has no foreign key, like a player's.
+CREATE TABLE coach (
+    season_id bigint NOT NULL,
+    team_id bigint NOT NULL,
+    coach_id bigint NOT NULL,
+    name text NOT NULL,
+    birth_date timestamp with time zone,
+    country_code text NOT NULL DEFAULT '',
+    role text NOT NULL DEFAULT '',
+    join_date timestamp with time zone,
+    created_at timestamp with time zone NOT NULL DEFAULT now(),
+    updated_at timestamp with time zone NOT NULL DEFAULT now(),
+    CONSTRAINT coach_pkey PRIMARY KEY (season_id, team_id, coach_id)
+);
+
 CREATE TABLE season_qualified_team (
     season_id bigint NOT NULL,
     team_id bigint NOT NULL,
@@ -878,6 +896,11 @@ ALTER TABLE season_award ADD CONSTRAINT fk_season_award_team
 ALTER TABLE season_qualified_team ADD CONSTRAINT fk_season_qualified_team_season
     FOREIGN KEY (season_id) REFERENCES season (season_id);
 ALTER TABLE season_qualified_team ADD CONSTRAINT fk_season_qualified_team_team
+    FOREIGN KEY (team_id) REFERENCES team (team_id);
+
+ALTER TABLE coach ADD CONSTRAINT fk_coach_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE coach ADD CONSTRAINT fk_coach_team
     FOREIGN KEY (team_id) REFERENCES team (team_id);
 
 ALTER TABLE third_place_standing ADD CONSTRAINT fk_third_place_standing_season

@@ -170,7 +170,7 @@ func main() {
 			usecase.NewGetHeadToHead(repository),
 			usecase.NewListTeamSummaries(repository),
 			usecase.NewGetTeamHistory(repository),
-		).Routes(),
+		).WithCoaches(usecase.NewListTeamCoaches(repository)).Routes(),
 		Players: player.NewHandler(responder,
 			usecase.NewListAwards(repository),
 			usecase.NewGetPlayerProfile(repository),
