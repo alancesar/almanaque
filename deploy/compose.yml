@@ -22,7 +22,7 @@ services:
     volumes:
       - redis-data:/data
     networks:
-      - proxy_network
+      - internal
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -31,7 +31,8 @@ services:
     restart: unless-stopped
 
   api:
-    image: ghcr.io/${GHCR_OWNER:-alancesar}/almanaque-api:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-alancesar}/almanaque-backend:${IMAGE_TAG:-latest}
+    command: ["api"]
     environment:
       <<: *backend-env
       API_ADDR: :8080
@@ -48,8 +49,9 @@ services:
     depends_on:
       redis:
         condition: service_healthy
+    # Not on proxy_network and no labels: only `web` reaches the API.
     networks:
-      - proxy_network
+      - internal
       - postgres_network
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://localhost:8080/healthz"]
@@ -59,7 +61,8 @@ services:
     restart: unless-stopped
 
   worker:
-    image: ghcr.io/${GHCR_OWNER:-alancesar}/almanaque-worker:${IMAGE_TAG:-latest}
+    image: ghcr.io/${GHCR_OWNER:-alancesar}/almanaque-backend:${IMAGE_TAG:-latest}
+    command: ["worker"]
     environment:
       <<: *backend-env
       METRICS_ADDR: :2112
@@ -71,45 +74,34 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - proxy_network
+      - internal
       - postgres_network
     restart: unless-stopped
 
-  admin:
-    image: ghcr.io/${GHCR_OWNER:-alancesar}/almanaque-admin:${IMAGE_TAG:-latest}
-    environment:
-      API_UPSTREAM: http://api:8080
-    depends_on:
-      - api
-    networks:
-      - proxy_network
-    labels:
-      traefik.enable: true
-      traefik.docker.network: proxy_network
-      traefik.http.routers.almanaque-admin.rule: Host(`admin.alancesar.com`)
-      traefik.http.routers.almanaque-admin.entrypoints: websecure
-      traefik.http.routers.almanaque-admin.tls.certresolver: letsencrypt
-      traefik.http.services.almanaque-admin.loadbalancer.server.port: 80
-    restart: unless-stopped
-
-  frontend:
+  # One nginx for both SPAs, routed by host; the only service Traefik sees.
+  web:
     image: ghcr.io/${GHCR_OWNER:-alancesar}/almanaque-frontend:${IMAGE_TAG:-latest}
     environment:
       API_UPSTREAM: http://api:8080
+      SITE_HOST: ${SITE_HOST:-almanaque.alancesar.com}
+      ADMIN_HOST: ${ADMIN_HOST:-admin.alancesar.com}
     depends_on:
       - api
     networks:
       - proxy_network
+      - internal
     labels:
       traefik.enable: true
       traefik.docker.network: proxy_network
-      traefik.http.routers.almanaque.rule: Host(`almanaque.alancesar.com`)
+      traefik.http.routers.almanaque.rule: Host(`${SITE_HOST:-almanaque.alancesar.com}`) || Host(`${ADMIN_HOST:-admin.alancesar.com}`)
       traefik.http.routers.almanaque.entrypoints: websecure
       traefik.http.routers.almanaque.tls.certresolver: letsencrypt
       traefik.http.services.almanaque.loadbalancer.server.port: 80
     restart: unless-stopped
 
 networks:
+  # api, worker and redis live here; web joins it to reach the API.
+  internal:
   postgres_network:
     external: true
   proxy_network:

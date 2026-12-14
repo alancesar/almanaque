@@ -296,7 +296,7 @@ one shared `EventSource`; a 30 s poll stays as a fallback). The signal comes fro
 triggers on `admin_job_run`, `admin_job_step` and `stadium_photo` run `pg_notify('admin_changes', table)`, so the
 worker needs no code to announce a change, and `internal/adminevents` listens on one dedicated connection and
 coalesces a burst into one event per topic per 300 ms. A reverse proxy must not buffer the stream
-(`admin/nginx.conf.template` has the location).
+(`deploy/web/default.conf.template` has the location, in the admin's server block).
 
 The fdh-api statistics (FIFA's undocumented `fdh-api.fifa.com`, `docs/fifa-apis.md` §2) live in
 `match_team_stat`, `match_player_stat`, `season_team_stat`, `season_player_stat` (rows of `(name, value)`,

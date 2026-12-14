@@ -1,6 +1,0 @@
-node_modules
-dist
-Dockerfile
-.dockerignore
-*.md
-.DS_Store
