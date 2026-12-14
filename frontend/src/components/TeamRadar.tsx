@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { PolarAngleAxis, PolarGrid, PolarRadiusAxis, Radar, RadarChart } from 'recharts'
 import { ChartContainer, type ChartConfig } from '@/components/ui/chart'
 import { teamName } from '@/lib/format'
-import { fmtMetric, metricOf, percentile, RADAR_AXES, teamsCount } from '@/lib/teamProfile'
+import { metricOf, percentile, RADAR_AXES } from '@/lib/teamProfile'
 import type { TeamProfile } from '@/lib/types'
 
 const PHONE = '(max-width: 767px)'
@@ -27,7 +27,7 @@ const axisValue = (p: TeamProfile, key: string) => {
 
 // Two teams side by side on the axes the edition has data for. The percentile says where a team stands,
 // not whether that is good. Team A is a solid line and team B a dashed outline over an accent fill, so the
-// two do not depend on colour alone; the table below carries the same numbers as text.
+// two do not depend on colour alone; the compare panel's table carries the same numbers as text.
 export function TeamRadar({ axes, a, b }: { axes: typeof RADAR_AXES; a: TeamProfile; b: TeamProfile }) {
   const compact = useCompact()
   const nameA = teamName(a.team)
@@ -45,10 +45,6 @@ export function TeamRadar({ axes, a, b }: { axes: typeof RADAR_AXES; a: TeamProf
 
   return (
     <div>
-      <h3 className="font-display-title text-2xl leading-none">{nameA} × {nameB}</h3>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Posição entre {teamsCount(a)} seleções · 0 a 100 (100 = 1º lugar)
-      </p>
       <ChartContainer config={config} className="mx-auto aspect-square max-h-[380px] w-full" aria-label={`Radar: ${nameA} contra ${nameB}`}>
         <RadarChart data={data} outerRadius="68%">
           <PolarGrid />
@@ -70,33 +66,6 @@ export function TeamRadar({ axes, a, b }: { axes: typeof RADAR_AXES; a: TeamProf
         </li>
       </ul>
 
-      <details className="mt-4 text-sm">
-        <summary className="cursor-pointer font-semibold focus-visible:outline-2 focus-visible:outline-foreground">Ver como tabela</summary>
-        <table className="mt-2 w-full text-left">
-          <thead className="text-xs text-muted-foreground">
-            <tr>
-              <th className="py-1 font-semibold">Eixo</th>
-              <th className="py-1 font-semibold">{nameA}</th>
-              <th className="py-1 font-semibold">{nameB}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {axes.map((axis) => (
-              <tr key={axis.key} className="border-t border-border">
-                <th scope="row" className="py-1.5 pr-2 font-normal">{axis.label}</th>
-                {[a, b].map((p) => {
-                  const m = metricOf(p, axis.key)
-                  return (
-                    <td key={p.team.team_id} className="py-1.5 pr-2 font-mono text-xs">
-                      {m ? `${fmtMetric(m)} · Nº ${m.rank} de ${m.of}` : '–'}
-                    </td>
-                  )
-                })}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
     </div>
   )
 }
