@@ -164,7 +164,7 @@ func TestMatchDetailsPlayerIDs(t *testing.T) {
 			Players:       []football.MatchPlayerDetails{{PlayerID: 1}},
 			Goals:         []football.MatchGoalDetails{{PlayerID: 2, ConcededGoalkeeperID: &keeper}},
 			Bookings:      []football.MatchBookingDetails{{PlayerID: &booked}, {}},
-			Substitutions: []football.MatchSubstitutionDetails{{PlayerOffID: 3, PlayerOnID: &on}, {PlayerOffID: 4}},
+			Substitutions: []football.MatchSubstitutionDetails{{PlayerOffID: new(uint(3)), PlayerOnID: &on}, {PlayerOffID: new(uint(4))}},
 		},
 	}
 

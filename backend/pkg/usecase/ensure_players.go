@@ -92,7 +92,7 @@ func matchDetailsPlayerIDs(details football.MatchDetails) []uint {
 		}
 
 		for _, substitution := range team.Substitutions {
-			ids = append(ids, substitution.PlayerOffID)
+			ids = appendOptionalID(ids, substitution.PlayerOffID)
 			ids = appendOptionalID(ids, substitution.PlayerOnID)
 		}
 	}

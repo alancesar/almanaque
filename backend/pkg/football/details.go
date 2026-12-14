@@ -150,16 +150,22 @@ type (
 	// MatchSubstitutionDetails is a substitution made during a match.
 	MatchSubstitutionDetails struct {
 		MatchEvent
-		PlayerOffID uint `json:"player_off_id"`
-		// PlayerOnID is nil for a handful of old matches where FIFA never
-		// recorded who came on.
-		PlayerOnID *uint              `json:"player_on_id"`
-		Reason     SubstitutionReason `json:"reason"`
+		// PlayerOffID and PlayerOnID are nil when FIFA never recorded that
+		// player (a handful of old matches never said who came on). Such a
+		// substitution is not stored as one: it waits for the admin's review.
+		PlayerOffID *uint              `json:"player_off_id"`
+		PlayerOnID  *uint              `json:"player_on_id"`
+		Reason      SubstitutionReason `json:"reason"`
 		// SubstitutePosition is where the incoming player lines up. FIFA's
 		// numbering for this field matches PlayerPosition exactly.
 		SubstitutePosition PlayerPosition `json:"substitute_position"`
 	}
 )
+
+// Complete reports whether FIFA named both players of the substitution.
+func (s MatchSubstitutionDetails) Complete() bool {
+	return s.PlayerOffID != nil && s.PlayerOnID != nil
+}
 
 func (r SubstitutionReason) String() string {
 	switch r {

@@ -307,6 +307,57 @@ export async function setFeatureFlag(name: string, enabled: boolean): Promise<Fe
   return res.json() as Promise<FeatureFlag>
 }
 
+export type ReviewPlayer = {
+  player_id: number
+  name: string
+  shirt_number: number
+  position: string
+}
+
+// A substitution FIFA sent without one of its players. player_off or player_on
+// is null for the missing side; candidates are the squad players that can fill it.
+export type SubstitutionReview = {
+  match_id: number
+  season_id: number
+  season_name: string
+  home_team_name: string
+  away_team_name: string
+  team_id: number
+  team_name: string
+  sequence: number
+  minute: string
+  period: string
+  player_off: ReviewPlayer | null
+  player_on: ReviewPlayer | null
+  candidates: ReviewPlayer[]
+}
+
+export async function listSubstitutionReviews(): Promise<SubstitutionReview[]> {
+  const res = await apiFetch('/api/admin/substitution-reviews')
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<SubstitutionReview[]>
+}
+
+export async function resolveSubstitutionReview(
+  review: Pick<SubstitutionReview, 'match_id' | 'team_id' | 'sequence'>,
+  playerId: number,
+): Promise<void> {
+  const res = await apiFetch(
+    `/api/admin/substitution-reviews/${review.match_id}/${review.team_id}/${review.sequence}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ player_id: playerId }),
+    },
+  )
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+}
+
 export type BroadcastCountry = {
   country_code: string
   created_at: string

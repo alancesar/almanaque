@@ -34,7 +34,7 @@ Paths in the table are relative to `backend/`.
 | `migrations/`            | Hand-written SQL init scripts for a new database, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `patches/`               | One-off data patches for existing databases (not mounted).                                  |
 | `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
-| `admin/` (statistics, ingestion, photos, broadcasts, rankings) | Admin pages: the Transmissões page (the countries whose broadcasts are fetched and a per-edition refresh, use cases `RequestBroadcastsRefresh` / `RunBroadcastsRefresh`), the Rankings page (last stored FIFA ranking per gender, queues its refresh, use cases `RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`), ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
+| `admin/` (statistics, ingestion, photos, broadcasts, rankings, review) | Admin pages: the Revisão page (substitutions FIFA sent without a player, use cases `ListSubstitutionReviews` / `ResolveSubstitutionReview`, below), the Transmissões page (the countries whose broadcasts are fetched and a per-edition refresh, use cases `RequestBroadcastsRefresh` / `RunBroadcastsRefresh`), the Rankings page (last stored FIFA ranking per gender, queues its refresh, use cases `RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`), ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the
@@ -387,6 +387,19 @@ back empty.
 Fixtures not yet played are stored in `match` itself (no fixtures table):
 `home_team_id`, `away_team_id`, `attendance` and `regular_score_*` are nullable
 (an undecided side or an unplayed score is NULL, never `0`).
+
+A substitution needs both players, so one FIFA sends without `IdPlayerOn` or `IdPlayerOff` (a handful of old
+World Cup matches) is not stored in `match_substitution`, whose two player columns are `NOT NULL`: `SaveMatchDetails`
+parks it in `match_substitution_review` (the side FIFA sent filled, the other `NULL`, a `CHECK` that at most one is).
+The admin's Revisão tab (`GET /api/admin/substitution-reviews`, `PUT .../{matchID}/{teamID}/{sequence}` with
+`{"player_id"}`) lists them with the squad players of that team and match that can fill the gap (the incoming one
+from the bench, `match_player.status = 'Sub'`, minus those other substitutions already used; the outgoing one from
+anyone no other substitution took off), and a pick outside that list is `400`. Resolving moves the row to
+`match_substitution` in one transaction. A substitution already stored is never sent back to review by a later
+ingestion, and a complete one that arrives later clears the review on its key. Until named, the substitution is
+absent from the public match. The 8 known cases and who came on in each are in
+`backend/docs/historical-missing-substitutions.md`; `backend/patches/match_substitution_review.sql` moves them into
+the review table on a database ingested before it existed.
 
 Players the squads endpoint omits (one who played a match can be missing, as `58666`, Poland 1938) are not
 seeded: the handlers that save rows pointing at `player` call `usecase.EnsurePlayers` first, which fetches the

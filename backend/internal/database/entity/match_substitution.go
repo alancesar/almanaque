@@ -1,8 +1,6 @@
 package entity
 
 import (
-	"database/sql"
-
 	"almanaque/pkg/football"
 )
 
@@ -13,23 +11,24 @@ type (
 		// Order is the substitution's 0-based position in FIFA's per-team
 		// Substitutions array. It's part of the primary key because FIFA
 		// gives substitutions no ID.
-		Order              uint          `db:"sequence"`
-		PlayerOffID        uint          `db:"player_off_id"`
-		PlayerOnID         sql.NullInt64 `db:"player_on_id"`
-		Minute             string        `db:"minute"`
-		Period             string        `db:"period"`
-		Reason             string        `db:"reason"`
-		SubstitutePosition string        `db:"substitute_position"`
+		Order              uint   `db:"sequence"`
+		PlayerOffID        uint   `db:"player_off_id"`
+		PlayerOnID         uint   `db:"player_on_id"`
+		Minute             string `db:"minute"`
+		Period             string `db:"period"`
+		Reason             string `db:"reason"`
+		SubstitutePosition string `db:"substitute_position"`
 	}
 )
 
-// NewMatchSubstitution maps the domain match substitution to its database row.
+// NewMatchSubstitution maps a complete domain match substitution to its
+// database row; one missing a player goes through NewMatchSubstitutionReview.
 func NewMatchSubstitution(key MatchDetailsKey, s football.MatchSubstitutionDetails) MatchSubstitution {
 	return MatchSubstitution{
 		MatchDetailsKey:    key,
 		Order:              s.Order,
-		PlayerOffID:        s.PlayerOffID,
-		PlayerOnID:         nullUintPtr(s.PlayerOnID),
+		PlayerOffID:        uintVal(nullUintPtr(s.PlayerOffID)),
+		PlayerOnID:         uintVal(nullUintPtr(s.PlayerOnID)),
 		Minute:             s.Minute,
 		Period:             s.Period.String(),
 		Reason:             s.Reason.String(),
@@ -46,8 +45,8 @@ func (ms MatchSubstitution) ToDomain() football.MatchSubstitutionDetails {
 			Minute: ms.Minute,
 			Period: football.ParseMatchPeriod(ms.Period),
 		},
-		PlayerOffID:        ms.PlayerOffID,
-		PlayerOnID:         uintPtr(ms.PlayerOnID),
+		PlayerOffID:        &ms.PlayerOffID,
+		PlayerOnID:         &ms.PlayerOnID,
 		Reason:             football.ParseSubstitutionReason(ms.Reason),
 		SubstitutePosition: football.ParsePlayerPosition(ms.SubstitutePosition),
 	}

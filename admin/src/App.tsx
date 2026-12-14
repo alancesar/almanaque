@@ -7,6 +7,7 @@ import { CompetitionsPage } from '@/pages/CompetitionsPage'
 import { FeatureFlagsPage } from '@/pages/FeatureFlagsPage'
 import { SeasonStatsPage } from '@/pages/SeasonStatsPage'
 import { StadiumPhotosPage } from '@/pages/StadiumPhotosPage'
+import { SubstitutionReviewsPage } from '@/pages/SubstitutionReviewsPage'
 import { TeamRankingsPage } from '@/pages/TeamRankingsPage'
 
 const TABS = [
@@ -15,6 +16,7 @@ const TABS = [
   { id: 'photos', label: 'Fotos' },
   { id: 'broadcasts', label: 'Transmissões' },
   { id: 'rankings', label: 'Rankings' },
+  { id: 'review', label: 'Revisão' },
   { id: 'flags', label: 'Flags' },
 ] as const
 
@@ -99,6 +101,7 @@ export function App() {
       {tab === 'photos' && <StadiumPhotosPage />}
       {tab === 'broadcasts' && <BroadcastsPage />}
       {tab === 'rankings' && <TeamRankingsPage />}
+      {tab === 'review' && <SubstitutionReviewsPage />}
       {tab === 'flags' && <FeatureFlagsPage />}
     </>
   )
