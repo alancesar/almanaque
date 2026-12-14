@@ -41,7 +41,7 @@ function Phases({ metrics }: { metrics: TeamProfileMetric[] }) {
         <button
           type="button"
           onClick={() => setAll((v) => !v)}
-          className="mt-2 text-xs font-semibold underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
+          className="mt-2 inline-flex min-h-11 items-center text-xs font-semibold underline-offset-2 md:min-h-0 hover:underline focus-visible:outline-2 focus-visible:outline-foreground"
         >
           {all ? 'Ver só as melhores' : `Ver todas (${metrics.length})`}
         </button>
