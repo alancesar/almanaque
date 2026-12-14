@@ -11,7 +11,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27-alpine AS runtime
+FROM nginx:1.29-alpine AS runtime
 # Rendered by the nginx image entrypoint (envsubst) into /etc/nginx/conf.d.
 ENV API_UPSTREAM=http://api:8080 \
     DNS_RESOLVER=127.0.0.11
