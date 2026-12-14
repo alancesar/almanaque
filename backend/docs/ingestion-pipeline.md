@@ -71,7 +71,7 @@ flowchart TD
     S6 --> H8e
     S6 --> H8f
     S6 --> H8g
-    H8g -->|"publish (1 per new or replaced picture)"| S8(("PLAYER_PHOTO_SAVED"))
+    H8g -->|"publish (1 per picture)"| S8(("PLAYER_PHOTO_SAVED"))
     H8e -.-> FDH
     H8f -.-> FDH
 
@@ -469,9 +469,7 @@ Mapping rules (in `internal/fifa/fdh.go`): the `-1` team key is team 0 (not a te
 
 - **Stream**: `MATCHES_FETCHED` | **Consumer Group**: `fifa-dataset-player-photos` | **Usecase**: `FetchPlayerPhotos`
 
-Reads `GET /players/seasons/{id}?count=1000` through `CachedClient` (a pass-through, nothing cached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that returns only the ids whose GUID is new or changed. It runs after the squads, which created the players; one not stored is skipped. It publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for each id returned, so running an edition again announces nothing. Only the 2022 and 2026 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds. Nothing consumes `PLAYER_PHOTO_SAVED` yet (the download is #53).
-
-Known limit: the pictures are stored before the events are published, so a publish that fails and is retried finds them stored and does not announce them again; they are downloaded only when FIFA changes the GUID.
+Reads `GET /players/seasons/{id}?count=1000` through `CachedClient` (a pass-through, nothing cached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that leaves a row whose GUID is unchanged untouched. It runs after the squads, which created the players; one not stored is skipped. It then publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for **every** picture it listed, new or not: the events are at-least-once and the download consumer is the idempotent side (it skips a picture whose file is stored and whose GUID it already downloaded), so running an edition again costs one message per player and no download, and a publish that failed on an attempt is made up for on the retry. Only the 2022 and 2026 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds. Nothing consumes `PLAYER_PHOTO_SAVED` yet (the download is #53).
 
 ```mermaid
 sequenceDiagram
@@ -484,8 +482,7 @@ sequenceDiagram
     H->>CC: GetPlayerPhotos(seasonID)
     CC->>F: GET /players/seasons/{seasonID}?count=1000
     H->>CR: SavePlayerPhotos(photos)
-    CR-->>H: ids with a new or changed GUID
-    loop Each such player
+    loop Each picture
         H->>R: XADD PLAYER_PHOTO_SAVED
     end
 ```

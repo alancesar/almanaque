@@ -121,13 +121,12 @@ func (p Postgres) SavePlayers(ctx context.Context, players []football.Player) er
 	})
 }
 
-// SavePlayerPhotos stores the picture URL and GUID of each player and returns the
-// ids whose GUID is new or changed, in no particular order: the ones the caller
-// has a photo to download for. A player that is not stored is skipped, as is one
-// whose GUID is already the stored one.
-func (p Postgres) SavePlayerPhotos(ctx context.Context, photos []football.PlayerPhoto) ([]uint, error) {
+// SavePlayerPhotos stores the picture URL and GUID of each player. A player that
+// is not stored is skipped, and one whose GUID is already the stored one is left
+// untouched.
+func (p Postgres) SavePlayerPhotos(ctx context.Context, photos []football.PlayerPhoto) error {
 	if len(photos) == 0 {
-		return nil, nil
+		return nil
 	}
 
 	ids := make([]int64, len(photos))
@@ -140,17 +139,13 @@ func (p Postgres) SavePlayerPhotos(ctx context.Context, photos []football.Player
 		urls[i] = photo.PictureURL
 	}
 
-	var changed []uint
-	if err := p.db.SelectContext(ctx, &changed, `
+	_, err := p.db.ExecContext(ctx, `
 		UPDATE player p
 		SET photo_url = v.photo_url, photo_guid = v.photo_guid, updated_at = now()
 		FROM unnest($1::bigint[], $2::text[], $3::text[]) AS v(player_id, photo_guid, photo_url)
-		WHERE p.player_id = v.player_id AND p.photo_guid IS DISTINCT FROM v.photo_guid
-		RETURNING p.player_id`, ids, guids, urls); err != nil {
-		return nil, err
-	}
+		WHERE p.player_id = v.player_id AND p.photo_guid IS DISTINCT FROM v.photo_guid`, ids, guids, urls)
 
-	return changed, nil
+	return err
 }
 
 // MissingPlayerIDs returns the ids that have no stored player, in the order

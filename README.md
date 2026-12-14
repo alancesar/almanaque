@@ -54,7 +54,7 @@ flowchart LR
 3. `GROUPS_FETCHED` → `FetchStadiums` (`STADIUMS_FETCHED`)
 4. `STADIUMS_FETCHED` → `FetchSquads` (`SQUADS_FETCHED`)
 5. `SQUADS_FETCHED` → `FetchMatches` (`MATCHES_FETCHED` + `MATCH_SAVED`)
-6. `MATCHES_FETCHED` → `FetchSeasonSummary`, `FetchStandings`, `FetchTopScorers`, `FetchTopAttempts`, `FetchTopCards`, `FetchTopSavers`, `FetchSeasonAwards`, `FetchPlayerPhotos` (in parallel; the last one publishes `PLAYER_PHOTO_SAVED` for each new or replaced player picture, with no consumer yet)
+6. `MATCHES_FETCHED` → `FetchSeasonSummary`, `FetchStandings`, `FetchTopScorers`, `FetchTopAttempts`, `FetchTopCards`, `FetchTopSavers`, `FetchSeasonAwards`, `FetchPlayerPhotos` (in parallel; the last one publishes `PLAYER_PHOTO_SAVED` for each player picture, with no consumer yet)
 7. `MATCH_SAVED` → `FetchMatchDetails`, `FetchMatchTimeline` (in parallel)
 8. `SEASON_STATS_RECOMPUTE_REQUESTED` (published by the admin API, outside the chain) → `RunSeasonStatsRecompute`
 9. `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` (published by the admin API, outside the chain) → `RunStadiumPhotosDownload`

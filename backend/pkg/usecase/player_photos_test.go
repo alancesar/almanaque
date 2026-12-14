@@ -16,9 +16,8 @@ type (
 	}
 
 	fakePlayerPhotoRepository struct {
-		changed []uint
-		saved   []football.PlayerPhoto
-		err     error
+		saved []football.PlayerPhoto
+		err   error
 	}
 
 	fakePlayerPhotoPublisher struct {
@@ -31,10 +30,10 @@ func (f *fakePlayerPhotoClient) GetPlayerPhotos(_ context.Context, _ uint) ([]fo
 	return f.photos, f.err
 }
 
-func (f *fakePlayerPhotoRepository) SavePlayerPhotos(_ context.Context, photos []football.PlayerPhoto) ([]uint, error) {
+func (f *fakePlayerPhotoRepository) SavePlayerPhotos(_ context.Context, photos []football.PlayerPhoto) error {
 	f.saved = photos
 
-	return f.changed, f.err
+	return f.err
 }
 
 func (f *fakePlayerPhotoPublisher) PublishPlayerPhotoSaved(_ context.Context, photo football.PlayerPhoto) error {
@@ -57,10 +56,10 @@ func TestFetchPlayerPhotos_Execute(t *testing.T) {
 		{PlayerID: 3, PictureGUID: "C", PictureURL: "u3"},
 	}
 
-	t.Run("publishes only the pictures the repository reports as new or changed", func(t *testing.T) {
+	t.Run("stores every picture and publishes one event for each, in FIFA's order", func(t *testing.T) {
 		t.Parallel()
 
-		r := &fakePlayerPhotoRepository{changed: []uint{3, 1}}
+		r := &fakePlayerPhotoRepository{}
 		p := &fakePlayerPhotoPublisher{}
 
 		if err := NewFetchPlayerPhotos(&fakePlayerPhotoClient{photos: photos}, r, p).Execute(t.Context(), season); err != nil {
@@ -71,23 +70,8 @@ func TestFetchPlayerPhotos_Execute(t *testing.T) {
 			t.Fatalf("saved %d pictures, want all 3", len(r.saved))
 		}
 
-		// in the order FIFA listed them, whatever order the repository answered
-		if !slices.Equal(p.published, []uint{1, 3}) {
-			t.Fatalf("published %v, want [1 3]", p.published)
-		}
-	})
-
-	t.Run("publishes nothing when every picture is already stored", func(t *testing.T) {
-		t.Parallel()
-
-		p := &fakePlayerPhotoPublisher{}
-
-		if err := NewFetchPlayerPhotos(&fakePlayerPhotoClient{photos: photos}, &fakePlayerPhotoRepository{}, p).Execute(t.Context(), season); err != nil {
-			t.Fatal(err)
-		}
-
-		if len(p.published) != 0 {
-			t.Fatalf("published %v, want 0", p.published)
+		if !slices.Equal(p.published, []uint{1, 2, 3}) {
+			t.Fatalf("published %v, want [1 2 3]", p.published)
 		}
 	})
 
@@ -101,7 +85,7 @@ func TestFetchPlayerPhotos_Execute(t *testing.T) {
 		}
 
 		if len(p.published) != 0 {
-			t.Fatalf("published %v, want 0", p.published)
+			t.Fatalf("published %v, want none", p.published)
 		}
 	})
 
@@ -123,24 +107,35 @@ func TestFetchPlayerPhotos_Execute(t *testing.T) {
 		wantErr := errors.New("db down")
 		p := &fakePlayerPhotoPublisher{}
 
-		err := NewFetchPlayerPhotos(&fakePlayerPhotoClient{photos: photos}, &fakePlayerPhotoRepository{err: wantErr, changed: []uint{1}}, p).Execute(t.Context(), season)
+		err := NewFetchPlayerPhotos(&fakePlayerPhotoClient{photos: photos}, &fakePlayerPhotoRepository{err: wantErr}, p).Execute(t.Context(), season)
 		if !errors.Is(err, wantErr) || len(p.published) != 0 {
 			t.Fatalf("err = %v, published = %v", err, p.published)
 		}
 	})
 
-	t.Run("a publish error is returned", func(t *testing.T) {
+	t.Run("a publish error is returned, and the retry announces everything again", func(t *testing.T) {
 		t.Parallel()
 
 		p := &fakePlayerPhotoPublisher{failOn: 2}
+		uc := NewFetchPlayerPhotos(&fakePlayerPhotoClient{photos: photos}, &fakePlayerPhotoRepository{}, p)
 
-		err := NewFetchPlayerPhotos(&fakePlayerPhotoClient{photos: photos}, &fakePlayerPhotoRepository{changed: []uint{1, 2, 3}}, p).Execute(t.Context(), season)
-		if err == nil {
+		if err := uc.Execute(t.Context(), season); err == nil {
 			t.Fatal("want the publish error")
 		}
 
-		if len(p.published) != 1 {
-			t.Fatalf("published %v, want 1", p.published)
+		if !slices.Equal(p.published, []uint{1}) {
+			t.Fatalf("published %v before the failure, want [1]", p.published)
+		}
+
+		p.failOn = 0
+		p.published = nil
+
+		if err := uc.Execute(t.Context(), season); err != nil {
+			t.Fatal(err)
+		}
+
+		if !slices.Equal(p.published, []uint{1, 2, 3}) {
+			t.Fatalf("retry published %v, want [1 2 3]", p.published)
 		}
 	})
 }

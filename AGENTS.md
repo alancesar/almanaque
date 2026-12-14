@@ -318,8 +318,8 @@ screen never mixes the two sources.
 
 The player pictures (`GET /players/seasons/{id}?count=1000`, `PlayerPicture`) are read by the step
 `fetch_player_photos_on_matches_fetched` into `player.photo_url` and `player.photo_guid`; only the 2022 and 2026 World
-Cups have them. `SavePlayerPhotos` returns the ids whose GUID is new or changed and the step publishes
-`PLAYER_PHOTO_SAVED` for those (the download is a later consumer, #53). The cached `football.Player` does not carry the picture.
+Cups have them. The step publishes `PLAYER_PHOTO_SAVED` for every picture it lists, new or not (at-least-once: the
+download consumer, #53, is the idempotent side and skips what it has). The cached `football.Player` does not carry the picture.
 
 The season player statistics are read by two public routes: `GET /api/players/{id}/statistics` (one entry
 per edition, newest first, each with the player's team, minutes and per-90 values; empty list when there is

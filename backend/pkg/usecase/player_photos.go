@@ -12,9 +12,9 @@ type (
 		GetPlayerPhotos(ctx context.Context, seasonID uint) ([]football.PlayerPhoto, error)
 	}
 
-	// PlayerPhotoRepository stores the pictures and reports which ones are new.
+	// PlayerPhotoRepository stores the pictures.
 	PlayerPhotoRepository interface {
-		SavePlayerPhotos(ctx context.Context, photos []football.PlayerPhoto) ([]uint, error)
+		SavePlayerPhotos(ctx context.Context, photos []football.PlayerPhoto) error
 	}
 
 	// PlayerPhotoEventPublisher announces a player's picture, once per player.
@@ -23,7 +23,7 @@ type (
 	}
 
 	// FetchPlayerPhotos stores the picture URL and GUID of a season's players and
-	// publishes one event for each picture that is new or replaced.
+	// publishes one event for each picture it lists.
 	FetchPlayerPhotos struct {
 		c PlayerPhotoClient
 		r PlayerPhotoRepository
@@ -42,42 +42,23 @@ func NewFetchPlayerPhotos(c PlayerPhotoClient, r PlayerPhotoRepository, p Player
 }
 
 // Execute stores the pictures of the season's players, which the squads step
-// has already saved, and publishes PLAYER_PHOTO_SAVED for the ones whose GUID is
-// new or changed. An edition without pictures (all but the 2022 and 2026 World
-// Cups) stores and publishes nothing, and running a season again publishes
-// nothing for a picture already stored.
-//
-// Known limit: the pictures are stored before the events are published. If a
-// publish fails, the retry finds those pictures already stored, reports them as
-// unchanged and does not announce them, so they are downloaded only when FIFA
-// changes the GUID. Publishing for every picture instead would close this, at
-// the cost of one message per player on each run (the download consumer skips
-// what it already has).
+// has already saved, and publishes PLAYER_PHOTO_SAVED for every one of them, new
+// or not. The events are at-least-once on purpose: the download consumer skips a
+// picture whose file is stored and whose GUID it already downloaded, so a repeat
+// costs a message and no request, and a publish that failed on a previous
+// attempt is made up for on the retry. An edition without pictures (all but the
+// 2022 and 2026 World Cups) stores and publishes nothing.
 func (uc FetchPlayerPhotos) Execute(ctx context.Context, season football.Season) error {
 	photos, err := uc.c.GetPlayerPhotos(ctx, season.SeasonID)
 	if err != nil {
 		return err
 	}
 
-	changed, err := uc.r.SavePlayerPhotos(ctx, photos)
-	if err != nil {
+	if err := uc.r.SavePlayerPhotos(ctx, photos); err != nil {
 		return err
 	}
 
-	if len(changed) == 0 {
-		return nil
-	}
-
-	isChanged := make(map[uint]struct{}, len(changed))
-	for _, id := range changed {
-		isChanged[id] = struct{}{}
-	}
-
 	for _, photo := range photos {
-		if _, ok := isChanged[photo.PlayerID]; !ok {
-			continue
-		}
-
 		if err := uc.p.PublishPlayerPhotoSaved(ctx, photo); err != nil {
 			return err
 		}
