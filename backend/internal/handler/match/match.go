@@ -28,6 +28,12 @@ type (
 		Execute(ctx context.Context, matchID uint) (football.MatchTimeline, error)
 	}
 
+	// StatisticsGetter is the usecase behind a match's advanced statistics and
+	// power ranking.
+	StatisticsGetter interface {
+		Execute(ctx context.Context, matchID uint) (football.MatchStatistics, error)
+	}
+
 	// Handler serves the match endpoints.
 	Handler struct {
 		responder  *handler.Responder
@@ -35,6 +41,7 @@ type (
 		match      Getter
 		details    DetailsGetter
 		timeline   TimelineGetter
+		statistics StatisticsGetter
 	}
 )
 
@@ -46,6 +53,7 @@ func NewHandler(
 	match Getter,
 	details DetailsGetter,
 	timeline TimelineGetter,
+	statistics StatisticsGetter,
 ) *Handler {
 	return &Handler{
 		responder:  responder,
@@ -53,6 +61,7 @@ func NewHandler(
 		match:      match,
 		details:    details,
 		timeline:   timeline,
+		statistics: statistics,
 	}
 }
 
@@ -62,6 +71,7 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/{matchID}", h.Get)
 	r.Get("/{matchID}/details", h.Details)
 	r.Get("/{matchID}/timeline", h.Timeline)
+	r.Get("/{matchID}/statistics", h.Statistics)
 
 	return r
 }
@@ -104,4 +114,27 @@ func (h Handler) Timeline(w http.ResponseWriter, r *http.Request) {
 
 	timeline, err := h.timeline.Execute(r.Context(), matchID)
 	h.responder.Respond(w, r, timeline, err)
+}
+
+// Statistics serves a match's advanced statistics and power ranking. A match
+// of a hidden season answers 404, like the match record.
+func (h Handler) Statistics(w http.ResponseWriter, r *http.Request) {
+	matchID, err := handler.URLUint(r, "matchID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	m, err := h.match.Execute(r.Context(), matchID)
+	if err == nil {
+		err = h.responder.CheckVisible(r.Context(), h.visibility, m.SeasonID)
+	}
+
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	statistics, err := h.statistics.Execute(r.Context(), matchID)
+	h.responder.Respond(w, r, statistics, err)
 }

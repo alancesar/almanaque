@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"slices"
 	"testing"
 	"time"
@@ -102,6 +103,7 @@ func TestStatistics_RoundTrip(t *testing.T) {
 	assertCount(t, db, "match_team_stat", 3)
 
 	assertRankingNulls(t, db)
+	assertMatchStatisticsRead(t, repository)
 
 	season := football.SeasonStatistics{
 		SeasonID: seasonID,
@@ -168,5 +170,52 @@ func assertRankingNulls(t *testing.T, db *sqlx.DB) {
 	// Messi: no change reported, 1st in team. The goalkeeper: -2, not ranked in team.
 	if change[0].Valid || change[1].Int64 != -2 || within[0].Int64 != 1 || within[1].Valid {
 		t.Errorf("rank_change = %v, rank_within_team = %v, want [NULL -2] and [1 NULL]", change, within)
+	}
+}
+
+func assertMatchStatisticsRead(t *testing.T, repository *database.Postgres) {
+	t.Helper()
+
+	got, err := repository.GetMatchStatistics(context.Background(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if len(got.Teams) != 2 || got.Teams[0].TeamID != 0 || len(got.Teams[1].Statistics) != 2 {
+		t.Errorf("teams = %+v, want team 0 then team 43922 with 2 metrics", got.Teams)
+	}
+
+	if len(got.Players) != 1 || got.Players[0].PlayerID != 229397 {
+		t.Errorf("players = %+v, want player 229397 only", got.Players)
+	}
+
+	if len(got.PowerRanking.Entries) != 2 {
+		t.Fatalf("power ranking = %+v, want 2 entries", got.PowerRanking.Entries)
+	}
+
+	// Ordered by category: attacking before in_possession.
+	attacking, possession := got.PowerRanking.Entries[0], got.PowerRanking.Entries[1]
+	if attacking.PlayerID != 229397 || attacking.RankChange != nil || attacking.RankWithinTeam == nil || *attacking.RankWithinTeam != 1 {
+		t.Errorf("attacking = %+v, want player 229397 with rank within team 1 and no rank change", attacking)
+	}
+
+	if possession.RankChange == nil || *possession.RankChange != -2 || possession.RankWithinTeam != nil {
+		t.Errorf("in_possession = %+v, want rank change -2 and no rank within team", possession)
+	}
+
+	assertMatchStatisticsEmpty(t, repository)
+}
+
+func assertMatchStatisticsEmpty(t *testing.T, repository *database.Postgres) {
+	t.Helper()
+
+	// A played match with nothing stored reads back empty; an unknown one is not found.
+	empty, err := repository.GetMatchStatistics(context.Background(), 2)
+	if err != nil || len(empty.Teams) != 0 || len(empty.Players) != 0 || len(empty.PowerRanking.Entries) != 0 {
+		t.Errorf("match 2 = %+v, %v, want empty lists", empty, err)
+	}
+
+	if _, err := repository.GetMatchStatistics(context.Background(), 999); !errors.Is(err, football.ErrRecordNotFound) {
+		t.Errorf("unknown match err = %v, want ErrRecordNotFound", err)
 	}
 }
