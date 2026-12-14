@@ -225,6 +225,57 @@ the date comes from `rankingschedules/all?gender=&type=0` (without the
 `fifarankings/` prefix, which answers 404), and the schedule ids that endpoint
 returns do not work with `rankingsbyschedule`.
 
+### Data quirks of the match endpoints (`/live/football`, `/timelines`)
+
+Checked against `/live/football/{idMatch}` and `/timelines/{idMatch}` for `400128145` (2022 final,
+ARG–FRA, penalties), `400235460` (KSA–MEX), `400235494` (GHA–URU, in-game penalty missed),
+`400235479` (CAN–MAR, own goal) and `400021543` (2026 final, ESP–ARG, extra time). Anything that
+reads these responses has to handle the following.
+
+**What `/live/football` does not have**
+
+- **Missed penalties.** `Goals` holds only converted kicks. Misses, in the shootout or in play
+  (Ayew, GHA–URU 21'), appear nowhere, and the order of the shootout kicks is only approximate
+  (minutes repeat). The timeline has them (below).
+- **Real assists.** In 2022, `IdAssistPlayer` is the *conceding goalkeeper* on every goal; in 2026
+  it is `null`. The project stores it as `match_goal.conceded_goalkeeper_id` ("beaten
+  goalkeeper"), never as an assist.
+
+**What the project reads from the timeline.** The full timeline (322 events in the 2022 final,
+mostly passes and throw-ins) stays out; only these events are kept, by `FetchMatchTimeline`:
+
+- **Penalties** (`match_penalty`): event types `41` (scored), `46` (hit the bar), `51` (hit the
+  post), `60` (saved), `65` (off target), in play and in the shootout. Keep the array order (the
+  array is sorted by `Timestamp`), period, minute, taker, goalkeeper (`IdSubPlayer`, `null` before
+  the 2000s) and the running `HomePenaltyGoals` / `AwayPenaltyGoals`.
+- **Assists** (`match_assist`): event type `1`, `IdPlayer` is the assister. The scorer is not
+  reliably on the assist event: in 2022 its `IdSubPlayer` is the scorer, in 2026 it is `null` and
+  the goal's `IdSubPlayer` is the assister, with a shot event in between. Each assist is paired
+  with the next goal (`0`, `39`, `40`, `43`) of the same team in array order; own goals (`34`) and
+  penalties (`41`) never carry one. Matches from 1990 on have no assist events at all.
+
+**Quirks the read side must handle**
+
+- **Shootout kicks are in `Goals`** with `Period = PenaltyShootout` (`11`). Filter them out of
+  scores, the timeline, top scorers and goals per player, or Messi gets 3 extra goals in the 2022
+  final.
+- **`Minute` is a string** (`"45'+7'"`, `"120'+1'"`) and can be empty (a half-time substitution in
+  `400021543`). `Period` can be `0` (a 91' substitution in `400128145`) or `FullTime` (cards shown
+  after the whistle in `400235494`). Order by period, then parsed minute, then `sequence`, and
+  derive the period from the minute when it is `0`. The backend keeps `Minute` as FIFA's raw string
+  and has no parser for `NN'[+MM']`, so the parsing lives in the frontend only.
+- **The timeline `Timestamp` is not the real event time of old matches.** The 1930 timeline (71
+  events over 18 matches, only `Goal`, `GoalFromPenalty`, `OwnGoal` and `RedCard`) carries backfill
+  dates (`2022-11-14T...`), not 1930 kickoffs. Order by array position (`sequence`), never by
+  `Timestamp`, and do not show it.
+- **`LineupX` / `LineupY`** (pitch coordinates) exist on starters in 2022 and are absent on every
+  2026 match checked. `Position` is only GK / DEF / MID / FWD (no left or right, no DM in a
+  4-1-2-3) and the array order is not the pitch order, so the pitch needs a fallback.
+- **Substitutes carry `Position 4` (Unknown)**; their position is the substitution's
+  `SubstitutePosition`.
+- **`MatchTime` is useless**: `"0'"` on all 64 Qatar 2022 matches, `109'` on a 2026 final that went
+  to 120'. Do not render it.
+
 ## 2. `fdh-api.fifa.com/v1`
 
 ### How it was found
