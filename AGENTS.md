@@ -315,8 +315,9 @@ categories) and a per-team table of the players' metrics; match `TotalDistance` 
 The "Estatísticas" tab of the same page compares the two teams from the `teams` of that response
 (`frontend/src/lib/teamStats.ts`, no route of its own): home and away follow the match, FIFA's team 0 (the contested
 possession) is not a side, a metric neither team has (`XG` in 2022) is left out, and the tab disappears when no row
-is left. Possession is the fdh-api one only: it disagrees with `api.fifa.com` on the 2022 final (46.5 vs 51.9), so the
-screen never mixes the two sources.
+is left. Possession has one source per match, never both, because the fdh-api disagrees with `api.fifa.com` on the 2022
+final (46.5 vs 51.9): `api.fifa.com`'s (`match.home_possession` / `away_possession`, a percentage, `NULL` when FIFA sent
+none, as for every 2026 match) comes first and the fdh-api's is the fallback.
 
 `GET /api/players/{id}/photo` serves the stored photo (`PLAYER_IMAGES_DIR`, read by the API; the worker writes the
 same directory, so both must see it) with a week of public cache, and answers `404` when there is none, which is the

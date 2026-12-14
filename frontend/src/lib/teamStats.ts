@@ -49,11 +49,24 @@ const SHOTS: Def[] = [
 // teamStatRows lines up the fdh-api statistics of the match's two teams. A
 // metric neither team has (XG in 2022) is left out, one only a side has reads 0
 // on the other, and FIFA's team 0 (the contested possession) is not a side.
-export function teamStatRows(statistics: MatchStatistics, homeId: number, awayId: number): TeamStatRows {
+//
+// possession is api.fifa.com's, from the match itself: when present it replaces
+// the fdh-api one (the two disagree), so the screen shows one source only. When
+// absent (every 2026 match), the fdh-api possession stays.
+export function teamStatRows(
+  statistics: MatchStatistics,
+  homeId: number,
+  awayId: number,
+  possession?: [number | undefined, number | undefined],
+): TeamStatRows {
   const valuesOf = (teamId: number) =>
     new Map(statistics.teams.find((t) => t.team_id === teamId)?.statistics.map((s) => [s.name, s.value]) ?? [])
   const home = valuesOf(homeId)
   const away = valuesOf(awayId)
+  if (possession?.[0] !== undefined && possession[1] !== undefined) {
+    home.set('Possession', possession[0])
+    away.set('Possession', possession[1])
+  }
 
   const accuracy = (values: Map<string, number>) => {
     const passes = values.get('Passes')

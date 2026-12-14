@@ -308,6 +308,9 @@ export type Match = {
   match_status: number
   result_type: number
   match_number: number
+  // api.fifa.com's ball possession, a percentage (0-100); absent when FIFA sent none.
+  home_possession?: number
+  away_possession?: number
 }
 
 export type MatchProbability = {

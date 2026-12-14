@@ -145,6 +145,10 @@ type (
 		// which does not use MatchID. 0 when FIFA sent none (NULL in the
 		// database).
 		IFESID uint `json:"ifes_id,omitempty"`
+		// HomePossession and AwayPossession are api.fifa.com's ball possession, a
+		// percentage (0-100). Nil when FIFA sent none: 0 would be a real, wrong value.
+		HomePossession *float64 `json:"home_possession,omitempty"`
+		AwayPossession *float64 `json:"away_possession,omitempty"`
 	}
 )
 

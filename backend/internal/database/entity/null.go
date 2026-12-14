@@ -60,6 +60,24 @@ func uintVal(v sql.NullInt64) uint {
 	return toUint(v.Int64)
 }
 
+func nullFloatPtr(v *float64) sql.NullFloat64 {
+	if v == nil {
+		return sql.NullFloat64{}
+	}
+
+	return sql.NullFloat64{Float64: *v, Valid: true}
+}
+
+func floatPtr(v sql.NullFloat64) *float64 {
+	if !v.Valid {
+		return nil
+	}
+
+	f := v.Float64
+
+	return &f
+}
+
 func nullStringPtr(v *string) sql.NullString {
 	if v == nil {
 		return sql.NullString{}

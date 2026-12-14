@@ -122,7 +122,11 @@ The statistics the match page shows do **not** come from here, but from the
 
 `BallPossession` appears in `/calendar/matches` and in `/live/football/{idMatch}`
 with `Intervals`, `LastX`, `OverallHome` and `OverallAway`, as a **percentage**
-(0–100). The project does not store this field.
+(0–100). The project stores `OverallHome`/`OverallAway` in `match.home_possession` /
+`match.away_possession` (`Intervals` and `LastX` are not read); a `null` stays `NULL`, and a later
+`null` never erases a stored value. Checked live (2026-12-14): 2022 sends it for 64 of 64 matches, 2026 for
+none of 104. The match page uses it when present and falls back to the fdh-api possession otherwise, one
+source per match, never both.
 
 | Match | `calendar/matches` | `live/football` | `fdh-api` (fraction) |
 |---|---|---|---|
