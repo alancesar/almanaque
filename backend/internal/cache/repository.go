@@ -42,6 +42,7 @@ type (
 		SaveSquadPlayers(ctx context.Context, squadPlayers []football.SquadPlayer) error
 		SaveMatches(ctx context.Context, matches []football.Match) error
 		SaveSeasonHostTeams(ctx context.Context, seasonID uint, teamIDs []uint) error
+		SaveSeasonQualifiedTeams(ctx context.Context, seasonID uint, teamIDs []uint) error
 		SaveSeasonChampion(ctx context.Context, seasonID, teamID uint) error
 		SaveSeasonStats(ctx context.Context, stats football.SeasonStats) error
 		SaveStandings(ctx context.Context, standings []football.Standing) error

@@ -193,16 +193,22 @@ func (uc FetchSquads) Execute(ctx context.Context, season football.Season) error
 }
 
 func (uc FetchSquads) fetchAndSaveTeam(ctx context.Context, teamID uint) error {
-	if _, err := uc.r.GetTeamByID(ctx, teamID); err == nil {
+	return ensureTeam(ctx, uc.c, uc.r, teamID)
+}
+
+// ensureTeam stores a team unless it already is, checking the repository
+// before calling FIFA.
+func ensureTeam(ctx context.Context, c TeamClient, r TeamRepository, teamID uint) error {
+	if _, err := r.GetTeamByID(ctx, teamID); err == nil {
 		return nil
 	} else if !errors.Is(err, football.ErrRecordNotFound) {
 		return err
 	}
 
-	team, err := uc.c.GetTeam(ctx, teamID)
+	team, err := c.GetTeam(ctx, teamID)
 	if err != nil {
 		return err
 	}
 
-	return uc.r.SaveTeam(ctx, team)
+	return r.SaveTeam(ctx, team)
 }

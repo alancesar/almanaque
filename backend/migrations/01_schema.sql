@@ -803,6 +803,21 @@ CREATE TABLE IF NOT EXISTS team_ranking (
 
 -- team_ranking:end
 
+-- season_qualified_team lists the teams FIFA says have qualified for a season
+-- (GET /teamsqualified/season/{id}), before any match names them: an upcoming
+-- edition lists its teams here while its fixtures still show placeholders. It
+-- is what the edition's team list adds to the teams found in its matches.
+--
+-- The block is idempotent: on a database created before it, apply it with psql
+-- (the lines between the two markers).
+-- season_qualified_team:start
+CREATE TABLE IF NOT EXISTS season_qualified_team (
+    season_id bigint NOT NULL REFERENCES season (season_id),
+    team_id bigint NOT NULL REFERENCES team (team_id),
+    PRIMARY KEY (season_id, team_id)
+);
+-- season_qualified_team:end
+
 -- feature_flag holds the switches the admin page turns on and off; the API reads
 -- them (cached, refreshed every few seconds) to decide what it shows. A flag the
 -- code asks about but the table lacks counts as off. Only the seeded flags exist:

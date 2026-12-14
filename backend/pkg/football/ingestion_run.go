@@ -5,18 +5,19 @@ import "slices"
 // Step names of the season chain: each is the name of the consumer handler that
 // runs it, so the worker and the run history agree on the key.
 const (
-	StepStages        = "fetch_stages_on_season_saved"
-	StepGroups        = "fetch_groups_on_stages_fetched"
-	StepStadiums      = "fetch_stadiums_on_groups_fetched"
-	StepSquads        = "fetch_squads_on_stadiums_fetched"
-	StepMatches       = "fetch_matches_on_squads_fetched"
-	StepSeasonSummary = "fetch_season_summary_on_matches_fetched"
-	StepStandings     = "fetch_standings_on_matches_fetched"
-	StepTopScorers    = "fetch_top_scorers_on_matches_fetched"
-	StepTopAttempts   = "fetch_top_attempts_on_matches_fetched"
-	StepTopCards      = "fetch_top_cards_on_matches_fetched"
-	StepTopSavers     = "fetch_top_savers_on_matches_fetched"
-	StepSeasonAwards  = "fetch_season_awards_on_matches_fetched"
+	StepStages         = "fetch_stages_on_season_saved"
+	StepGroups         = "fetch_groups_on_stages_fetched"
+	StepStadiums       = "fetch_stadiums_on_groups_fetched"
+	StepSquads         = "fetch_squads_on_stadiums_fetched"
+	StepMatches        = "fetch_matches_on_squads_fetched"
+	StepSeasonSummary  = "fetch_season_summary_on_matches_fetched"
+	StepStandings      = "fetch_standings_on_matches_fetched"
+	StepTopScorers     = "fetch_top_scorers_on_matches_fetched"
+	StepTopAttempts    = "fetch_top_attempts_on_matches_fetched"
+	StepTopCards       = "fetch_top_cards_on_matches_fetched"
+	StepTopSavers      = "fetch_top_savers_on_matches_fetched"
+	StepSeasonAwards   = "fetch_season_awards_on_matches_fetched"
+	StepQualifiedTeams = "fetch_qualified_teams_on_matches_fetched"
 	// The fdh-api steps. Both run on MatchesFetched, since the match step needs
 	// the matches (and their IdIFES) already stored.
 	StepSeasonStatistics = "fetch_season_statistics_on_matches_fetched"
@@ -79,7 +80,7 @@ func IngestionSteps() []string {
 	return []string{
 		StepStages, StepGroups, StepStadiums, StepSquads, StepMatches,
 		StepSeasonSummary, StepStandings, StepTopScorers, StepTopAttempts,
-		StepTopCards, StepTopSavers, StepSeasonAwards, StepSeasonStatistics, StepMatchStatistics,
+		StepTopCards, StepTopSavers, StepSeasonAwards, StepQualifiedTeams, StepSeasonStatistics, StepMatchStatistics,
 	}
 }
 
