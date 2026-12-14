@@ -5,6 +5,7 @@ import { EditionHeader } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMatches, useProbabilities } from '@/lib/api'
 import { dayKey, fmtTime, fmtWeekday, groupName, isUpcoming, sideLabel, stageName, stageShort, teamName, winnerOf } from '@/lib/format'
 import type { MatchEntry, MatchProbability } from '@/lib/types'
@@ -35,8 +36,8 @@ const pct = (v: number) => Math.round(v * 100)
 function ProbabilityBar({ p, m }: { p: MatchProbability; m?: MatchEntry }) {
   const label = `Casa ${pct(p.home)}%, empate ${pct(p.draw)}%, fora ${pct(p.away)}%`
   const labelled = m !== undefined
-  return (
-    <span className={`block ${labelled ? 'w-full' : 'mx-auto mt-1 w-24'}`} role="img" aria-label={label} title={label}>
+  const bar = (
+    <span className={`block ${labelled ? 'w-full' : 'mx-auto mt-1 w-24'}`} role="img" aria-label={label} tabIndex={labelled ? undefined : 0}>
       <span className="flex h-1.5 overflow-hidden rounded-full">
         <span className="bg-foreground" style={{ width: `${p.home * 100}%` }} />
         <span className="bg-muted-foreground/40" style={{ width: `${p.draw * 100}%` }} />
@@ -48,6 +49,14 @@ function ProbabilityBar({ p, m }: { p: MatchProbability; m?: MatchEntry }) {
         <span>{labelled ? `${teamName(m.away)} ${pct(p.away)}%` : pct(p.away)}</span>
       </span>
     </span>
+  )
+  // The labelled card already prints every number; only the compact row needs the explanation.
+  if (labelled) return bar
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>{bar}</TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }
 

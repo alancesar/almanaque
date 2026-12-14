@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { fmtDec, fmtInt } from '@/lib/format'
 import type { MatchStatistics, PowerRankingEntry, Statistic } from '@/lib/types'
@@ -112,24 +113,22 @@ export function MatchHighlights({ statistics, names, teams }: Props) {
               ))}
             </TabsList>
           </Tabs>
-          <div className="mt-2 overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-xs uppercase tracking-wide text-muted-foreground">
-                  <th className="py-2 pr-3 font-semibold">Jogador</th>
-                  {COLUMNS.map((c, i) => visible[i] && <th key={c.label} className="whitespace-nowrap px-2 py-2 text-right font-semibold">{c.label}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => (
-                  <tr key={r.id} className="border-b border-border">
-                    <td className="whitespace-nowrap py-2 pr-3 font-medium">{names.get(r.id)?.short ?? '—'}</td>
-                    {r.cells.map((c, i) => visible[i] && <td key={i} className="whitespace-nowrap px-2 py-2 text-right font-mono">{c ?? '—'}</td>)}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <Table className="mt-2">
+            <TableHeader>
+              <TableRow className="text-left text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
+                <TableHead className="h-auto py-2 pr-3 pl-0 font-semibold text-muted-foreground">Jogador</TableHead>
+                {COLUMNS.map((c, i) => visible[i] && <TableHead key={c.label} className="h-auto whitespace-nowrap px-2 py-2 text-right font-semibold text-muted-foreground">{c.label}</TableHead>)}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((r) => (
+                <TableRow key={r.id}>
+                  <TableCell className="py-2 pr-3 pl-0 font-medium">{names.get(r.id)?.short ?? '—'}</TableCell>
+                  {r.cells.map((c, i) => visible[i] && <TableCell key={i} className="px-2 py-2 text-right font-mono">{c ?? '—'}</TableCell>)}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </div>
       )}
     </section>

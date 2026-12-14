@@ -9,6 +9,7 @@ import { MatchHighlights } from '@/components/MatchHighlights'
 import { MatchStatistics } from '@/components/MatchStatistics'
 import { SectionHeading } from '@/components/SectionHeading'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMatch, useMatchBroadcasts, useMatchDetails, useMatchStatistics, useOverview, useTeam, useTimeline } from '@/lib/api'
 import { fmtInt, fmtTime, fmtWeekday, isUpcoming, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
 import { usePlayerNames } from '@/lib/players'
@@ -240,14 +241,25 @@ function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names:
                 className={`absolute flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center ${dis?.sentOff ? 'opacity-50 grayscale' : ''}`}
                 style={{ left: `${left}%`, top: `${top}%` }}
               >
-                <span
-                  className={`flex size-7 items-center justify-center rounded-full border text-xs font-bold ${
-                    side === 'home' ? 'border-foreground bg-ink text-white' : 'border-foreground bg-white text-foreground'
-                  } ${p.captain ? 'ring-2 ring-accent ring-offset-1' : ''}`}
-                  title={p.captain ? 'Capitão' : undefined}
-                >
-                  {p.shirt_number || n?.number || ''}
-                </span>
+                {(() => {
+                  const badge = (
+                    <span
+                      className={`flex size-7 items-center justify-center rounded-full border text-xs font-bold ${
+                        side === 'home' ? 'border-foreground bg-ink text-white' : 'border-foreground bg-white text-foreground'
+                      } ${p.captain ? 'ring-2 ring-accent ring-offset-1' : ''}`}
+                      tabIndex={p.captain ? 0 : undefined}
+                      aria-label={p.captain ? 'Capitão' : undefined}
+                    >
+                      {p.shirt_number || n?.number || ''}
+                    </span>
+                  )
+                  return p.captain ? (
+                    <Tooltip>
+                      <TooltipTrigger asChild>{badge}</TooltipTrigger>
+                      <TooltipContent>Capitão</TooltipContent>
+                    </Tooltip>
+                  ) : badge
+                })()}
                 <span className="mt-0.5 flex max-w-full items-center gap-0.5 text-[11px] font-medium">
                   <span className={`truncate ${dis?.sentOff ? 'line-through' : ''}`}>{n?.short ?? ''}</span>
                   {dis && (
