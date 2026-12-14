@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    # main is covered by the CI job inside cd.yml.
+    branches-ignore: [main]
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend
+    runs-on: ubuntu-latest
+    services:
+      # The integration tests expect this exact user/password/database on
+      # localhost:5432 (backend/pkg/usecase/backfill_test.go) and create
+      # fifa_test themselves, applying backend/migrations from disk.
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: fifa
+          POSTGRES_PASSWORD: fifa
+          POSTGRES_DB: fifa
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fifa -d fifa"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: backend/go.mod
+          cache-dependency-path: backend/go.sum
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          working-directory: backend
+      - name: Layout analyzer
+        run: go run ./cmd/layout ./...
+      - name: Test
+        run: go test ./...
+
+  web:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [frontend, admin]
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: ${{ matrix.app }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build

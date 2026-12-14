@@ -1,4 +1,4 @@
-# FIFA Dataset
+# Almanaque
 
 End-to-end ingestion pipeline, relational dataset, HTTP API, web explorer, and observability stack for **FIFA World Cup** history (all 23 editions, **1930–2026**).
 
@@ -268,6 +268,29 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 `season_stats` and `season_top_scorer` carry a `source` column (`fifa` | `derived`). FIFA's endpoints send zeros (`/competitionstatistics`) and nulls (`GoalsScoredOnPenalty`) for a running edition such as 2026, so the admin's Estatísticas tab (Recalcular / Forçar) recomputes them from `match`, `match_goal`, `match_assist`, `match_booking`, `match_player` and `match_substitution` and stores them as `derived`. By default it only fills what FIFA left empty; Forçar (`force=true`) recomputes everything derivable (it reproduces FIFA's Qatar 2022 numbers exactly). The ingestion upserts never let a zero from FIFA overwrite a `derived` row; real FIFA data (`matches_played > 0`) takes it back. Attempts, minutes and goalkeeper saves cannot be derived. Rules and flow: [AGENTS.md](AGENTS.md) and [ingestion-pipeline.md](backend/docs/ingestion-pipeline.md#5-statistics-recompute-admin).
 
 ---
+
+## CI/CD
+
+GitHub Actions (`.github/workflows/`) test, build and deploy the project; images live on `ghcr.io`.
+
+| Workflow | Runs on | What it does |
+|----------|---------|--------------|
+| `ci.yml` | pull requests, pushes to any branch but `main` | `golangci-lint`, `cmd/layout`, `go test ./...` against a Postgres service, and `lint` + `build` of `frontend/` and `admin/`. |
+| `cd.yml` | pushes to `main`, tags `v*` | Runs CI, then builds and pushes `ghcr.io/<owner>/almanaque-{api,worker,frontend,admin}` (tags `latest` on `main`, `sha-<short>`, and `X.Y.Z` / `X.Y` on a `v*` tag). On `main` it then deploys to the VPS over SSH. |
+
+**Deploy.** `VPS_PATH` is a clone of this repository on the VPS (remote `origin` must be reachable from it, e.g. via a read-only deploy key).
+The `deploy` job runs `git fetch && git reset --hard` there, logs in to ghcr.io when `GHCR_TOKEN` is set, and runs
+`docker compose -f deploy/compose.yml --env-file deploy/.env pull && up -d` with `IMAGE_TAG=sha-<short>`, so each deploy is pinned to the commit.
+Roll back by running the same compose by hand with an older `IMAGE_TAG`.
+
+Repository secrets (Settings → Secrets and variables → Actions, scoped to the `production` environment):
+`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (private key of a user that can run Docker), `VPS_PATH` (path of the clone), and optionally `VPS_PORT`.
+If the packages stay private, also `GHCR_USER` and `GHCR_TOKEN` (a PAT with `read:packages`); public packages need neither.
+
+**Production stack.** `deploy/compose.yml` runs redis, api, worker, admin and frontend. Postgres is the instance that already runs on the VPS,
+reached on the external `postgres_network` as host `postgres`; Traefik routes through the external `proxy_network`. Copy `deploy/.env.example`
+to `deploy/.env` and fill it in. The schema is not created by this stack: apply `backend/migrations/*.sql` to that database by hand (and later changes
+with `psql`, see AGENTS.md). The production stack never sets `ADMIN_AUTH_DISABLED`.
 
 ## Observability
 

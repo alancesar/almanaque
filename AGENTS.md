@@ -1,11 +1,11 @@
-# Fifa Dataset
+# Almanaque
 
 Go client for the FIFA public API (`https://api.fifa.com/api/v3`), mapping raw
 responses into clean domain entities.
 
 ## Layout
 
-The repo has two apps: `backend/` (everything Go: module `fifa-dataset`, the
+The repo has two apps: `backend/` (everything Go: module `almanaque`, the
 paths in the table below, and `docs/`, `migrations/`, `.golangci.yml`) and
 `frontend/` (React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR). Run Go
 commands from `backend/`; the API is served under `/api` (`/healthz` stays at
@@ -405,5 +405,7 @@ the body. Keep commits narrow — one endpoint or one concern each.
 
 ## Pull Requests
 
-The remote is Gitea (`gitea.alancesar.org`), not GitHub, so `gh` does not work.
-Use the `gt` CLI (`gt pr create`, `gt pr view`, ...), not `tea`.
+`origin` is Gitea (`gitea.alancesar.org`), so `gh` does not work there: use the `gt` CLI
+(`gt pr create`, `gt pr view`, ...), not `tea`. The `github` remote (`alancesar/almanaque`) runs CI/CD:
+`.github/workflows/ci.yml` (lint, tests, builds) and `cd.yml` (images on `ghcr.io`, SSH deploy from `main`);
+the production compose is `deploy/compose.yml`. Details in `README.md` ("CI/CD").
