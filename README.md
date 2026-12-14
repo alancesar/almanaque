@@ -154,7 +154,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below); the Fotos tab lists the stadiums of an edition with the state of each photo and queues the download of the missing ones, or the retry of one stadium. The worker writes the photos and the API serves them from the same `STADIUM_IMAGES_DIR` (default `data/stadiums`), so both must see the same directory (a shared volume if they run as separate containers). Player photos will follow the same rule with `PLAYER_IMAGES_DIR` (default `data/players`), already provisioned in `deploy/compose.yml`.
+Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below); the Fotos tab lists the stadiums of an edition with the state of each photo and queues the download of the missing ones, or the retry of one stadium. The worker writes the photos and the API serves them from the same `STADIUM_IMAGES_DIR` (default `data/stadiums`), so both must see the same directory (a shared volume if they run as separate containers). Player photos follow the same rule with `PLAYER_IMAGES_DIR` (default `data/players`, provisioned in `deploy/compose.yml`): the API serves them at `GET /api/players/{id}/photo` (`404` when there is none).
 
 ### 5. Run the Frontend
 

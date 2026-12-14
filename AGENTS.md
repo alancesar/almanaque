@@ -24,7 +24,7 @@ Paths in the table are relative to `backend/`.
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
 | `internal/photostore`    | The shared part of the photo stores: `<id>.<ext>` path, existence, download through a temp file (size limit, `image/*` check, 429 as `football.ErrRateLimited`), the HTTP client. Parametrized by a `Config` (extension, User-Agent). |
 | `internal/stadiumphoto`  | Stadium photos stored on disk (`STADIUM_IMAGES_DIR`, default `data/stadiums`, files `<id>.img`) on top of `photostore`: path, download, existence, and the `Store` the use cases get. Filled by the admin's photo download run (the worker), served by the stadium handler. |
-| `internal/playerphoto`   | Player photos on disk (`PLAYER_IMAGES_DIR`, default `data/players`, files `<id>.img`) on top of `photostore`. The store only; the download consumer and the photo route come later (#53). |
+| `internal/playerphoto`   | Player photos on disk (`PLAYER_IMAGES_DIR`, default `data/players`, files `<id>.img`) on top of `photostore`. The store; the download consumer comes later (#53). `internal/handler/player` serves the photo. |
 | `internal/featureflag`   | `feature_flag` table behind `Flags.Enabled(name)`, cached and refreshed every 15 s. Fails closed: a flag it never loaded is off. |
 | `internal/auth`          | Admin authentication: OIDC login against Pocket ID (`zitadel/oidc`), the session cookie and the `RequireAdmin` middleware. |
 | `internal/adminevents`   | The admin's event stream: listens to the `admin_changes` Postgres notifications and fans them out (coalesced) to the SSE subscribers. |
@@ -317,6 +317,12 @@ The "Estatísticas" tab of the same page compares the two teams from the `teams`
 possession) is not a side, a metric neither team has (`XG` in 2022) is left out, and the tab disappears when no row
 is left. Possession is the fdh-api one only: it disagrees with `api.fifa.com` on the 2022 final (46.5 vs 51.9), so the
 screen never mixes the two sources.
+
+`GET /api/players/{id}/photo` serves the stored photo (`PLAYER_IMAGES_DIR`, read by the API; the worker writes the
+same directory, so both must see it) with a week of public cache, and answers `404` when there is none, which is the
+normal case: only the 2022 and 2026 World Cups have pictures, so the frontend shows a placeholder on a `404`. The player
+reads carry no photo field (`football.Player` stays free of it); age comes from `birth_date`. Like the player search and
+profile, the route does not check season visibility (the known leak above).
 
 The player pictures (`GET /players/seasons/{id}?count=1000`, `PlayerPicture`) are read by the step
 `fetch_player_photos_on_matches_fetched` into `player.photo_url` and `player.photo_guid`; only the 2022 and 2026 World
