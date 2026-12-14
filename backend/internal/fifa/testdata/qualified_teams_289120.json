@@ -1,0 +1,54 @@
+{
+  "ContinuationToken": null,
+  "ContinuationHash": null,
+  "Results": [
+    {
+      "IdCompetition": "103",
+      "IdSeason": "289120",
+      "IdStage": null,
+      "IdTeam": "1882881",
+      "IdCountry": "BRA",
+      "TeamName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Brazil"
+        }
+      ],
+      "TeamType": 1,
+      "Properties": {},
+      "IsUpdateable": null
+    },
+    {
+      "IdCompetition": "103",
+      "IdSeason": "289120",
+      "IdStage": null,
+      "IdTeam": "1882891",
+      "IdCountry": "AUS",
+      "TeamName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Australia"
+        }
+      ],
+      "TeamType": 1,
+      "Properties": {},
+      "IsUpdateable": null
+    },
+    {
+      "IdCompetition": "103",
+      "IdSeason": "289120",
+      "IdStage": null,
+      "IdTeam": "1882892",
+      "IdCountry": "CHN",
+      "TeamName": [
+        {
+          "Locale": "en-GB",
+          "Description": "China PR"
+        }
+      ],
+      "TeamType": 1,
+      "Properties": {},
+      "IsUpdateable": null
+    }
+  ]
+}
