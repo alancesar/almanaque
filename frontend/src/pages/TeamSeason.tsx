@@ -4,6 +4,7 @@ import { Crumbs } from '@/components/Crumbs'
 import { editionTitle, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { TeamCoaches } from '@/components/TeamCoaches'
+import { TeamProfile } from '@/components/TeamProfile'
 import { useCoaches, useMatches, useSquad, useTeam } from '@/lib/api'
 import { competitionName, groupName, headCoach, isUpcoming, teamName, titleCase } from '@/lib/format'
 
@@ -121,6 +122,9 @@ export default function TeamSeason() {
         </section>
         <div className="flex-1">
           <ChampionPath title="Campanha" teamId={teamId} matches={list} />
+          <div className="mt-12">
+            <TeamProfile seasonId={seasonId} teamId={teamId} />
+          </div>
           <div className="mt-12">
             <TeamCoaches coaches={coaches.data ?? []} />
           </div>
