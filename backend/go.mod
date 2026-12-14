@@ -1,4 +1,4 @@
-module fifa-dataset
+module almanaque
 
 go 1.26.5
 

@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 // FIFA timeline event types (docs/swagger_v1.json, LiveMatchTimelineEvent.Type)
 // that MatchTimelineResponse.ToDomain reads. Every other type — passes,

@@ -3,7 +3,7 @@ package usecase
 import (
 	"context"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 // FlagShowUpcomingSeasons is the feature flag that lets the API show the next

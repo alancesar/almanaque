@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"fifa-dataset/internal/database"
-	"fifa-dataset/internal/fifa"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/database"
+	"almanaque/internal/fifa"
+	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 

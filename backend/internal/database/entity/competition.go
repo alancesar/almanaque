@@ -1,6 +1,6 @@
 package entity
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// Competition is the database row of the competition table.

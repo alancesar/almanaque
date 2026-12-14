@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"

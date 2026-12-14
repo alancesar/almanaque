@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 func TestParseStatMetric(t *testing.T) {

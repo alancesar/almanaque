@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"fifa-dataset/internal/database"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/database"
+	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 )

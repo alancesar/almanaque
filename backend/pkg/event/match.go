@@ -1,6 +1,6 @@
 package event
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 // MatchSaved is the Type of the event published once a match has been saved.
 const (

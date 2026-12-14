@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 func TestClient_GetMatchTimeline(t *testing.T) {

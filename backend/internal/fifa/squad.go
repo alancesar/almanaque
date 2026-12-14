@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// SquadResponse is FIFA's squad payload.

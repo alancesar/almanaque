@@ -7,7 +7,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 const (

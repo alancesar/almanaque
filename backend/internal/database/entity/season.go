@@ -3,7 +3,7 @@ package entity
 import (
 	"database/sql"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 type (

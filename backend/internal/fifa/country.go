@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// CountryResponse is FIFA's country payload.

@@ -4,7 +4,7 @@ package main
 import (
 	"golang.org/x/tools/go/analysis/singlechecker"
 
-	"fifa-dataset/internal/layout"
+	"almanaque/internal/layout"
 )
 
 func main() {

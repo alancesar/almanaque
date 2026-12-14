@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	domainevent "fifa-dataset/pkg/event"
-	"fifa-dataset/pkg/football"
+	domainevent "almanaque/pkg/event"
+	"almanaque/pkg/football"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 )

@@ -1,6 +1,6 @@
 package entity
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// SeasonTopCard is the database row of the season top card table.

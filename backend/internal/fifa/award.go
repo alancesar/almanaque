@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// AwardResponse is an award in FIFA's season awards payload, with the

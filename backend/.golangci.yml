@@ -100,4 +100,4 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - fifa-dataset
+        - almanaque

@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
@@ -22,7 +22,7 @@ const (
 	DefaultDir = "data/stadiums"
 
 	maxPhotoBytes = 10 << 20
-	userAgent     = "fifa-dataset-stadium-images/1.0"
+	userAgent     = "almanaque-stadium-images/1.0"
 )
 
 var (

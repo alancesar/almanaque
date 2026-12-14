@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"strconv"
 
-	domainevent "fifa-dataset/pkg/event"
-	"fifa-dataset/pkg/football"
+	domainevent "almanaque/pkg/event"
+	"almanaque/pkg/football"
 
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill/message"

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	internalmetrics "fifa-dataset/internal/metrics"
+	internalmetrics "almanaque/internal/metrics"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/prometheus/client_golang/prometheus/testutil"

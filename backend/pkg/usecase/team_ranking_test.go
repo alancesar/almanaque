@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"fifa-dataset/pkg/event"
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/event"
+	"almanaque/pkg/football"
 )
 
 type (

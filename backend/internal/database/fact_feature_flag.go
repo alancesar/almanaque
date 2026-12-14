@@ -5,8 +5,8 @@ import (
 	"database/sql"
 	"errors"
 
-	"fifa-dataset/internal/database/entity"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/database/entity"
+	"almanaque/pkg/football"
 )
 
 // ListFeatureFlags returns every feature flag by name.

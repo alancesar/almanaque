@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"time"
 
-	"fifa-dataset/internal/adminevents"
-	"fifa-dataset/internal/handler"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/adminevents"
+	"almanaque/internal/handler"
+	"almanaque/pkg/football"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"

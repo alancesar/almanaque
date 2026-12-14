@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"fifa-dataset/internal/layout"
+	"almanaque/internal/layout"
 )
 
 func TestAnalyzer(t *testing.T) {

@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"fifa-dataset/pkg/event"
-	"fifa-dataset/pkg/football"
-	"fifa-dataset/pkg/usecase"
+	"almanaque/pkg/event"
+	"almanaque/pkg/football"
+	"almanaque/pkg/usecase"
 )
 
 type (

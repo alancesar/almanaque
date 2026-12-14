@@ -1,6 +1,6 @@
 package fifa
 
-import "fifa-dataset/pkg/football"
+import "almanaque/pkg/football"
 
 type (
 	// TopAttemptResponse is a player entry in FIFA's season top attempts payload.

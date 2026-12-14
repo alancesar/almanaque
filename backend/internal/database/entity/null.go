@@ -5,7 +5,7 @@ import (
 	"math"
 	"time"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 func nullUintPtr(v *uint) sql.NullInt64 {

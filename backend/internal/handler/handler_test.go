@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"fifa-dataset/internal/handler"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/handler"
+	"almanaque/pkg/football"
 
 	"github.com/go-chi/chi/v5"
 )

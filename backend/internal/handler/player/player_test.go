@@ -10,9 +10,9 @@ import (
 	"strings"
 	"testing"
 
-	"fifa-dataset/internal/handler"
-	"fifa-dataset/internal/handler/player"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/handler"
+	"almanaque/internal/handler/player"
+	"almanaque/pkg/football"
 )
 
 type (

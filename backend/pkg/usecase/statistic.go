@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"fifa-dataset/pkg/football"
+	"almanaque/pkg/football"
 )
 
 type (

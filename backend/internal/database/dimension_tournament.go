@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"time"
 
-	"fifa-dataset/internal/database/entity"
-	"fifa-dataset/pkg/football"
+	"almanaque/internal/database/entity"
+	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 )
