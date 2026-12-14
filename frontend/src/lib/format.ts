@@ -15,7 +15,8 @@ const FLAGS: Record<string, string> = {
   ZAI: 'cd', COD: 'cd', BIH: 'ba',
 }
 
-// Extinct countries have no flagcdn entry; their flags are served from public/flags.
+// Extinct countries have no flagcdn entry; their flags are served from public/flags
+// (Wikimedia Commons, public domain: see public/flags/README.md).
 const HISTORIC_FLAGS = new Set(['YUG', 'TCH', 'URS', 'GDR'])
 
 const NAMES_PT: Record<string, string> = {
