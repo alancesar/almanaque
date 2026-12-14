@@ -23,9 +23,8 @@ copied to `swagger_v1.json`). The project's rules for using it are in
 `AGENTS.md` ("Adding an Endpoint"): the swagger diverges from reality, nullable
 fields especially, so every new route is checked live.
 
-Routes FIFA's website calls and the project does not use yet (all of them are in
-the swagger): `/watch/season/{idSeason}` and `/watch/match/{idSeason}/{idMatch}`. `/picture/flags-{format}-{size}/{ABBR}`
-(flags) is **not** in the swagger; it shows up in the `teamFlag` field of the
+Routes FIFA's website calls and the project does not use yet: `/picture/flags-{format}-{size}/{ABBR}`
+(flags), which is **not** in the swagger; it shows up in the `teamFlag` field of the
 `powerranking` responses (with the `{format}` and `{size}` parameters left
 unfilled), but it was not tested.
 
@@ -51,6 +50,26 @@ tie-break is `TeamConductScore`). The 2026 World Cup (`285023`) lists 12, ranks 
 without an error. Stored in `third_place_standing` (not in `standing`, whose
 `(stage_id, team_id)` key already holds the group line), replaced whole on each run, and
 served by `GET /api/seasons/{id}/third-place`.
+
+### `/watch/season/{idSeason}/{idCountry}` (used)
+
+Where to watch: the channels that show each match of a season in one country. Ask it **per
+country**: `/watch/season/{idSeason}` without one answers all 85 countries in 8.6 MB and
+ignores every query filter (`idCountry`, `countryCode`...), while `/watch/season/285023/BRA`
+is a single object of about 97 KB (`IdSeason`, `IdCompetition`, `IdCountry`,
+`IdCountryIso3166Alpha2`, `CountryName`, `Matches[]`), not the paged envelope. A match has
+`IdMatch`, `Date` and `Sources[]` with `IdChannel`, `Name`, `Logo`, `TvChannelUrl`, `IOsUrl`,
+`AndroidUrl`, `Url` and `Language`; the final of 2026 lists Cazé TV, Globoplay, GETV, TV
+Globo, sportv and SBT for Brazil. The URLs carry stray whitespace (a leading space, a trailing
+tab), the same channel can appear once per language, and an edition with no schedule (the
+Women's World Cup 2027, `289120`) or a country with no coverage answers `200` with a bare
+`null`, never a 404. The swagger also has `/watch/match/{idSeason}/{idMatch}/{idCountry}`,
+`/watch/countries?idSeason=` and `/watch/channels?idCountry=`, unused.
+
+Stored in `match_broadcast` for the countries of `broadcast_country` (edited in the admin, `BRA`
+seeded), replaced per season and country on each fetch. The step
+`fetch_broadcasts_on_matches_fetched` skips editions that have ended; the admin's "Atualizar
+transmissões" run fetches any edition. Served by `GET /api/matches/{id}/broadcasts?country=`.
 
 ### The swagger's match statistics routes: empty for the 2026 final
 

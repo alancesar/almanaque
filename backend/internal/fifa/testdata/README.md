@@ -40,6 +40,8 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 | `standings.json` | `/standings/season/255711/stage/285063` | `Results` filtered to Group C (4 of 32 teams) | 10 K |
 | `qualified_teams_289120.json` | `/teamsqualified/season/289120` | `Results[:3]` (3 of 29 teams) | 1 K |
 | `standings_third_285023.json` | `/groupstanding/third/285023` | `Results[0]`, `[7]`, `[8]` (ranks 1, 8 and 9: the last qualified and the first eliminated) | 6 K |
+| `broadcasts_285023_BRA.json` | `/watch/season/285023/BRA` | `Matches` kept to the opener (`400021443`, first 3 `Sources`) and the final (`400021543`, all 6); the opener's first `Url` keeps its leading space and the final's GETV `Url` its trailing tab | 3 K |
+| `broadcasts_null.json` | `/watch/season/289120/BRA` | None (what an edition or country with nothing answers: `null`) | 5 B |
 | `empty_results.json` | `/groupstanding/third/255711` | None (what an edition without the ranking answers) | 15 B |
 | `top_scorers.json` | `/topseasonplayerstatistics/season/255711/topscorers` | `PlayerStatsList` trimmed to the first 3 of 117 | 2 K |
 | `season_bracket.json` | `/seasonbracket/season/255711` | last stage of each of `KnockoutStages`/`GroupsStages`, one match each, `Groups` emptied; `Winner` (Argentina) untouched | 4 K |
