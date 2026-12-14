@@ -151,6 +151,39 @@ func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]footba
 	return seasons, nil
 }
 
+// ListSeasonRunnersUp maps the season ID to the team that finished second in
+// the last stage of the competition's editions that have no "Final" stage,
+// when that stage is a league whose matches are all played (the 1950 World
+// Cup's final round). It is the counterpart of deriveSeasonChampion.
+func (p Postgres) ListSeasonRunnersUp(ctx context.Context, competitionID uint) (map[uint]uint, error) {
+	var rows []struct {
+		SeasonID uint `db:"season_id"`
+		TeamID   uint `db:"team_id"`
+	}
+
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT s.season_id, st.team_id
+		FROM season s
+		JOIN LATERAL (
+			SELECT stage_id, type FROM stage WHERE season_id = s.season_id ORDER BY "order" DESC LIMIT 1
+		) last_stage ON last_stage.type = 'League'
+		JOIN standing st ON st.stage_id = last_stage.stage_id AND st.position = 2
+		WHERE s.competition_id = $1
+			AND NOT EXISTS (SELECT 1 FROM stage WHERE season_id = s.season_id AND name = 'Final')
+			AND NOT EXISTS (
+				SELECT 1 FROM match WHERE stage_id = last_stage.stage_id AND match_status <> $2)`,
+		competitionID, football.MatchStatusPlayed.String()); err != nil {
+		return nil, err
+	}
+
+	runnersUp := make(map[uint]uint, len(rows))
+	for _, row := range rows {
+		runnersUp[row.SeasonID] = row.TeamID
+	}
+
+	return runnersUp, nil
+}
+
 // ListUpcomingSeasons returns the stored seasons that have not started, by
 // competition and start date.
 func (p Postgres) ListUpcomingSeasons(ctx context.Context) ([]football.Season, error) {

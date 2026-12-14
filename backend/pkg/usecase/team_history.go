@@ -21,6 +21,9 @@ type (
 	TeamHistoryReader interface {
 		ListTeamMatchResults(ctx context.Context, competitionID uint) ([]football.TeamMatchResult, error)
 		ListSeasons(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error)
+		// ListSeasonRunnersUp maps the season ID to the runner-up of the
+		// editions that have no "Final" stage.
+		ListSeasonRunnersUp(ctx context.Context, competitionID uint) (map[uint]uint, error)
 	}
 
 	// ListTeamSummaries reads every team's record across a competition.
@@ -102,6 +105,11 @@ func (uc GetTeamHistory) Execute(ctx context.Context, teamID, competitionID uint
 		return football.TeamHistory{}, err
 	}
 
+	runnersUp, err := uc.r.ListSeasonRunnersUp(ctx, competitionID)
+	if err != nil {
+		return football.TeamHistory{}, err
+	}
+
 	bySeason := make(map[uint][]football.TeamMatchResult)
 	for _, result := range group {
 		bySeason[result.SeasonID] = append(bySeason[result.SeasonID], result)
@@ -112,7 +120,7 @@ func (uc GetTeamHistory) Execute(ctx context.Context, teamID, competitionID uint
 	// seasons come newest first.
 	for _, season := range seasons {
 		if matches, ok := bySeason[season.SeasonID]; ok {
-			history.Seasons = append(history.Seasons, edition(matches, season))
+			history.Seasons = append(history.Seasons, edition(matches, season, runnersUp[season.SeasonID]))
 		}
 	}
 
@@ -153,7 +161,9 @@ func summarize(results []football.TeamMatchResult, seasons []football.SeasonSumm
 	return summary
 }
 
-func edition(results []football.TeamMatchResult, season football.SeasonSummary) football.TeamEdition {
+// edition builds the team's campaign in one season. runnerUpID is the team
+// that finished second in an edition without a final match, 0 otherwise.
+func edition(results []football.TeamMatchResult, season football.SeasonSummary, runnerUpID uint) football.TeamEdition {
 	e := football.TeamEdition{
 		TeamRecord: tally(results),
 		SeasonID:   season.SeasonID,
@@ -174,7 +184,7 @@ func edition(results []football.TeamMatchResult, season football.SeasonSummary) 
 	}
 
 	e.Champion = season.Champion != nil && season.Champion.TeamID == results[0].Team.TeamID
-	e.RunnerUp = !e.Champion && e.Stage == finalStageName
+	e.RunnerUp = !e.Champion && (e.Stage == finalStageName || (runnerUpID != 0 && runnerUpID == results[0].Team.TeamID))
 
 	return e
 }

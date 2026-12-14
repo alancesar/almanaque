@@ -13,6 +13,7 @@ type (
 	fakeTeamHistoryReader struct {
 		results []football.TeamMatchResult
 		seasons []football.SeasonSummary
+		runners map[uint]uint
 	}
 )
 
@@ -22,6 +23,10 @@ func (f fakeTeamHistoryReader) ListTeamMatchResults(context.Context, uint) ([]fo
 
 func (f fakeTeamHistoryReader) ListSeasons(context.Context, uint) ([]football.SeasonSummary, error) {
 	return f.seasons, nil
+}
+
+func (f fakeTeamHistoryReader) ListSeasonRunnersUp(context.Context, uint) (map[uint]uint, error) {
+	return f.runners, nil
 }
 
 func TestListTeamSummaries_Execute(t *testing.T) {
@@ -93,6 +98,36 @@ func TestGetTeamHistory_Execute_RunnerUp(t *testing.T) {
 
 	if len(got.Seasons) != 1 || !got.Seasons[0].RunnerUp || got.Seasons[0].Champion {
 		t.Errorf("seasons = %+v, want one runner-up edition", got.Seasons)
+	}
+}
+
+func TestGetTeamHistory_Execute_RunnerUpWithoutFinal(t *testing.T) {
+	t.Parallel()
+
+	bra := football.Team{TeamID: 3, Name: "Brazil"}
+	uru := football.Team{TeamID: 4, Name: "Uruguay"}
+	swe := football.Team{TeamID: 5, Name: "Sweden"}
+	reader := fakeTeamHistoryReader{
+		seasons: []football.SeasonSummary{
+			{Season: football.Season{SeasonID: 50, StartDate: time.Date(1950, time.June, 1, 0, 0, 0, 0, time.UTC)}, Champion: &uru},
+		},
+		results: []football.TeamMatchResult{
+			{Team: bra, SeasonID: 50, StageName: "Final Round", StageOrder: 2, GoalsFor: 6, GoalsAgainst: 1},
+			{Team: uru, SeasonID: 50, StageName: "Final Round", StageOrder: 2, GoalsFor: 1, GoalsAgainst: 0},
+			{Team: swe, SeasonID: 50, StageName: "Final Round", StageOrder: 2, GoalsFor: 0, GoalsAgainst: 1},
+		},
+		runners: map[uint]uint{50: bra.TeamID},
+	}
+
+	for team, want := range map[uint]bool{bra.TeamID: true, uru.TeamID: false, swe.TeamID: false} {
+		got, err := NewGetTeamHistory(reader).Execute(t.Context(), team, 17)
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+
+		if got.Seasons[0].RunnerUp != want {
+			t.Errorf("team %d runner-up = %v, want %v", team, got.Seasons[0].RunnerUp, want)
+		}
 	}
 }
 
