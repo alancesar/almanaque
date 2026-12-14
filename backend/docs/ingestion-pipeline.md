@@ -577,7 +577,7 @@ sequenceDiagram
             CC->>F: GET /live/football/{matchID}
             H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer, SavePlayers (see Missing players)
             H->>CR: SaveMatchDetails(details)
-            CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away)
+            CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away; a substitution without a player goes to match_substitution_review)
             Note over CR,DB: Atomic rollback on error — never leaves a half-saved match
             CR->>R: SET ingest:match_details:{matchID} "1" (30m)
         end

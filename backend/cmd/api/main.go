@@ -132,6 +132,9 @@ func main() {
 			Countries: usecase.NewListBroadcastCountries(repository),
 			Adder:     usecase.NewAddBroadcastCountry(repository),
 			Remover:   usecase.NewRemoveBroadcastCountry(repository),
+		}).WithSubstitutionReviews(admin.SubstitutionReviews{
+			Lister:   usecase.NewListSubstitutionReviews(repository),
+			Resolver: usecase.NewResolveSubstitutionReview(repository),
 		}).WithEvents(adminEvents).Routes(),
 		AdminAuth:  adminAuth.Routes(),
 		AdminGuard: adminAuth.RequireAdmin,

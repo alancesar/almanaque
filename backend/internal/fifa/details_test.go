@@ -101,7 +101,7 @@ func TestClient_GetMatchDetails(t *testing.T) {
 			Minute: "50'",
 			Period: football.SecondHalf,
 		},
-		PlayerOffID:        228537,
+		PlayerOffID:        new(uint(228537)),
 		PlayerOnID:         new(uint(402921)),
 		Reason:             football.SubstitutionReasonUnknown,
 		SubstitutePosition: football.UnknownPosition,
@@ -222,4 +222,36 @@ func TestClient_GetMatchDetails_DoubleYellow(t *testing.T) {
 		t.Fatalf("len(AwayTeam.Bookings) = %d, want 1", len(awayTeam.Bookings))
 	}
 	assertEqual(t, awayTeam.Bookings[0].Card, football.CardTypeYellow)
+}
+
+func TestSubstitutionResponse_ToDomain_MissingPlayers(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name         string
+		off, on      string
+		wantOff      *uint
+		wantOn       *uint
+		wantComplete bool
+	}{
+		{"both present", "10", "20", new(uint(10)), new(uint(20)), true},
+		{"empty IdPlayerOn", "10", "", new(uint(10)), nil, false},
+		{"empty IdPlayerOff", "", "20", nil, new(uint(20)), false},
+		{"both empty", "", "", nil, nil, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			got := SubstitutionResponse{IDPlayerOff: tt.off, IDPlayerOn: tt.on}.ToDomain(3)
+
+			assertEqual(t, got.PlayerOffID, tt.wantOff)
+			assertEqual(t, got.PlayerOnID, tt.wantOn)
+
+			if got.Complete() != tt.wantComplete {
+				t.Errorf("Complete() = %v, want %v", got.Complete(), tt.wantComplete)
+			}
+		})
+	}
 }

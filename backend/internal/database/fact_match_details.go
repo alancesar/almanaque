@@ -196,12 +196,7 @@ func (p Postgres) saveTeamSheetTx(ctx context.Context, tx *sqlx.Tx, mk football.
 		return err
 	}
 
-	substitutions := make([]entity.MatchSubstitution, len(team.Substitutions))
-	for i, s := range team.Substitutions {
-		substitutions[i] = entity.NewMatchSubstitution(key, s)
-	}
-
-	return p.saveMatchSubstitutions(ctx, tx, substitutions)
+	return p.saveSubstitutions(ctx, tx, key, team.Substitutions)
 }
 
 func (p Postgres) saveMatchPlayers(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchPlayer) error {

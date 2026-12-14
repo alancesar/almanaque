@@ -258,7 +258,7 @@ func (br BookingsResponse) ToDomain() []football.MatchBookingDetails {
 func (sr SubstitutionResponse) ToDomain(order uint) football.MatchSubstitutionDetails {
 	return football.MatchSubstitutionDetails{
 		MatchEvent:         sr.toMatchEvent(order),
-		PlayerOffID:        stringToUint(sr.IDPlayerOff),
+		PlayerOffID:        stringToUintPtr(sr.IDPlayerOff),
 		PlayerOnID:         stringToUintPtr(sr.IDPlayerOn),
 		Reason:             football.SubstitutionReason(sr.Reason),
 		SubstitutePosition: football.PlayerPosition(sr.SubstitutePosition),

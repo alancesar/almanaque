@@ -121,6 +121,25 @@ type (
 		Remover   BroadcastCountryRemover
 	}
 
+	// SubstitutionReviewsLister is the usecase behind the substitutions waiting
+	// for the admin to name a player.
+	SubstitutionReviewsLister interface {
+		Execute(ctx context.Context) ([]football.SubstitutionReview, error)
+	}
+
+	// SubstitutionReviewResolver is the usecase that names the missing player
+	// of a substitution in review.
+	SubstitutionReviewResolver interface {
+		Execute(ctx context.Context, matchID, teamID, sequence, playerID uint) error
+	}
+
+	// SubstitutionReviews groups the usecases behind the substitution review
+	// endpoints.
+	SubstitutionReviews struct {
+		Lister   SubstitutionReviewsLister
+		Resolver SubstitutionReviewResolver
+	}
+
 	// TeamRankingsGetter is the usecase behind the state of the stored world
 	// rankings.
 	TeamRankingsGetter interface {
@@ -172,6 +191,7 @@ type (
 		rankings     TeamRankings
 		flags        FeatureFlags
 		broadcasts   Broadcasts
+		reviews      SubstitutionReviews
 		events       EventSource
 	}
 )
@@ -213,6 +233,14 @@ func (h Handler) WithBroadcasts(broadcasts Broadcasts) *Handler {
 	return &h
 }
 
+// WithSubstitutionReviews returns a Handler that also serves the substitution
+// review endpoints.
+func (h Handler) WithSubstitutionReviews(reviews SubstitutionReviews) *Handler {
+	h.reviews = reviews
+
+	return &h
+}
+
 // Routes returns the admin routes, to be mounted at /admin.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
@@ -231,6 +259,10 @@ func (h Handler) Routes() chi.Router {
 		r.Delete("/broadcast-countries/{countryCode}", h.RemoveBroadcastCountry)
 		r.Get("/seasons/{seasonID}/broadcasts", h.ListSeasonBroadcasts)
 		r.Post("/seasons/{seasonID}/broadcasts/refresh", h.RefreshSeasonBroadcasts)
+	}
+	if h.reviews.Lister != nil {
+		r.Get("/substitution-reviews", h.ListSubstitutionReviews)
+		r.Put("/substitution-reviews/{matchID}/{teamID}/{sequence}", h.ResolveSubstitutionReview)
 	}
 	r.Get("/rankings", h.GetTeamRankings)
 	r.Post("/rankings/refresh", h.RefreshTeamRankings)
@@ -502,6 +534,44 @@ func (h Handler) SetFeatureFlag(w http.ResponseWriter, r *http.Request) {
 
 	flag, err := h.flags.Setter.Execute(r.Context(), chi.URLParam(r, "name"), *body.Enabled)
 	h.responder.Respond(w, r, flag, err)
+}
+
+// ListSubstitutionReviews serves the substitutions FIFA sent without one of
+// their players, each with the squad players that can fill the gap.
+func (h Handler) ListSubstitutionReviews(w http.ResponseWriter, r *http.Request) {
+	reviews, err := h.reviews.Lister.Execute(r.Context())
+	handler.RespondList(h.responder, w, r, reviews, err)
+}
+
+// ResolveSubstitutionReview names the player_id of the request body as the
+// missing player of the substitution in the URL; a review that does not exist
+// answers 404 and a player outside its candidates 400.
+func (h Handler) ResolveSubstitutionReview(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		PlayerID uint `json:"player_id"`
+	}
+
+	if err := render.DecodeJSON(http.MaxBytesReader(w, r.Body, maxBodyBytes), &body); err != nil || body.PlayerID == 0 {
+		h.responder.Error(w, r, fmt.Errorf("%w: body must be {\"player_id\": number}", handler.ErrInvalidParam))
+		return
+	}
+
+	ids := make([]uint, 0, 3)
+
+	for _, name := range []string{"matchID", "teamID", "sequence"} {
+		id, err := handler.URLUint(r, name)
+		if err != nil {
+			h.responder.Error(w, r, err)
+			return
+		}
+
+		ids = append(ids, id)
+	}
+
+	err := h.reviews.Resolver.Execute(r.Context(), ids[0], ids[1], ids[2], body.PlayerID)
+	h.responder.Respond(w, r, struct {
+		PlayerID uint `json:"player_id"`
+	}{body.PlayerID}, err)
 }
 
 func (Handler) seasonID(r *http.Request) (uint, error) {
