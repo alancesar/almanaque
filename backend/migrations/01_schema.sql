@@ -273,6 +273,24 @@ CREATE TABLE match_substitution (
     CONSTRAINT match_substitution_pkey PRIMARY KEY (match_id, team_id, sequence)
 );
 
+-- The officials of a match (GET /live/football/{idMatch}, Officials): 8 or 9
+-- per match, each with the job it did there (official_type, FIFA's OfficialType,
+-- not the season-wide referee.role). official_id is the id of the season's
+-- referee but is not a foreign key: that list is a separate fetch.
+CREATE TABLE match_official (
+    match_id bigint NOT NULL,
+    competition_id bigint NOT NULL,
+    season_id bigint NOT NULL,
+    stage_id bigint NOT NULL,
+    group_id bigint,
+    official_id bigint NOT NULL,
+    official_type text NOT NULL DEFAULT '',
+    name text NOT NULL DEFAULT '',
+    short_name text NOT NULL DEFAULT '',
+    country_code text NOT NULL DEFAULT '',
+    CONSTRAINT match_official_pkey PRIMARY KEY (match_id, official_id, official_type)
+);
+
 -- match_penalty and match_assist hold the penalties and real assists from
 -- FIFA's match timeline (GET /timelines/{idMatch}), which match details
 -- (GET /live/football/{idMatch}) leave out. They are filled by a consumer
@@ -807,6 +825,17 @@ ALTER TABLE match_substitution ADD CONSTRAINT fk_match_substitution_player_off
     FOREIGN KEY (player_off_id) REFERENCES player (player_id);
 ALTER TABLE match_substitution ADD CONSTRAINT fk_match_substitution_player_on
     FOREIGN KEY (player_on_id) REFERENCES player (player_id);
+
+ALTER TABLE match_official ADD CONSTRAINT fk_match_official_match
+    FOREIGN KEY (match_id) REFERENCES match (match_id);
+ALTER TABLE match_official ADD CONSTRAINT fk_match_official_competition
+    FOREIGN KEY (competition_id) REFERENCES competition (competition_id);
+ALTER TABLE match_official ADD CONSTRAINT fk_match_official_season
+    FOREIGN KEY (season_id) REFERENCES season (season_id);
+ALTER TABLE match_official ADD CONSTRAINT fk_match_official_stage
+    FOREIGN KEY (stage_id) REFERENCES stage (stage_id);
+ALTER TABLE match_official ADD CONSTRAINT fk_match_official_group
+    FOREIGN KEY (group_id) REFERENCES "group" (group_id);
 
 ALTER TABLE match_penalty ADD CONSTRAINT fk_match_penalty_match
     FOREIGN KEY (match_id) REFERENCES match (match_id);

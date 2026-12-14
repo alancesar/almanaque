@@ -54,11 +54,13 @@ type (
 	SubstitutionReason uint
 
 	// MatchDetails is what FIFA reports about a match beyond its fixture: both team
-	// sheets, with their lineups, goals, bookings and substitutions.
+	// sheets, with their lineups, goals, bookings and substitutions, and the
+	// match's officials.
 	MatchDetails struct {
 		MatchKey
-		HomeTeam TeamSheet `json:"home_team"`
-		AwayTeam TeamSheet `json:"away_team"`
+		HomeTeam  TeamSheet       `json:"home_team"`
+		AwayTeam  TeamSheet       `json:"away_team"`
+		Officials []MatchOfficial `json:"officials"`
 	}
 
 	// TeamSheet is one team's side of a match: its coaches, players and staff, plus

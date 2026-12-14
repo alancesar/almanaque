@@ -23,6 +23,11 @@ func TestClient_GetMatchDetails(t *testing.T) {
 		StageID:       285073,
 	})
 
+	assertEqual(t, got.Officials, []football.MatchOfficial{
+		{OfficialID: 327975, Type: football.OfficialTypeMain, Name: "Szymon MARCINIAK", ShortName: "S. Marciniak", CountryCode: "POL"},
+		{OfficialID: 314292, Type: football.OfficialTypeLineman1, Name: "Pawel SOKOLNICKI", ShortName: "P. Sokolnicki", CountryCode: "POL"},
+	})
+
 	homeTeam := got.HomeTeam
 	if homeTeam.TeamID != 43922 {
 		t.Errorf("HomeTeam.TeamID = %d, want 43922", homeTeam.TeamID)
