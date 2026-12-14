@@ -444,6 +444,12 @@ no officials assigned yet), team `1903518` (América), match `400128145`
 Conventional commits (`feat:`, `refactor:`, `docs:`, `fix:`). Explain *why* in
 the body. Keep commits narrow — one endpoint or one concern each.
 
+## Documentation
+
+The `redator` agent (`.claude/agents/redator.md`) reviews and fixes code comments and `.md` prose
+against the `golang-documentation`, `golang-code-style` and `golang-naming` skills. By default it works on
+the branch diff against `main`; run it before opening a PR that touches Go code or docs.
+
 ## Pull Requests
 
 `origin` is Gitea (`gitea.alancesar.org`), so `gh` does not work there: use the `gt` CLI
