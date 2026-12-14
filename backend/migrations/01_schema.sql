@@ -191,6 +191,10 @@ CREATE TABLE match (
     match_number bigint NOT NULL DEFAULT 0,
     -- The match's key in the fdh-api (Properties.IdIFES); NULL when FIFA sent none.
     ifes_id bigint,
+    -- api.fifa.com's BallPossession.OverallHome/Away, a percentage (0-100). NULL when FIFA
+    -- sent none (every 2026 match so far); never 0, which would be a real, wrong value.
+    home_possession double precision CHECK (home_possession >= 0 AND home_possession <= 100),
+    away_possession double precision CHECK (away_possession >= 0 AND away_possession <= 100),
     created_at timestamp with time zone NOT NULL DEFAULT now(),
     updated_at timestamp with time zone NOT NULL DEFAULT now(),
     CONSTRAINT match_pkey PRIMARY KEY (match_id),

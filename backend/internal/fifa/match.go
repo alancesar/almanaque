@@ -17,27 +17,35 @@ type (
 		IDMatch       string  `json:"IdMatch"`
 	}
 
+	// BallPossessionResponse is the possession block of a match: the whole-match
+	// percentages (0-100). Intervals and LastX are not read.
+	BallPossessionResponse struct {
+		OverallHome float64 `json:"OverallHome"`
+		OverallAway float64 `json:"OverallAway"`
+	}
+
 	// MatchResponse is FIFA's match payload.
 	MatchResponse struct {
 		MatchKeyResponse
-		Attendance           string             `json:"Attendance"`
-		Date                 time.Time          `json:"Date"`
-		LocalDate            time.Time          `json:"LocalDate"`
-		Home                 *MatchTeamResponse `json:"Home"`
-		Away                 *MatchTeamResponse `json:"Away"`
-		HomeTeamScore        uint               `json:"HomeTeamScore"`
-		AwayTeamScore        uint               `json:"AwayTeamScore"`
-		HomeTeamPenaltyScore *uint              `json:"HomeTeamPenaltyScore"`
-		AwayTeamPenaltyScore *uint              `json:"AwayTeamPenaltyScore"`
-		Stadium              StadiumResponse    `json:"Stadium"`
-		MatchTime            *string            `json:"MatchTime"`
-		Winner               *string            `json:"Winner"`
-		PlaceHolderA         *string            `json:"PlaceHolderA"`
-		PlaceHolderB         *string            `json:"PlaceHolderB"`
-		MatchStatus          uint               `json:"MatchStatus"`
-		ResultType           uint               `json:"ResultType"`
-		MatchNumber          uint               `json:"MatchNumber"`
-		Properties           MatchProperties    `json:"Properties"`
+		Attendance           string                  `json:"Attendance"`
+		Date                 time.Time               `json:"Date"`
+		LocalDate            time.Time               `json:"LocalDate"`
+		Home                 *MatchTeamResponse      `json:"Home"`
+		Away                 *MatchTeamResponse      `json:"Away"`
+		HomeTeamScore        uint                    `json:"HomeTeamScore"`
+		AwayTeamScore        uint                    `json:"AwayTeamScore"`
+		HomeTeamPenaltyScore *uint                   `json:"HomeTeamPenaltyScore"`
+		AwayTeamPenaltyScore *uint                   `json:"AwayTeamPenaltyScore"`
+		Stadium              StadiumResponse         `json:"Stadium"`
+		MatchTime            *string                 `json:"MatchTime"`
+		Winner               *string                 `json:"Winner"`
+		PlaceHolderA         *string                 `json:"PlaceHolderA"`
+		PlaceHolderB         *string                 `json:"PlaceHolderB"`
+		MatchStatus          uint                    `json:"MatchStatus"`
+		ResultType           uint                    `json:"ResultType"`
+		MatchNumber          uint                    `json:"MatchNumber"`
+		Properties           MatchProperties         `json:"Properties"`
+		BallPossession       *BallPossessionResponse `json:"BallPossession"`
 	}
 
 	// MatchProperties is the free-form bag FIFA attaches to a match. Only the
@@ -83,6 +91,12 @@ func (mr MatchResponse) ToDomain() football.Match {
 		ResultType:      football.ResultType(mr.ResultType),
 		MatchNumber:     mr.MatchNumber,
 		IFESID:          stringToUint(mr.Properties.IDIFES),
+	}
+
+	// null for every 2026 match so far, which stays nil (0 would be a real value).
+	if mr.BallPossession != nil {
+		m.HomePossession = &mr.BallPossession.OverallHome
+		m.AwayPossession = &mr.BallPossession.OverallAway
 	}
 
 	// The 2022 calendar sends 0/0 instead of null for matches that never

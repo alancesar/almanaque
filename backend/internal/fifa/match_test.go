@@ -140,3 +140,31 @@ func TestClient_GetMatches_Upcoming(t *testing.T) {
 	assertEqual(t, *got[4].PlaceHolderHome, "W61")
 	assertEqual(t, *got[4].PlaceHolderAway, "W62")
 }
+
+func TestMatchResponse_ToDomain_BallPossession(t *testing.T) {
+	t.Parallel()
+
+	t.Run("sent", func(t *testing.T) {
+		t.Parallel()
+
+		got := MatchResponse{BallPossession: &BallPossessionResponse{OverallHome: 51.88, OverallAway: 48.12}}.ToDomain()
+
+		if got.HomePossession == nil || *got.HomePossession != 51.88 {
+			t.Errorf("HomePossession = %v, want 51.88", got.HomePossession)
+		}
+
+		if got.AwayPossession == nil || *got.AwayPossession != 48.12 {
+			t.Errorf("AwayPossession = %v, want 48.12", got.AwayPossession)
+		}
+	})
+
+	t.Run("null stays nil, not 0", func(t *testing.T) {
+		t.Parallel()
+
+		got := MatchResponse{}.ToDomain()
+
+		if got.HomePossession != nil || got.AwayPossession != nil {
+			t.Errorf("possession = %v / %v, want nil", got.HomePossession, got.AwayPossession)
+		}
+	})
+}

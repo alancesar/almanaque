@@ -10,31 +10,33 @@ import (
 type (
 	// Match is the database row of the match table.
 	Match struct {
-		MatchID                  uint           `db:"match_id"`
-		CompetitionID            uint           `db:"competition_id"`
-		SeasonID                 uint           `db:"season_id"`
-		StageID                  uint           `db:"stage_id"`
-		GroupID                  sql.NullInt64  `db:"group_id"`
-		Attendance               sql.NullInt64  `db:"attendance"`
-		Date                     time.Time      `db:"date"`
-		LocalDate                time.Time      `db:"local_date"`
-		HomeTeamID               sql.NullInt64  `db:"home_team_id"`
-		HomeTeamTactics          sql.NullString `db:"home_team_tactics"`
-		AwayTeamID               sql.NullInt64  `db:"away_team_id"`
-		AwayTeamTactics          sql.NullString `db:"away_team_tactics"`
-		RegularScoreHome         sql.NullInt64  `db:"regular_score_home"`
-		RegularScoreAway         sql.NullInt64  `db:"regular_score_away"`
-		PenaltyShootoutScoreHome sql.NullInt64  `db:"penalty_shootout_score_home"`
-		PenaltyShootoutScoreAway sql.NullInt64  `db:"penalty_shootout_score_away"`
-		StadiumID                uint           `db:"stadium_id"`
-		MatchTime                sql.NullString `db:"match_time"`
-		WinnerID                 sql.NullInt64  `db:"winner_id"`
-		PlaceHolderHome          sql.NullString `db:"place_holder_home"`
-		PlaceHolderAway          sql.NullString `db:"place_holder_away"`
-		MatchStatus              string         `db:"match_status"`
-		ResultType               string         `db:"result_type"`
-		MatchNumber              uint           `db:"match_number"`
-		IFESID                   sql.NullInt64  `db:"ifes_id"`
+		MatchID                  uint            `db:"match_id"`
+		CompetitionID            uint            `db:"competition_id"`
+		SeasonID                 uint            `db:"season_id"`
+		StageID                  uint            `db:"stage_id"`
+		GroupID                  sql.NullInt64   `db:"group_id"`
+		Attendance               sql.NullInt64   `db:"attendance"`
+		Date                     time.Time       `db:"date"`
+		LocalDate                time.Time       `db:"local_date"`
+		HomeTeamID               sql.NullInt64   `db:"home_team_id"`
+		HomeTeamTactics          sql.NullString  `db:"home_team_tactics"`
+		AwayTeamID               sql.NullInt64   `db:"away_team_id"`
+		AwayTeamTactics          sql.NullString  `db:"away_team_tactics"`
+		RegularScoreHome         sql.NullInt64   `db:"regular_score_home"`
+		RegularScoreAway         sql.NullInt64   `db:"regular_score_away"`
+		PenaltyShootoutScoreHome sql.NullInt64   `db:"penalty_shootout_score_home"`
+		PenaltyShootoutScoreAway sql.NullInt64   `db:"penalty_shootout_score_away"`
+		StadiumID                uint            `db:"stadium_id"`
+		MatchTime                sql.NullString  `db:"match_time"`
+		WinnerID                 sql.NullInt64   `db:"winner_id"`
+		PlaceHolderHome          sql.NullString  `db:"place_holder_home"`
+		PlaceHolderAway          sql.NullString  `db:"place_holder_away"`
+		MatchStatus              string          `db:"match_status"`
+		ResultType               string          `db:"result_type"`
+		MatchNumber              uint            `db:"match_number"`
+		IFESID                   sql.NullInt64   `db:"ifes_id"`
+		HomePossession           sql.NullFloat64 `db:"home_possession"`
+		AwayPossession           sql.NullFloat64 `db:"away_possession"`
 		Timestamps
 	}
 )
@@ -63,6 +65,8 @@ func NewMatch(m football.Match) Match {
 		ResultType:      m.ResultType.String(),
 		MatchNumber:     m.MatchNumber,
 		IFESID:          nullUint(m.IFESID),
+		HomePossession:  nullFloatPtr(m.HomePossession),
+		AwayPossession:  nullFloatPtr(m.AwayPossession),
 	}
 
 	// A match not yet played has no score, which is not 0-0.
@@ -115,6 +119,8 @@ func (m Match) ToDomain() football.Match {
 		ResultType:      football.ParseResultType(m.ResultType),
 		MatchNumber:     m.MatchNumber,
 		IFESID:          uintVal(m.IFESID),
+		HomePossession:  floatPtr(m.HomePossession),
+		AwayPossession:  floatPtr(m.AwayPossession),
 	}
 
 	if m.PenaltyShootoutScoreHome.Valid && m.PenaltyShootoutScoreAway.Valid {

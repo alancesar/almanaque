@@ -296,7 +296,7 @@ export default function MatchPage() {
   const stage = overview.data?.stages.find((s) => s.stage_id === m?.stage_id)
   const [tab, setTab] = useState<'timeline' | 'stats' | 'lineups' | 'highlights'>('timeline')
 
-  const teamRows = statistics.data && m ? teamStatRows(statistics.data, m.home_team.team_id, m.away_team.team_id) : undefined
+  const teamRows = statistics.data && m ? teamStatRows(statistics.data, m.home_team.team_id, m.away_team.team_id, [m.home_possession, m.away_possession]) : undefined
   const hasTeamStats = !!teamRows && teamRows.general.length > 0
 
   const hasHighlights = !!statistics.data && (statistics.data.power_ranking.entries.length > 0 || statistics.data.players.length > 0)
