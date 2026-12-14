@@ -3,6 +3,7 @@ package stadium
 import (
 	"context"
 	"net/http"
+	"os"
 
 	"almanaque/internal/handler"
 	"almanaque/internal/stadiumphoto"
@@ -73,7 +74,23 @@ func (h Handler) Photo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Cache-Control", photoCacheControl)
 	//nolint:gosec // the path is photoDir plus a numeric stadium ID: nothing in it comes from the request as text
-	http.ServeFile(w, r, stadiumphoto.Path(h.photoDir, stadiumID))
+	file, err := os.Open(stadiumphoto.Path(h.photoDir, stadiumID))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer func() { _ = file.Close() }()
+
+	info, err := file.Stat()
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	w.Header().Set("Cache-Control", photoCacheControl)
+	// The file is stored as <id>.img. http.ServeFile would guess the type from that
+	// extension, which the host's mime database may map to something else (Ubuntu
+	// answers application/vnd.efi.img); ServeContent with no name sniffs the bytes.
+	http.ServeContent(w, r, "", info.ModTime(), file)
 }
