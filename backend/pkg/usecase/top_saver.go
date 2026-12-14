@@ -24,8 +24,9 @@ type (
 
 	// FetchTopSavers saves the goalkeeper saves table of a season.
 	FetchTopSavers struct {
-		c TopSaverClient
-		r TopSaverRepository
+		c       TopSaverClient
+		r       TopSaverRepository
+		players *EnsurePlayers
 	}
 
 	// ListTopSavers reads a season's stored goalkeeper saves table.
@@ -49,6 +50,14 @@ func NewListTopSavers(r TopSaverReader) *ListTopSavers {
 	}
 }
 
+// WithPlayerFallback returns a FetchTopSavers that first saves, through ensure, the
+// players its payload references that the squads left out.
+func (uc FetchTopSavers) WithPlayerFallback(ensure *EnsurePlayers) *FetchTopSavers {
+	uc.players = ensure
+
+	return &uc
+}
+
 // Execute fetches and saves the goalkeeper saves table of the season, keeping
 // only goalkeepers who recorded at least one save.
 func (uc FetchTopSavers) Execute(ctx context.Context, season football.Season) error {
@@ -63,6 +72,15 @@ func (uc FetchTopSavers) Execute(ctx context.Context, season football.Season) er
 		if player.Saves > 0 {
 			savers = append(savers, player)
 		}
+	}
+
+	ids := make([]uint, len(savers))
+	for i, saver := range savers {
+		ids[i] = saver.PlayerID
+	}
+
+	if err := uc.players.Execute(ctx, ids); err != nil {
+		return err
 	}
 
 	return uc.r.SaveTopSavers(ctx, savers)

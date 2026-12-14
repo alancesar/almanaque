@@ -34,6 +34,8 @@ type (
 		getTeamCalls        int
 		getPlayerCalls      int
 		savePlayersCalls    int
+		missingCalls        int
+		missingAsked        []uint
 		savedPlayers        []football.Player
 		listStagesCalls     int
 		hasDetailsCalls     int
@@ -197,6 +199,21 @@ func (f *fakeIngestionRepository) SavePlayers(_ context.Context, players []footb
 	f.savedPlayers = append(f.savedPlayers, players...)
 
 	return nil
+}
+
+func (f *fakeIngestionRepository) MissingPlayerIDs(_ context.Context, ids []uint) ([]uint, error) {
+	f.missingCalls++
+	f.missingAsked = append(f.missingAsked, ids...)
+
+	var missing []uint
+
+	for _, id := range ids {
+		if _, ok := f.players[id]; !ok {
+			missing = append(missing, id)
+		}
+	}
+
+	return missing, nil
 }
 
 func (f *fakeIngestionRepository) ListStagesBySeasonID(_ context.Context, seasonID uint) ([]football.Stage, error) {
@@ -369,6 +386,56 @@ func TestCachedRepository_Players(t *testing.T) {
 
 	if got != p2 || next.getPlayerCalls != 0 {
 		t.Errorf("got=%+v getPlayerCalls=%d, want %+v with 0 Postgres calls", got, next.getPlayerCalls, p2)
+	}
+}
+
+func TestCachedRepository_MissingPlayerIDs(t *testing.T) {
+	t.Parallel()
+
+	store := newMemoryStore()
+	next := &fakeIngestionRepository{players: map[uint]football.Player{2: {PlayerID: 2}}}
+	repo := NewCachedRepository(next, store, 30*time.Minute)
+
+	// Player 1 is cached by a save; 2 is only in Postgres; 3 is nowhere.
+	if err := repo.SavePlayers(t.Context(), []football.Player{{PlayerID: 1}}); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := repo.MissingPlayerIDs(t.Context(), []uint{1, 2, 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !reflect.DeepEqual(got, []uint{3}) {
+		t.Errorf("missing = %v, want [3]", got)
+	}
+
+	// Postgres is asked only about the ones Redis does not know.
+	if !reflect.DeepEqual(next.missingAsked, []uint{2, 3}) {
+		t.Errorf("Postgres asked about %v, want [2 3]", next.missingAsked)
+	}
+
+	// All cached: no Postgres call at all.
+	before := next.missingCalls
+
+	got, err = repo.MissingPlayerIDs(t.Context(), []uint{1})
+	if err != nil || len(got) != 0 || next.missingCalls != before {
+		t.Errorf("all cached: got=%v err=%v calls=%d, want none missing and no Postgres call", got, err, next.missingCalls-before)
+	}
+}
+
+func TestCachedRepository_MissingPlayerIDs_FailOpen(t *testing.T) {
+	t.Parallel()
+
+	store := newMemoryStore()
+	store.getErr = errors.New("redis down")
+
+	next := &fakeIngestionRepository{players: map[uint]football.Player{1: {PlayerID: 1}}}
+	repo := NewCachedRepository(next, store, 30*time.Minute)
+
+	got, err := repo.MissingPlayerIDs(t.Context(), []uint{1, 2})
+	if err != nil || !reflect.DeepEqual(got, []uint{2}) {
+		t.Errorf("got=%v err=%v, want [2] straight from Postgres", got, err)
 	}
 }
 

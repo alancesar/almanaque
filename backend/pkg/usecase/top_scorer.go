@@ -24,8 +24,9 @@ type (
 
 	// FetchTopScorers saves the scoring table of a season.
 	FetchTopScorers struct {
-		c TopScorerClient
-		r TopScorerRepository
+		c       TopScorerClient
+		r       TopScorerRepository
+		players *EnsurePlayers
 	}
 
 	// ListTopScorers reads a season's stored scoring table.
@@ -49,6 +50,14 @@ func NewListTopScorers(r TopScorerReader) *ListTopScorers {
 	}
 }
 
+// WithPlayerFallback returns a FetchTopScorers that first saves, through ensure, the
+// players its payload references that the squads left out.
+func (uc FetchTopScorers) WithPlayerFallback(ensure *EnsurePlayers) *FetchTopScorers {
+	uc.players = ensure
+
+	return &uc
+}
+
 // Execute fetches and saves the scoring table of the season. FIFA lists every
 // player of the tournament, 1295 for the 2026 World Cup, most of them without
 // a goal, and some not yet registered as players here, so only players who
@@ -65,6 +74,15 @@ func (uc FetchTopScorers) Execute(ctx context.Context, season football.Season) e
 		if player.Goals > 0 {
 			scorers = append(scorers, player)
 		}
+	}
+
+	ids := make([]uint, len(scorers))
+	for i, scorer := range scorers {
+		ids[i] = scorer.PlayerID
+	}
+
+	if err := uc.players.Execute(ctx, ids); err != nil {
+		return err
 	}
 
 	return uc.r.SaveTopScorers(ctx, scorers)

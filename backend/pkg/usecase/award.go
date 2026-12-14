@@ -36,8 +36,9 @@ type (
 
 	// FetchSeasonAwards saves the individual awards of a season.
 	FetchSeasonAwards struct {
-		c AwardClient
-		r AwardRepository
+		c       AwardClient
+		r       AwardRepository
+		players *EnsurePlayers
 	}
 
 	// ListAwards reads every stored individual award.
@@ -97,12 +98,29 @@ func NewSearchPlayers(r PlayerReader) *SearchPlayers {
 	}
 }
 
+// WithPlayerFallback returns a FetchSeasonAwards that first saves, through ensure, the
+// players its payload references that the squads left out.
+func (uc FetchSeasonAwards) WithPlayerFallback(ensure *EnsurePlayers) *FetchSeasonAwards {
+	uc.players = ensure
+
+	return &uc
+}
+
 // Execute fetches and saves the individual awards of the season. Editions
 // without awards (the FIFA payload is empty or lists only team awards) save
 // nothing.
 func (uc FetchSeasonAwards) Execute(ctx context.Context, season football.Season) error {
 	awards, err := uc.c.GetSeasonAwards(ctx, season.SeasonID)
 	if err != nil {
+		return err
+	}
+
+	ids := make([]uint, len(awards))
+	for i, award := range awards {
+		ids[i] = award.PlayerID
+	}
+
+	if err := uc.players.Execute(ctx, ids); err != nil {
 		return err
 	}
 

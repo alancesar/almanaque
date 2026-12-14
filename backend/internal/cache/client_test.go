@@ -20,6 +20,8 @@ type (
 		team           football.Team
 		city           football.City
 		timeline       football.MatchTimeline
+		player         football.Player
+		playerErr      error
 
 		statsCalls          int
 		countriesCalls      int
@@ -27,6 +29,7 @@ type (
 		teamCalls           int
 		cityCalls           int
 		timelineCalls       int
+		playerCalls         int
 	}
 )
 
@@ -58,6 +61,46 @@ func (f *fakeIngestionClient) GetCity(_ context.Context, _ uint) (football.City,
 func (f *fakeIngestionClient) GetMatchTimeline(_ context.Context, _ uint) (football.MatchTimeline, error) {
 	f.timelineCalls++
 	return f.timeline, nil
+}
+
+func (f *fakeIngestionClient) GetPlayer(_ context.Context, _ uint) (football.Player, error) {
+	f.playerCalls++
+	return f.player, f.playerErr
+}
+
+func TestCachedClient_Player(t *testing.T) {
+	t.Parallel()
+
+	client, next := makeCachedClientFixture()
+	next.player = football.Player{PlayerID: 58666, Name: "Fryedryk SZERFKE"}
+
+	for range 3 {
+		got, err := client.GetPlayer(t.Context(), 58666)
+		if err != nil || got != next.player {
+			t.Fatalf("player = (%+v, %v), want %+v", got, err, next.player)
+		}
+	}
+
+	if next.playerCalls != 1 {
+		t.Errorf("playerCalls = %d, want 1", next.playerCalls)
+	}
+}
+
+func TestCachedClient_Player_NotFoundIsNotCached(t *testing.T) {
+	t.Parallel()
+
+	client, next := makeCachedClientFixture()
+	next.playerErr = football.ErrRecordNotFound
+
+	for range 2 {
+		if _, err := client.GetPlayer(t.Context(), 1); !errors.Is(err, football.ErrRecordNotFound) {
+			t.Fatalf("err = %v, want ErrRecordNotFound", err)
+		}
+	}
+
+	if next.playerCalls != 2 {
+		t.Errorf("playerCalls = %d, want 2 (an unknown player is asked again)", next.playerCalls)
+	}
 }
 
 func TestCachedClient_CompetitionStats(t *testing.T) {

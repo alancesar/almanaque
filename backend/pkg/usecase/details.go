@@ -25,8 +25,9 @@ type (
 
 	// FetchMatchDetails saves a match's details unless they are already stored.
 	FetchMatchDetails struct {
-		c MatchDetailsClient
-		r MatchDetailsRepository
+		c       MatchDetailsClient
+		r       MatchDetailsRepository
+		players *EnsurePlayers
 	}
 
 	// GetMatchDetails reads both team sheets of a stored match.
@@ -56,6 +57,14 @@ func (uc GetMatchDetails) Execute(ctx context.Context, matchID uint) (football.M
 	return uc.r.GetMatchDetails(ctx, matchID)
 }
 
+// WithPlayerFallback returns a FetchMatchDetails that first saves, through ensure, the
+// players its payload references that the squads left out.
+func (uc FetchMatchDetails) WithPlayerFallback(ensure *EnsurePlayers) *FetchMatchDetails {
+	uc.players = ensure
+
+	return &uc
+}
+
 // Execute fetches and saves the details of a match, skipping the fetch when they
 // are already stored.
 func (uc FetchMatchDetails) Execute(ctx context.Context, matchID uint) error {
@@ -70,6 +79,10 @@ func (uc FetchMatchDetails) Execute(ctx context.Context, matchID uint) error {
 
 	details, err := uc.c.GetMatchDetails(ctx, matchID)
 	if err != nil {
+		return err
+	}
+
+	if err := uc.players.Execute(ctx, matchDetailsPlayerIDs(details)); err != nil {
 		return err
 	}
 

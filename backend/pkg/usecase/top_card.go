@@ -24,8 +24,9 @@ type (
 
 	// FetchTopCards saves the disciplinary cards table of a season.
 	FetchTopCards struct {
-		c TopCardClient
-		r TopCardRepository
+		c       TopCardClient
+		r       TopCardRepository
+		players *EnsurePlayers
 	}
 
 	// ListTopCards reads a season's stored disciplinary cards table.
@@ -49,6 +50,14 @@ func NewListTopCards(r TopCardReader) *ListTopCards {
 	}
 }
 
+// WithPlayerFallback returns a FetchTopCards that first saves, through ensure, the
+// players its payload references that the squads left out.
+func (uc FetchTopCards) WithPlayerFallback(ensure *EnsurePlayers) *FetchTopCards {
+	uc.players = ensure
+
+	return &uc
+}
+
 // Execute fetches and saves the disciplinary cards table of the season, keeping
 // only players who received at least one card.
 func (uc FetchTopCards) Execute(ctx context.Context, season football.Season) error {
@@ -63,6 +72,15 @@ func (uc FetchTopCards) Execute(ctx context.Context, season football.Season) err
 		if player.YellowCards+player.DoubleYellowCards+player.RedCards > 0 {
 			cards = append(cards, player)
 		}
+	}
+
+	ids := make([]uint, len(cards))
+	for i, card := range cards {
+		ids[i] = card.PlayerID
+	}
+
+	if err := uc.players.Execute(ctx, ids); err != nil {
+		return err
 	}
 
 	return uc.r.SaveTopCards(ctx, cards)
