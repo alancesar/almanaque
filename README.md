@@ -356,6 +356,7 @@ This dataset combines official public match data with curated open datasets to f
 | **Wikidata, Wikipedia & Wikimedia Commons** | https://www.wikidata.org · https://en.wikipedia.org · https://commons.wikimedia.org | Historical 1930–2010 stadium capacities (`P1083`) and coordinates (`P625`), Arena Pantanal coordinates (2014), stadium opening years (`P1619` / `P571`), and venue photos (`P18` / Wikipedia thumbnails). |
 | **Fjelstul World Cup Database** | https://github.com/jfjelstul/worldcup | Cross-reference used to recover the 8 missing incoming substitute players in 1970–1990 matches ([historical_missing_substitution_incoming_players.sql](backend/patches/historical_missing_substitution_incoming_players.sql)). |
 | **FlagCDN** | https://flagcdn.com | Country and national-team flag imagery rendered in the frontend. |
+| **Wikimedia Commons (flags)** | https://commons.wikimedia.org | Public-domain SVGs of the flags of extinct countries (URS, YUG, TCH, GDR) in [frontend/public/flags](frontend/public/flags/README.md). |
 | **FIFA flags** | https://api.fifa.com/api/v3/picture | Fallback for the codes FlagCDN has no flag for (`backend/docs/fifa-apis.md`). |
 | **OpenStreetMap** | https://www.openstreetmap.org | External map links generated from stadium latitude/longitude coordinates in the frontend. |
 | **Paper** | https://app.paper.design/file/01M965HFZ2TM22BZ045BSD2G8E | UI design tokens and desktop/mobile screen specifications. |
