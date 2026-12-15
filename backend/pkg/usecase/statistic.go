@@ -20,10 +20,14 @@ type (
 	}
 
 	// StatisticRepository saves advanced statistics and finds the matches still
-	// missing theirs.
+	// missing each resource: the three of a match are fetched and stored apart.
 	StatisticRepository interface {
-		ListMatchesMissingStatistics(ctx context.Context, seasonID uint) ([]football.Match, error)
-		SaveMatchStatistics(ctx context.Context, statistics football.MatchStatistics) error
+		ListMatchesMissingTeamStatistics(ctx context.Context, seasonID uint) ([]football.Match, error)
+		ListMatchesMissingPlayerStatistics(ctx context.Context, seasonID uint) ([]football.Match, error)
+		ListMatchesMissingPowerRanking(ctx context.Context, seasonID uint) ([]football.Match, error)
+		SaveMatchTeamStatistics(ctx context.Context, matchID uint, teams []football.TeamStatistics) error
+		SaveMatchPlayerStatistics(ctx context.Context, matchID uint, players []football.PlayerStatistics) error
+		SaveMatchPowerRanking(ctx context.Context, matchID uint, ranking football.PowerRanking) error
 		SaveSeasonStatistics(ctx context.Context, statistics football.SeasonStatistics) error
 	}
 
@@ -46,9 +50,25 @@ type (
 		pacer pacer
 	}
 
-	// FetchMatchStatistics saves the advanced statistics and power ranking of
-	// each played match of a season that has none stored yet.
-	FetchMatchStatistics struct {
+	// FetchMatchTeamStatistics saves the team statistics of each played match of
+	// a season that has none stored yet.
+	FetchMatchTeamStatistics struct {
+		c     StatisticClient
+		r     StatisticRepository
+		pacer pacer
+	}
+
+	// FetchMatchPlayerStatistics saves the player statistics of each played
+	// match of a season that has none stored yet.
+	FetchMatchPlayerStatistics struct {
+		c     StatisticClient
+		r     StatisticRepository
+		pacer pacer
+	}
+
+	// FetchMatchPowerRanking saves the power ranking of each played match of a
+	// season that has none stored yet.
+	FetchMatchPowerRanking struct {
 		c     StatisticClient
 		r     StatisticRepository
 		pacer pacer
@@ -77,10 +97,28 @@ func NewFetchSeasonStatistics(c StatisticClient, r StatisticRepository) *FetchSe
 	}
 }
 
-// NewFetchMatchStatistics wires a FetchMatchStatistics from its client and
+// NewFetchMatchTeamStatistics wires a FetchMatchTeamStatistics from its client
+// and repository. Requests are not spaced until WithDelay says so.
+func NewFetchMatchTeamStatistics(c StatisticClient, r StatisticRepository) *FetchMatchTeamStatistics {
+	return &FetchMatchTeamStatistics{
+		c: c,
+		r: r,
+	}
+}
+
+// NewFetchMatchPlayerStatistics wires a FetchMatchPlayerStatistics from its
+// client and repository. Requests are not spaced until WithDelay says so.
+func NewFetchMatchPlayerStatistics(c StatisticClient, r StatisticRepository) *FetchMatchPlayerStatistics {
+	return &FetchMatchPlayerStatistics{
+		c: c,
+		r: r,
+	}
+}
+
+// NewFetchMatchPowerRanking wires a FetchMatchPowerRanking from its client and
 // repository. Requests are not spaced until WithDelay says so.
-func NewFetchMatchStatistics(c StatisticClient, r StatisticRepository) *FetchMatchStatistics {
-	return &FetchMatchStatistics{
+func NewFetchMatchPowerRanking(c StatisticClient, r StatisticRepository) *FetchMatchPowerRanking {
+	return &FetchMatchPowerRanking{
 		c: c,
 		r: r,
 	}
@@ -94,7 +132,21 @@ func (uc *FetchSeasonStatistics) WithDelay(delay time.Duration) *FetchSeasonStat
 }
 
 // WithDelay waits delay between two requests to the fdh-api.
-func (uc *FetchMatchStatistics) WithDelay(delay time.Duration) *FetchMatchStatistics {
+func (uc *FetchMatchTeamStatistics) WithDelay(delay time.Duration) *FetchMatchTeamStatistics {
+	uc.pacer.delay = delay
+
+	return uc
+}
+
+// WithDelay waits delay between two requests to the fdh-api.
+func (uc *FetchMatchPlayerStatistics) WithDelay(delay time.Duration) *FetchMatchPlayerStatistics {
+	uc.pacer.delay = delay
+
+	return uc
+}
+
+// WithDelay waits delay between two requests to the fdh-api.
+func (uc *FetchMatchPowerRanking) WithDelay(delay time.Duration) *FetchMatchPowerRanking {
 	uc.pacer.delay = delay
 
 	return uc
@@ -148,68 +200,43 @@ func (uc FetchSeasonStatistics) Execute(ctx context.Context, season football.Sea
 	return uc.r.SaveSeasonStatistics(ctx, statistics)
 }
 
-// Execute fetches and saves the statistics of the season's played matches that
-// have none stored. Matches without an IdIFES are not asked for, and one FIFA
-// has no data for is skipped and tried again on the next run.
-func (uc FetchMatchStatistics) Execute(ctx context.Context, season football.Season) error {
-	matches, err := uc.r.ListMatchesMissingStatistics(ctx, season.SeasonID)
+// Execute fetches and saves the team statistics of the season's played matches
+// that have none stored. Matches without an IdIFES are not asked for, and one
+// FIFA has no data for is skipped and tried again on the next run.
+func (uc FetchMatchTeamStatistics) Execute(ctx context.Context, season football.Season) error {
+	matches, err := uc.r.ListMatchesMissingTeamStatistics(ctx, season.SeasonID)
 	if err != nil {
 		return err
 	}
 
-	pace := uc.pacer
-
-	for _, match := range matches {
-		statistics, err := uc.fetch(ctx, &pace, match)
-		if err != nil {
-			return err
-		}
-
-		if len(statistics.Teams) == 0 && len(statistics.Players) == 0 && len(statistics.PowerRanking.Entries) == 0 {
-			continue
-		}
-
-		if err := uc.r.SaveMatchStatistics(ctx, statistics); err != nil {
-			return err
-		}
-	}
-
-	return nil
+	return fetchEachMatch(ctx, uc.pacer, matches, uc.c.GetMatchTeamStatistics,
+		func(teams []football.TeamStatistics) bool { return len(teams) == 0 },
+		uc.r.SaveMatchTeamStatistics)
 }
 
-func (uc FetchMatchStatistics) fetch(ctx context.Context, pace *pacer, match football.Match) (football.MatchStatistics, error) {
-	statistics := football.MatchStatistics{MatchID: match.MatchID}
-
-	if err := pace.wait(ctx); err != nil {
-		return statistics, err
-	}
-
-	teams, err := uc.c.GetMatchTeamStatistics(ctx, match.IFESID)
+// Execute is FetchMatchTeamStatistics.Execute for the player statistics.
+func (uc FetchMatchPlayerStatistics) Execute(ctx context.Context, season football.Season) error {
+	matches, err := uc.r.ListMatchesMissingPlayerStatistics(ctx, season.SeasonID)
 	if err != nil {
-		return statistics, err
+		return err
 	}
 
-	if err := pace.wait(ctx); err != nil {
-		return statistics, err
-	}
+	return fetchEachMatch(ctx, uc.pacer, matches, uc.c.GetMatchPlayerStatistics,
+		func(players []football.PlayerStatistics) bool { return len(players) == 0 },
+		uc.r.SaveMatchPlayerStatistics)
+}
 
-	players, err := uc.c.GetMatchPlayerStatistics(ctx, match.IFESID)
+// Execute is FetchMatchTeamStatistics.Execute for the power ranking, which FIFA
+// publishes for only some matches.
+func (uc FetchMatchPowerRanking) Execute(ctx context.Context, season football.Season) error {
+	matches, err := uc.r.ListMatchesMissingPowerRanking(ctx, season.SeasonID)
 	if err != nil {
-		return statistics, err
+		return err
 	}
 
-	if err := pace.wait(ctx); err != nil {
-		return statistics, err
-	}
-
-	ranking, err := uc.c.GetMatchPowerRanking(ctx, match.IFESID)
-	if err != nil {
-		return statistics, err
-	}
-
-	statistics.Teams, statistics.Players, statistics.PowerRanking = teams, players, ranking
-
-	return statistics, nil
+	return fetchEachMatch(ctx, uc.pacer, matches, uc.c.GetMatchPowerRanking,
+		func(ranking football.PowerRanking) bool { return len(ranking.Entries) == 0 },
+		uc.r.SaveMatchPowerRanking)
 }
 
 // wait blocks for the delay before every request but the first, or until ctx
@@ -234,4 +261,39 @@ func (p *pacer) wait(ctx context.Context) error {
 	case <-timer.C:
 		return nil
 	}
+}
+
+// fetchEachMatch asks the fdh-api for one resource of each match by its IdIFES,
+// one request at a time spaced by pace, and saves what comes back. An empty
+// answer is skipped: FIFA has no data for that match, which a 404 also means.
+// An error fails the step and the retry starts again from the matches still
+// missing the resource.
+func fetchEachMatch[T any](
+	ctx context.Context,
+	pace pacer,
+	matches []football.Match,
+	fetch func(ctx context.Context, ifesID uint) (T, error),
+	empty func(T) bool,
+	save func(ctx context.Context, matchID uint, value T) error,
+) error {
+	for _, match := range matches {
+		if err := pace.wait(ctx); err != nil {
+			return err
+		}
+
+		value, err := fetch(ctx, match.IFESID)
+		if err != nil {
+			return err
+		}
+
+		if empty(value) {
+			continue
+		}
+
+		if err := save(ctx, match.MatchID, value); err != nil {
+			return err
+		}
+	}
+
+	return nil
 }

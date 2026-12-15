@@ -86,7 +86,7 @@
       },
       "targets": [
         {
-          "expr": "sum by (handler_name, success) (rate(fifa_dataset_consumer_handler_execution_time_seconds_count{handler_name=~\"fetch_season_summary_on_matches_fetched|fetch_standings_on_matches_fetched|fetch_top_scorers_on_matches_fetched|fetch_top_attempts_on_matches_fetched|fetch_top_cards_on_matches_fetched|fetch_top_savers_on_matches_fetched|fetch_season_awards_on_matches_fetched|fetch_season_statistics_on_matches_fetched|fetch_match_statistics_on_matches_fetched\"}[1m]))",
+          "expr": "sum by (handler_name, success) (rate(fifa_dataset_consumer_handler_execution_time_seconds_count{handler_name=~\"fetch_season_summary_on_matches_fetched|fetch_standings_on_matches_fetched|fetch_top_scorers_on_matches_fetched|fetch_top_attempts_on_matches_fetched|fetch_top_cards_on_matches_fetched|fetch_top_savers_on_matches_fetched|fetch_season_awards_on_matches_fetched|fetch_season_statistics_on_matches_fetched|fetch_match_team_statistics_on_matches_fetched|fetch_match_player_statistics_on_matches_fetched|fetch_match_power_ranking_on_matches_fetched\"}[1m]))",
           "legendFormat": "{{handler_name}} success={{success}}",
           "datasource": {
             "type": "prometheus",
@@ -94,7 +94,7 @@
           }
         }
       ],
-      "description": "Consumed by group fifa-dataset-season-summary (handler fetch_season_summary_on_matches_fetched), group fifa-dataset-standings (handler fetch_standings_on_matches_fetched), group fifa-dataset-top-scorers (handler fetch_top_scorers_on_matches_fetched), group fifa-dataset-top-attempts (handler fetch_top_attempts_on_matches_fetched), group fifa-dataset-top-cards (handler fetch_top_cards_on_matches_fetched), group fifa-dataset-top-savers (handler fetch_top_savers_on_matches_fetched), group fifa-dataset-season-awards (handler fetch_season_awards_on_matches_fetched), group fifa-dataset-season-statistics (handler fetch_season_statistics_on_matches_fetched), group fifa-dataset-match-statistics (handler fetch_match_statistics_on_matches_fetched). Terminal stage: nothing published downstream."
+      "description": "Consumed by group fifa-dataset-season-summary (handler fetch_season_summary_on_matches_fetched), group fifa-dataset-standings (handler fetch_standings_on_matches_fetched), group fifa-dataset-top-scorers (handler fetch_top_scorers_on_matches_fetched), group fifa-dataset-top-attempts (handler fetch_top_attempts_on_matches_fetched), group fifa-dataset-top-cards (handler fetch_top_cards_on_matches_fetched), group fifa-dataset-top-savers (handler fetch_top_savers_on_matches_fetched), group fifa-dataset-season-awards (handler fetch_season_awards_on_matches_fetched), group fifa-dataset-season-statistics (handler fetch_season_statistics_on_matches_fetched), group fifa-dataset-match-team-statistics (handler fetch_match_team_statistics_on_matches_fetched), group fifa-dataset-match-player-statistics (handler fetch_match_player_statistics_on_matches_fetched), group fifa-dataset-match-power-ranking (handler fetch_match_power_ranking_on_matches_fetched). Terminal stage: nothing published downstream."
     },
     {
       "id": 4,
@@ -112,7 +112,7 @@
       },
       "targets": [
         {
-          "expr": "histogram_quantile(0.95, sum by (handler_name, le) (rate(fifa_dataset_consumer_handler_execution_time_seconds_bucket{handler_name=~\"fetch_season_summary_on_matches_fetched|fetch_standings_on_matches_fetched|fetch_top_scorers_on_matches_fetched|fetch_top_attempts_on_matches_fetched|fetch_top_cards_on_matches_fetched|fetch_top_savers_on_matches_fetched|fetch_season_awards_on_matches_fetched|fetch_season_statistics_on_matches_fetched|fetch_match_statistics_on_matches_fetched\"}[5m])))",
+          "expr": "histogram_quantile(0.95, sum by (handler_name, le) (rate(fifa_dataset_consumer_handler_execution_time_seconds_bucket{handler_name=~\"fetch_season_summary_on_matches_fetched|fetch_standings_on_matches_fetched|fetch_top_scorers_on_matches_fetched|fetch_top_attempts_on_matches_fetched|fetch_top_cards_on_matches_fetched|fetch_top_savers_on_matches_fetched|fetch_season_awards_on_matches_fetched|fetch_season_statistics_on_matches_fetched|fetch_match_team_statistics_on_matches_fetched|fetch_match_player_statistics_on_matches_fetched|fetch_match_power_ranking_on_matches_fetched\"}[5m])))",
           "legendFormat": "{{handler_name}}",
           "datasource": {
             "type": "prometheus",

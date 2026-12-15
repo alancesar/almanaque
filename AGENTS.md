@@ -306,10 +306,15 @@ The fdh-api statistics (FIFA's undocumented `fdh-api.fifa.com`, `docs/fifa-apis.
 never a column per metric: the set of names differs by edition and a new one is data) and
 `match_power_ranking` / `season_power_ranking` (one row per player and category). `match.ifes_id` is the
 match's key in that API. Team 0 is FIFA's `-1` entry (not a team); team and player ids are not foreign keys.
-The two steps `fetch_season_statistics_on_matches_fetched` and `fetch_match_statistics_on_matches_fetched`
-read it through `fifa.FDHClient`, which treats a 404 as "no data", never as a failure; the match step only
-asks for played matches with an `ifes_id` and no stored stats, waiting `FDH_REQUEST_DELAY` (default 2s)
-between requests.
+The steps `fetch_season_statistics_on_matches_fetched` and, for the matches, one per resource
+(`fetch_match_team_statistics_on_matches_fetched`, `fetch_match_player_statistics_on_matches_fetched`,
+`fetch_match_power_ranking_on_matches_fetched`) read it through `fifa.FDHClient`, which treats a 404 as "no
+data", never as a failure. The three match steps are separate consumer groups so they run at the same time; each
+only asks for played matches with an `ifes_id` and no row in its own table (`match_team_stat`,
+`match_player_stat`, `match_power_ranking`), one request per match, waiting `FDH_REQUEST_DELAY` (default 2s)
+between its requests (about three requests every two seconds in all). A match FIFA publishes no power ranking
+for (the 2022 final) stays pending for that step and is asked again on the next ingestion. Runs recorded before
+the split carry the old step `fetch_match_statistics_on_matches_fetched`.
 
 A match's stored statistics are served by `GET /api/matches/{id}/statistics` (`football.MatchStatistics`: team and
 player metrics plus the power ranking; empty lists for a match FIFA has no data for, `404` for an unknown match or a

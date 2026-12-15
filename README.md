@@ -18,7 +18,7 @@ flowchart LR
 
     ADMIN["Admin UI\n(admin/ Vite :5174)"] -- "/api/admin/* proxy" --> API
     API -- "INGESTION_REQUESTED" --> REDIS[("Redis Streams\n(Watermill)")]
-    REDIS -- "27 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
+    REDIS -- "29 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
     CONS -- "retry + dead-letter\n(failed_event)" --> DB[("PostgreSQL 17\n(fifa)")]
 
     DB --> API["HTTP API\n(backend/cmd/api :8080)"]
@@ -46,7 +46,7 @@ flowchart LR
 
 ### Event-Driven Ingestion Pipeline
 
-`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **27 consumer groups** (23 in the ingestion pipeline plus the admin's statistics recompute, stadium photo download, broadcasts refresh and team rankings refresh) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
+`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **29 consumer groups** (25 in the ingestion pipeline plus the admin's statistics recompute, stadium photo download, broadcasts refresh and team rankings refresh) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
 
 0. `INGESTION_REQUESTED` → `Backfill` (countries, confederations, competition, seasons → `SEASON_SAVED`)
 1. `SEASON_SAVED` → `FetchStages` (`STAGES_FETCHED`)

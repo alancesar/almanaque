@@ -40,7 +40,7 @@ flowchart TD
         H8c["10. fetch_top_cards_on_matches_fetched"]
         H8d["11. fetch_top_savers_on_matches_fetched"]
         H8e["fetch_season_statistics_on_matches_fetched"]
-        H8f["fetch_match_statistics_on_matches_fetched"]
+        H8f["fetch_match_team_statistics_on_matches_fetched<br/>fetch_match_player_statistics_on_matches_fetched<br/>fetch_match_power_ranking_on_matches_fetched"]
         H8g["fetch_player_photos_on_matches_fetched"]
         H8h["fetch_coaches_on_matches_fetched"]
 
@@ -437,15 +437,15 @@ sequenceDiagram
 
 ---
 
-### Handlers 8e and 8f: `fdh-api` statistics
+### Handlers 8e and 8f: `fdh-api` statistics (the match one is three steps)
 
-- **Stream**: `MATCHES_FETCHED` | **Consumer Groups**: `fifa-dataset-season-statistics`, `fifa-dataset-match-statistics` | **Usecases**: `FetchSeasonStatistics`, `FetchMatchStatistics`
+- **Stream**: `MATCHES_FETCHED` | **Consumer Groups**: `fifa-dataset-season-statistics`, `fifa-dataset-match-team-statistics`, `fifa-dataset-match-player-statistics`, `fifa-dataset-match-power-ranking` | **Usecases**: `FetchSeasonStatistics`, `FetchMatchTeamStatistics`, `FetchMatchPlayerStatistics`, `FetchMatchPowerRanking`
 
-Both read FIFA's undocumented `fdh-api.fifa.com/v1` through `fifa.FDHClient` (not through `CachedClient`) and are tracked steps like the others. A 404 is "no data": the client returns an empty result and the step still succeeds (coverage differs by edition: the season power ranking exists only for 285023, and the 2022 final has no match power ranking). Any other status fails the attempt and is retried. Between two requests the use cases wait `FDH_REQUEST_DELAY` (default `2s`).
+They read FIFA's undocumented `fdh-api.fifa.com/v1` through `fifa.FDHClient` (not through `CachedClient`) and are tracked steps like the others. A 404 is "no data": the client returns an empty result and the step still succeeds (coverage differs by edition: the season power ranking exists only for 285023, and the 2022 final has no match power ranking). Any other status fails the attempt and is retried. Between two requests the use cases wait `FDH_REQUEST_DELAY` (default `2s`).
 
 ```mermaid
 sequenceDiagram
-    participant H as FetchSeasonStatistics / FetchMatchStatistics
+    participant H as FetchSeasonStatistics / FetchMatchTeamStatistics / ...PlayerStatistics / ...PowerRanking
     participant D as FDHClient
     participant CR as Postgres
     participant F as fdh-api
@@ -455,17 +455,18 @@ sequenceDiagram
     H->>CR: SaveSeasonStatistics
     CR->>CR: TX + batch INSERT season_team_stat, season_player_stat, season_power_ranking ON CONFLICT DO UPDATE
 
-    H->>CR: ListMatchesMissingStatistics(seasonID)
-    CR-->>H: played matches with ifes_id and no match_team_stat
+    Note over H: The three match steps are separate consumer groups and run at the same time; each does one resource
+    H->>CR: ListMatchesMissingTeamStatistics / ...PlayerStatistics / ...PowerRanking (seasonID)
+    CR-->>H: played matches with ifes_id and no row in match_team_stat / match_player_stat / match_power_ranking
     loop Each such match
         H->>D: GetMatchTeamStatistics / GetMatchPlayerStatistics / GetMatchPowerRanking (IdIFES)
-        D->>F: GET /stats/match/{ifesID}/teams.json, .../players.json, /powerranking/match/{ifesID}.json
-        H->>CR: SaveMatchStatistics
-        CR->>CR: single TX + batch INSERT match_team_stat, match_player_stat, match_power_ranking ON CONFLICT DO UPDATE
+        D->>F: GET /stats/match/{ifesID}/teams.json, or .../players.json, or /powerranking/match/{ifesID}.json
+        H->>CR: SaveMatchTeamStatistics / SaveMatchPlayerStatistics / SaveMatchPowerRanking
+        CR->>CR: single TX + batch INSERT into that table ON CONFLICT DO UPDATE
     end
 ```
 
-Mapping rules (in `internal/fifa/fdh.go`): the `-1` team key is team 0 (not a team); a key that is not numeric is skipped; a repeated `(owner, name)` keeps the largest value; `Possession` is scaled from a fraction to a percentage; the third element of each triple (`isPostMatch`) is not stored. A match FIFA has no data for is skipped and asked again on the next run. The match step is idempotent: stored matches are not fetched again.
+Mapping rules (in `internal/fifa/fdh.go`): the `-1` team key is team 0 (not a team); a key that is not numeric is skipped; a repeated `(owner, name)` keeps the largest value; `Possession` is scaled from a fraction to a percentage; the third element of each triple (`isPostMatch`) is not stored. A match FIFA has no data for is skipped and asked again on the next run. The match steps are idempotent: a match that already has rows of a resource is not fetched again for it. They were one step before the split, which made three requests per match in turn (about 15 minutes for the 104 matches of the 2026 World Cup); apart they take about a third of that, at about three requests every two seconds in all. A match with no power ranking (the 2022 final) stays pending for that step and costs one request on every ingestion. Runs recorded before the split carry the old step `fetch_match_statistics_on_matches_fetched`.
 
 ---
 
@@ -703,7 +704,7 @@ Every ingestion started from the admin is a row of `admin_job_run` (`job_type = 
 
 The worker runs `RunIngestion`: `StartJobRun`, then `Backfill` with the run in the context. `Backfill` seeds `admin_job_step` (one row per season and step, `pending`) for every season **before** publishing the first `SEASON_SAVED`, so the run cannot end while a season is still to start. A failure of `Backfill` itself closes the run `failed` (a retry reuses the row). If it succeeds, `SettleIngestionRun` closes a run that has no step left (no seasons).
 
-The steps are the 19 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details and timelines are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
+The steps are the 21 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details and timelines are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
 
 The trace crosses the same hop: `Publisher.publish` opens a `publish <event>` span and injects the W3C `traceparent` into `message.Metadata`, next to `run_id`/`season_id`; `event.TraceMiddleware`, the outermost of the worker router (outside `Retry`, so one span covers every attempt), extracts it and opens `consume <event>`. Everything a handler does and every event it publishes then hangs under that span, so an admin ingestion is a single trace from the API request to the last season step. Without telemetry configured the tracer is a no-op and nothing is injected.
 

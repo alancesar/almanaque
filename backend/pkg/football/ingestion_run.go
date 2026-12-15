@@ -20,12 +20,15 @@ const (
 	StepSeasonAwards   = "fetch_season_awards_on_matches_fetched"
 	StepQualifiedTeams = "fetch_qualified_teams_on_matches_fetched"
 	StepBroadcasts     = "fetch_broadcasts_on_matches_fetched"
-	// The fdh-api steps. Both run on MatchesFetched, since the match step needs
-	// the matches (and their IdIFES) already stored.
-	StepSeasonStatistics = "fetch_season_statistics_on_matches_fetched"
-	StepMatchStatistics  = "fetch_match_statistics_on_matches_fetched"
-	StepPlayerPhotos     = "fetch_player_photos_on_matches_fetched"
-	StepCoaches          = "fetch_coaches_on_matches_fetched"
+	// The fdh-api steps. They run on MatchesFetched, since the match ones need
+	// the matches (and their IdIFES) already stored. The match statistics are one
+	// step per resource, so the three run at the same time instead of in turn.
+	StepSeasonStatistics      = "fetch_season_statistics_on_matches_fetched"
+	StepMatchTeamStatistics   = "fetch_match_team_statistics_on_matches_fetched"
+	StepMatchPlayerStatistics = "fetch_match_player_statistics_on_matches_fetched"
+	StepMatchPowerRanking     = "fetch_match_power_ranking_on_matches_fetched"
+	StepPlayerPhotos          = "fetch_player_photos_on_matches_fetched"
+	StepCoaches               = "fetch_coaches_on_matches_fetched"
 
 	StepPending StepStatus = 0
 	StepRunning StepStatus = 1
@@ -84,8 +87,8 @@ func IngestionSteps() []string {
 	return []string{
 		StepStages, StepGroups, StepStadiums, StepSquads, StepMatches,
 		StepSeasonSummary, StepStandings, StepThirdPlace, StepTopScorers, StepTopAttempts,
-		StepTopCards, StepTopSavers, StepSeasonAwards, StepQualifiedTeams, StepBroadcasts, StepSeasonStatistics, StepMatchStatistics,
-		StepPlayerPhotos, StepCoaches,
+		StepTopCards, StepTopSavers, StepSeasonAwards, StepQualifiedTeams, StepBroadcasts, StepSeasonStatistics,
+		StepMatchTeamStatistics, StepMatchPlayerStatistics, StepMatchPowerRanking, StepPlayerPhotos, StepCoaches,
 	}
 }
 

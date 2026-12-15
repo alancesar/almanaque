@@ -3,6 +3,7 @@ package usecase
 import (
 	"context"
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -16,28 +17,36 @@ type (
 		ranking     map[uint]football.PowerRanking
 		seasonTeams []football.TeamStatistics
 		seasonRank  football.PowerRanking
-		asked       []uint
+		askedTeams  []uint
+		askedPlayer []uint
+		askedRank   []uint
 		err         error
 	}
 
 	fakeStatisticRepository struct {
-		missing     []football.Match
-		matchSaved  []football.MatchStatistics
-		seasonSaved []football.SeasonStatistics
+		missing      []football.Match
+		teamsSaved   map[uint][]football.TeamStatistics
+		playersSaved map[uint][]football.PlayerStatistics
+		rankSaved    map[uint]football.PowerRanking
+		seasonSaved  []football.SeasonStatistics
 	}
 )
 
 func (f *fakeStatisticClient) GetMatchTeamStatistics(_ context.Context, ifesID uint) ([]football.TeamStatistics, error) {
-	f.asked = append(f.asked, ifesID)
+	f.askedTeams = append(f.askedTeams, ifesID)
 
 	return f.teams[ifesID], f.err
 }
 
 func (f *fakeStatisticClient) GetMatchPlayerStatistics(_ context.Context, ifesID uint) ([]football.PlayerStatistics, error) {
+	f.askedPlayer = append(f.askedPlayer, ifesID)
+
 	return f.players[ifesID], f.err
 }
 
 func (f *fakeStatisticClient) GetMatchPowerRanking(_ context.Context, ifesID uint) (football.PowerRanking, error) {
+	f.askedRank = append(f.askedRank, ifesID)
+
 	return f.ranking[ifesID], f.err
 }
 
@@ -53,12 +62,44 @@ func (f *fakeStatisticClient) GetSeasonPowerRanking(context.Context, uint) (foot
 	return f.seasonRank, f.err
 }
 
-func (f *fakeStatisticRepository) ListMatchesMissingStatistics(context.Context, uint) ([]football.Match, error) {
+func (f *fakeStatisticRepository) ListMatchesMissingTeamStatistics(context.Context, uint) ([]football.Match, error) {
 	return f.missing, nil
 }
 
-func (f *fakeStatisticRepository) SaveMatchStatistics(_ context.Context, s football.MatchStatistics) error {
-	f.matchSaved = append(f.matchSaved, s)
+func (f *fakeStatisticRepository) ListMatchesMissingPlayerStatistics(context.Context, uint) ([]football.Match, error) {
+	return f.missing, nil
+}
+
+func (f *fakeStatisticRepository) ListMatchesMissingPowerRanking(context.Context, uint) ([]football.Match, error) {
+	return f.missing, nil
+}
+
+func (f *fakeStatisticRepository) SaveMatchTeamStatistics(_ context.Context, matchID uint, teams []football.TeamStatistics) error {
+	if f.teamsSaved == nil {
+		f.teamsSaved = map[uint][]football.TeamStatistics{}
+	}
+
+	f.teamsSaved[matchID] = teams
+
+	return nil
+}
+
+func (f *fakeStatisticRepository) SaveMatchPlayerStatistics(_ context.Context, matchID uint, players []football.PlayerStatistics) error {
+	if f.playersSaved == nil {
+		f.playersSaved = map[uint][]football.PlayerStatistics{}
+	}
+
+	f.playersSaved[matchID] = players
+
+	return nil
+}
+
+func (f *fakeStatisticRepository) SaveMatchPowerRanking(_ context.Context, matchID uint, ranking football.PowerRanking) error {
+	if f.rankSaved == nil {
+		f.rankSaved = map[uint]football.PowerRanking{}
+	}
+
+	f.rankSaved[matchID] = ranking
 
 	return nil
 }
@@ -69,13 +110,16 @@ func (f *fakeStatisticRepository) SaveSeasonStatistics(_ context.Context, s foot
 	return nil
 }
 
-func TestFetchMatchStatistics_SavesEachMissingMatch(t *testing.T) {
+func TestFetchMatchStatistics_SavesEachResourceOfEachMissingMatch(t *testing.T) {
 	t.Parallel()
 
 	client := &fakeStatisticClient{
 		teams: map[uint][]football.TeamStatistics{
 			151710: {{TeamID: 43969, Statistics: []football.Statistic{{Name: "Goals", Value: 1}}}},
 			128083: {{TeamID: 0, Statistics: []football.Statistic{{Name: "Possession", Value: 12.9}}}},
+		},
+		players: map[uint][]football.PlayerStatistics{
+			151710: {{PlayerID: 7, Statistics: []football.Statistic{{Name: "Goals", Value: 1}}}},
 		},
 		ranking: map[uint]football.PowerRanking{
 			151710: {Entries: []football.PowerRankingEntry{{PlayerID: 1, Category: "attacking"}}},
@@ -85,27 +129,40 @@ func TestFetchMatchStatistics_SavesEachMissingMatch(t *testing.T) {
 		{MatchKey: football.MatchKey{MatchID: 400021543}, IFESID: 151710},
 		{MatchKey: football.MatchKey{MatchID: 400128145}, IFESID: 128083},
 	}}
+	season := football.Season{SeasonID: 285023}
 
-	if err := NewFetchMatchStatistics(client, repository).Execute(t.Context(), football.Season{SeasonID: 285023}); err != nil {
+	if err := NewFetchMatchTeamStatistics(client, repository).Execute(t.Context(), season); err != nil {
 		t.Fatal(err)
 	}
 
-	if len(repository.matchSaved) != 2 {
-		t.Fatalf("saved %d matches, want 2", len(repository.matchSaved))
+	if err := NewFetchMatchPlayerStatistics(client, repository).Execute(t.Context(), season); err != nil {
+		t.Fatal(err)
 	}
 
-	if got := repository.matchSaved[0]; got.MatchID != 400021543 || len(got.Teams) != 1 || len(got.PowerRanking.Entries) != 1 {
-		t.Errorf("first saved = %+v, want match 400021543 with its team and ranking", got)
+	if err := NewFetchMatchPowerRanking(client, repository).Execute(t.Context(), season); err != nil {
+		t.Fatal(err)
 	}
 
-	// The 2022 final has no power ranking: still saved, with the teams it has.
-	if got := repository.matchSaved[1]; got.MatchID != 400128145 || len(got.Teams) != 1 || len(got.PowerRanking.Entries) != 0 {
-		t.Errorf("second saved = %+v, want match 400128145 with teams only", got)
+	if len(repository.teamsSaved) != 2 || len(repository.teamsSaved[400021543]) != 1 || len(repository.teamsSaved[400128145]) != 1 {
+		t.Errorf("teams saved = %+v, want both matches with their team", repository.teamsSaved)
 	}
 
-	// Asked by IdIFES, never by IdMatch.
-	if len(client.asked) != 2 || client.asked[0] != 151710 || client.asked[1] != 128083 {
-		t.Errorf("asked = %v, want the two IdIFES", client.asked)
+	// Only the first match has player statistics and a power ranking (the 2022
+	// final has no ranking): the other is skipped, not saved empty.
+	if len(repository.playersSaved) != 1 || len(repository.playersSaved[400021543]) != 1 {
+		t.Errorf("players saved = %+v, want only match 400021543", repository.playersSaved)
+	}
+
+	if len(repository.rankSaved) != 1 || len(repository.rankSaved[400021543].Entries) != 1 {
+		t.Errorf("ranking saved = %+v, want only match 400021543", repository.rankSaved)
+	}
+
+	// Each resource asks for each match once, by IdIFES and never by IdMatch.
+	want := []uint{151710, 128083}
+	for name, asked := range map[string][]uint{"teams": client.askedTeams, "players": client.askedPlayer, "ranking": client.askedRank} {
+		if !slices.Equal(asked, want) {
+			t.Errorf("%s asked = %v, want %v", name, asked, want)
+		}
 	}
 }
 
@@ -115,13 +172,26 @@ func TestFetchMatchStatistics_SkipsAMatchFIFAHasNoDataFor(t *testing.T) {
 	repository := &fakeStatisticRepository{missing: []football.Match{
 		{MatchKey: football.MatchKey{MatchID: 1}, IFESID: 10},
 	}}
+	season := football.Season{SeasonID: 1}
 
-	if err := NewFetchMatchStatistics(&fakeStatisticClient{}, repository).Execute(t.Context(), football.Season{SeasonID: 1}); err != nil {
-		t.Fatal(err)
+	for _, run := range []func() error{
+		func() error {
+			return NewFetchMatchTeamStatistics(&fakeStatisticClient{}, repository).Execute(t.Context(), season)
+		},
+		func() error {
+			return NewFetchMatchPlayerStatistics(&fakeStatisticClient{}, repository).Execute(t.Context(), season)
+		},
+		func() error {
+			return NewFetchMatchPowerRanking(&fakeStatisticClient{}, repository).Execute(t.Context(), season)
+		},
+	} {
+		if err := run(); err != nil {
+			t.Fatal(err)
+		}
 	}
 
-	if len(repository.matchSaved) != 0 {
-		t.Errorf("saved %d matches, want none", len(repository.matchSaved))
+	if len(repository.teamsSaved)+len(repository.playersSaved)+len(repository.rankSaved) != 0 {
+		t.Errorf("saved %+v %+v %+v, want nothing", repository.teamsSaved, repository.playersSaved, repository.rankSaved)
 	}
 }
 
@@ -130,11 +200,17 @@ func TestFetchMatchStatistics_ClientErrorFailsTheStep(t *testing.T) {
 
 	boom := errors.New("boom")
 	repository := &fakeStatisticRepository{missing: []football.Match{{MatchKey: football.MatchKey{MatchID: 1}, IFESID: 10}}}
+	client := &fakeStatisticClient{err: boom}
+	season := football.Season{SeasonID: 1}
 
-	err := NewFetchMatchStatistics(&fakeStatisticClient{err: boom}, repository).
-		Execute(t.Context(), football.Season{SeasonID: 1})
-	if !errors.Is(err, boom) {
-		t.Fatalf("err = %v, want %v", err, boom)
+	for name, err := range map[string]error{
+		"teams":   NewFetchMatchTeamStatistics(client, repository).Execute(t.Context(), season),
+		"players": NewFetchMatchPlayerStatistics(client, repository).Execute(t.Context(), season),
+		"ranking": NewFetchMatchPowerRanking(client, repository).Execute(t.Context(), season),
+	} {
+		if !errors.Is(err, boom) {
+			t.Errorf("%s err = %v, want %v", name, err, boom)
+		}
 	}
 }
 
@@ -144,9 +220,14 @@ func TestFetchMatchStatistics_DelayStopsWithTheContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
 
-	repository := &fakeStatisticRepository{missing: []football.Match{{MatchKey: football.MatchKey{MatchID: 1}, IFESID: 10}}}
+	// Two matches: the first request is not paced, the second waits and sees the
+	// cancelled context.
+	repository := &fakeStatisticRepository{missing: []football.Match{
+		{MatchKey: football.MatchKey{MatchID: 1}, IFESID: 10},
+		{MatchKey: football.MatchKey{MatchID: 2}, IFESID: 20},
+	}}
 
-	err := NewFetchMatchStatistics(&fakeStatisticClient{}, repository).WithDelay(time.Hour).
+	err := NewFetchMatchTeamStatistics(&fakeStatisticClient{}, repository).WithDelay(time.Hour).
 		Execute(ctx, football.Season{SeasonID: 1})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("err = %v, want context.Canceled", err)
