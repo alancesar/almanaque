@@ -25,7 +25,7 @@ DB_NAME ?= fifa
 	backend api worker frontend admin \
 	install install-backend install-frontend install-admin \
 	build build-backend build-frontend build-admin \
-	test test-all \
+	test test-all test-frontend \
 	lint lint-backend lint-frontend lint-admin
 
 ##@ Geral
@@ -207,6 +207,9 @@ build-admin: $(ADMIN_DIR)/node_modules ## Gera build de producao do admin
 
 test: ## Executa testes unitarios do backend (sem Postgres)
 	cd $(BACKEND_DIR) && $(GO) test -short ./...
+
+test-frontend: $(FRONTEND_DIR)/node_modules ## Executa os testes unitarios do frontend (vitest)
+	cd $(FRONTEND_DIR) && $(NPM) test
 
 test-all: ## Sobe Postgres e executa toda a suite de testes do backend (com integracao)
 	$(COMPOSE) up -d postgres
