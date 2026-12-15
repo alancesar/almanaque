@@ -86,7 +86,9 @@ const STEP_LABELS: Record<string, string> = {
   fetch_qualified_teams_on_matches_fetched: 'Times classificados',
   fetch_broadcasts_on_matches_fetched: 'Transmissões',
   fetch_season_statistics_on_matches_fetched: 'Estatísticas da edição',
-  fetch_match_statistics_on_matches_fetched: 'Estatísticas das partidas',
+  fetch_match_team_statistics_on_matches_fetched: 'Estatísticas das partidas (times)',
+  fetch_match_player_statistics_on_matches_fetched: 'Estatísticas das partidas (jogadores)',
+  fetch_match_power_ranking_on_matches_fetched: 'Ranking de desempenho das partidas',
   fetch_player_photos_on_matches_fetched: 'Fotos dos jogadores',
   fetch_coaches_on_matches_fetched: 'Técnicos',
 }

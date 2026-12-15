@@ -15,46 +15,54 @@ const (
 	rankingLimit = 50
 )
 
-// SaveMatchStatistics stores a match's advanced statistics and power ranking in
-// a single transaction; rows that already exist are updated, so a re-run
-// refreshes the values and never duplicates them.
-func (p Postgres) SaveMatchStatistics(ctx context.Context, s football.MatchStatistics) error {
-	var teamRows []entity.MatchTeamStat
+// SaveMatchTeamStatistics stores the team metrics of a match in a single
+// transaction; rows that already exist are updated, so a re-run refreshes the
+// values and never duplicates them.
+func (p Postgres) SaveMatchTeamStatistics(ctx context.Context, matchID uint, teams []football.TeamStatistics) error {
+	var rows []entity.MatchTeamStat
 
-	for _, team := range s.Teams {
+	for _, team := range teams {
 		for _, stat := range team.Statistics {
-			teamRows = append(teamRows, entity.NewMatchTeamStat(s.MatchID, team.TeamID, stat))
+			rows = append(rows, entity.NewMatchTeamStat(matchID, team.TeamID, stat))
 		}
-	}
-
-	var playerRows []entity.MatchPlayerStat
-
-	for _, player := range s.Players {
-		for _, stat := range player.Statistics {
-			playerRows = append(playerRows, entity.NewMatchPlayerStat(s.MatchID, player.PlayerID, stat))
-		}
-	}
-
-	rankingRows := make([]entity.MatchPowerRanking, len(s.PowerRanking.Entries))
-	for i, entry := range s.PowerRanking.Entries {
-		rankingRows[i] = entity.NewMatchPowerRanking(s.MatchID, entry)
 	}
 
 	return p.withTx(ctx, func(tx *sqlx.Tx) error {
-		if err := execBatch(ctx, tx, `
+		return execBatch(ctx, tx, `
 			INSERT INTO match_team_stat (match_id, team_id, name, value)
 			VALUES (:match_id, :team_id, :name, :value)
-			ON CONFLICT (match_id, team_id, name) DO UPDATE SET value = EXCLUDED.value`, teamRows); err != nil {
-			return err
-		}
+			ON CONFLICT (match_id, team_id, name) DO UPDATE SET value = EXCLUDED.value`, rows)
+	})
+}
 
-		if err := execBatch(ctx, tx, `
+// SaveMatchPlayerStatistics stores the player metrics of a match in a single
+// transaction; rows that already exist are updated.
+func (p Postgres) SaveMatchPlayerStatistics(ctx context.Context, matchID uint, players []football.PlayerStatistics) error {
+	var rows []entity.MatchPlayerStat
+
+	for _, player := range players {
+		for _, stat := range player.Statistics {
+			rows = append(rows, entity.NewMatchPlayerStat(matchID, player.PlayerID, stat))
+		}
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
+		return execBatch(ctx, tx, `
 			INSERT INTO match_player_stat (match_id, player_id, name, value)
 			VALUES (:match_id, :player_id, :name, :value)
-			ON CONFLICT (match_id, player_id, name) DO UPDATE SET value = EXCLUDED.value`, playerRows); err != nil {
-			return err
-		}
+			ON CONFLICT (match_id, player_id, name) DO UPDATE SET value = EXCLUDED.value`, rows)
+	})
+}
 
+// SaveMatchPowerRanking stores the power ranking of a match in a single
+// transaction; rows that already exist are updated.
+func (p Postgres) SaveMatchPowerRanking(ctx context.Context, matchID uint, ranking football.PowerRanking) error {
+	rows := make([]entity.MatchPowerRanking, len(ranking.Entries))
+	for i, entry := range ranking.Entries {
+		rows[i] = entity.NewMatchPowerRanking(matchID, entry)
+	}
+
+	return p.withTx(ctx, func(tx *sqlx.Tx) error {
 		return execBatch(ctx, tx, `
 			INSERT INTO match_power_ranking (
 				match_id, player_id, category, team_id, score, rank, rank_change, rank_within_team
@@ -63,7 +71,7 @@ func (p Postgres) SaveMatchStatistics(ctx context.Context, s football.MatchStati
 			)
 			ON CONFLICT (match_id, player_id, category) DO UPDATE SET
 				team_id = EXCLUDED.team_id, score = EXCLUDED.score, rank = EXCLUDED.rank,
-				rank_change = EXCLUDED.rank_change, rank_within_team = EXCLUDED.rank_within_team`, rankingRows)
+				rank_change = EXCLUDED.rank_change, rank_within_team = EXCLUDED.rank_within_team`, rows)
 	})
 }
 
@@ -118,28 +126,24 @@ func (p Postgres) SaveSeasonStatistics(ctx context.Context, s football.SeasonSta
 	})
 }
 
-// ListMatchesMissingStatistics returns a season's played matches that have an
-// IdIFES but no stored team statistics yet, in kickoff order. A match FIFA has
-// no statistics for stays on the list, so it is tried again on the next run.
-func (p Postgres) ListMatchesMissingStatistics(ctx context.Context, seasonID uint) ([]football.Match, error) {
-	var rows []entity.Match
-	if err := p.db.SelectContext(ctx, &rows, `
-		SELECT * FROM match m
-		WHERE m.season_id = $1
-		  AND m.match_status = $2
-		  AND m.ifes_id IS NOT NULL
-		  AND NOT EXISTS (SELECT 1 FROM match_team_stat s WHERE s.match_id = m.match_id)
-		ORDER BY m.date, m.match_number, m.match_id`,
-		seasonID, football.MatchStatusPlayed.String()); err != nil {
-		return nil, err
-	}
+// ListMatchesMissingTeamStatistics returns a season's played matches that have
+// an IdIFES but no stored team statistics yet, in kickoff order. A match FIFA
+// has no statistics for stays on the list, so it is tried again on the next run.
+func (p Postgres) ListMatchesMissingTeamStatistics(ctx context.Context, seasonID uint) ([]football.Match, error) {
+	return p.listMatchesMissing(ctx, seasonID, "match_team_stat")
+}
 
-	matches := make([]football.Match, len(rows))
-	for i, row := range rows {
-		matches[i] = row.ToDomain()
-	}
+// ListMatchesMissingPlayerStatistics is ListMatchesMissingTeamStatistics for
+// the player statistics.
+func (p Postgres) ListMatchesMissingPlayerStatistics(ctx context.Context, seasonID uint) ([]football.Match, error) {
+	return p.listMatchesMissing(ctx, seasonID, "match_player_stat")
+}
 
-	return matches, nil
+// ListMatchesMissingPowerRanking is ListMatchesMissingTeamStatistics for the
+// power ranking. FIFA publishes none for some matches (the 2022 final), which
+// then stay on the list.
+func (p Postgres) ListMatchesMissingPowerRanking(ctx context.Context, seasonID uint) ([]football.Match, error) {
+	return p.listMatchesMissing(ctx, seasonID, "match_power_ranking")
 }
 
 // ListPlayerSeasonStatistics returns a player's statistics, one entry per
@@ -461,6 +465,30 @@ func (p Postgres) GetMatchStatistics(ctx context.Context, matchID uint) (footbal
 	}
 
 	return statistics, nil
+}
+
+// listMatchesMissing returns a season's played matches with an IdIFES that have
+// no row in table, a match statistics table (a constant of this package, never
+// input), in kickoff order.
+func (p Postgres) listMatchesMissing(ctx context.Context, seasonID uint, table string) ([]football.Match, error) {
+	var rows []entity.Match
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT * FROM match m
+		WHERE m.season_id = $1
+		  AND m.match_status = $2
+		  AND m.ifes_id IS NOT NULL
+		  AND NOT EXISTS (SELECT 1 FROM `+table+` s WHERE s.match_id = m.match_id)
+		ORDER BY m.date, m.match_number, m.match_id`,
+		seasonID, football.MatchStatusPlayed.String()); err != nil {
+		return nil, err
+	}
+
+	matches := make([]football.Match, len(rows))
+	for i, row := range rows {
+		matches[i] = row.ToDomain()
+	}
+
+	return matches, nil
 }
 
 // withScoring replaces FIFA's Goals and Assists with the scoring table's.

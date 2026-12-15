@@ -55,8 +55,10 @@ func TestStatistics_RoundTrip(t *testing.T) {
 		t.Fatalf("match 2 = %+v, %v, want IFESID 0", got, err)
 	}
 
-	// Only a played match with an IdIFES is waiting for statistics.
-	assertMissingStatistics(t, repository, seasonID, 1)
+	// Only a played match with an IdIFES is waiting for statistics, of each resource.
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingTeamStatistics, 1)
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingPlayerStatistics, 1)
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingPowerRanking, 1)
 
 	statistics := football.MatchStatistics{
 		MatchID: 1,
@@ -73,22 +75,30 @@ func TestStatistics_RoundTrip(t *testing.T) {
 		}},
 	}
 
+	// The three resources are stored apart: with the teams saved, the players and
+	// the ranking of the match are still missing.
+	if err := repository.SaveMatchTeamStatistics(ctx, statistics.MatchID, statistics.Teams); err != nil {
+		t.Fatal(err)
+	}
+
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingTeamStatistics)
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingPlayerStatistics, 1)
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingPowerRanking, 1)
+
 	for range 2 {
-		if err := repository.SaveMatchStatistics(ctx, statistics); err != nil {
-			t.Fatal(err)
-		}
+		saveMatchStatistics(t, repository, statistics)
 	}
 
 	// Saving twice is idempotent: team 0 and team 43922 keep one row per metric.
 	assertCount(t, db, "match_team_stat", 3)
 	assertCount(t, db, "match_player_stat", 1)
 	assertCount(t, db, "match_power_ranking", 2)
-	assertMissingStatistics(t, repository, seasonID)
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingTeamStatistics)
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingPlayerStatistics)
+	assertMissingStatistics(t, seasonID, repository.ListMatchesMissingPowerRanking)
 
 	statistics.Teams[1].Statistics[0].Value = 4
-	if err := repository.SaveMatchStatistics(ctx, statistics); err != nil {
-		t.Fatal(err)
-	}
+	saveMatchStatistics(t, repository, statistics)
 
 	// A second save with a new value updates the row instead of adding one.
 	var value float64
@@ -135,10 +145,29 @@ func statisticsTestMatch(matchID, ifesID uint, status football.MatchStatus, kick
 	}
 }
 
-func assertMissingStatistics(t *testing.T, repository *database.Postgres, seasonID uint, want ...uint) {
+// saveMatchStatistics stores the three resources of a match, each apart.
+func saveMatchStatistics(t *testing.T, repository *database.Postgres, s football.MatchStatistics) {
 	t.Helper()
 
-	got, err := repository.ListMatchesMissingStatistics(context.Background(), seasonID)
+	ctx := context.Background()
+
+	if err := repository.SaveMatchTeamStatistics(ctx, s.MatchID, s.Teams); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := repository.SaveMatchPlayerStatistics(ctx, s.MatchID, s.Players); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := repository.SaveMatchPowerRanking(ctx, s.MatchID, s.PowerRanking); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func assertMissingStatistics(t *testing.T, seasonID uint, list func(context.Context, uint) ([]football.Match, error), want ...uint) {
+	t.Helper()
+
+	got, err := list(context.Background(), seasonID)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -252,8 +252,14 @@ func pipelineBindings(
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchBroadcasts(client, cachedRepo)).Handle},
 		{football.StepSeasonStatistics, event.MatchesFetched, "fifa-dataset-season-statistics",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
-		{football.StepMatchStatistics, event.MatchesFetched, "fifa-dataset-match-statistics",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatchStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
+		// The three match resources are apart so they run at the same time, each
+		// paced on its own: about three requests every two seconds in all.
+		{football.StepMatchTeamStatistics, event.MatchesFetched, "fifa-dataset-match-team-statistics",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatchTeamStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
+		{football.StepMatchPlayerStatistics, event.MatchesFetched, "fifa-dataset-match-player-statistics",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatchPlayerStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
+		{football.StepMatchPowerRanking, event.MatchesFetched, "fifa-dataset-match-power-ranking",
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatchPowerRanking(fdhClient, repository).WithDelay(fdhDelay)).Handle},
 		{football.StepPlayerPhotos, event.MatchesFetched, "fifa-dataset-player-photos",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchPlayerPhotos(client, cachedRepo, eventPublisher)).Handle},
 		{football.StepCoaches, event.MatchesFetched, "fifa-dataset-coaches",
