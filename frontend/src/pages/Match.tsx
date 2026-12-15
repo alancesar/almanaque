@@ -12,6 +12,7 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMatch, useMatchBroadcasts, useMatchDetails, useMatchStatistics, useOverview, useTeam, useTimeline } from '@/lib/api'
 import { fmtInt, fmtTime, fmtWeekday, isUpcoming, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
+import { lineupPoints } from '@/lib/lineup'
 import { usePlayerNames } from '@/lib/players'
 import { teamStatRows } from '@/lib/teamStats'
 import type { MatchDetails, MatchTimeline, PlayerDetails, TeamSheet } from '@/lib/types'
@@ -178,27 +179,11 @@ function Timeline({ d, tl, names, homeId, codes }: { d: MatchDetails; tl?: Match
 
 type Spot = { p: PlayerDetails; left: number; top: number }
 
-// FIFA's grid is x 2–18, y 1–12 (goalkeeper at y = 1). 2026 matches carry no
-// coordinates, so fall back to one row per line (GK, DEF, MID, FWD).
-function placeStarters(sheet: TeamSheet, side: Side): Spot[] {
+function placeStarters(sheet: TeamSheet, side: Side, tactics?: string): Spot[] {
   const starters = sheet.players.filter((p) => p.status === 1)
-  const hasGrid = starters.some((p) => p.lineup_x > 0 && p.lineup_y > 0)
-  const rowOf = (pos: number) => (pos === 0 ? 0 : pos === 1 ? 1 : pos === 2 ? 2 : 3)
-  const lines = [0, 1, 2, 3].map((r) => starters.filter((p) => rowOf(p.position) === r))
-  return starters.map((p) => {
-    let x: number
-    let y: number
-    if (hasGrid && p.lineup_x > 0) {
-      x = (p.lineup_x - 2) / 16
-      y = (p.lineup_y - 1) / 11
-    } else {
-      const r = rowOf(p.position)
-      const line = lines[r]
-      x = (line.indexOf(p) + 1) / (line.length + 1)
-      y = r / 3
-    }
+  return lineupPoints(starters, tactics).map(({ player, x, y }) => {
     const depth = 5 + y * 40
-    return { p, left: 8 + x * 84, top: side === 'home' ? 98 - depth : depth }
+    return { p: player, left: 8 + x * 84, top: side === 'home' ? 98 - depth : depth }
   })
 }
 
@@ -220,7 +205,7 @@ function disciplineOf(sheet: TeamSheet): Map<number, Discipline> {
 }
 
 function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names: Names; homeTactics?: string; awayTactics?: string }) {
-  const sides: [Side, TeamSheet][] = [['home', d.home_team], ['away', d.away_team]]
+  const sides: [Side, TeamSheet, string | undefined][] = [['home', d.home_team, homeTactics], ['away', d.away_team, awayTactics]]
   const disciplines = { home: disciplineOf(d.home_team), away: disciplineOf(d.away_team) }
   return (
     <div>
@@ -231,8 +216,8 @@ function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names:
       <div className="relative h-[520px] w-full overflow-hidden rounded-lg bg-muted md:h-[640px]">
         <div className="absolute inset-x-0 top-1/2 h-px bg-border" />
         <div className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border" />
-        {sides.flatMap(([side, sheet]) =>
-          placeStarters(sheet, side).map(({ p, left, top }) => {
+        {sides.flatMap(([side, sheet, tactics]) =>
+          placeStarters(sheet, side, tactics).map(({ p, left, top }) => {
             const n = names.get(p.player_id)
             const dis = disciplines[side].get(p.player_id)
             return (
