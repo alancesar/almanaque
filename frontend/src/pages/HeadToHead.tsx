@@ -70,6 +70,12 @@ function resolveSideName(teamId: number, fallback: string, teamA: Team, teamB: T
   return fallback
 }
 
+function resolveSideCountryCode(teamId: number, teamA: Team, teamB: Team): string {
+  if (teamId === teamA.team_id) return teamA.country_code
+  if (teamId === teamB.team_id) return teamB.country_code
+  return ''
+}
+
 function shootoutWinnerCode(m: HeadToHeadMatch, teamA: Team, teamB: Team): string {
   const pen = m.penalty_shootout_score
   let winnerId = m.winner_id ?? 0
@@ -113,12 +119,12 @@ function CompareBar({
   const total = left + right
   return (
     <div className="flex flex-col gap-1.5">
-      <div className="flex items-center justify-between">
-        <span className={`w-8 shrink-0 font-mono text-[13px] font-bold ${left === 0 ? 'text-muted-foreground' : 'text-foreground'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <span className={`w-8 shrink-0 font-mono text-[13px] font-bold tabular-nums ${left === 0 ? 'text-muted-foreground' : 'text-foreground'}`}>
           {left}
         </span>
-        <span className="text-xs text-muted-foreground">{label}</span>
-        <span className={`w-8 shrink-0 text-right font-mono text-[13px] font-bold ${right === 0 ? 'text-muted-foreground' : 'text-foreground'}`}>
+        <span className="min-w-0 text-center text-xs text-muted-foreground">{label}</span>
+        <span className={`w-8 shrink-0 text-right font-mono text-[13px] font-bold tabular-nums ${right === 0 ? 'text-muted-foreground' : 'text-foreground'}`}>
           {right}
         </span>
       </div>
@@ -153,12 +159,12 @@ function BiggestWinRow({
 }) {
   if (!match) {
     return (
-      <div className="flex items-center justify-between border-b border-border py-2.5">
-        <div className="flex flex-col gap-0.5">
+      <div className="flex items-center justify-between gap-3 border-b border-border py-2.5">
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{label}</span>
           <span className="text-[13px] text-muted-foreground">Sem vitórias registradas</span>
         </div>
-        <span className="font-mono text-xs text-muted-foreground">—</span>
+        <span className="shrink-0 font-mono text-xs text-muted-foreground">—</span>
       </div>
     )
   }
@@ -171,9 +177,9 @@ function BiggestWinRow({
   return (
     <Link
       to={`/matches/${match.match_id}`}
-      className="flex items-center justify-between border-b border-border py-2.5 transition-colors hover:bg-muted/50"
+      className="flex items-center justify-between gap-3 border-b border-border py-2.5 transition-colors hover:bg-muted/50"
     >
-      <div className="flex flex-col gap-0.5 pr-3">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">{label}</span>
         <span className="text-[13px] font-semibold text-foreground">
           {home} {match.regular_score.home} – {match.regular_score.away} {away}
@@ -182,7 +188,7 @@ function BiggestWinRow({
           {fmtDateShort(matchDate(match))} · {season} · {stage}
         </span>
       </div>
-      <span className="shrink-0 font-mono text-xs font-semibold text-foreground">+{scoreMargin(match)}</span>
+      <span className="shrink-0 font-mono text-xs font-semibold tabular-nums text-foreground">+{scoreMargin(match)}</span>
     </Link>
   )
 }
@@ -200,7 +206,7 @@ function MatchDetailBadge({
 }) {
   if (isBiggestWin) {
     return (
-      <span className="rounded-sm bg-accent px-[7px] py-[3px] text-[11px] font-bold text-accent-foreground">
+      <span className="whitespace-nowrap rounded-sm bg-accent px-[7px] py-[3px] text-[11px] font-bold text-accent-foreground">
         Maior goleada
       </span>
     )
@@ -212,7 +218,7 @@ function MatchDetailBadge({
     const lo = Math.min(home, away)
     const code = shootoutWinnerCode(match, teamA, teamB)
     return (
-      <span className="rounded-sm bg-muted px-[7px] py-[3px] font-mono text-[11px] font-semibold text-foreground">
+      <span className="whitespace-nowrap rounded-sm bg-muted px-[7px] py-[3px] font-mono text-[11px] font-semibold text-foreground">
         Pên. {hi}–{lo}{code ? ` ${code}` : ''}
       </span>
     )
@@ -220,17 +226,17 @@ function MatchDetailBadge({
 
   if (match.result_type === 3) {
     return (
-      <span className="rounded-sm bg-muted px-[7px] py-[3px] font-mono text-[11px] font-medium text-muted-foreground">
+      <span className="whitespace-nowrap rounded-sm bg-muted px-[7px] py-[3px] font-mono text-[11px] font-medium text-muted-foreground">
         Prorrogação
       </span>
     )
   }
 
   if (match.regular_score.home === match.regular_score.away) {
-    return <span className="text-xs text-muted-foreground">Empate</span>
+    return <span className="whitespace-nowrap text-xs text-muted-foreground">Empate</span>
   }
 
-  return <span className="text-xs text-muted-foreground">Tempo normal</span>
+  return <span className="whitespace-nowrap text-xs text-muted-foreground">Tempo normal</span>
 }
 
 function TeamPickerDialog({
@@ -284,10 +290,10 @@ function TeamPickerDialog({
                 }}
               >
                 <Flag code={t.country_code} w={24} h={16} />
-                <span className="flex-1 font-medium">{name}</span>
-                <span className="font-mono text-xs text-muted-foreground">{code}</span>
-                {isCurrent && <span className="rounded-sm bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Atual</span>}
-                {isOther && <span className="rounded-sm bg-accent/20 px-1.5 py-0.5 text-[11px] text-foreground">Trocar lado</span>}
+                <span className="min-w-0 flex-1 truncate font-medium">{name}</span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">{code}</span>
+                {isCurrent && <span className="shrink-0 rounded-sm bg-muted px-1.5 py-0.5 text-[11px] text-muted-foreground">Atual</span>}
+                {isOther && <span className="shrink-0 rounded-sm bg-accent/20 px-1.5 py-0.5 text-[11px] text-foreground">Trocar lado</span>}
               </CommandItem>
             )
           })}
@@ -301,26 +307,26 @@ function HeadToHeadSkeleton() {
   return (
     <main className="pb-16">
       <section className="bg-ink text-white">
-        <div className="page-x flex flex-col gap-7 pb-8 pt-7">
-          <div className="flex items-center justify-between">
-            <Skeleton className="h-4 w-48 bg-white/10" />
-            <Skeleton className="h-8 w-80 bg-white/10" />
+        <div className="page-x flex flex-col gap-5 pb-6 pt-5 md:gap-7 md:pb-8 md:pt-7">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Skeleton className="h-4 w-44 max-w-full bg-white/10" />
+            <Skeleton className="h-8 w-full max-w-80 bg-white/10" />
           </div>
-          <div className="flex items-center justify-between gap-8">
-            <Skeleton className="h-20 w-[340px] bg-white/10" />
-            <Skeleton className="h-24 w-[320px] bg-white/10" />
-            <Skeleton className="h-20 w-[340px] bg-white/10" />
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 xl:flex xl:items-center xl:justify-between xl:gap-8">
+            <Skeleton className="h-16 w-full bg-white/10 xl:h-20 xl:w-[340px] xl:shrink-0" />
+            <Skeleton className="h-16 w-full bg-white/10 xl:order-3 xl:h-20 xl:w-[340px] xl:shrink-0" />
+            <Skeleton className="h-20 w-full bg-white/10 sm:col-span-2 xl:order-2 xl:h-24 xl:w-[320px] xl:flex-1" />
           </div>
           <Skeleton className="h-1.5 w-full bg-white/10" />
           <Skeleton className="h-5 w-full bg-white/10" />
         </div>
       </section>
-      <div className="page-x flex items-start gap-14 pt-10">
-        <div className="flex-1 space-y-4">
+      <div className="page-x flex flex-col gap-10 pt-8 md:pt-10 lg:flex-row lg:items-start lg:gap-12 xl:gap-14">
+        <div className="w-full min-w-0 flex-1 space-y-4">
           <Skeleton className="h-10 w-full" />
           <Skeleton className="h-64 w-full" />
         </div>
-        <div className="w-[416px] shrink-0 space-y-4">
+        <div className="w-full shrink-0 space-y-4 lg:w-[340px] xl:w-[416px]">
           <Skeleton className="h-40 w-full" />
           <Skeleton className="h-40 w-full" />
         </div>
@@ -399,8 +405,8 @@ function HeadToHeadContent({
   return (
     <main className="pb-16">
       <section className="bg-ink text-white">
-        <div className="page-x flex flex-col gap-7 pb-8 pt-7">
-          <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="page-x flex flex-col gap-5 pb-6 pt-5 md:gap-7 md:pb-8 md:pt-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 md:gap-4">
             <Crumbs
               dark
               items={[
@@ -409,7 +415,7 @@ function HeadToHeadContent({
                 { label: 'Confronto direto' },
               ]}
             />
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:gap-2.5">
               {categoryParts.length > 0 && (
                 <div className="flex items-center gap-1.5 rounded-sm border border-[#2A2D34] bg-[#1A1C20] px-3 py-1.5 text-xs">
                   <span className="text-[#9A9EA6]">Categoria</span>
@@ -421,9 +427,11 @@ function HeadToHeadContent({
                 value={competitionId ? String(competitionId) : ALL_COMPETITIONS}
                 onValueChange={(v) => onCompetitionChange(v === ALL_COMPETITIONS ? undefined : Number(v))}
               >
-                <SelectTrigger className="h-auto rounded-sm border-[#2A2D34] bg-[#1A1C20] px-3 py-1.5 text-xs font-medium text-white hover:border-[#3A3D45] [&_svg]:text-[#9A9EA6]">
-                  <span className="font-normal text-[#9A9EA6]">Competição:</span>
-                  <SelectValue />
+                <SelectTrigger className="h-auto max-w-full min-w-0 rounded-sm border-[#2A2D34] bg-[#1A1C20] px-3 py-1.5 text-xs font-medium text-white hover:border-[#3A3D45] data-[size=default]:h-auto [&_svg]:text-[#9A9EA6]">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="shrink-0 font-normal text-[#9A9EA6]">Competição:</span>
+                    <span className="truncate"><SelectValue /></span>
+                  </span>
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value={ALL_COMPETITIONS}>Todas as competições</SelectItem>
@@ -446,18 +454,19 @@ function HeadToHeadContent({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-8">
-            <div className="flex w-[380px] shrink-0 flex-col gap-2.5">
+          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 sm:gap-6 xl:flex xl:items-center xl:justify-between xl:gap-8">
+            <div className="order-1 flex w-full min-w-0 flex-col gap-2 xl:w-[380px] xl:shrink-0 xl:gap-2.5">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
                     onClick={() => setPickerSide('a')}
-                    className="group flex max-w-full cursor-pointer items-center gap-3.5 text-left"
+                    className="group flex min-h-11 max-w-full cursor-pointer items-center gap-3 text-left xl:gap-3.5"
                   >
-                    <Flag code={teamA.country_code} w={46} h={32} className="rounded-sm border-white/15" />
+                    <Flag code={teamA.country_code} w={36} h={25} className="rounded-sm border-white/15 md:hidden" />
+                    <Flag code={teamA.country_code} w={46} h={32} className="hidden rounded-sm border-white/15 md:block" />
                     <span className="flex min-w-0 items-center gap-2">
-                      <span className="font-display-title truncate text-[56px] leading-[54px] tracking-tight text-white">
+                      <span className="font-display-title truncate text-[32px] leading-none tracking-tight text-white md:text-[48px] md:leading-[46px] xl:text-[56px] xl:leading-[54px]">
                         {nameA}
                       </span>
                       <ChevronDown className="size-4 shrink-0 text-[#9A9EA6] transition-colors group-hover:text-white" />
@@ -466,75 +475,76 @@ function HeadToHeadContent({
                 </TooltipTrigger>
                 <TooltipContent>Trocar primeira seleção</TooltipContent>
               </Tooltip>
-              <div className="flex items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
                 <span className="text-xs text-[#9A9EA6]">{teamMeta(teamA)}</span>
                 {sideA.form.length > 0 && <span className="text-base leading-none text-[#3A3D45]">•</span>}
                 <FormBadges form={sideA.form} />
               </div>
             </div>
 
-            <div className="flex flex-1 items-start justify-center gap-11">
-              <div className="flex w-24 shrink-0 flex-col items-center gap-1">
-                <span className={`font-display-title text-[88px] leading-[80px] tracking-tight ${SIDE_A_TEXT}`}>
-                  {sideA.wins}
-                </span>
-                <span className={`text-[11px] font-semibold uppercase tracking-wide ${SIDE_A_TEXT}`}>
-                  {sideA.wins === 1 ? 'Vitória' : 'Vitórias'} {codeA}
-                </span>
-              </div>
-
-              <div className="flex w-[124px] shrink-0 flex-col items-center gap-1">
-                <span className="font-display-title text-[88px] leading-[80px] tracking-tight text-[#9A9EA6]">
-                  {data.draws}
-                </span>
-                <span className="text-[11px] font-semibold uppercase tracking-wide text-[#9A9EA6]">
-                  {data.draws === 1 ? 'Empate' : 'Empates'}
-                </span>
-                {shootoutParts.length > 0 && (
-                  <span className="rounded-sm bg-[#1F1E14] px-1.5 py-0.5 font-mono text-[11px] text-accent">
-                    {shootoutParts.join(' · ')}
-                  </span>
-                )}
-              </div>
-
-              <div className="flex w-24 shrink-0 flex-col items-center gap-1">
-                <span className={`font-display-title text-[88px] leading-[80px] tracking-tight ${SIDE_B_TEXT}`}>
-                  {sideB.wins}
-                </span>
-                <span className={`text-[11px] font-semibold uppercase tracking-wide ${SIDE_B_TEXT}`}>
-                  {sideB.wins === 1 ? 'Vitória' : 'Vitórias'} {codeB}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex w-[380px] shrink-0 flex-col items-end gap-2.5">
+            <div className="order-2 flex w-full min-w-0 flex-col items-start gap-2 sm:items-end xl:order-3 xl:w-[380px] xl:shrink-0 xl:gap-2.5">
               <Tooltip>
                 <TooltipTrigger asChild>
                   <button
                     type="button"
                     onClick={() => setPickerSide('b')}
-                    className="group flex max-w-full cursor-pointer items-center gap-3.5 text-right"
+                    className="group flex min-h-11 max-w-full cursor-pointer items-center gap-3 text-left sm:flex-row-reverse sm:text-right xl:gap-3.5"
                   >
-                    <span className="flex min-w-0 items-center gap-2">
-                      <ChevronDown className="size-4 shrink-0 text-[#9A9EA6] transition-colors group-hover:text-white" />
-                      <span className="font-display-title truncate text-[56px] leading-[54px] tracking-tight text-white">
+                    <Flag code={teamB.country_code} w={36} h={25} className="rounded-sm border-white/15 md:hidden" />
+                    <Flag code={teamB.country_code} w={46} h={32} className="hidden rounded-sm border-white/15 md:block" />
+                    <span className="flex min-w-0 items-center gap-2 sm:flex-row-reverse">
+                      <span className="font-display-title truncate text-[32px] leading-none tracking-tight text-white md:text-[48px] md:leading-[46px] xl:text-[56px] xl:leading-[54px]">
                         {nameB}
                       </span>
+                      <ChevronDown className="size-4 shrink-0 text-[#9A9EA6] transition-colors group-hover:text-white" />
                     </span>
-                    <Flag code={teamB.country_code} w={46} h={32} className="rounded-sm border-white/15" />
                   </button>
                 </TooltipTrigger>
                 <TooltipContent>Trocar segunda seleção</TooltipContent>
               </Tooltip>
-              <div className="flex items-center gap-2.5">
-                <FormBadges form={sideB.form} />
-                {sideB.form.length > 0 && <span className="text-base leading-none text-[#3A3D45]">•</span>}
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 sm:flex-row-reverse">
                 <span className="text-xs text-[#9A9EA6]">{teamMeta(teamB)}</span>
+                {sideB.form.length > 0 && <span className="text-base leading-none text-[#3A3D45]">•</span>}
+                <FormBadges form={sideB.form} />
+              </div>
+            </div>
+
+            <div className="order-3 grid w-full grid-cols-3 items-start gap-2 border-t border-[#24262B] pt-4 sm:col-span-2 sm:gap-4 xl:order-2 xl:flex xl:w-auto xl:flex-1 xl:items-start xl:justify-center xl:gap-11 xl:border-t-0 xl:pt-0">
+              <div className="flex min-w-0 flex-col items-center gap-1 xl:w-24 xl:shrink-0">
+                <span className={`font-display-title text-[44px] leading-[40px] tracking-tight tabular-nums sm:text-[56px] sm:leading-[52px] xl:text-[88px] xl:leading-[80px] ${SIDE_A_TEXT}`}>
+                  {sideA.wins}
+                </span>
+                <span className={`text-center text-[11px] font-semibold uppercase tracking-wide ${SIDE_A_TEXT}`}>
+                  {sideA.wins === 1 ? 'Vitória' : 'Vitórias'} {codeA}
+                </span>
+              </div>
+
+              <div className="flex min-w-0 flex-col items-center gap-1 xl:w-[124px] xl:shrink-0">
+                <span className="font-display-title text-[44px] leading-[40px] tracking-tight text-[#9A9EA6] tabular-nums sm:text-[56px] sm:leading-[52px] xl:text-[88px] xl:leading-[80px]">
+                  {data.draws}
+                </span>
+                <span className="text-center text-[11px] font-semibold uppercase tracking-wide text-[#9A9EA6]">
+                  {data.draws === 1 ? 'Empate' : 'Empates'}
+                </span>
+                {shootoutParts.length > 0 && (
+                  <span className="mt-0.5 rounded-sm bg-[#1F1E14] px-1.5 py-0.5 text-center font-mono text-[10px] leading-tight text-accent sm:text-[11px]">
+                    {shootoutParts.join(' · ')}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex min-w-0 flex-col items-center gap-1 xl:w-24 xl:shrink-0">
+                <span className={`font-display-title text-[44px] leading-[40px] tracking-tight tabular-nums sm:text-[56px] sm:leading-[52px] xl:text-[88px] xl:leading-[80px] ${SIDE_B_TEXT}`}>
+                  {sideB.wins}
+                </span>
+                <span className={`text-center text-[11px] font-semibold uppercase tracking-wide ${SIDE_B_TEXT}`}>
+                  {sideB.wins === 1 ? 'Vitória' : 'Vitórias'} {codeB}
+                </span>
               </div>
             </div>
           </div>
 
-          <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-3.5 md:gap-4">
             <div className="flex h-1.5 w-full gap-[3px] overflow-hidden rounded-full">
               {data.matches_played === 0 ? (
                 <div className="h-full w-full rounded-full bg-[#2A2D34]" />
@@ -553,8 +563,8 @@ function HeadToHeadContent({
               )}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#24262B] pt-3.5">
-              <div className="flex flex-wrap items-center gap-7 text-[13px] text-[#9A9EA6]">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 border-t border-[#24262B] pt-3.5">
+              <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-[#9A9EA6] md:gap-x-7">
                 <span>
                   <strong className="font-semibold text-white">{data.matches_played}</strong>{' '}
                   {data.matches_played === 1 ? 'partida disputada' : 'partidas disputadas'}
@@ -578,7 +588,7 @@ function HeadToHeadContent({
                 </span>
               </div>
               {data.first_match && data.last_match && (
-                <div className="flex items-center gap-4 font-mono text-xs text-[#9A9EA6]">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-[#9A9EA6] md:gap-x-4">
                   <span>1º jogo: {fmtDateShort(matchDate(data.first_match))}</span>
                   <span className="text-[#3A3D45]">|</span>
                   <span>Último: {fmtDateShort(matchDate(data.last_match))}</span>
@@ -589,23 +599,23 @@ function HeadToHeadContent({
         </div>
       </section>
 
-      <div className="page-x flex items-start gap-14 pt-10">
-        <div className="flex min-w-0 flex-1 flex-col gap-10">
+      <div className="page-x flex flex-col gap-10 pt-8 md:pt-10 lg:flex-row lg:items-start lg:gap-12 xl:gap-14">
+        <div className="flex w-full min-w-0 flex-1 flex-col gap-10">
           <section>
-            <div className="flex items-end justify-between border-b-2 border-foreground pb-3">
-              <div className="flex items-baseline gap-3">
+            <div className="flex flex-col items-start gap-2.5 border-b-2 border-foreground pb-3 sm:flex-row sm:items-end sm:justify-between sm:gap-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-3 sm:gap-y-0.5">
                 <h2 className="font-display-title text-2xl leading-none tracking-[-0.01em]">Últimas partidas</h2>
                 <span className="text-[13px] text-muted-foreground">
                   {data.recent_matches.length} de {data.matches_played} · mais recente primeiro
                 </span>
               </div>
-              <div className="flex items-center gap-0.5 rounded-sm bg-muted p-[3px]">
+              <div className="flex shrink-0 items-center gap-0.5 rounded-sm bg-muted p-[3px]">
                 {([5, 10] as const).map((n) => (
                   <button
                     key={n}
                     type="button"
                     onClick={() => onLimitChange(n)}
-                    className={`cursor-pointer rounded-[3px] px-2.5 py-1 text-xs transition-colors ${
+                    className={`cursor-pointer rounded-[3px] px-2.5 py-1.5 text-xs transition-colors md:py-1 ${
                       limit === n
                         ? 'bg-background font-semibold text-foreground'
                         : 'font-medium text-muted-foreground hover:text-foreground'
@@ -624,18 +634,13 @@ function HeadToHeadContent({
               </p>
             ) : (
               <>
-                <div className="flex items-center border-b border-border pb-2 pt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                  <span className="w-24 shrink-0">Data</span>
-                  <span className="w-[230px] shrink-0">Competição · Fase</span>
-                  <span className="flex-1 pl-[122px]">Placar</span>
-                  <span className="w-[116px] shrink-0 text-right">Detalhe</span>
-                </div>
-
-                <div>
+                <div className="md:hidden">
                   {data.recent_matches.map((m) => {
                     const isBiggest = biggestId !== undefined && m.match_id === biggestId && isRout(m)
                     const home = resolveSideName(m.home_team.team_id, m.home_team_name, teamA, teamB)
                     const away = resolveSideName(m.away_team.team_id, m.away_team_name, teamA, teamB)
+                    const homeCode = resolveSideCountryCode(m.home_team.team_id, teamA, teamB)
+                    const awayCode = resolveSideCountryCode(m.away_team.team_id, teamA, teamB)
                     const { home: hs, away: as } = m.regular_score
                     const draw = hs === as
                     const homeCls = draw
@@ -653,47 +658,118 @@ function HeadToHeadContent({
                       <Link
                         key={m.match_id}
                         to={`/matches/${m.match_id}`}
-                        className="flex items-center border-b border-border py-3.5 transition-colors hover:bg-muted/50"
+                        className="flex flex-col gap-2.5 border-b border-border py-3.5 transition-colors hover:bg-muted/50"
                       >
-                        <span className="w-24 shrink-0 font-mono text-xs text-muted-foreground">
-                          {fmtDateShort(matchDate(m))}
-                        </span>
-                        <span className="flex w-[230px] shrink-0 flex-col gap-0.5 pr-3">
-                          <span className="truncate text-[13px] font-medium text-foreground">
-                            {competitionName(m.competition_name)}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="font-mono text-[11px] text-muted-foreground">
+                              {fmtDateShort(matchDate(m))} · {seasonShortLabel(m.season_name, m.competition_name)}
+                            </span>
+                            <span className="truncate text-xs text-muted-foreground">
+                              {competitionName(m.competition_name)} · {stageShort({ name: m.stage_name })}
+                            </span>
+                          </div>
+                          <span className="shrink-0">
+                            <MatchDetailBadge match={m} isBiggestWin={isBiggest} teamA={teamA} teamB={teamB} />
                           </span>
-                          <span className="truncate text-xs text-muted-foreground">
-                            {seasonShortLabel(m.season_name, m.competition_name)} · {stageShort({ name: m.stage_name })}
-                          </span>
-                        </span>
-                        <span className="flex flex-1 items-center gap-2.5">
-                          <span className={`w-[112px] shrink-0 truncate text-right text-sm ${homeCls}`}>
-                            {home}
+                        </div>
+
+                        <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2.5">
+                          <span className={`flex min-w-0 items-center gap-2 text-sm ${homeCls}`}>
+                            {homeCode && <Flag code={homeCode} w={20} h={14} />}
+                            <span className="min-w-0 truncate">{home}</span>
                           </span>
                           <span
-                            className={`w-[52px] shrink-0 rounded-sm py-[3px] text-center font-mono text-sm font-bold ${
+                            className={`min-w-[52px] shrink-0 rounded-sm px-2 py-[3px] text-center font-mono text-sm font-bold tabular-nums ${
                               isBiggest ? 'bg-ink text-accent' : 'bg-muted text-foreground'
                             }`}
                           >
                             {hs} – {as}
                           </span>
-                          <span className={`w-[112px] shrink-0 truncate text-sm ${awayCls}`}>
-                            {away}
+                          <span className={`flex min-w-0 items-center justify-end gap-2 text-right text-sm ${awayCls}`}>
+                            <span className="min-w-0 truncate">{away}</span>
+                            {awayCode && <Flag code={awayCode} w={20} h={14} />}
                           </span>
-                        </span>
-                        <span className="flex w-[116px] shrink-0 justify-end">
-                          <MatchDetailBadge match={m} isBiggestWin={isBiggest} teamA={teamA} teamB={teamB} />
-                        </span>
+                        </div>
                       </Link>
                     )
                   })}
+                </div>
+
+                <div className="hidden overflow-x-auto md:block">
+                  <div className="min-w-[740px]">
+                    <div className="flex items-center border-b border-border pb-2 pt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                      <span className="w-24 shrink-0">Data</span>
+                      <span className="w-[230px] shrink-0">Competição · Fase</span>
+                      <span className="flex-1 pl-[122px]">Placar</span>
+                      <span className="w-[116px] shrink-0 text-right">Detalhe</span>
+                    </div>
+
+                    <div>
+                      {data.recent_matches.map((m) => {
+                        const isBiggest = biggestId !== undefined && m.match_id === biggestId && isRout(m)
+                        const home = resolveSideName(m.home_team.team_id, m.home_team_name, teamA, teamB)
+                        const away = resolveSideName(m.away_team.team_id, m.away_team_name, teamA, teamB)
+                        const { home: hs, away: as } = m.regular_score
+                        const draw = hs === as
+                        const homeCls = draw
+                          ? 'font-medium text-foreground'
+                          : hs > as
+                            ? 'font-semibold text-foreground'
+                            : 'text-muted-foreground'
+                        const awayCls = draw
+                          ? 'font-medium text-foreground'
+                          : as > hs
+                            ? 'font-semibold text-foreground'
+                            : 'text-muted-foreground'
+
+                        return (
+                          <Link
+                            key={m.match_id}
+                            to={`/matches/${m.match_id}`}
+                            className="flex items-center border-b border-border py-3.5 transition-colors hover:bg-muted/50"
+                          >
+                            <span className="w-24 shrink-0 font-mono text-xs text-muted-foreground">
+                              {fmtDateShort(matchDate(m))}
+                            </span>
+                            <span className="flex w-[230px] shrink-0 flex-col gap-0.5 pr-3">
+                              <span className="truncate text-[13px] font-medium text-foreground">
+                                {competitionName(m.competition_name)}
+                              </span>
+                              <span className="truncate text-xs text-muted-foreground">
+                                {seasonShortLabel(m.season_name, m.competition_name)} · {stageShort({ name: m.stage_name })}
+                              </span>
+                            </span>
+                            <span className="flex flex-1 items-center gap-2.5">
+                              <span className={`w-[112px] shrink-0 truncate text-right text-sm ${homeCls}`}>
+                                {home}
+                              </span>
+                              <span
+                                className={`w-[52px] shrink-0 rounded-sm py-[3px] text-center font-mono text-sm font-bold tabular-nums ${
+                                  isBiggest ? 'bg-ink text-accent' : 'bg-muted text-foreground'
+                                }`}
+                              >
+                                {hs} – {as}
+                              </span>
+                              <span className={`w-[112px] shrink-0 truncate text-sm ${awayCls}`}>
+                                {away}
+                              </span>
+                            </span>
+                            <span className="flex w-[116px] shrink-0 justify-end">
+                              <MatchDetailBadge match={m} isBiggestWin={isBiggest} teamA={teamA} teamB={teamB} />
+                            </span>
+                          </Link>
+                        )
+                      })}
+                    </div>
+                  </div>
                 </div>
               </>
             )}
           </section>
 
           <section>
-            <div className="flex items-baseline justify-between border-b-2 border-foreground pb-2.5">
+            <div className="flex flex-col gap-1 border-b-2 border-foreground pb-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
               <h2 className="font-display-title text-2xl leading-none tracking-[-0.01em]">Por competição</h2>
               <span className="text-xs text-muted-foreground">
                 {data.competitions.length}{' '}
@@ -707,81 +783,155 @@ function HeadToHeadContent({
               </p>
             ) : (
               <>
-                <div className="flex items-center border-b border-border pb-2 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                  <span className="flex-1">Competição</span>
-                  <span className="w-14 shrink-0 text-right">Jogos</span>
-                  <span className="w-16 shrink-0 text-right">Vit. {codeA}</span>
-                  <span className="w-16 shrink-0 text-right">Emp.</span>
-                  <span className="w-16 shrink-0 text-right">Vit. {codeB}</span>
-                  <span className="w-[72px] shrink-0 text-right">Gols</span>
+                <div className="md:hidden">
+                  {data.competitions.map((c) => {
+                    const selected = competitionId === c.competition_id
+                    return (
+                      <button
+                        key={c.competition_id}
+                        type="button"
+                        onClick={() => onCompetitionChange(selected ? undefined : c.competition_id)}
+                        className={`flex w-full cursor-pointer flex-col gap-2 border-b border-border py-3.5 text-left transition-colors hover:bg-muted/50 ${
+                          selected ? 'bg-muted/60 px-2' : ''
+                        }`}
+                      >
+                        <span className="text-sm font-semibold text-foreground">
+                          {competitionName(c.name)}
+                        </span>
+                        <div className="grid w-full grid-cols-5 gap-1">
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                              J
+                            </span>
+                            <span className="font-mono text-xs font-semibold tabular-nums text-foreground">
+                              {c.matches_played}
+                            </span>
+                          </div>
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="truncate text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                              V {codeA}
+                            </span>
+                            <span
+                              className={`font-mono text-xs tabular-nums ${
+                                c.team_a_wins > c.team_b_wins ? 'font-bold text-foreground' : 'text-foreground'
+                              }`}
+                            >
+                              {c.team_a_wins}
+                            </span>
+                          </div>
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                              E
+                            </span>
+                            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                              {c.draws}
+                            </span>
+                          </div>
+                          <div className="flex min-w-0 flex-col gap-0.5">
+                            <span className="truncate text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                              V {codeB}
+                            </span>
+                            <span
+                              className={`font-mono text-xs tabular-nums ${
+                                c.team_b_wins > c.team_a_wins ? 'font-bold text-foreground' : 'text-foreground'
+                              }`}
+                            >
+                              {c.team_b_wins}
+                            </span>
+                          </div>
+                          <div className="flex min-w-0 flex-col items-end gap-0.5 text-right">
+                            <span className="text-[10px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                              Gols
+                            </span>
+                            <span className="font-mono text-xs tabular-nums text-muted-foreground">
+                              {c.team_a_goals}–{c.team_b_goals}
+                            </span>
+                          </div>
+                        </div>
+                      </button>
+                    )
+                  })}
                 </div>
 
-                {data.competitions.map((c) => {
-                  const selected = competitionId === c.competition_id
-                  return (
-                    <button
-                      key={c.competition_id}
-                      type="button"
-                      onClick={() => onCompetitionChange(selected ? undefined : c.competition_id)}
-                      className={`flex w-full cursor-pointer items-center border-b border-border py-3.5 text-left transition-colors hover:bg-muted/50 ${
-                        selected ? 'bg-muted/60' : ''
-                      }`}
-                    >
-                      <span className="flex-1 text-sm font-semibold text-foreground">
-                        {competitionName(c.name)}
-                      </span>
-                      <span className="w-14 shrink-0 text-right font-mono text-sm font-semibold text-foreground">
-                        {c.matches_played}
-                      </span>
-                      <span
-                        className={`w-16 shrink-0 text-right font-mono text-sm ${
-                          c.team_a_wins > c.team_b_wins ? 'font-bold text-foreground' : 'text-foreground'
-                        }`}
-                      >
-                        {c.team_a_wins}
-                      </span>
-                      <span className="w-16 shrink-0 text-right font-mono text-sm text-muted-foreground">
-                        {c.draws}
-                      </span>
-                      <span
-                        className={`w-16 shrink-0 text-right font-mono text-sm ${
-                          c.team_b_wins > c.team_a_wins ? 'font-bold text-foreground' : 'text-foreground'
-                        }`}
-                      >
-                        {c.team_b_wins}
-                      </span>
-                      <span className="w-[72px] shrink-0 text-right font-mono text-sm text-muted-foreground">
-                        {c.team_a_goals} – {c.team_b_goals}
-                      </span>
-                    </button>
-                  )
-                })}
+                <div className="hidden overflow-x-auto md:block">
+                  <div className="min-w-[500px]">
+                    <div className="flex items-center border-b border-border pb-2 pt-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
+                      <span className="min-w-0 flex-1 pr-3">Competição</span>
+                      <span className="w-14 shrink-0 text-right">Jogos</span>
+                      <span className="w-16 shrink-0 text-right">Vit. {codeA}</span>
+                      <span className="w-16 shrink-0 text-right">Emp.</span>
+                      <span className="w-16 shrink-0 text-right">Vit. {codeB}</span>
+                      <span className="w-[72px] shrink-0 text-right">Gols</span>
+                    </div>
+
+                    {data.competitions.map((c) => {
+                      const selected = competitionId === c.competition_id
+                      return (
+                        <button
+                          key={c.competition_id}
+                          type="button"
+                          onClick={() => onCompetitionChange(selected ? undefined : c.competition_id)}
+                          className={`flex w-full cursor-pointer items-center border-b border-border py-3.5 text-left transition-colors hover:bg-muted/50 ${
+                            selected ? 'bg-muted/60' : ''
+                          }`}
+                        >
+                          <span className="min-w-0 flex-1 pr-3 text-sm font-semibold text-foreground">
+                            {competitionName(c.name)}
+                          </span>
+                          <span className="w-14 shrink-0 text-right font-mono text-sm font-semibold tabular-nums text-foreground">
+                            {c.matches_played}
+                          </span>
+                          <span
+                            className={`w-16 shrink-0 text-right font-mono text-sm tabular-nums ${
+                              c.team_a_wins > c.team_b_wins ? 'font-bold text-foreground' : 'text-foreground'
+                            }`}
+                          >
+                            {c.team_a_wins}
+                          </span>
+                          <span className="w-16 shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground">
+                            {c.draws}
+                          </span>
+                          <span
+                            className={`w-16 shrink-0 text-right font-mono text-sm tabular-nums ${
+                              c.team_b_wins > c.team_a_wins ? 'font-bold text-foreground' : 'text-foreground'
+                            }`}
+                          >
+                            {c.team_b_wins}
+                          </span>
+                          <span className="w-[72px] shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground">
+                            {c.team_a_goals} – {c.team_b_goals}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
               </>
             )}
           </section>
         </div>
 
-        <aside className="flex w-[416px] shrink-0 flex-col gap-9">
+        <aside className="flex w-full min-w-0 shrink-0 flex-col gap-9 lg:w-[340px] xl:w-[416px]">
           <section className="flex flex-col gap-4">
-            <div className="flex items-baseline justify-between border-b-2 border-foreground pb-2.5">
+            <div className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-2.5">
               <h2 className="font-display-title text-2xl leading-none tracking-[-0.01em]">Maiores vitórias</h2>
-              <span className="text-xs text-muted-foreground">Saldo de gols</span>
+              <span className="shrink-0 text-xs text-muted-foreground">Saldo de gols</span>
             </div>
 
             {data.biggest_win ? (
               <Link
                 to={`/matches/${data.biggest_win.match_id}`}
-                className="flex flex-col gap-2.5 rounded-r-md border-l-4 border-accent bg-muted px-5 py-[18px] transition-colors hover:bg-muted/80"
+                className="flex flex-col gap-2.5 rounded-r-md border-l-4 border-accent bg-muted px-4 py-4 transition-colors hover:bg-muted/80 sm:px-5 sm:py-[18px]"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
                     {isRout(data.biggest_win) ? 'Maior goleada geral' : 'Maior vitória geral'}
                   </span>
-                  <span className="rounded-sm bg-accent px-[7px] py-0.5 font-mono text-[11px] font-bold text-accent-foreground">
+                  <span className="shrink-0 rounded-sm bg-accent px-[7px] py-0.5 font-mono text-[11px] font-bold text-accent-foreground">
                     +{scoreMargin(data.biggest_win)} {scoreMargin(data.biggest_win) === 1 ? 'gol' : 'gols'}
                   </span>
                 </div>
-                <div className="font-display-title text-[32px] leading-8 text-foreground">
+                <div className="font-display-title break-words text-[28px] leading-8 text-foreground sm:text-[32px]">
                   {resolveSideName(data.biggest_win.home_team.team_id, data.biggest_win.home_team_name, teamA, teamB)}{' '}
                   {data.biggest_win.regular_score.home} – {data.biggest_win.regular_score.away}{' '}
                   {resolveSideName(data.biggest_win.away_team.team_id, data.biggest_win.away_team_name, teamA, teamB)}
@@ -815,9 +965,9 @@ function HeadToHeadContent({
           </section>
 
           <section className="flex flex-col gap-3.5">
-            <div className="flex items-baseline justify-between border-b-2 border-foreground pb-2.5">
+            <div className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-2.5">
               <h2 className="font-display-title text-2xl leading-none tracking-[-0.01em]">Comparativo</h2>
-              <span className="font-mono text-[11px] font-semibold text-muted-foreground">
+              <span className="shrink-0 font-mono text-[11px] font-semibold text-muted-foreground">
                 {codeA} · {codeB}
               </span>
             </div>
@@ -832,9 +982,9 @@ function HeadToHeadContent({
           </section>
 
           <section>
-            <div className="flex items-baseline justify-between border-b-2 border-foreground pb-2.5">
+            <div className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-2.5">
               <h2 className="font-display-title text-2xl leading-none tracking-[-0.01em]">Artilheiros do confronto</h2>
-              <span className="text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Gols</span>
+              <span className="shrink-0 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">Gols</span>
             </div>
 
             {data.top_scorers.length === 0 ? (
@@ -847,15 +997,15 @@ function HeadToHeadContent({
                   const scorerCode = s.team_id === teamA.team_id ? codeA : s.team_id === teamB.team_id ? codeB : ''
                   const top = idx < 2
                   return (
-                    <div key={`${s.player.player_id}-${s.team_id}`} className="flex items-center border-b border-border py-[11px]">
+                    <div key={`${s.player.player_id}-${s.team_id}`} className="flex items-center gap-2 border-b border-border py-[11px]">
                       <span className="w-6 shrink-0 font-mono text-xs text-muted-foreground">{idx + 1}</span>
-                      <span className={`flex-1 text-sm text-foreground ${top ? 'font-semibold' : 'font-medium'}`}>
+                      <span className={`min-w-0 flex-1 truncate text-sm text-foreground ${top ? 'font-semibold' : 'font-medium'}`}>
                         {s.player.name || s.player.short_name}
                       </span>
-                      <span className="w-11 shrink-0 text-right font-mono text-[11px] text-muted-foreground">
+                      <span className="w-10 shrink-0 text-right font-mono text-[11px] text-muted-foreground">
                         {scorerCode}
                       </span>
-                      <span className={`w-10 shrink-0 text-right font-mono text-sm text-foreground ${top ? 'font-bold' : 'font-semibold'}`}>
+                      <span className={`w-9 shrink-0 text-right font-mono text-sm tabular-nums text-foreground ${top ? 'font-bold' : 'font-semibold'}`}>
                         {s.goals}
                       </span>
                     </div>
