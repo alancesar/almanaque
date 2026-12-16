@@ -26,11 +26,11 @@ export function ChampionPath({ title, teamId, matches }: { title: string; teamId
           return (
             <li key={m.match_id} className="flex h-11 items-center gap-3 border-b border-border text-sm">
               {upcoming ? <span className="w-6 shrink-0" /> : <Ved k={pathResult(m, teamId)} />}
-              <span className="w-[72px] shrink-0 text-xs text-muted-foreground">
+              <span className="w-[72px] shrink-0 truncate text-xs text-muted-foreground">
                 {m.group ? groupName(m.group.name) : stageShort(m.stage)}
               </span>
-              <span className="flex-1 truncate font-medium">{sideLabel(m, home ? 'away' : 'home')}</span>
-              <span className="font-display text-lg font-extrabold">
+              <span className="min-w-0 flex-1 truncate font-medium">{sideLabel(m, home ? 'away' : 'home')}</span>
+              <span className="shrink-0 whitespace-nowrap font-display text-lg font-extrabold">
                 {upcoming ? '—' : `${mine}–${theirs}`}
                 <span className="text-sm text-muted-foreground">{upcoming ? '' : penText}</span>
               </span>

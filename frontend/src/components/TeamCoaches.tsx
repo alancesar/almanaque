@@ -1,5 +1,6 @@
 import type { Coach } from '@/lib/types'
 import { MANAGER, titleCase } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 const roleLabel = (role: number) => (role === MANAGER ? 'Técnico' : role === 1 ? 'Auxiliar' : 'Comissão')
 
@@ -16,7 +17,7 @@ export function TeamCoaches({ coaches }: { coaches: Coach[] }) {
         {coaches.map((c) => (
           <li key={c.coach_id} className="flex items-center gap-3 py-3 text-sm">
             <span className="w-24 shrink-0 text-xs text-muted-foreground">{roleLabel(c.role)}</span>
-            <span className={c.role === MANAGER ? 'font-semibold' : ''}>{titleCase(c.name)}</span>
+            <span className={cn('min-w-0 flex-1 break-words', c.role === MANAGER && 'font-semibold')}>{titleCase(c.name)}</span>
           </li>
         ))}
       </ul>

@@ -11,10 +11,10 @@ const OPEN_UP_TO = 6
 function MetricRow({ m }: { m: TeamProfileMetric }) {
   const label = metricLabel(m.key) ?? m.key
   return (
-    <li className="grid grid-cols-[1fr_4rem] gap-y-1.5 border-b border-border py-2 text-sm md:flex md:h-10 md:items-center md:gap-3 md:py-0">
-      <span className="min-w-0 truncate" title={label}>{label}</span>
+    <li className="grid grid-cols-[minmax(0,1fr)_4rem] gap-x-2 gap-y-1.5 border-b border-border py-2 text-sm md:flex md:h-10 md:items-center md:gap-3 md:py-0">
+      <span className="min-w-0 truncate md:flex-1" title={label}>{label}</span>
       <span className="text-right font-mono text-xs md:w-16 md:shrink-0">{fmtMetric(m)}</span>
-      <span className="col-span-2 flex items-center gap-3 md:contents">
+      <span className="col-span-2 flex items-center gap-2 md:contents">
         {/* The bar only repeats the rank, which is the text: it is decoration. */}
         <span aria-hidden className="h-1.5 flex-1 rounded-full bg-muted md:w-20 md:flex-none md:shrink-0">
           <span className="block h-full rounded-full bg-foreground" style={{ width: `${percentile(m.rank, m.of)}%` }} />
@@ -72,7 +72,7 @@ export function TeamProfile({ seasonId, teamId }: { seasonId: number; teamId: nu
       <Accordion type="multiple" defaultValue={open}>
         {groups.map((g) => (
           <AccordionItem key={g.key} value={g.key}>
-            <AccordionTrigger className="h-11 items-center py-0 text-[13px] font-semibold hover:no-underline md:h-10">
+            <AccordionTrigger className="min-h-11 items-center py-2 text-[13px] font-semibold hover:no-underline md:h-10 md:min-h-0 md:py-0">
               <span>
                 {g.label} <span className="font-normal text-muted-foreground">· {g.metrics.length}</span>
               </span>
