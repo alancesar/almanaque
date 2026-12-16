@@ -45,15 +45,15 @@ export default function TeamSeason() {
   const players = squad.data?.players ?? []
 
   const stat = (v: number | string, label: string) => (
-    <div>
-      <div className="font-display-title text-[40px] leading-none">{v}</div>
-      <div className="text-xs text-muted-foreground">{label}</div>
+    <div className="min-w-0">
+      <div className="font-display-title text-[32px] leading-none md:text-[40px]">{v}</div>
+      <div className="mt-1 text-xs text-muted-foreground md:mt-0">{label}</div>
     </div>
   )
 
   return (
     <main className="page-x pb-16">
-      <div className="pt-6">
+      <div className="pt-5 md:pt-6">
         <Crumbs
           items={[
             {
@@ -66,24 +66,31 @@ export default function TeamSeason() {
           ]}
         />
       </div>
-      <div className="flex items-end justify-between border-b border-border pb-6 pt-6">
-        <div className="flex items-end gap-6">
-          {t && <Flag code={t.country_code} w={96} h={64} />}
-          <div>
-            <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {champion && <span className="rounded-full bg-accent px-2 py-0.5 text-accent-foreground">Campeã</span>}
-              {t?.confederation_code}{group ? ` · ${groupName(group.name)}` : ''}
-            </p>
-            <h1 className="font-display-title text-[88px] leading-[80px]">{teamName(t)}</h1>
+      <div className="flex flex-col items-start gap-6 border-b border-border pb-6 pt-5 md:pt-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex w-full min-w-0 items-end gap-6 lg:flex-1">
+          {t && <Flag code={t.country_code} w={96} h={64} className="hidden md:block" />}
+          <div className="min-w-0 flex-1">
+            <div className="mb-2 flex items-center gap-3 md:mb-1 md:gap-2">
+              {t && <Flag code={t.country_code} w={44} h={30} className="md:hidden" />}
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {champion && <span className="rounded-full bg-accent px-2 py-0.5 text-accent-foreground">Campeã</span>}
+                <span>
+                  {t?.confederation_code}{group ? ` · ${groupName(group.name)}` : ''}
+                </span>
+              </p>
+            </div>
+            <h1 className="font-display-title min-w-0 break-words text-[52px] leading-[48px] md:text-[88px] md:leading-[80px]">
+              {teamName(t)}
+            </h1>
             {head && (
-              <p className="mt-2 flex items-baseline gap-2.5">
+              <p className="mt-2 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
                 <span className="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">Técnico</span>
                 <span className="text-base font-semibold">{titleCase(head.name)}</span>
               </p>
             )}
           </div>
         </div>
-        <div className="flex gap-10">
+        <div className="grid w-full grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4 lg:flex lg:w-auto lg:shrink-0 lg:gap-10">
           {stat(list.length, 'jogos')}
           {stat(`${w}-${d}-${l}`, 'V-E-D')}
           {stat(gf, 'gols pró')}
@@ -91,28 +98,31 @@ export default function TeamSeason() {
         </div>
       </div>
 
-      <div className="mt-10 flex gap-12">
-        <section className="w-[836px]">
-          <div className="flex items-baseline justify-between border-b-2 border-foreground pb-3">
+      <div className="mt-8 flex flex-col gap-10 md:mt-10 lg:flex-row lg:gap-12">
+        <section className="w-full min-w-0 lg:flex-1 xl:w-[836px] xl:flex-none">
+          <div className="flex flex-col gap-1 border-b-2 border-foreground pb-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
             <h2 className="font-display-title text-2xl leading-none">Elenco</h2>
             <span className="text-sm text-muted-foreground">
               {players.length} {isFemale ? 'jogadoras' : 'jogadores'} · em negrito, titulares {final ? 'na final' : 'no último jogo'}
             </span>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-x-12 gap-y-6">
+          <div className="mt-4 grid grid-cols-1 gap-y-6 md:grid-cols-2 md:gap-x-12">
             {positions.map(([pos, label]) => {
               const rows = players.filter((p) => p.position === pos).sort((a, b) => (a.jersey_num ?? 99) - (b.jersey_num ?? 99))
               return (
-                <div key={pos}>
+                <div key={pos} className="min-w-0">
                   <div className="flex justify-between border-b border-border pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                     <span>{label}</span>
                     <span>Gols</span>
                   </div>
                   {rows.map((p) => (
                     <div key={p.player_id} className={`flex h-9 items-center gap-3 border-b border-border text-sm ${p.started ? 'font-semibold' : ''}`}>
-                      <span className="w-6 text-muted-foreground">{p.jersey_num ?? ''}</span>
-                      <span className="flex-1">{p.short_name || p.name}{p.captain && <span className="ml-2 text-xs text-muted-foreground">C</span>}</span>
-                      <span>{p.goals || '–'}</span>
+                      <span className="w-6 shrink-0 text-muted-foreground">{p.jersey_num ?? ''}</span>
+                      <span className="flex min-w-0 flex-1 items-baseline gap-2">
+                        <span className="min-w-0 truncate">{p.short_name || p.name}</span>
+                        {p.captain && <span className="shrink-0 text-xs text-muted-foreground">C</span>}
+                      </span>
+                      <span className="shrink-0">{p.goals || '–'}</span>
                     </div>
                   ))}
                 </div>
@@ -120,14 +130,10 @@ export default function TeamSeason() {
             })}
           </div>
         </section>
-        <div className="flex-1">
+        <div className="flex w-full min-w-0 flex-col gap-10 lg:w-[340px] lg:shrink-0 lg:gap-12 xl:w-[396px]">
           <ChampionPath title="Campanha" teamId={teamId} matches={list} />
-          <div className="mt-12">
-            <TeamProfile seasonId={seasonId} teamId={teamId} />
-          </div>
-          <div className="mt-12">
-            <TeamCoaches coaches={coaches.data ?? []} />
-          </div>
+          <TeamProfile seasonId={seasonId} teamId={teamId} />
+          <TeamCoaches coaches={coaches.data ?? []} />
         </div>
       </div>
     </main>
