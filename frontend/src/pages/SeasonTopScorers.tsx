@@ -19,6 +19,7 @@ type RankingRow = {
   rank: number
   player: Player
   team: Team
+  matches: number
   primary: string | number
   podiumSub: string
   cols: (string | number)[]
@@ -38,14 +39,25 @@ const FDH_KEYS = FDH_CRITERIA.map((c) => c.key)
 
 const isFdh = (c: Criterion): c is PlayerStatMetric => (FDH_KEYS as string[]).includes(c)
 
-const CRITERIA: { key: Criterion; label: string; title: string; headers: string[]; primaryHeader: string; gridCols: string }[] = [
+const MOBILE_COLS = 'grid grid-cols-[24px_minmax(0,1fr)_32px_minmax(56px,auto)] items-center gap-2.5'
+
+const CRITERIA: {
+  key: Criterion
+  label: string
+  title: string
+  headers: string[]
+  primaryHeader: string
+  gridCols: string
+  minWidth: string
+}[] = [
   {
     key: 'goals',
     label: 'Artilharia',
     title: 'Artilharia',
     headers: ['Jogos', 'Min.', 'Fin.', 'No alvo', 'Assist.'],
     primaryHeader: 'Gols',
-    gridCols: 'grid grid-cols-[32px_1fr_64px_64px_64px_64px_72px_72px] items-center gap-2',
+    gridCols: 'grid grid-cols-[32px_minmax(0,1fr)_64px_64px_64px_64px_72px_72px] items-center gap-2',
+    minWidth: 'min-w-[740px]',
   },
   {
     key: 'assists',
@@ -53,7 +65,8 @@ const CRITERIA: { key: Criterion; label: string; title: string; headers: string[
     title: 'Assistências',
     headers: ['Jogos', 'Min.', 'Gols'],
     primaryHeader: 'Assist.',
-    gridCols: 'grid grid-cols-[32px_1fr_64px_64px_64px_72px] items-center gap-2',
+    gridCols: 'grid grid-cols-[32px_minmax(0,1fr)_64px_64px_64px_72px] items-center gap-2',
+    minWidth: 'min-w-[600px]',
   },
   {
     key: 'attempts',
@@ -61,7 +74,8 @@ const CRITERIA: { key: Criterion; label: string; title: string; headers: string[
     title: 'Finalizações',
     headers: ['Jogos', 'Min.', 'No alvo', 'Fora', 'Bloq.'],
     primaryHeader: 'Fin.',
-    gridCols: 'grid grid-cols-[32px_1fr_64px_64px_72px_64px_64px_72px] items-center gap-2',
+    gridCols: 'grid grid-cols-[32px_minmax(0,1fr)_64px_64px_72px_64px_64px_72px] items-center gap-2',
+    minWidth: 'min-w-[740px]',
   },
   {
     key: 'cards',
@@ -69,7 +83,8 @@ const CRITERIA: { key: Criterion; label: string; title: string; headers: string[
     title: 'Cartões',
     headers: ['Jogos', 'Min.', 'Am.', '2º Am.', 'Verm.', 'Faltas'],
     primaryHeader: 'Total',
-    gridCols: 'grid grid-cols-[32px_1fr_64px_64px_56px_64px_56px_64px_72px] items-center gap-2',
+    gridCols: 'grid grid-cols-[32px_minmax(0,1fr)_64px_64px_56px_64px_56px_64px_72px] items-center gap-2',
+    minWidth: 'min-w-[780px]',
   },
   {
     key: 'saves',
@@ -77,7 +92,8 @@ const CRITERIA: { key: Criterion; label: string; title: string; headers: string[
     title: 'Defesas',
     headers: ['Jogos', 'Min.', '% Def.'],
     primaryHeader: 'Defesas',
-    gridCols: 'grid grid-cols-[32px_1fr_64px_64px_80px_80px] items-center gap-2',
+    gridCols: 'grid grid-cols-[32px_minmax(0,1fr)_64px_64px_80px_80px] items-center gap-2',
+    minWidth: 'min-w-[600px]',
   },
   ...FDH_CRITERIA.map((c) => ({
     key: c.key as Criterion,
@@ -85,7 +101,8 @@ const CRITERIA: { key: Criterion; label: string; title: string; headers: string[
     title: c.title,
     headers: ['Jogos', 'Min.', 'Por 90'],
     primaryHeader: c.primaryHeader,
-    gridCols: 'grid grid-cols-[32px_1fr_64px_64px_64px_72px] items-center gap-2',
+    gridCols: 'grid grid-cols-[32px_minmax(0,1fr)_64px_64px_64px_72px] items-center gap-2',
+    minWidth: 'min-w-[600px]',
   })),
 ]
 
@@ -102,6 +119,7 @@ function fdhRows(criterion: PlayerStatMetric, ranking?: PlayerStatRanking): Rank
     rank: e.rank,
     player: e.player,
     team: e.team,
+    matches: e.matches_played,
     primary: fmtDec(e.value, config.decimals),
     podiumSub: `${config.unit ? `${config.unit} · ` : ''}${e.matches_played} jogos`,
     cols: [e.matches_played, fmtMin(e.minutes_played), e.per_90 === undefined ? '—' : fmtDec(e.per_90, 2)],
@@ -110,20 +128,33 @@ function fdhRows(criterion: PlayerStatMetric, ranking?: PlayerStatRanking): Rank
 
 function Podium({ items }: { items: RankingRow[] }) {
   return (
-    <div className="grid grid-cols-3 gap-4">
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-3 md:gap-4">
       {items.map((s) => (
-        <div key={s.player_id} className="flex flex-col gap-3 rounded-lg bg-ink p-6 text-white">
-          <div className="flex items-center justify-between">
-            <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">{s.rank}º</span>
-            <Flag code={s.team.country_code} />
+        <div
+          key={s.player_id}
+          className="flex items-center justify-between gap-4 rounded-lg bg-ink p-4 text-white md:flex-col md:items-stretch md:justify-between md:gap-3 md:p-5 lg:p-6"
+        >
+          <div className="flex min-w-0 flex-1 flex-col gap-2 md:gap-3">
+            <div className="flex items-center gap-2 md:justify-between">
+              <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground">
+                {s.rank}º
+              </span>
+              <Flag code={s.team.country_code} />
+            </div>
+            <div className="min-w-0">
+              <div className="font-display-title truncate text-[24px] leading-none md:whitespace-normal md:text-[28px]">
+                {playerName(s.player)}
+              </div>
+              <div className="mt-1 truncate text-xs text-nav-muted">{teamName(s.team)}</div>
+            </div>
           </div>
-          <div>
-            <div className="font-display-title text-[28px] leading-none">{playerName(s.player)}</div>
-            <div className="mt-1 text-xs text-nav-muted">{teamName(s.team)}</div>
-          </div>
-          <div className="flex items-end justify-between">
-            <span className="font-display-title text-[64px] leading-none">{s.primary}</span>
-            <span className="text-xs text-nav-muted">{s.podiumSub}</span>
+          <div className="flex shrink-0 flex-col items-end gap-1 text-right md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-3 md:gap-y-1 md:text-left">
+            <span className="font-display-title text-[44px] leading-none tabular-nums md:text-[52px] lg:text-[64px]">
+              {s.primary}
+            </span>
+            <span className="max-w-[140px] text-[11px] leading-tight text-nav-muted md:max-w-none md:text-right md:text-xs">
+              {s.podiumSub}
+            </span>
           </div>
         </div>
       ))}
@@ -167,6 +198,7 @@ export default function SeasonTopScorers() {
           rank: s.rank,
           player: s.player,
           team: s.team,
+          matches: s.matches_played,
           primary: s.goals,
           podiumSub: `${s.assists} assist. · ${s.penalty_goals} pên. · ${s.matches_played} jogos`,
           cols: [s.matches_played, fmtMin(s.minutes_played), s.attempts, s.attempts_on_target, s.assists],
@@ -178,6 +210,7 @@ export default function SeasonTopScorers() {
           rank: a.rank,
           player: a.player,
           team: a.team,
+          matches: a.matches_played,
           primary: a.assists,
           podiumSub: `${a.goals} gols · ${a.matches_played} jogos`,
           cols: [a.matches_played, fmtMin(a.minutes_played), a.goals],
@@ -189,6 +222,7 @@ export default function SeasonTopScorers() {
           rank: a.rank,
           player: a.player,
           team: a.team,
+          matches: a.matches_played,
           primary: a.attempts,
           podiumSub: `${a.attempts_on_target} no alvo · ${a.attempts_blocked} bloq. · ${a.matches_played} jogos`,
           cols: [a.matches_played, fmtMin(a.minutes_played), a.attempts_on_target, a.attempts_off_target, a.attempts_blocked],
@@ -202,6 +236,7 @@ export default function SeasonTopScorers() {
             rank: c.rank,
             player: c.player,
             team: c.team,
+            matches: c.matches_played,
             primary: total,
             podiumSub: `${c.red_cards} verm. · ${c.double_yellow_cards} 2º am. · ${c.yellow_cards} am.`,
             cols: [
@@ -221,6 +256,7 @@ export default function SeasonTopScorers() {
           rank: s.rank,
           player: s.player,
           team: s.team,
+          matches: s.matches_played,
           primary: s.saves,
           podiumSub: `${fmtDec(s.saves_rate, 1)}% aproveit. · ${s.matches_played} jogos`,
           cols: [s.matches_played, fmtMin(s.minutes_played), `${fmtDec(s.saves_rate, 1)}%`],
@@ -240,14 +276,18 @@ export default function SeasonTopScorers() {
   return (
     <main className="pb-16">
       <EditionHeader seasonId={seasonId} />
-      <div className="page-x mt-8 flex items-center justify-between">
-        <Tabs value={criterion} onValueChange={(v) => setCriterion(v as Criterion)}>
-          <TabsList variant="line" aria-label="Critério" className="h-auto flex-wrap gap-x-6 gap-y-2 p-0 text-sm">
+      <div className="page-x mt-6 flex flex-col items-stretch gap-3 md:mt-8 lg:flex-row lg:items-center lg:justify-between lg:gap-6">
+        <Tabs value={criterion} onValueChange={(v) => setCriterion(v as Criterion)} className="min-w-0">
+          <TabsList
+            variant="line"
+            aria-label="Critério"
+            className="-mx-4 flex w-auto max-w-none scroll-px-4 flex-nowrap justify-start gap-x-5 gap-y-2 overflow-x-auto p-0 px-4 text-sm whitespace-nowrap [scrollbar-width:none] [&::-webkit-scrollbar]:hidden group-data-[orientation=horizontal]/tabs:h-auto md:mx-0 md:w-fit md:scroll-px-0 md:flex-wrap md:gap-x-6 md:overflow-visible md:px-0"
+          >
             {visibleCriteria.map((c) => (
               <TabsTrigger
                 key={c.key}
                 value={c.key}
-                className="h-auto flex-none rounded-none px-0 pb-1 text-muted-foreground after:inset-x-0 after:bottom-0 data-[state=active]:text-foreground"
+                className="h-auto min-h-11 flex-none shrink-0 rounded-none px-0 py-2 text-muted-foreground group-data-[orientation=horizontal]/tabs:after:bottom-0 data-[state=active]:text-foreground md:min-h-8 md:py-1"
               >
                 {c.label}
               </TabsTrigger>
@@ -255,7 +295,7 @@ export default function SeasonTopScorers() {
           </TabsList>
         </Tabs>
         <Select value={effectiveTeamId} onValueChange={setTeamId}>
-          <SelectTrigger className="h-10 w-[200px]">
+          <SelectTrigger className="w-full shrink-0 data-[size=default]:h-11 md:w-[200px] md:data-[size=default]:h-9">
             <SelectValue placeholder="Seleção" />
           </SelectTrigger>
           <SelectContent>
@@ -267,7 +307,7 @@ export default function SeasonTopScorers() {
         </Select>
       </div>
 
-      <div className="page-x mt-8">
+      <div className="page-x mt-6 md:mt-8">
         {isLoading ? (
           <p className="py-12 text-sm text-muted-foreground">Carregando…</p>
         ) : all.length === 0 ? (
@@ -276,31 +316,61 @@ export default function SeasonTopScorers() {
           <>
             {podium.length > 0 && <Podium items={podium} />}
             {rows.length > 0 && (
-              <div className={podium.length > 0 ? 'mt-10' : ''}>
+              <div className={podium.length > 0 ? 'mt-8 md:mt-10' : ''}>
                 <SectionHeading title={config.title} note={`${all.length} ${isFemale ? 'jogadoras' : 'jogadores'}`} />
-                <div className={`${config.gridCols} border-b border-border py-3 text-xs font-semibold text-muted-foreground`}>
-                  <span>#</span>
-                  <span>{isFemale ? 'Jogadora' : 'Jogador'}</span>
-                  {[...config.headers, config.primaryHeader].map((h) => (
-                    <span key={h} className="text-center">{h}</span>
+                <div className="md:hidden">
+                  <div className={`${MOBILE_COLS} border-b border-border py-2.5 text-xs font-semibold text-muted-foreground`}>
+                    <span>#</span>
+                    <span>{isFemale ? 'Jogadora' : 'Jogador'}</span>
+                    <abbr title="Jogos" className="text-right no-underline">J</abbr>
+                    <span className="whitespace-nowrap text-right">{config.primaryHeader}</span>
+                  </div>
+                  {rows.map((s) => (
+                    <div key={s.player_id} className={`${MOBILE_COLS} min-h-14 border-b border-border py-2.5 text-sm`}>
+                      <span className="font-mono text-xs tabular-nums text-muted-foreground">{s.rank}</span>
+                      <span className="flex min-w-0 items-center gap-2.5">
+                        <Flag code={s.team.country_code} w={20} h={14} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-semibold leading-5">{playerName(s.player)}</span>
+                          <span className="block truncate text-xs text-muted-foreground">{teamName(s.team)}</span>
+                        </span>
+                      </span>
+                      <span className="shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground">
+                        {s.matches}
+                      </span>
+                      <span className="shrink-0 text-right font-mono text-base font-semibold tabular-nums text-foreground">
+                        {s.primary}
+                      </span>
+                    </div>
                   ))}
                 </div>
-                {rows.map((s) => (
-                  <div key={s.player_id} className={`${config.gridCols} h-14 border-b border-border text-sm`}>
-                    <span className="text-muted-foreground">{s.rank}</span>
-                    <span className="flex items-center gap-3">
-                      <Flag code={s.team.country_code} />
-                      <span>
-                        <span className="block font-semibold">{playerName(s.player)}</span>
-                        <span className="block text-xs text-muted-foreground">{teamName(s.team)}</span>
-                      </span>
-                    </span>
-                    {s.cols.map((v, i) => (
-                      <span key={i} className="text-center text-muted-foreground">{v}</span>
+                <div className="hidden overflow-x-auto md:block">
+                  <div className={config.minWidth}>
+                    <div className={`${config.gridCols} border-b border-border py-3 text-xs font-semibold text-muted-foreground`}>
+                      <span>#</span>
+                      <span>{isFemale ? 'Jogadora' : 'Jogador'}</span>
+                      {[...config.headers, config.primaryHeader].map((h) => (
+                        <span key={h} className="text-center">{h}</span>
+                      ))}
+                    </div>
+                    {rows.map((s) => (
+                      <div key={s.player_id} className={`${config.gridCols} min-h-14 border-b border-border py-2 text-sm`}>
+                        <span className="tabular-nums text-muted-foreground">{s.rank}</span>
+                        <span className="flex min-w-0 items-center gap-3">
+                          <Flag code={s.team.country_code} />
+                          <span className="min-w-0">
+                            <span className="block truncate font-semibold">{playerName(s.player)}</span>
+                            <span className="block truncate text-xs text-muted-foreground">{teamName(s.team)}</span>
+                          </span>
+                        </span>
+                        {s.cols.map((v, i) => (
+                          <span key={i} className="text-center tabular-nums text-muted-foreground">{v}</span>
+                        ))}
+                        <span className="text-center font-display text-xl font-extrabold tabular-nums">{s.primary}</span>
+                      </div>
                     ))}
-                    <span className="text-center font-display text-xl font-extrabold">{s.primary}</span>
                   </div>
-                ))}
+                </div>
               </div>
             )}
           </>
