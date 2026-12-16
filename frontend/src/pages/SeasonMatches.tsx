@@ -15,9 +15,11 @@ const ALL = 'all'
 function FilterSelect({ label, value, onChange, options }: { label: string; value: string; onChange: (v: string) => void; options: [string, string][] }) {
   return (
     <Select value={value} onValueChange={onChange}>
-      <SelectTrigger className="h-9 w-[200px]">
-        <span className="text-muted-foreground">{label}</span>
-        <SelectValue />
+      <SelectTrigger className="w-full min-w-0 data-[size=default]:h-11 md:data-[size=default]:h-9 lg:w-[200px]">
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="shrink-0 text-muted-foreground">{label}</span>
+          <span className="truncate"><SelectValue /></span>
+        </span>
       </SelectTrigger>
       <SelectContent>
         <SelectItem value={ALL}>Todos</SelectItem>
@@ -43,10 +45,10 @@ function ProbabilityBar({ p, m }: { p: MatchProbability; m?: MatchEntry }) {
         <span className="bg-muted-foreground/40" style={{ width: `${p.draw * 100}%` }} />
         <span className="bg-foreground/50" style={{ width: `${p.away * 100}%` }} />
       </span>
-      <span className={`flex justify-between text-muted-foreground ${labelled ? 'mt-1 text-xs' : 'mt-0.5 text-[10px] leading-none'}`}>
-        <span>{labelled ? `${teamName(m.home)} ${pct(p.home)}%` : pct(p.home)}</span>
-        <span>{labelled ? `Empate ${pct(p.draw)}%` : pct(p.draw)}</span>
-        <span>{labelled ? `${teamName(m.away)} ${pct(p.away)}%` : pct(p.away)}</span>
+      <span className={`flex justify-between text-muted-foreground ${labelled ? 'mt-1 gap-2 text-xs' : 'mt-0.5 text-[10px] leading-none'}`}>
+        <span className={labelled ? 'min-w-0' : undefined}>{labelled ? `${teamName(m.home)} ${pct(p.home)}%` : pct(p.home)}</span>
+        <span className={labelled ? 'shrink-0' : undefined}>{labelled ? `Empate ${pct(p.draw)}%` : pct(p.draw)}</span>
+        <span className={labelled ? 'min-w-0 text-right' : undefined}>{labelled ? `${teamName(m.away)} ${pct(p.away)}%` : pct(p.away)}</span>
       </span>
     </span>
   )
@@ -69,14 +71,14 @@ function MatchCard({ m, probability }: { m: MatchEntry; probability?: MatchProba
   return (
     <span className="flex flex-col gap-3 py-4 text-sm">
       <span className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-        <span>{fmtWeekday(m.local_date)} · {fmtTime(m.local_date)}</span>
+        <span className="min-w-0">{fmtWeekday(m.local_date)} · {fmtTime(m.local_date)}</span>
         <Badge variant="secondary">{m.group ? groupName(m.group.name) : stageShort(m.stage)}</Badge>
       </span>
-      <span className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-base">
+      <span className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-base">
         <span className={`flex min-w-0 items-center gap-2 ${cls(m.home_team.team_id)}`}>
-          <Flag code={m.home.country_code} /> <span className="break-words">{sideLabel(m, 'home')}</span>
+          <Flag code={m.home.country_code} /> <span className="min-w-0 break-words">{sideLabel(m, 'home')}</span>
         </span>
-        <span className="text-center">
+        <span className="shrink-0 whitespace-nowrap text-center">
           {upcoming ? (
             <span className="text-sm text-muted-foreground">Agendado</span>
           ) : (
@@ -85,7 +87,7 @@ function MatchCard({ m, probability }: { m: MatchEntry; probability?: MatchProba
           {pen && <span className="block text-xs leading-none text-muted-foreground">pên. {pen.home}–{pen.away}</span>}
         </span>
         <span className={`flex min-w-0 items-center justify-end gap-2 text-right ${cls(m.away_team.team_id)}`}>
-          <span className="break-words">{sideLabel(m, 'away')}</span> <Flag code={m.away.country_code} />
+          <span className="min-w-0 break-words">{sideLabel(m, 'away')}</span> <Flag code={m.away.country_code} />
         </span>
       </span>
       {upcoming && probability && <ProbabilityBar p={probability} m={m} />}
@@ -169,14 +171,14 @@ export default function SeasonMatches() {
   return (
     <main className="pb-16">
       <EditionHeader seasonId={seasonId} />
-      <div className="page-x mt-8 flex items-center justify-between">
-        <div className="flex gap-3">
+      <div className="page-x mt-6 flex flex-col gap-3 md:mt-8 lg:flex-row lg:items-center lg:justify-between">
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 lg:flex lg:gap-3">
           <FilterSelect label="Fase" value={stage} onChange={setStage} options={[...stages].sort((a, b) => a[1].order - b[1].order).map(([v, s]) => [v, stageName(s)])} />
           <FilterSelect label="Grupo" value={group} onChange={setGroup} options={[...groups].sort((a, b) => a[1].order - b[1].order).map(([v, g]) => [v, groupName(g.name)])} />
           <FilterSelect label="Time" value={team} onChange={setTeam} options={[...teams].map(([v, t]) => [v, teamName(t)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1], 'pt-BR'))} />
         </div>
-        <Tabs value={mode} onValueChange={(v) => setMode(v as 'date' | 'stage')}>
-          <TabsList>
+        <Tabs value={mode} onValueChange={(v) => setMode(v as 'date' | 'stage')} className="w-full lg:w-auto">
+          <TabsList className="grid w-full grid-cols-2 group-data-[orientation=horizontal]/tabs:h-11 md:group-data-[orientation=horizontal]/tabs:h-9 lg:inline-flex lg:w-fit">
             <TabsTrigger value="date">Por data</TabsTrigger>
             <TabsTrigger value="stage">Por fase</TabsTrigger>
           </TabsList>
@@ -185,9 +187,9 @@ export default function SeasonMatches() {
       <div className="page-x mt-6 space-y-10">
         {ordered.map((sec) => (
           <section key={sec.title}>
-            <div className="flex items-baseline justify-between border-b-2 border-foreground pb-2">
-              <h2 className="font-display-title text-2xl leading-none">{sec.title}</h2>
-              <span className="text-sm text-muted-foreground">{sec.note}</span>
+            <div className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-2">
+              <h2 className="font-display-title min-w-0 text-2xl leading-none">{sec.title}</h2>
+              <span className="shrink-0 text-right text-sm text-muted-foreground">{sec.note}</span>
             </div>
             {sec.items.map((m) => <MatchRow key={m.match_id} m={m} probability={chances.get(m.match_id)} />)}
           </section>
