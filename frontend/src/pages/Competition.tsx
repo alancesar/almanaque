@@ -57,6 +57,51 @@ function Row({ s, first }: { s: SeasonSummary; first: boolean }) {
   )
 }
 
+function MobileRow({ s, first, championLabel }: { s: SeasonSummary; first: boolean; championLabel: string }) {
+  const matches = useMatches(s.season_id)
+  const final = finalOf(matches.data ?? [], s.champion?.team_id)
+  const pen = final?.penalty_shootout_score
+  const extra = final?.result_type === 3
+  const hosts = s.hosts.map((h) => hostName(h)).join(', ')
+
+  return (
+    <Link
+      to={`/seasons/${s.season_id}`}
+      className="flex min-h-[72px] items-center gap-3.5 border-b border-border py-3 hover:bg-muted/50"
+    >
+      <span className="font-display-title w-14 shrink-0 text-[32px] leading-none">{seasonYear(s.start_date)}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span className="text-sm leading-[18px] text-foreground">{hosts || '—'}</span>
+          {first && <Badge className="bg-accent text-accent-foreground">Mais recente</Badge>}
+          {s.upcoming && <Badge variant="secondary">Em breve</Badge>}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[13px] leading-4">
+          {s.champion ? (
+            <span className="inline-flex min-w-0 items-center gap-1.5 font-semibold text-foreground">
+              <Flag code={s.champion.country_code} w={18} h={12} />
+              <span className="truncate">{teamName(s.champion)}</span>
+            </span>
+          ) : (
+            <span className="text-muted-foreground">{championLabel} —</span>
+          )}
+          {final && (
+            <span className="whitespace-nowrap font-display text-base font-extrabold leading-none text-foreground">
+              {final.regular_score.home} – {final.regular_score.away}
+              {pen ? (
+                <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">({pen.home}–{pen.away} p)</span>
+              ) : extra ? (
+                <span className="ml-1 font-sans text-xs font-normal text-muted-foreground">(prorr.)</span>
+              ) : null}
+            </span>
+          )}
+        </div>
+      </div>
+      <span className="shrink-0 text-muted-foreground" aria-hidden="true">→</span>
+    </Link>
+  )
+}
+
 export default function Competition() {
   const { competitionId } = useParams()
   const id = Number(competitionId)
@@ -80,32 +125,54 @@ export default function Competition() {
 
   return (
     <main className="page-x pb-16">
-      <div className="pt-6">
+      <div className="pt-4 md:pt-6">
         <Crumbs items={[{ label: 'Competições', to: '/' }, { label: compTitle }]} />
       </div>
-      <div className="flex items-end justify-between pb-8 pt-4">
-        <h1 className="font-display-title text-[88px] leading-[88px]">{compTitle}</h1>
-        <div>
-          <div className="flex gap-4">
-            {ranking.map((r) => (
-              <div key={r.team.country_code} className="flex flex-col items-center gap-1">
-                <Flag code={r.team.country_code} w={28} h={19} />
-                <span className="font-display text-xl font-extrabold">{r.n}</span>
-              </div>
-            ))}
+      <div className="flex flex-col items-start gap-4 pb-6 pt-3 md:flex-row md:items-end md:justify-between md:gap-6 md:pb-8 md:pt-4">
+        <h1 className="font-display-title min-w-0 text-[52px] leading-[48px] md:text-[88px] md:leading-[88px]">{compTitle}</h1>
+        {ranking.length > 0 && (
+          <div className="max-w-full shrink-0">
+            <div className="flex flex-wrap gap-4">
+              {ranking.map((r) => (
+                <div key={r.team.country_code} className="flex shrink-0 flex-col items-center gap-1">
+                  <Flag code={r.team.country_code} w={28} h={19} />
+                  <span className="font-display text-xl font-extrabold">{r.n}</span>
+                </div>
+              ))}
+            </div>
+            {lastChampionYear && (
+              <p className="mt-1 text-xs text-muted-foreground md:text-right">
+                títulos até {seasonYear(lastChampionYear.start_date)}
+              </p>
+            )}
           </div>
-          {lastChampionYear && (
-            <p className="mt-1 text-right text-xs text-muted-foreground">títulos até {seasonYear(lastChampionYear.start_date)}</p>
-          )}
-        </div>
+        )}
       </div>
 
-      <div className={`${COLS} border-b-2 border-foreground pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground`}>
-        <span>Ano</span><span>Sede</span><span>{championHeader}</span><span>Final</span><span>Vice</span><span>Gols</span><span>Jogos</span><span />
+      <div className="md:hidden">
+        <div className="flex items-baseline justify-between border-b-2 border-foreground pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          <span>Edições</span>
+          {list.length > 0 && (
+            <span className="font-normal normal-case tracking-normal">
+              {list.length === 1 ? '1 edição' : `${list.length} edições`}
+            </span>
+          )}
+        </div>
+        {list.map((s) => (
+          <MobileRow key={s.season_id} s={s} first={s.season_id === latestStartedId} championLabel={championHeader} />
+        ))}
       </div>
-      {list.map((s) => (
-        <Row key={s.season_id} s={s} first={s.season_id === latestStartedId} />
-      ))}
+
+      <div className="hidden overflow-x-auto md:block">
+        <div className="min-w-[1280px]">
+          <div className={`${COLS} border-b-2 border-foreground pb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground`}>
+            <span>Ano</span><span>Sede</span><span>{championHeader}</span><span>Final</span><span>Vice</span><span>Gols</span><span>Jogos</span><span />
+          </div>
+          {list.map((s) => (
+            <Row key={s.season_id} s={s} first={s.season_id === latestStartedId} />
+          ))}
+        </div>
+      </div>
     </main>
   )
 }

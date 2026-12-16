@@ -15,7 +15,7 @@ const FEATURED_PLACEHOLDERS = [
 function Stat({ value, label, accent }: { value: string; label: string; accent?: boolean }) {
   return (
     <div>
-      <div className={`font-display-title whitespace-nowrap text-[56px] leading-none ${accent ? 'text-accent' : ''}`}>{value}</div>
+      <div className={`font-display-title whitespace-nowrap text-[40px] leading-none md:text-[56px] ${accent ? 'text-accent' : ''}`}>{value}</div>
       <div className="mt-1 text-sm text-nav-muted">{label}</div>
     </div>
   )
@@ -63,25 +63,25 @@ export default function Home() {
   return (
     <main>
       <section className="border-b border-border">
-        <div className="page-x flex items-end justify-between pb-14 pt-[72px]">
-          <div>
-            <p className="mb-6 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+        <div className="page-x flex flex-col items-start gap-6 pb-10 pt-8 md:flex-row md:items-end md:justify-between md:gap-8 md:pb-14 md:pt-[72px]">
+          <div className="min-w-0">
+            <p className="mb-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground md:mb-6">
               Dados oficiais da FIFA
               {earliestYear && latestYear
                 ? ` · ${earliestYear === latestYear ? earliestYear : `${earliestYear} – ${latestYear}`}`
                 : ''}
             </p>
-            <h1 className="font-display-title text-hero leading-[104px] tracking-[-0.01em]">
+            <h1 className="font-display-title text-[56px] leading-[52px] tracking-[-0.01em] md:text-[80px] md:leading-[74px] lg:text-hero lg:leading-[104px]">
               Cada jogo.<br />Cada gol.<br />
               {earliestYear ? `Desde ${earliestYear}` : 'Na história'}
               <span className="text-accent">.</span>
             </h1>
           </div>
-          <div className="w-[360px] pb-3">
+          <div className="w-full md:w-[300px] md:shrink-0 md:pb-3 lg:w-[360px]">
             <p className="mb-6 text-base text-muted-foreground">
               Navegue por competições, edições e partidas: placares, escalações, gols, cartões e substituições, minuto a minuto.
             </p>
-            <div className="flex gap-3">
+            <div className="flex flex-wrap gap-3">
               {latest && (
                 <Button asChild>
                   <Link to={`/seasons/${latest.season_id}`}>Ver edição {seasonYear(latest.start_date)}</Link>
@@ -97,9 +97,9 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="page-x py-12">
+      <section className="page-x py-10 md:py-12">
         <SectionHeading title="Competições" note={countNote} />
-        <div className={singleWithPlaceholder ? 'mt-6 flex gap-6' : 'mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2'}>
+        <div className={singleWithPlaceholder ? 'mt-6 flex flex-col gap-6 md:flex-row' : 'mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2'}>
           {competitions.isLoading && <Skeleton className="h-[252px] w-full" />}
           {compList.map((c) => {
             const top = topChampion(seasonsByComp.get(c.competition_id) ?? [])
@@ -109,14 +109,14 @@ export default function Home() {
               <Link
                 key={c.competition_id}
                 to={`/competitions/${c.competition_id}`}
-                className={`flex min-h-[252px] flex-col justify-between gap-6 rounded-lg bg-ink p-8 text-white ${singleWithPlaceholder ? 'flex-[2]' : ''}`}
+                className={`flex min-h-[220px] flex-col justify-between gap-6 rounded-lg bg-ink p-5 text-white md:min-h-[252px] md:p-8 ${singleWithPlaceholder ? 'md:flex-[2]' : ''}`}
               >
                 <div>
                   {meta && <p className="text-xs font-semibold uppercase tracking-wide text-accent">{meta}</p>}
-                  <h3 className="font-display-title mt-2 text-[44px] leading-none">{competitionName(c.name)}</h3>
+                  <h3 className="font-display-title mt-2 text-[32px] leading-none md:text-[44px]">{competitionName(c.name)}</h3>
                 </div>
                 <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
-                  <div className="flex flex-wrap gap-x-10 gap-y-4">
+                  <div className="flex flex-wrap gap-x-6 gap-y-4 md:gap-x-10">
                     <Stat value={fmtInt(c.seasons)} label={c.seasons === 1 ? 'edição' : 'edições'} />
                     <Stat value={fmtInt(c.matches)} label={c.matches === 1 ? 'jogo' : 'jogos'} />
                     <Stat value={fmtInt(c.goals)} label={c.goals === 1 ? 'gol' : 'gols'} />
@@ -131,7 +131,7 @@ export default function Home() {
             placeholders.map((p) => (
               <div
                 key={p.competition_id}
-                className={`flex h-[252px] flex-col justify-between rounded-lg border border-dashed border-muted-foreground/40 p-8 ${singleWithPlaceholder ? 'flex-1' : ''}`}
+                className={`flex min-h-[180px] flex-col justify-between gap-6 rounded-lg border border-dashed border-muted-foreground/40 p-5 md:h-[252px] md:p-8 ${singleWithPlaceholder ? 'md:flex-1' : ''}`}
               >
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {competitionMeta(p.gender, p.age_type)}
