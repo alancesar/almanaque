@@ -90,18 +90,26 @@ func New(ctx context.Context, service string, cfg Config, opts ...Option) (*Tele
 		return nil, err
 	}
 
-	loggerProvider := sdklog.NewLoggerProvider(
-		sdklog.WithResource(res),
-		sdklog.WithProcessor(sdklog.NewBatchProcessor(logExporter)),
-	)
-
 	traceExporter, err := otlptracehttp.New(ctx,
 		otlptracehttp.WithEndpointURL(cfg.Endpoint+tracesPath),
 		otlptracehttp.WithHeaders(cfg.Headers),
 	)
 	if err != nil {
-		return nil, err
+		return nil, errors.Join(err, logExporter.Shutdown(ctx))
 	}
+
+	metricExporter, err := otlpmetrichttp.New(ctx,
+		otlpmetrichttp.WithEndpointURL(cfg.Endpoint+metricsPath),
+		otlpmetrichttp.WithHeaders(cfg.Headers),
+	)
+	if err != nil {
+		return nil, errors.Join(err, traceExporter.Shutdown(ctx), logExporter.Shutdown(ctx))
+	}
+
+	loggerProvider := sdklog.NewLoggerProvider(
+		sdklog.WithResource(res),
+		sdklog.WithProcessor(sdklog.NewBatchProcessor(logExporter)),
+	)
 
 	// ParentBased keeps a trace whole: a span follows its parent's decision,
 	// including across the Redis Streams hop.
@@ -111,26 +119,26 @@ func New(ctx context.Context, service string, cfg Config, opts ...Option) (*Tele
 		sdktrace.WithSampler(sdktrace.ParentBased(sdktrace.TraceIDRatioBased(samplerRatio()))),
 	)
 
+	readerOpts := []sdkmetric.PeriodicReaderOption{
+		sdkmetric.WithInterval(metricsPeriod),
+	}
+	if o.gatherer != nil {
+		readerOpts = append(readerOpts, sdkmetric.WithProducer(otelprometheus.NewMetricProducer(otelprometheus.WithGatherer(o.gatherer))))
+	}
+
+	meterProvider := sdkmetric.NewMeterProvider(
+		sdkmetric.WithResource(res),
+		sdkmetric.WithReader(sdkmetric.NewPeriodicReader(metricExporter, readerOpts...)),
+	)
+
 	otel.SetTracerProvider(tracerProvider)
+	otel.SetMeterProvider(meterProvider)
 	otel.SetTextMapPropagator(propagation.NewCompositeTextMapPropagator(propagation.TraceContext{}, propagation.Baggage{}))
 
-	shutdowns := []func(context.Context) error{tracerProvider.Shutdown, loggerProvider.Shutdown}
-
-	if o.gatherer != nil {
-		metricExporter, err := otlpmetrichttp.New(ctx,
-			otlpmetrichttp.WithEndpointURL(cfg.Endpoint+metricsPath),
-			otlpmetrichttp.WithHeaders(cfg.Headers),
-		)
-		if err != nil {
-			return nil, err
-		}
-
-		reader := sdkmetric.NewPeriodicReader(metricExporter,
-			sdkmetric.WithInterval(metricsPeriod),
-			sdkmetric.WithProducer(otelprometheus.NewMetricProducer(otelprometheus.WithGatherer(o.gatherer))),
-		)
-		meterProvider := sdkmetric.NewMeterProvider(sdkmetric.WithResource(res), sdkmetric.WithReader(reader))
-		shutdowns = append(shutdowns, meterProvider.Shutdown)
+	shutdowns := []func(context.Context) error{
+		tracerProvider.Shutdown,
+		meterProvider.Shutdown,
+		loggerProvider.Shutdown,
 	}
 
 	return &Telemetry{
@@ -144,6 +152,11 @@ func New(ctx context.Context, service string, cfg Config, opts ...Option) (*Tele
 			return errors.Join(errs...)
 		},
 	}, nil
+}
+
+// Enabled reports whether telemetry exporters are active.
+func (t *Telemetry) Enabled() bool {
+	return t != nil && t.shutdown != nil
 }
 
 // LogHandler returns the slog handler shipping records over OTLP, or nil when

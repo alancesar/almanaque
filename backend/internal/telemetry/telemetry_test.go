@@ -10,6 +10,7 @@ import (
 
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/otel"
+	sdkmetric "go.opentelemetry.io/otel/sdk/metric"
 )
 
 func TestConfigFromEnv(t *testing.T) {
@@ -86,6 +87,10 @@ func TestSetup_DisabledIsNoop(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if telem.Enabled() {
+		t.Error("Enabled() should be false when disabled")
+	}
+
 	if telem.LogHandler() != nil {
 		t.Error("LogHandler should be nil when disabled")
 	}
@@ -93,8 +98,9 @@ func TestSetup_DisabledIsNoop(t *testing.T) {
 	telem.Shutdown()
 }
 
+//nolint:paralleltest // mutates global otel TracerProvider and MeterProvider.
 func TestNew_ExportsLogsMetricsAndTracesWithAuth(t *testing.T) {
-	t.Parallel()
+	restoreGlobals(t)
 
 	var (
 		mu    sync.Mutex
@@ -115,7 +121,7 @@ func TestNew_ExportsLogsMetricsAndTracesWithAuth(t *testing.T) {
 	registry.MustRegister(counter)
 	counter.Inc()
 
-	telem, err := New(context.Background(), "test", Config{
+	telem, err := New(t.Context(), "test", Config{
 		Endpoint: server.URL,
 		Headers:  map[string]string{"Authorization": "Basic abc"},
 	}, WithGatherer(registry))
@@ -123,10 +129,25 @@ func TestNew_ExportsLogsMetricsAndTracesWithAuth(t *testing.T) {
 		t.Fatal(err)
 	}
 
+	if !telem.Enabled() {
+		t.Error("Enabled() = false, want true")
+	}
+
+	if _, ok := otel.GetMeterProvider().(*sdkmetric.MeterProvider); !ok {
+		t.Errorf("global MeterProvider = %T, want *sdkmetric.MeterProvider", otel.GetMeterProvider())
+	}
+
 	slog.New(telem.LogHandler()).Info("hello")
 
-	_, span := otel.Tracer("test").Start(context.Background(), "work")
+	_, span := otel.Tracer("test").Start(t.Context(), "work")
 	span.End()
+
+	otelCounter, err := otel.Meter("test").Int64Counter("otel_test_total")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	otelCounter.Add(t.Context(), 1)
 
 	telem.Shutdown()
 
@@ -137,6 +158,57 @@ func TestNew_ExportsLogsMetricsAndTracesWithAuth(t *testing.T) {
 		if got := paths[path]; got != "Basic abc" {
 			t.Errorf("%s Authorization = %q, want %q", path, got, "Basic abc")
 		}
+	}
+}
+
+//nolint:paralleltest // mutates global otel TracerProvider and MeterProvider.
+func TestNew_RegistersGlobalMeterProviderWithoutGatherer(t *testing.T) {
+	restoreGlobals(t)
+
+	var (
+		mu    sync.Mutex
+		paths = map[string]string{}
+	)
+
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		paths[r.URL.Path] = r.Header.Get("Authorization")
+		mu.Unlock()
+
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(server.Close)
+
+	telem, err := New(t.Context(), "api", Config{
+		Endpoint: server.URL,
+		Headers:  map[string]string{"Authorization": "Basic xyz"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !telem.Enabled() {
+		t.Error("Enabled() = false, want true")
+	}
+
+	if _, ok := otel.GetMeterProvider().(*sdkmetric.MeterProvider); !ok {
+		t.Errorf("global MeterProvider = %T, want *sdkmetric.MeterProvider", otel.GetMeterProvider())
+	}
+
+	counter, err := otel.Meter("test").Int64Counter("api_requests_total")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	counter.Add(t.Context(), 1)
+
+	telem.Shutdown()
+
+	mu.Lock()
+	defer mu.Unlock()
+
+	if got := paths["/v1/metrics"]; got != "Basic xyz" {
+		t.Errorf("/v1/metrics Authorization = %q, want %q", got, "Basic xyz")
 	}
 }
 
@@ -197,4 +269,18 @@ func TestNewHTTPTransport(t *testing.T) {
 	if resp.StatusCode != http.StatusNoContent {
 		t.Errorf("StatusCode = %d, want %d", resp.StatusCode, http.StatusNoContent)
 	}
+}
+
+func restoreGlobals(t *testing.T) {
+	t.Helper()
+
+	prevTP := otel.GetTracerProvider()
+	prevMP := otel.GetMeterProvider()
+	prevProp := otel.GetTextMapPropagator()
+
+	t.Cleanup(func() {
+		otel.SetTracerProvider(prevTP)
+		otel.SetMeterProvider(prevMP)
+		otel.SetTextMapPropagator(prevProp)
+	})
 }
