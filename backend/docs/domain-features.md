@@ -75,7 +75,7 @@ The admin ingestion is also a run (`job_type = 'ingestion'`, `competition_id`,
 one active run per competition, `409` for a second): `RequestIngestion` creates
 it and publishes `INGESTION_REQUESTED` with the `run_id`, the worker's
 `RunIngestion` starts it and `Backfill` seeds `admin_job_step` (season × the
-steps of `football.IngestionSteps()`, keyed by handler name) before publishing
+steps of `job.IngestionSteps()`, keyed by handler name) before publishing
 the seasons. The `run_id` and `season_id` travel in the message metadata (not in
 the envelopes); the `StepTracker` middleware records each attempt and
 `FailedEventMiddleware` marks a parked event's step `failed`; the run closes

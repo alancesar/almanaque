@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -35,7 +36,7 @@ type (
 	PhotoFiles interface {
 		Exists(playerID uint) bool
 		// Download stores the photo at url as the player's. A rate-limited source
-		// returns an error wrapping football.ErrRateLimited.
+		// returns an error wrapping apperr.ErrRateLimited.
 		Download(ctx context.Context, playerID uint, url string) error
 	}
 
@@ -88,9 +89,9 @@ func (uc FetchPlayerPhoto) WithConcurrency(n int) *FetchPlayerPhoto {
 // Execute downloads the photo unless it is stored and its GUID is the one
 // already downloaded; a replaced GUID downloads it again. The GUID is recorded
 // only after the download succeeded, so a failure is retried from scratch. A URL
-// that is not https on the FIFA photo host fails with football.ErrInvalidInput
+// that is not https on the FIFA photo host fails with apperr.ErrInvalidInput
 // and nothing is requested; a rate-limited source returns an error wrapping
-// football.ErrRateLimited, which the router's retry backs off on.
+// apperr.ErrRateLimited, which the router's retry backs off on.
 func (uc FetchPlayerPhoto) Execute(ctx context.Context, photo football.PlayerPhoto) (err error) {
 	defer func() {
 		if err != nil {
@@ -137,12 +138,12 @@ func (uc FetchPlayerPhoto) observe(result string) {
 
 func validatePlayerPhoto(photo football.PlayerPhoto) error {
 	if photo.PlayerID == 0 || photo.PictureGUID == "" {
-		return fmt.Errorf("%w: player photo without a player or a GUID", football.ErrInvalidInput)
+		return fmt.Errorf("%w: player photo without a player or a GUID", apperr.ErrInvalidInput)
 	}
 
 	u, err := url.Parse(photo.PictureURL)
 	if err != nil || u.Scheme != "https" || u.Hostname() != playerPhotoHost || u.User != nil {
-		return fmt.Errorf("%w: photo URL of player %d is not an https URL on %s", football.ErrInvalidInput, photo.PlayerID, playerPhotoHost)
+		return fmt.Errorf("%w: photo URL of player %d is not an https URL on %s", apperr.ErrInvalidInput, photo.PlayerID, playerPhotoHost)
 	}
 
 	return nil

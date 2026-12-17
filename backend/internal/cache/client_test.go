@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -273,12 +274,12 @@ func TestCachedPlayerClient_NotFoundIsNotCached(t *testing.T) {
 
 	store := newMemoryStore()
 	next := &fakePlayerClient{
-		err: football.ErrRecordNotFound,
+		err: apperr.ErrRecordNotFound,
 	}
 	client := NewCachedPlayerClient(next, store, testClientCacheTTL)
 
 	for range 2 {
-		if _, err := client.GetPlayer(t.Context(), 1); !errors.Is(err, football.ErrRecordNotFound) {
+		if _, err := client.GetPlayer(t.Context(), 1); !errors.Is(err, apperr.ErrRecordNotFound) {
 			t.Fatalf("err = %v, want ErrRecordNotFound", err)
 		}
 	}

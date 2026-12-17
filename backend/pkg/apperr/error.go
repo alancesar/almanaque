@@ -1,4 +1,4 @@
-package football
+package apperr
 
 import "errors"
 
@@ -11,4 +11,7 @@ var (
 	// ErrConflict is what usecases and repositories return when the request
 	// clashes with the current state, such as a run already active for a season.
 	ErrConflict = errors.New("conflict")
+	// ErrRateLimited is what a photo source returns when it answers 429; the
+	// download is worth one retry after a pause.
+	ErrRateLimited = errors.New("rate limited")
 )

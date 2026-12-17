@@ -1,6 +1,6 @@
 package entity
 
-import "almanaque/pkg/football"
+import "almanaque/pkg/job"
 
 type (
 	// JobStep is the database row of one step of an ingestion run, with the
@@ -16,10 +16,10 @@ type (
 )
 
 // ToDomain maps the database row back to its domain entity.
-func (j JobStep) ToDomain() football.IngestionStep {
-	return football.IngestionStep{
+func (j JobStep) ToDomain() job.IngestionStep {
+	return job.IngestionStep{
 		Step:   j.Step,
-		Status: football.ParseStepStatus(j.Status),
+		Status: job.ParseStepStatus(j.Status),
 		Error:  j.Error,
 	}
 }

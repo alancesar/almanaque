@@ -9,7 +9,7 @@ import (
 	"almanaque/pkg/usecase/season"
 
 	"almanaque/internal/database"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 )
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
@@ -52,8 +52,8 @@ func TestFeatureFlags_RoundTrip(t *testing.T) {
 		t.Error("flag read back off after being turned on")
 	}
 
-	if _, err := set.Execute(ctx, "no-such-flag", true); !errors.Is(err, football.ErrRecordNotFound) {
-		t.Errorf("unknown flag error = %v, want football.ErrRecordNotFound", err)
+	if _, err := set.Execute(ctx, "no-such-flag", true); !errors.Is(err, apperr.ErrRecordNotFound) {
+		t.Errorf("unknown flag error = %v, want apperr.ErrRecordNotFound", err)
 	}
 
 	// Leave the flag off for the next run.

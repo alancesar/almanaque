@@ -3,7 +3,7 @@ package entity
 import (
 	"database/sql"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -23,8 +23,8 @@ type (
 // ToDomain maps the row to its domain entity. The status is left Missing,
 // NoSource or Failed from what the database knows; whether the file is stored
 // is up to the photo store, so the usecase resolves it.
-func (p StadiumPhoto) ToDomain() football.StadiumPhoto {
-	photo := football.StadiumPhoto{
+func (p StadiumPhoto) ToDomain() job.StadiumPhoto {
+	photo := job.StadiumPhoto{
 		StadiumID:     p.StadiumID,
 		Name:          p.Name,
 		PhotoURL:      p.PhotoURL.String,
@@ -35,11 +35,11 @@ func (p StadiumPhoto) ToDomain() football.StadiumPhoto {
 
 	switch {
 	case p.Status.String == "failed":
-		photo.Status = football.PhotoFailed
+		photo.Status = job.PhotoFailed
 	case photo.PhotoURL == "":
-		photo.Status = football.PhotoNoSource
+		photo.Status = job.PhotoNoSource
 	default:
-		photo.Status = football.PhotoMissing
+		photo.Status = job.PhotoMissing
 	}
 
 	return photo

@@ -8,6 +8,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -162,7 +163,7 @@ func assertAwardReads(t *testing.T, repository *database.Postgres, seasonID uint
 		t.Errorf("profile = %+v", profile)
 	}
 
-	if _, err := NewGetPlayerProfile(repository).Execute(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := NewGetPlayerProfile(repository).Execute(ctx, 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown player err = %v, want ErrRecordNotFound", err)
 	}
 

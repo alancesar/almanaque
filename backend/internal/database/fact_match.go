@@ -7,18 +7,19 @@ import (
 	"fmt"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 )
 
 // GetMatchByID returns the match with the given ID, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
 	var m entity.Match
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM match WHERE match_id = $1`, matchID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Match{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
+			return football.Match{}, fmt.Errorf("%w: match_id %d", apperr.ErrRecordNotFound, matchID)
 		}
 
 		return football.Match{}, err
@@ -29,7 +30,7 @@ func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Matc
 
 // ListMatches returns a season's matches in kickoff order, each with its
 // teams, stadium, stage and group, narrowed by the filter (all statuses unless it names one), or an error wrapping
-// football.ErrRecordNotFound when the season is unknown. A season whose
+// apperr.ErrRecordNotFound when the season is unknown. A season whose
 // matches the filter excludes returns an empty slice.
 func (p Postgres) ListMatches(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error) {
 	if _, err := p.GetSeasonByID(ctx, filter.SeasonID); err != nil {

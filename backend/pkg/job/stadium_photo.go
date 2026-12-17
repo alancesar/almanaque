@@ -1,9 +1,6 @@
-package football
+package job
 
-import (
-	"errors"
-	"time"
-)
+import "time"
 
 // StadiumPhotoStatus values: where a stadium's photo stands.
 const (
@@ -11,12 +8,6 @@ const (
 	PhotoStored   StadiumPhotoStatus = 1
 	PhotoFailed   StadiumPhotoStatus = 2
 	PhotoNoSource StadiumPhotoStatus = 3
-)
-
-var (
-	// ErrRateLimited is what a photo source returns when it answers 429; the
-	// download is worth one retry after a pause.
-	ErrRateLimited = errors.New("rate limited")
 )
 
 type (
@@ -45,7 +36,7 @@ type (
 		SeasonID uint           `json:"season_id"`
 		Photos   []StadiumPhoto `json:"photos"`
 		// LastRun is nil when no download was ever requested.
-		LastRun *JobRun `json:"last_run"`
+		LastRun *Run `json:"last_run"`
 	}
 
 	// StadiumPhotosResult is what a download run did: photos fetched, stadiums

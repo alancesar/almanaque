@@ -55,7 +55,10 @@ provisioning only; OTLP export is opt-in via `OTEL_EXPORTER_OTLP_ENDPOINT`).
 | `backend/internal/{photostore,stadiumphoto,playerphoto}` | Shared image downloader + on-disk stadium/player photo stores (`STADIUM_IMAGES_DIR`, `PLAYER_IMAGES_DIR`) |
 | `backend/internal/layout` | Custom AST analyzer (`go run ./cmd/layout ./...`): entity placement, declaration/function order, constructor naming |
 | `backend/internal/testdb` | Shared Postgres integration-test DB lifecycle, advisory locking, and fixture seeding helpers |
+| `backend/pkg/apperr` | Shared application sentinel errors (`ErrRecordNotFound`, `ErrInvalidInput`, `ErrConflict`, `ErrRateLimited`) |
+| `backend/pkg/featureflag` | Pure feature-flag model toggled by the admin UI (`FeatureFlag`) |
 | `backend/pkg/football` | Pure domain entities (stdlib only — no transport, JSON quirks, or `database/sql`) |
+| `backend/pkg/job` | Operational admin job runs, ingestion step tracking, substitution review, and admin status views |
 | `backend/pkg/event` | Pure domain event envelopes (`Type` + payload — no broker or FIFA awareness) |
 | `backend/pkg/usecase` | Domain subpackages (`competition`, `season`, `match`, `player`, `team`, `stadium`, `stats`, `admin`) over interfaces |
 | `backend/migrations/` | Hand-written init SQL (`01_schema.sql`, `02_stadium_metadata.sql`) mounted in Postgres `initdb.d` |

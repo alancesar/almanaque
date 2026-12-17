@@ -3,7 +3,7 @@ package entity
 import (
 	"time"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/featureflag"
 )
 
 type (
@@ -17,8 +17,8 @@ type (
 )
 
 // ToDomain maps the database row back to its domain entity.
-func (f FeatureFlag) ToDomain() football.FeatureFlag {
-	return football.FeatureFlag{
+func (f FeatureFlag) ToDomain() featureflag.FeatureFlag {
+	return featureflag.FeatureFlag{
 		Name:      f.Name,
 		Enabled:   f.Enabled,
 		UpdatedAt: f.UpdatedAt,

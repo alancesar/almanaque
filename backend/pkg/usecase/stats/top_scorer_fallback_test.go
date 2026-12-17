@@ -5,6 +5,7 @@ import (
 	"reflect"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 	"almanaque/pkg/usecase/player"
 	"almanaque/pkg/usecase/stats"
@@ -35,7 +36,7 @@ func (f *fakePlayerFallbackClient) GetPlayer(_ context.Context, id uint) (footba
 
 	p, ok := f.known[id]
 	if !ok {
-		return football.Player{}, football.ErrRecordNotFound
+		return football.Player{}, apperr.ErrRecordNotFound
 	}
 
 	return p, nil

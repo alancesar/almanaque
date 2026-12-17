@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -46,12 +47,12 @@ func NewListSeasonPowerRanking(r SeasonHighlightsReader) *ListSeasonPowerRanking
 }
 
 // Execute returns the ranking of the season on the metric stored under key. A
-// key the API does not serve is football.ErrInvalidInput; an edition without
+// key the API does not serve is apperr.ErrInvalidInput; an edition without
 // the metric gets an empty ranking.
 func (uc ListSeasonTeamRanking) Execute(ctx context.Context, seasonID uint, key string) (football.TeamStatRanking, error) {
 	metric, ok := football.ParseTeamStatMetric(key)
 	if !ok {
-		return football.TeamStatRanking{}, fmt.Errorf("%w: unknown team ranking %q", football.ErrInvalidInput, key)
+		return football.TeamStatRanking{}, fmt.Errorf("%w: unknown team ranking %q", apperr.ErrInvalidInput, key)
 	}
 
 	raw, err := uc.r.ListSeasonTeamStatRanking(ctx, seasonID, metric)
@@ -69,7 +70,7 @@ func (uc ListSeasonTeamRanking) Execute(ctx context.Context, seasonID uint, key 
 
 // Execute returns the top players of the season in a power ranking category;
 // an empty category means football.PowerRankingAttacking. A category FIFA does
-// not rank is football.ErrInvalidInput; an edition FIFA publishes no power
+// not rank is apperr.ErrInvalidInput; an edition FIFA publishes no power
 // ranking for (all but the 2026 World Cup) gets an empty list.
 func (uc ListSeasonPowerRanking) Execute(ctx context.Context, seasonID uint, category string) (football.SeasonPowerRanking, error) {
 	if category == "" {
@@ -77,7 +78,7 @@ func (uc ListSeasonPowerRanking) Execute(ctx context.Context, seasonID uint, cat
 	}
 
 	if !football.IsPowerRankingCategory(category) {
-		return football.SeasonPowerRanking{}, fmt.Errorf("%w: unknown power ranking category %q", football.ErrInvalidInput, category)
+		return football.SeasonPowerRanking{}, fmt.Errorf("%w: unknown power ranking category %q", apperr.ErrInvalidInput, category)
 	}
 
 	entries, err := uc.r.ListSeasonPowerRanking(ctx, seasonID, category, powerRankingLimit)

@@ -12,12 +12,13 @@ import (
 
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/admin"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/job"
 )
 
 type (
 	fakeReviewsLister struct {
-		reviews []football.SubstitutionReview
+		reviews []job.SubstitutionReview
 	}
 
 	fakeReviewResolver struct {
@@ -26,7 +27,7 @@ type (
 	}
 )
 
-func (f fakeReviewsLister) Execute(context.Context) ([]football.SubstitutionReview, error) {
+func (f fakeReviewsLister) Execute(context.Context) ([]job.SubstitutionReview, error) {
 	return f.reviews, nil
 }
 
@@ -62,7 +63,7 @@ func TestHandler_SubstitutionReviews(t *testing.T) {
 			t.Errorf("status = %d, body = %s, want 200 and []", rec.Code, rec.Body.String())
 		}
 
-		lister := fakeReviewsLister{reviews: []football.SubstitutionReview{{MatchID: 103, TeamID: 43849, Sequence: 0}}}
+		lister := fakeReviewsLister{reviews: []job.SubstitutionReview{{MatchID: 103, TeamID: 43849, Sequence: 0}}}
 
 		rec = do(newHandler(lister, &fakeReviewResolver{}), http.MethodGet, "/substitution-reviews", "")
 		if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `"match_id":103`) {
@@ -88,7 +89,7 @@ func TestHandler_SubstitutionReviews(t *testing.T) {
 	t.Run("answers 400 for a bad body and for an invalid player", func(t *testing.T) {
 		t.Parallel()
 
-		resolver := &fakeReviewResolver{err: fmt.Errorf("%w: not a candidate", football.ErrInvalidInput)}
+		resolver := &fakeReviewResolver{err: fmt.Errorf("%w: not a candidate", apperr.ErrInvalidInput)}
 		h := newHandler(fakeReviewsLister{}, resolver)
 
 		for _, body := range []string{``, `{}`, `{"player_id": 0}`, `{"player_id": "x"}`} {
@@ -105,7 +106,7 @@ func TestHandler_SubstitutionReviews(t *testing.T) {
 	t.Run("answers 404 for a review that does not exist", func(t *testing.T) {
 		t.Parallel()
 
-		h := newHandler(fakeReviewsLister{}, &fakeReviewResolver{err: football.ErrRecordNotFound})
+		h := newHandler(fakeReviewsLister{}, &fakeReviewResolver{err: apperr.ErrRecordNotFound})
 
 		if rec := do(h, http.MethodPut, "/substitution-reviews/1/2/3", `{"player_id": 7}`); rec.Code != http.StatusNotFound {
 			t.Errorf("status = %d, want 404", rec.Code)

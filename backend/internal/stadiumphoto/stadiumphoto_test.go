@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"almanaque/internal/stadiumphoto"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 )
 
 func TestDownload(t *testing.T) {
@@ -99,8 +99,8 @@ func TestStore(t *testing.T) {
 func TestErrRateLimited_isTheDomainError(t *testing.T) {
 	t.Parallel()
 
-	if !errors.Is(stadiumphoto.ErrRateLimited, football.ErrRateLimited) {
-		t.Error("stadiumphoto.ErrRateLimited is not football.ErrRateLimited")
+	if !errors.Is(stadiumphoto.ErrRateLimited, apperr.ErrRateLimited) {
+		t.Error("stadiumphoto.ErrRateLimited is not apperr.ErrRateLimited")
 	}
 }
 

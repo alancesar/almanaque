@@ -8,6 +8,7 @@ import (
 
 	"almanaque/internal/database"
 	"almanaque/internal/testdb"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 	"almanaque/pkg/usecase/season"
 	"almanaque/pkg/usecase/stats"
@@ -186,7 +187,7 @@ func assertReadModelOverview(t *testing.T, uc *season.GetSeasonOverview, seasonI
 		t.Errorf("stages = %+v, want 3 in playing order", got.Stages)
 	}
 
-	if _, err := uc.Execute(context.Background(), 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := uc.Execute(context.Background(), 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown season err = %v, want ErrRecordNotFound", err)
 	}
 }

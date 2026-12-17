@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -26,7 +27,7 @@ func (f *fakePlayerFallbackClient) GetPlayer(_ context.Context, id uint) (footba
 
 	p, ok := f.known[id]
 	if !ok {
-		return football.Player{}, football.ErrRecordNotFound
+		return football.Player{}, apperr.ErrRecordNotFound
 	}
 
 	return p, nil
@@ -91,7 +92,7 @@ func TestEnsurePlayers_Execute_UnknownToFIFA(t *testing.T) {
 	r := &fakePlayerFallbackRepository{stored: map[uint]bool{}}
 
 	err := NewEnsurePlayers(c, r).Execute(t.Context(), []uint{777})
-	if !errors.Is(err, football.ErrRecordNotFound) {
+	if !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Fatalf("err = %v, want ErrRecordNotFound", err)
 	}
 

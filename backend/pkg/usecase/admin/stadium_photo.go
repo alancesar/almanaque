@@ -7,8 +7,10 @@ import (
 	"slices"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 const (
@@ -25,24 +27,24 @@ type (
 	StadiumPhotoStore interface {
 		Exists(stadiumID uint) bool
 		// Download stores the photo at url as the stadium's. A rate-limited
-		// source returns an error wrapping football.ErrRateLimited.
+		// source returns an error wrapping apperr.ErrRateLimited.
 		Download(ctx context.Context, stadiumID uint, url string) error
 	}
 
 	// StadiumPhotoLister is what ListSeasonStadiumPhotos reads.
 	StadiumPhotoLister interface {
 		GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error)
-		ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]football.StadiumPhoto, error)
-		GetLastStadiumPhotosRun(ctx context.Context, seasonID uint) (football.JobRun, error)
+		ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]job.StadiumPhoto, error)
+		GetLastStadiumPhotosRun(ctx context.Context, seasonID uint) (job.Run, error)
 	}
 
 	// StadiumPhotoRunRecorder is what RequestStadiumPhotosDownload needs to
 	// validate its target and record the queued run.
 	StadiumPhotoRunRecorder interface {
 		GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error)
-		ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]football.StadiumPhoto, error)
-		CreateStadiumPhotosRun(ctx context.Context, seasonID uint) (football.JobRun, error)
-		FinishStadiumPhotosRun(ctx context.Context, runID uint, result football.StadiumPhotosResult, failure string) error
+		ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]job.StadiumPhoto, error)
+		CreateStadiumPhotosRun(ctx context.Context, seasonID uint) (job.Run, error)
+		FinishStadiumPhotosRun(ctx context.Context, runID uint, result job.StadiumPhotosResult, failure string) error
 	}
 
 	// StadiumPhotosDownloadPublisher publishes commands requesting the download
@@ -54,10 +56,10 @@ type (
 	// StadiumPhotoRunStore is what RunStadiumPhotosDownload needs to report on a
 	// run besides the photo store itself.
 	StadiumPhotoRunStore interface {
-		StartJobRun(ctx context.Context, runID uint) (football.JobStatus, error)
-		ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]football.StadiumPhoto, error)
+		StartJobRun(ctx context.Context, runID uint) (job.Status, error)
+		ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]job.StadiumPhoto, error)
 		RecordStadiumPhotoAttempt(ctx context.Context, stadiumID uint, failure string) error
-		FinishStadiumPhotosRun(ctx context.Context, runID uint, result football.StadiumPhotosResult, failure string) error
+		FinishStadiumPhotosRun(ctx context.Context, runID uint, result job.StadiumPhotosResult, failure string) error
 	}
 
 	// ListSeasonStadiumPhotos lists the stadiums of a season's matches with the
@@ -106,32 +108,32 @@ func NewRunStadiumPhotosDownload(r StadiumPhotoRunStore, store StadiumPhotoStore
 // Execute lists the stadiums of seasonID with the state of their photos. A
 // stadium whose file is stored reads as stored whatever its recorded attempts
 // say: the disk is the source of truth. An unknown season returns an error
-// wrapping football.ErrRecordNotFound.
-func (uc ListSeasonStadiumPhotos) Execute(ctx context.Context, seasonID uint) (football.SeasonStadiumPhotos, error) {
+// wrapping apperr.ErrRecordNotFound.
+func (uc ListSeasonStadiumPhotos) Execute(ctx context.Context, seasonID uint) (job.SeasonStadiumPhotos, error) {
 	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err != nil {
-		return football.SeasonStadiumPhotos{}, err
+		return job.SeasonStadiumPhotos{}, err
 	}
 
 	photos, err := uc.r.ListSeasonStadiumPhotos(ctx, seasonID)
 	if err != nil {
-		return football.SeasonStadiumPhotos{}, err
+		return job.SeasonStadiumPhotos{}, err
 	}
 
 	for i := range photos {
 		if uc.store.Exists(photos[i].StadiumID) {
-			photos[i].Status = football.PhotoStored
+			photos[i].Status = job.PhotoStored
 		}
 	}
 
-	result := football.SeasonStadiumPhotos{SeasonID: seasonID, Photos: photos}
+	result := job.SeasonStadiumPhotos{SeasonID: seasonID, Photos: photos}
 
 	run, err := uc.r.GetLastStadiumPhotosRun(ctx, seasonID)
 
 	switch {
 	case err == nil:
 		result.LastRun = &run
-	case !errors.Is(err, football.ErrRecordNotFound):
-		return football.SeasonStadiumPhotos{}, err
+	case !errors.Is(err, apperr.ErrRecordNotFound):
+		return job.SeasonStadiumPhotos{}, err
 	}
 
 	return result, nil
@@ -140,32 +142,32 @@ func (uc ListSeasonStadiumPhotos) Execute(ctx context.Context, seasonID uint) (f
 // Execute records a queued run for seasonID and publishes the command for the
 // worker; a stadiumID of zero downloads the photos the season is missing, any
 // other downloads that stadium's. An unknown season, or a stadium that played no
-// match in it, returns an error wrapping football.ErrRecordNotFound; a stadium
-// without a source URL, one wrapping football.ErrInvalidInput; and any stadium
-// photos run still active, anywhere, one wrapping football.ErrConflict. When the
+// match in it, returns an error wrapping apperr.ErrRecordNotFound; a stadium
+// without a source URL, one wrapping apperr.ErrInvalidInput; and any stadium
+// photos run still active, anywhere, one wrapping apperr.ErrConflict. When the
 // command cannot be published the run is marked as failed.
-func (uc RequestStadiumPhotosDownload) Execute(ctx context.Context, seasonID, stadiumID uint) (football.JobRun, error) {
+func (uc RequestStadiumPhotosDownload) Execute(ctx context.Context, seasonID, stadiumID uint) (job.Run, error) {
 	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	if stadiumID != 0 {
 		if err := uc.checkStadium(ctx, seasonID, stadiumID); err != nil {
-			return football.JobRun{}, err
+			return job.Run{}, err
 		}
 	}
 
 	run, err := uc.r.CreateStadiumPhotosRun(ctx, seasonID)
 	if err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	if err := uc.p.PublishStadiumPhotosDownloadRequested(ctx, run.RunID, seasonID, stadiumID); err != nil {
 		// The detached context lets the run be closed even when ctx is the reason
 		// the publish failed; otherwise the unique index would block every run.
-		finishErr := uc.r.FinishStadiumPhotosRun(context.WithoutCancel(ctx), run.RunID, football.StadiumPhotosResult{}, "publish command: "+err.Error())
+		finishErr := uc.r.FinishStadiumPhotosRun(context.WithoutCancel(ctx), run.RunID, job.StadiumPhotosResult{}, "publish command: "+err.Error())
 
-		return football.JobRun{}, errors.Join(err, finishErr)
+		return job.Run{}, errors.Join(err, finishErr)
 	}
 
 	return run, nil
@@ -183,13 +185,13 @@ func (uc RunStadiumPhotosDownload) Execute(ctx context.Context, run event.Stadiu
 		return err
 	}
 
-	if previous == football.JobSucceeded {
+	if previous == job.Succeeded {
 		return nil
 	}
 
 	result, err := uc.download(ctx, run)
 	if err != nil {
-		finishErr := uc.r.FinishStadiumPhotosRun(context.WithoutCancel(ctx), run.RunID, football.StadiumPhotosResult{}, err.Error())
+		finishErr := uc.r.FinishStadiumPhotosRun(context.WithoutCancel(ctx), run.RunID, job.StadiumPhotosResult{}, err.Error())
 
 		return errors.Join(err, finishErr)
 	}
@@ -203,20 +205,20 @@ func (uc RequestStadiumPhotosDownload) checkStadium(ctx context.Context, seasonI
 		return err
 	}
 
-	i := slices.IndexFunc(photos, func(p football.StadiumPhoto) bool { return p.StadiumID == stadiumID })
+	i := slices.IndexFunc(photos, func(p job.StadiumPhoto) bool { return p.StadiumID == stadiumID })
 	if i < 0 {
-		return football.ErrRecordNotFound
+		return apperr.ErrRecordNotFound
 	}
 
 	if photos[i].PhotoURL == "" {
-		return fmt.Errorf("%w: stadium %d has no photo source", football.ErrInvalidInput, stadiumID)
+		return fmt.Errorf("%w: stadium %d has no photo source", apperr.ErrInvalidInput, stadiumID)
 	}
 
 	return nil
 }
 
-func (uc RunStadiumPhotosDownload) download(ctx context.Context, run event.StadiumPhotosDownloadRun) (football.StadiumPhotosResult, error) {
-	var result football.StadiumPhotosResult
+func (uc RunStadiumPhotosDownload) download(ctx context.Context, run event.StadiumPhotosDownloadRun) (job.StadiumPhotosResult, error) {
+	var result job.StadiumPhotosResult
 
 	photos, err := uc.r.ListSeasonStadiumPhotos(ctx, run.SeasonID)
 	if err != nil {
@@ -264,10 +266,10 @@ func (uc RunStadiumPhotosDownload) download(ctx context.Context, run event.Stadi
 
 // fetch downloads one photo, retrying once when the source rate-limits, and
 // returns why it failed, or an empty string.
-func (uc RunStadiumPhotosDownload) fetch(ctx context.Context, photo football.StadiumPhoto) string {
+func (uc RunStadiumPhotosDownload) fetch(ctx context.Context, photo job.StadiumPhoto) string {
 	err := uc.store.Download(ctx, photo.StadiumID, photo.PhotoURL)
 
-	if errors.Is(err, football.ErrRateLimited) {
+	if errors.Is(err, apperr.ErrRateLimited) {
 		if sleepErr := sleep(ctx, uc.retryWait); sleepErr != nil {
 			return sleepErr.Error()
 		}

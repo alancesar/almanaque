@@ -26,7 +26,7 @@ func NewGetStadium(r DetailsReader) *GetStadium {
 }
 
 // Execute returns the stadium, its attendance totals and the seasons it
-// hosted, or an error wrapping football.ErrRecordNotFound.
+// hosted, or an error wrapping apperr.ErrRecordNotFound.
 func (uc GetStadium) Execute(ctx context.Context, stadiumID uint) (football.StadiumDetails, error) {
 	return uc.r.GetStadiumDetails(ctx, stadiumID)
 }

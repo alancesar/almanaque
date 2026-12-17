@@ -7,6 +7,7 @@ import (
 
 	"almanaque/internal/database"
 	"almanaque/internal/testdb"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 	"almanaque/pkg/usecase/season"
 	"almanaque/pkg/usecase/stadium"
@@ -140,7 +141,7 @@ func assertStadiumDetails(t *testing.T, uc *stadium.GetStadium, seasonID uint) {
 		t.Errorf("unknown venue = %+v, %v, want its single match and season", idle, err)
 	}
 
-	if _, err := uc.Execute(context.Background(), 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := uc.Execute(context.Background(), 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown stadium error = %v, want ErrRecordNotFound", err)
 	}
 }

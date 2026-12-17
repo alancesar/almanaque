@@ -76,14 +76,14 @@ func NewListMatches(r Lister) *ListMatches {
 	}
 }
 
-// Execute returns the match, or an error wrapping football.ErrRecordNotFound
+// Execute returns the match, or an error wrapping apperr.ErrRecordNotFound
 // when it is unknown.
 func (uc GetMatch) Execute(ctx context.Context, matchID uint) (football.Match, error) {
 	return uc.r.GetMatchByID(ctx, matchID)
 }
 
 // Execute returns the season's matches narrowed by the filter, or an error
-// wrapping football.ErrRecordNotFound when the season is unknown.
+// wrapping apperr.ErrRecordNotFound when the season is unknown.
 func (uc ListMatches) Execute(ctx context.Context, filter football.MatchFilter) ([]football.MatchEntry, error) {
 	return uc.r.ListMatches(ctx, filter)
 }

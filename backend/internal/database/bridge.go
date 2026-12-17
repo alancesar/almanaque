@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
@@ -70,7 +71,7 @@ const (
 )
 
 // GetSquadPlayer returns a team's squad entry for a player in a season, or an
-// error wrapping football.ErrRecordNotFound when there is none.
+// error wrapping apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID uint) (football.SquadPlayer, error) {
 	var m entity.SquadPlayer
 	err := p.db.GetContext(ctx, &m,
@@ -78,7 +79,7 @@ func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID
 		teamID, playerID, seasonID)
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.SquadPlayer{}, fmt.Errorf("%w: squad_player team_id %d player_id %d season_id %d", football.ErrRecordNotFound, teamID, playerID, seasonID)
+			return football.SquadPlayer{}, fmt.Errorf("%w: squad_player team_id %d player_id %d season_id %d", apperr.ErrRecordNotFound, teamID, playerID, seasonID)
 		}
 
 		return football.SquadPlayer{}, err
@@ -90,7 +91,7 @@ func (p Postgres) GetSquadPlayer(ctx context.Context, teamID, playerID, seasonID
 // GetSquadByTeamAndSeasonID returns every player a team registered for a
 // season, by jersey number and with the players' names, plus the ones who played
 // for it though FIFA's squad list omits them, or an error wrapping
-// football.ErrRecordNotFound when the team has neither that season.
+// apperr.ErrRecordNotFound when the team has neither that season.
 func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonID uint) (football.Squad, error) {
 	var rows []entity.SquadPlayer
 	if err := p.db.SelectContext(ctx, &rows,
@@ -99,7 +100,7 @@ func (p Postgres) GetSquadByTeamAndSeasonID(ctx context.Context, teamID, seasonI
 	}
 
 	if len(rows) == 0 {
-		return football.Squad{}, fmt.Errorf("%w: team_id %d season_id %d", football.ErrRecordNotFound, teamID, seasonID)
+		return football.Squad{}, fmt.Errorf("%w: team_id %d season_id %d", apperr.ErrRecordNotFound, teamID, seasonID)
 	}
 
 	season, err := p.GetSeasonByID(ctx, seasonID)

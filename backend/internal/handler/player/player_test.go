@@ -14,6 +14,7 @@ import (
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/player"
 	"almanaque/internal/playerphoto"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -91,7 +92,7 @@ func TestHandler_Get(t *testing.T) {
 		status int
 	}{
 		{"serves the profile", "/389867", nil, http.StatusOK},
-		{"maps not found to 404", "/1", football.ErrRecordNotFound, http.StatusNotFound},
+		{"maps not found to 404", "/1", apperr.ErrRecordNotFound, http.StatusNotFound},
 		{"maps a bad id to 400", "/abc", nil, http.StatusBadRequest},
 		{"maps other errors to 500", "/1", errors.New("boom"), http.StatusInternalServerError},
 	}

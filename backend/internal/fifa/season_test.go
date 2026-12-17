@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 )
 
 func TestClient_GetSeason(t *testing.T) {
@@ -35,7 +35,7 @@ func TestClient_GetSeason_NullBody(t *testing.T) {
 
 	c := newClientTestClient(t, "/seasons/289085", "season_null.json")
 
-	if _, err := c.GetSeason(t.Context(), 289085); !errors.Is(err, football.ErrRecordNotFound) {
-		t.Errorf("err = %v, want football.ErrRecordNotFound", err)
+	if _, err := c.GetSeason(t.Context(), 289085); !errors.Is(err, apperr.ErrRecordNotFound) {
+		t.Errorf("err = %v, want apperr.ErrRecordNotFound", err)
 	}
 }

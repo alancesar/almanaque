@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 )
 
 const (
@@ -26,8 +26,8 @@ var (
 	ErrNotImage = errors.New("response is not an image")
 
 	// ErrRateLimited is returned when the source answers 429. It is
-	// football.ErrRateLimited, which is what the usecases look for.
-	ErrRateLimited = football.ErrRateLimited
+	// apperr.ErrRateLimited, which is what the usecases look for.
+	ErrRateLimited = apperr.ErrRateLimited
 
 	// ErrUnexpectedStatus is returned when the source answers with a status
 	// other than 200.

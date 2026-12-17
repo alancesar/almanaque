@@ -6,6 +6,7 @@ import (
 	"math"
 	"sort"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -53,7 +54,7 @@ func (uc GetHeadToHead) Execute(ctx context.Context, filter football.HeadToHeadF
 	}
 
 	if filter.TeamAID == filter.TeamBID {
-		return football.HeadToHead{}, fmt.Errorf("%w: team_a and team_b must be different", football.ErrInvalidInput)
+		return football.HeadToHead{}, fmt.Errorf("%w: team_a and team_b must be different", apperr.ErrInvalidInput)
 	}
 
 	teamA, err := uc.r.GetTeamByID(ctx, filter.TeamAID)
@@ -110,12 +111,12 @@ func (uc GetHeadToHead) validateCompetition(
 
 	if isKnownGender(teamGender) && isKnownGender(comp.Gender) && comp.Gender != teamGender {
 		return fmt.Errorf("%w: competition gender %s does not match teams gender %s",
-			football.ErrInvalidInput, comp.Gender, teamGender)
+			apperr.ErrInvalidInput, comp.Gender, teamGender)
 	}
 
 	if teamAgeType.IsKnown() && comp.AgeType.IsKnown() && comp.AgeType != teamAgeType {
 		return fmt.Errorf("%w: competition age type %s does not match teams age type %s",
-			football.ErrInvalidInput, comp.AgeType, teamAgeType)
+			apperr.ErrInvalidInput, comp.AgeType, teamAgeType)
 	}
 
 	return nil
@@ -140,7 +141,7 @@ func resolveRecentLimit(limit *uint) (int, error) {
 	}
 
 	if *limit == 0 || *limit > maxHeadToHeadRecentLimit {
-		return 0, fmt.Errorf("%w: limit must be between 1 and %d", football.ErrInvalidInput, maxHeadToHeadRecentLimit)
+		return 0, fmt.Errorf("%w: limit must be between 1 and %d", apperr.ErrInvalidInput, maxHeadToHeadRecentLimit)
 	}
 
 	return int(*limit), nil
@@ -152,7 +153,7 @@ func resolveMatchupGender(a, b football.Gender) (football.Gender, error) {
 
 	switch {
 	case aKnown && bKnown && a != b:
-		return football.UnknownGender, fmt.Errorf("%w: teams have different genders (%s vs %s)", football.ErrInvalidInput, a, b)
+		return football.UnknownGender, fmt.Errorf("%w: teams have different genders (%s vs %s)", apperr.ErrInvalidInput, a, b)
 	case aKnown:
 		return a, nil
 	case bKnown:
@@ -172,7 +173,7 @@ func resolveMatchupAgeType(a, b football.AgeType) (football.AgeType, error) {
 
 	switch {
 	case aKnown && bKnown && a != b:
-		return football.UnknownAgeType, fmt.Errorf("%w: teams have different age types (%s vs %s)", football.ErrInvalidInput, a, b)
+		return football.UnknownAgeType, fmt.Errorf("%w: teams have different age types (%s vs %s)", apperr.ErrInvalidInput, a, b)
 	case aKnown:
 		return a, nil
 	case bKnown:

@@ -3,7 +3,7 @@ package entity
 import (
 	"database/sql"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -31,14 +31,14 @@ type (
 
 // ToDomain maps the row to its domain entity; LastRun is nil when the season
 // never had a run.
-func (s SeasonStatsStatus) ToDomain() football.SeasonStatsStatus {
-	status := football.SeasonStatsStatus{
+func (s SeasonStatsStatus) ToDomain() job.SeasonStatsStatus {
+	status := job.SeasonStatsStatus{
 		SeasonID:        s.SeasonID,
 		SeasonName:      s.SeasonName,
 		CompetitionID:   s.CompetitionID,
 		CompetitionName: s.CompetitionName,
 		StartDate:       s.StartDate.Time,
-		StatsSource:     football.ParseStatsSource(s.StatsSource.String),
+		StatsSource:     job.ParseStatsSource(s.StatsSource.String),
 		ScorersFIFA:     s.ScorersFIFA,
 		ScorersDerived:  s.ScorersDerived,
 	}
@@ -47,12 +47,12 @@ func (s SeasonStatsStatus) ToDomain() football.SeasonStatsStatus {
 		return status
 	}
 
-	status.LastRun = &football.JobRun{
+	status.LastRun = &job.Run{
 		RunID:       uintVal(s.LastRunID),
-		JobType:     football.SeasonStatsJob,
+		JobType:     job.SeasonStatsJob,
 		SeasonID:    s.SeasonID,
 		Force:       s.LastForce.Bool,
-		Status:      football.ParseJobStatus(s.LastStatus.String),
+		Status:      job.ParseStatus(s.LastStatus.String),
 		Recompute:   recomputeOf(s.LastResult),
 		Error:       s.LastError.String,
 		RequestedAt: s.LastRequestedAt.Time,

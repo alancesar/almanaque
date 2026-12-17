@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -34,7 +35,7 @@ func (f *fakeSquadClient) GetTeam(_ context.Context, teamID uint) (football.Team
 func (f *fakeSquadRepo) GetTeamByID(_ context.Context, teamID uint) (football.Team, error) {
 	t, ok := f.teams[teamID]
 	if !ok {
-		return football.Team{}, football.ErrRecordNotFound
+		return football.Team{}, apperr.ErrRecordNotFound
 	}
 
 	return t, nil

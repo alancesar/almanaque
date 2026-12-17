@@ -6,6 +6,7 @@ import (
 	"slices"
 	"strings"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -56,7 +57,7 @@ func NewGetTeamHistory(r HistoryReader) *GetTeamHistory {
 // team name.
 func (uc ListTeamSummaries) Execute(ctx context.Context, competitionID uint) ([]football.TeamSummary, error) {
 	if competitionID == 0 {
-		return nil, fmt.Errorf("%w: competition_id is required", football.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: competition_id is required", apperr.ErrInvalidInput)
 	}
 
 	results, err := uc.r.ListTeamMatchResults(ctx, competitionID)
@@ -85,10 +86,10 @@ func (uc ListTeamSummaries) Execute(ctx context.Context, competitionID uint) ([]
 
 // Execute returns the team's record in the competition with one entry per
 // edition it played, newest first, or an error wrapping
-// football.ErrRecordNotFound when it never played it.
+// apperr.ErrRecordNotFound when it never played it.
 func (uc GetTeamHistory) Execute(ctx context.Context, teamID, competitionID uint) (football.TeamHistory, error) {
 	if competitionID == 0 {
-		return football.TeamHistory{}, fmt.Errorf("%w: competition_id is required", football.ErrInvalidInput)
+		return football.TeamHistory{}, fmt.Errorf("%w: competition_id is required", apperr.ErrInvalidInput)
 	}
 
 	results, err := uc.r.ListTeamMatchResults(ctx, competitionID)
@@ -98,7 +99,7 @@ func (uc GetTeamHistory) Execute(ctx context.Context, teamID, competitionID uint
 
 	group := groupResultsByTeam(results)[teamID]
 	if len(group) == 0 {
-		return football.TeamHistory{}, fmt.Errorf("%w: team_id %d in competition_id %d", football.ErrRecordNotFound, teamID, competitionID)
+		return football.TeamHistory{}, fmt.Errorf("%w: team_id %d in competition_id %d", apperr.ErrRecordNotFound, teamID, competitionID)
 	}
 
 	seasons, err := uc.r.ListSeasons(ctx, competitionID)

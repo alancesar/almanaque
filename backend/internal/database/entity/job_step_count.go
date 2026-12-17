@@ -1,6 +1,6 @@
 package entity
 
-import "almanaque/pkg/football"
+import "almanaque/pkg/job"
 
 type (
 	// JobStepCount is the progress of one season in an ingestion run: how many
@@ -16,8 +16,8 @@ type (
 )
 
 // ToDomain maps the database row back to its domain entity.
-func (c JobStepCount) ToDomain() football.SeasonIngestion {
-	return football.SeasonIngestion{
+func (c JobStepCount) ToDomain() job.SeasonIngestion {
+	return job.SeasonIngestion{
 		SeasonID:    c.SeasonID,
 		SeasonName:  c.SeasonName,
 		StepsTotal:  c.StepsTotal,

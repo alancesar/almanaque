@@ -7,7 +7,7 @@ import (
 
 	"almanaque/internal/database"
 	"almanaque/internal/testdb"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/usecase/match"
 	"almanaque/pkg/usecase/team"
 )
@@ -78,19 +78,19 @@ func assertLookupsNotFound(t *testing.T, repository *database.Postgres, seasonID
 
 	ctx := context.Background()
 
-	if _, err := match.NewGetMatch(repository).Execute(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := match.NewGetMatch(repository).Execute(ctx, 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("GetMatch unknown error = %v, want ErrRecordNotFound", err)
 	}
 
-	if _, err := team.NewGetTeam(repository).Execute(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := team.NewGetTeam(repository).Execute(ctx, 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("GetTeam unknown error = %v, want ErrRecordNotFound", err)
 	}
 
-	if _, err := team.NewGetSquad(repository).Execute(ctx, 2, seasonID); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := team.NewGetSquad(repository).Execute(ctx, 2, seasonID); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("GetSquad without squad error = %v, want ErrRecordNotFound", err)
 	}
 
-	if _, err := match.NewGetMatchDetails(repository).Execute(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := match.NewGetMatchDetails(repository).Execute(ctx, 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("GetMatchDetails unknown error = %v, want ErrRecordNotFound", err)
 	}
 }

@@ -4,15 +4,17 @@ import (
 	"context"
 	"errors"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 	"almanaque/pkg/usecase/match"
 )
 
 type (
 	// BroadcastCountryStore is the list of countries the broadcasts are fetched for.
 	BroadcastCountryStore interface {
-		ListBroadcastCountries(ctx context.Context, seasonID uint) ([]football.BroadcastCountry, error)
+		ListBroadcastCountries(ctx context.Context, seasonID uint) ([]job.BroadcastCountry, error)
 		AddBroadcastCountry(ctx context.Context, countryCode string) error
 		RemoveBroadcastCountry(ctx context.Context, countryCode string) error
 	}
@@ -20,16 +22,16 @@ type (
 	// BroadcastLister is what ListSeasonBroadcasts reads.
 	BroadcastLister interface {
 		GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error)
-		ListBroadcastCountries(ctx context.Context, seasonID uint) ([]football.BroadcastCountry, error)
-		GetLastBroadcastsRun(ctx context.Context, seasonID uint) (football.JobRun, error)
+		ListBroadcastCountries(ctx context.Context, seasonID uint) ([]job.BroadcastCountry, error)
+		GetLastBroadcastsRun(ctx context.Context, seasonID uint) (job.Run, error)
 	}
 
 	// BroadcastRunRecorder is what RequestBroadcastsRefresh needs to validate its
 	// target and record the queued run.
 	BroadcastRunRecorder interface {
 		GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error)
-		CreateBroadcastsRun(ctx context.Context, seasonID uint) (football.JobRun, error)
-		FinishBroadcastsRun(ctx context.Context, runID uint, result football.BroadcastsResult, failure string) error
+		CreateBroadcastsRun(ctx context.Context, seasonID uint) (job.Run, error)
+		FinishBroadcastsRun(ctx context.Context, runID uint, result job.BroadcastsResult, failure string) error
 	}
 
 	// BroadcastsRefreshPublisher publishes commands requesting the refresh of a
@@ -41,8 +43,8 @@ type (
 	// BroadcastRunStore is what RunBroadcastsRefresh needs besides the client.
 	BroadcastRunStore interface {
 		match.BroadcastRepository
-		StartJobRun(ctx context.Context, runID uint) (football.JobStatus, error)
-		FinishBroadcastsRun(ctx context.Context, runID uint, result football.BroadcastsResult, failure string) error
+		StartJobRun(ctx context.Context, runID uint) (job.Status, error)
+		FinishBroadcastsRun(ctx context.Context, runID uint, result job.BroadcastsResult, failure string) error
 	}
 
 	// ListBroadcastCountries lists the countries the broadcasts are fetched for.
@@ -114,12 +116,12 @@ func NewRunBroadcastsRefresh(c match.BroadcastClient, r BroadcastRunStore) *RunB
 }
 
 // Execute lists the configured countries.
-func (uc ListBroadcastCountries) Execute(ctx context.Context) ([]football.BroadcastCountry, error) {
+func (uc ListBroadcastCountries) Execute(ctx context.Context) ([]job.BroadcastCountry, error) {
 	return uc.r.ListBroadcastCountries(ctx, 0)
 }
 
 // Execute adds a country, whose code is normalised; an invalid one returns an
-// error wrapping football.ErrInvalidInput.
+// error wrapping apperr.ErrInvalidInput.
 func (uc AddBroadcastCountry) Execute(ctx context.Context, code string) error {
 	code, err := match.NormalizeCountryCode(code)
 	if err != nil {
@@ -130,7 +132,7 @@ func (uc AddBroadcastCountry) Execute(ctx context.Context, code string) error {
 }
 
 // Execute removes a country; one not on the list returns an error wrapping
-// football.ErrRecordNotFound.
+// apperr.ErrRecordNotFound.
 func (uc RemoveBroadcastCountry) Execute(ctx context.Context, code string) error {
 	code, err := match.NormalizeCountryCode(code)
 	if err != nil {
@@ -142,51 +144,51 @@ func (uc RemoveBroadcastCountry) Execute(ctx context.Context, code string) error
 
 // Execute returns what is stored of seasonID's broadcasts per configured
 // country and the last refresh run. An unknown season returns an error wrapping
-// football.ErrRecordNotFound.
-func (uc ListSeasonBroadcasts) Execute(ctx context.Context, seasonID uint) (football.SeasonBroadcasts, error) {
+// apperr.ErrRecordNotFound.
+func (uc ListSeasonBroadcasts) Execute(ctx context.Context, seasonID uint) (job.SeasonBroadcasts, error) {
 	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err != nil {
-		return football.SeasonBroadcasts{}, err
+		return job.SeasonBroadcasts{}, err
 	}
 
 	countries, err := uc.r.ListBroadcastCountries(ctx, seasonID)
 	if err != nil {
-		return football.SeasonBroadcasts{}, err
+		return job.SeasonBroadcasts{}, err
 	}
 
-	result := football.SeasonBroadcasts{SeasonID: seasonID, Countries: countries}
+	result := job.SeasonBroadcasts{SeasonID: seasonID, Countries: countries}
 
 	run, err := uc.r.GetLastBroadcastsRun(ctx, seasonID)
 
 	switch {
 	case err == nil:
 		result.LastRun = &run
-	case !errors.Is(err, football.ErrRecordNotFound):
-		return football.SeasonBroadcasts{}, err
+	case !errors.Is(err, apperr.ErrRecordNotFound):
+		return job.SeasonBroadcasts{}, err
 	}
 
 	return result, nil
 }
 
 // Execute records a queued run for seasonID and publishes the command for the
-// worker. An unknown season returns an error wrapping football.ErrRecordNotFound
-// and a run still active for it one wrapping football.ErrConflict. When the
+// worker. An unknown season returns an error wrapping apperr.ErrRecordNotFound
+// and a run still active for it one wrapping apperr.ErrConflict. When the
 // command cannot be published the run is marked as failed.
-func (uc RequestBroadcastsRefresh) Execute(ctx context.Context, seasonID uint) (football.JobRun, error) {
+func (uc RequestBroadcastsRefresh) Execute(ctx context.Context, seasonID uint) (job.Run, error) {
 	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	run, err := uc.r.CreateBroadcastsRun(ctx, seasonID)
 	if err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	if err := uc.p.PublishBroadcastsRefreshRequested(ctx, run.RunID, seasonID); err != nil {
 		// The detached context lets the run be closed even when ctx is the reason
 		// the publish failed; otherwise the unique index would block every run.
-		finishErr := uc.r.FinishBroadcastsRun(context.WithoutCancel(ctx), run.RunID, football.BroadcastsResult{}, "publish command: "+err.Error())
+		finishErr := uc.r.FinishBroadcastsRun(context.WithoutCancel(ctx), run.RunID, job.BroadcastsResult{}, "publish command: "+err.Error())
 
-		return football.JobRun{}, errors.Join(err, finishErr)
+		return job.Run{}, errors.Join(err, finishErr)
 	}
 
 	return run, nil
@@ -204,13 +206,13 @@ func (uc RunBroadcastsRefresh) Execute(ctx context.Context, run event.Broadcasts
 		return err
 	}
 
-	if previous == football.JobSucceeded {
+	if previous == job.Succeeded {
 		return nil
 	}
 
 	result, err := uc.fetch(ctx, run.SeasonID)
 	if err != nil {
-		finishErr := uc.r.FinishBroadcastsRun(context.WithoutCancel(ctx), run.RunID, football.BroadcastsResult{}, err.Error())
+		finishErr := uc.r.FinishBroadcastsRun(context.WithoutCancel(ctx), run.RunID, job.BroadcastsResult{}, err.Error())
 
 		return errors.Join(err, finishErr)
 	}
@@ -218,10 +220,10 @@ func (uc RunBroadcastsRefresh) Execute(ctx context.Context, run event.Broadcasts
 	return uc.r.FinishBroadcastsRun(ctx, run.RunID, result, "")
 }
 
-func (uc RunBroadcastsRefresh) fetch(ctx context.Context, seasonID uint) (football.BroadcastsResult, error) {
+func (uc RunBroadcastsRefresh) fetch(ctx context.Context, seasonID uint) (job.BroadcastsResult, error) {
 	countries, err := uc.r.ListBroadcastCountries(ctx, 0)
 	if err != nil {
-		return football.BroadcastsResult{}, err
+		return job.BroadcastsResult{}, err
 	}
 
 	result, _, err := match.FetchSeasonBroadcasts(ctx, uc.c, uc.r, seasonID, countries)

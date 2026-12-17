@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -33,7 +34,7 @@ func TestClient_GetPlayer_Unknown(t *testing.T) {
 	c := newClientTestClient(t, "/players/999999999", "player_null.json")
 
 	_, err := c.GetPlayer(t.Context(), 999999999)
-	if !errors.Is(err, football.ErrRecordNotFound) {
+	if !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Fatalf("err = %v, want ErrRecordNotFound", err)
 	}
 }

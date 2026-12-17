@@ -46,7 +46,7 @@ func NewEnsurePlayers(c FallbackClient, r FallbackRepository) *EnsurePlayers {
 
 // Execute saves, from FIFA, every player of ids that is not stored yet. A nil
 // EnsurePlayers does nothing, so a use case built without the fallback keeps
-// working. A player FIFA does not know fails with football.ErrRecordNotFound
+// working. A player FIFA does not know fails with apperr.ErrRecordNotFound
 // naming the ID: no placeholder row stands in for him, the event is parked and
 // the gap stays visible.
 func (uc *EnsurePlayers) Execute(ctx context.Context, ids []uint) error {

@@ -7,7 +7,8 @@ import (
 	"errors"
 
 	"almanaque/internal/database/entity"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/job"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -15,7 +16,7 @@ import (
 // ListSeasonStadiumPhotos returns the stadiums of seasonID's matches with their
 // source photo URL and last download attempt, by name. Whether the file is
 // stored is not known here: it lives on disk.
-func (p Postgres) ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]football.StadiumPhoto, error) {
+func (p Postgres) ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]job.StadiumPhoto, error) {
 	var rows []entity.StadiumPhoto
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT st.stadium_id, st.name, md.photo_url, sp.status, sp.last_error, sp.attempts, sp.last_attempt_at
@@ -27,7 +28,7 @@ func (p Postgres) ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([
 		return nil, err
 	}
 
-	photos := make([]football.StadiumPhoto, len(rows))
+	photos := make([]job.StadiumPhoto, len(rows))
 	for i, row := range rows {
 		photos[i] = row.ToDomain()
 	}
@@ -59,9 +60,9 @@ func (p Postgres) RecordStadiumPhotoAttempt(ctx context.Context, stadiumID uint,
 
 // CreateStadiumPhotosRun records a queued stadium photos run for seasonID and
 // returns it. While any stadium photos run is active (queued or running) the
-// result is an error wrapping football.ErrConflict: the photo source's rate
+// result is an error wrapping apperr.ErrConflict: the photo source's rate
 // limit is global, so runs never overlap.
-func (p Postgres) CreateStadiumPhotosRun(ctx context.Context, seasonID uint) (football.JobRun, error) {
+func (p Postgres) CreateStadiumPhotosRun(ctx context.Context, seasonID uint) (job.Run, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -72,10 +73,10 @@ func (p Postgres) CreateStadiumPhotosRun(ctx context.Context, seasonID uint) (fo
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return football.JobRun{}, football.ErrConflict
+			return job.Run{}, apperr.ErrConflict
 		}
 
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	return row.ToDomain(), nil
@@ -83,7 +84,7 @@ func (p Postgres) CreateStadiumPhotosRun(ctx context.Context, seasonID uint) (fo
 
 // FinishStadiumPhotosRun marks a run as succeeded, storing what it did, or as
 // failed with the reason failure carries when failure is not empty.
-func (p Postgres) FinishStadiumPhotosRun(ctx context.Context, runID uint, result football.StadiumPhotosResult, failure string) error {
+func (p Postgres) FinishStadiumPhotosRun(ctx context.Context, runID uint, result job.StadiumPhotosResult, failure string) error {
 	status := "succeeded"
 
 	var payload []byte
@@ -106,8 +107,8 @@ func (p Postgres) FinishStadiumPhotosRun(ctx context.Context, runID uint, result
 }
 
 // GetLastStadiumPhotosRun returns the latest stadium photos run of seasonID. A
-// season without one returns football.ErrRecordNotFound.
-func (p Postgres) GetLastStadiumPhotosRun(ctx context.Context, seasonID uint) (football.JobRun, error) {
+// season without one returns apperr.ErrRecordNotFound.
+func (p Postgres) GetLastStadiumPhotosRun(ctx context.Context, seasonID uint) (job.Run, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -116,11 +117,11 @@ func (p Postgres) GetLastStadiumPhotosRun(ctx context.Context, seasonID uint) (f
 		WHERE job_type = 'stadium_photos' AND season_id = $1
 		ORDER BY requested_at DESC, run_id DESC LIMIT 1`, seasonID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return football.JobRun{}, football.ErrRecordNotFound
+		return job.Run{}, apperr.ErrRecordNotFound
 	}
 
 	if err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	return row.ToDomain(), nil

@@ -7,18 +7,19 @@ import (
 	"fmt"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 )
 
 // GetCountryByCode returns the country with the given code, or an error
-// wrapping football.ErrRecordNotFound when there is none.
+// wrapping apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetCountryByCode(ctx context.Context, code string) (football.Country, error) {
 	var m entity.Country
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM country WHERE country_code = $1`, code); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Country{}, fmt.Errorf("%w: country_code %s", football.ErrRecordNotFound, code)
+			return football.Country{}, fmt.Errorf("%w: country_code %s", apperr.ErrRecordNotFound, code)
 		}
 
 		return football.Country{}, err
@@ -59,12 +60,12 @@ func (p Postgres) SaveCountries(ctx context.Context, countries []football.Countr
 }
 
 // GetConfederationByCode returns the confederation with the given code, or an
-// error wrapping football.ErrRecordNotFound when there is none.
+// error wrapping apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetConfederationByCode(ctx context.Context, code string) (football.Confederation, error) {
 	var m entity.Confederation
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM confederation WHERE confederation_code = $1`, code); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Confederation{}, fmt.Errorf("%w: confederation_code %s", football.ErrRecordNotFound, code)
+			return football.Confederation{}, fmt.Errorf("%w: confederation_code %s", apperr.ErrRecordNotFound, code)
 		}
 
 		return football.Confederation{}, err
@@ -106,12 +107,12 @@ func (p Postgres) SaveConfederations(ctx context.Context, confederations []footb
 }
 
 // GetCityByID returns the city with the given ID, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetCityByID(ctx context.Context, cityID uint) (football.City, error) {
 	var m entity.City
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM city WHERE city_id = $1`, cityID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.City{}, fmt.Errorf("%w: city_id %d", football.ErrRecordNotFound, cityID)
+			return football.City{}, fmt.Errorf("%w: city_id %d", apperr.ErrRecordNotFound, cityID)
 		}
 
 		return football.City{}, err
@@ -133,7 +134,7 @@ func (p Postgres) SaveCity(ctx context.Context, city football.City) error {
 
 // GetStadiumByID returns the stadium with the given ID, enriched with
 // stadium_metadata when present, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
 	var m entity.Stadium
 	if err := p.db.GetContext(ctx, &m, `
@@ -144,7 +145,7 @@ func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
 		WHERE s.stadium_id = $1`, stadiumID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Stadium{}, fmt.Errorf("%w: stadium_id %d", football.ErrRecordNotFound, stadiumID)
+			return football.Stadium{}, fmt.Errorf("%w: stadium_id %d", apperr.ErrRecordNotFound, stadiumID)
 		}
 
 		return football.Stadium{}, err
@@ -219,7 +220,7 @@ func (p Postgres) ListStadiumSummaries(ctx context.Context, seasonID uint) ([]fo
 // GetStadiumDetails returns a stadium with its curated metadata, city,
 // country, and the matches and attendance it drew across every season, plus
 // the seasons it hosted, oldest first. An unknown stadium returns an error
-// wrapping football.ErrRecordNotFound.
+// wrapping apperr.ErrRecordNotFound.
 func (p Postgres) GetStadiumDetails(ctx context.Context, stadiumID uint) (football.StadiumDetails, error) {
 	var row entity.StadiumSummary
 	if err := p.db.GetContext(ctx, &row, `
@@ -237,7 +238,7 @@ func (p Postgres) GetStadiumDetails(ctx context.Context, stadiumID uint) (footba
 			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
 			c.name, co.country_code, co.name`, stadiumID, football.MatchStatusPlayed.String()); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.StadiumDetails{}, fmt.Errorf("%w: stadium_id %d", football.ErrRecordNotFound, stadiumID)
+			return football.StadiumDetails{}, fmt.Errorf("%w: stadium_id %d", apperr.ErrRecordNotFound, stadiumID)
 		}
 
 		return football.StadiumDetails{}, err

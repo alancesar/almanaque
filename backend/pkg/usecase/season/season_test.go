@@ -9,6 +9,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -75,7 +76,7 @@ func TestListSeasons_Execute(t *testing.T) {
 		t.Errorf("competition without seasons = %+v, %v, want an empty slice", empty, err)
 	}
 
-	if _, err := NewListSeasons(repository, noHiddenSeasons{}).Execute(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := NewListSeasons(repository, noHiddenSeasons{}).Execute(ctx, 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown competition err = %v, want ErrRecordNotFound", err)
 	}
 }

@@ -20,7 +20,7 @@ var (
 	ErrNotImage = photostore.ErrNotImage
 
 	// ErrRateLimited is returned when the source answers 429. It is
-	// football.ErrRateLimited, which is what the usecases look for.
+	// apperr.ErrRateLimited, which is what the usecases look for.
 	ErrRateLimited = photostore.ErrRateLimited
 
 	// ErrUnexpectedStatus is returned when the source answers with a status

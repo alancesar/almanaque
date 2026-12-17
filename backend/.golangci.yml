@@ -67,6 +67,51 @@ linters:
               desc: "database/sql must stay out of pkg/football; use internal/database/entity"
             - pkg: net/http
               desc: "HTTP transport must stay out of pkg/football"
+            - pkg: almanaque/internal
+              desc: "internal packages must stay out of pkg/football"
+        pkg-apperr-pure:
+          list-mode: strict
+          files:
+            - "**/pkg/apperr/**"
+          allow:
+            - $gostd
+            - almanaque/pkg/apperr
+          deny:
+            - pkg: database/sql
+              desc: "database/sql must stay out of pkg/apperr"
+            - pkg: net/http
+              desc: "HTTP transport must stay out of pkg/apperr"
+            - pkg: almanaque/internal
+              desc: "internal packages must stay out of pkg/apperr"
+        pkg-featureflag-pure:
+          list-mode: strict
+          files:
+            - "**/pkg/featureflag/**"
+          allow:
+            - $gostd
+            - almanaque/pkg/featureflag
+          deny:
+            - pkg: database/sql
+              desc: "database/sql must stay out of pkg/featureflag"
+            - pkg: net/http
+              desc: "HTTP transport must stay out of pkg/featureflag"
+            - pkg: almanaque/internal
+              desc: "internal packages must stay out of pkg/featureflag"
+        pkg-job-pure:
+          list-mode: strict
+          files:
+            - "**/pkg/job/**"
+          allow:
+            - $gostd
+            - almanaque/pkg/football
+            - almanaque/pkg/job
+          deny:
+            - pkg: database/sql
+              desc: "database/sql must stay out of pkg/job; use internal/database/entity"
+            - pkg: net/http
+              desc: "HTTP transport must stay out of pkg/job"
+            - pkg: almanaque/internal
+              desc: "internal packages must stay out of pkg/job"
         pkg-event-pure:
           list-mode: strict
           files:
@@ -85,7 +130,10 @@ linters:
             - "!$test"
           allow:
             - $gostd
+            - almanaque/pkg/apperr
+            - almanaque/pkg/featureflag
             - almanaque/pkg/football
+            - almanaque/pkg/job
             - almanaque/pkg/event
             - almanaque/pkg/usecase
           deny:

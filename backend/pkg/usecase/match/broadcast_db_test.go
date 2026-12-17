@@ -7,6 +7,7 @@ import (
 
 	"almanaque/internal/database"
 	"almanaque/internal/testdb"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -104,7 +105,7 @@ func TestBroadcasts_CountryList(t *testing.T) {
 	}
 
 	// Only configured countries are served.
-	if _, err := NewGetMatchBroadcasts(repository).Execute(ctx, 1, "ARG"); !errors.Is(err, football.ErrInvalidInput) {
+	if _, err := NewGetMatchBroadcasts(repository).Execute(ctx, 1, "ARG"); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("err = %v, want ErrInvalidInput for a country that is not configured", err)
 	}
 
@@ -125,7 +126,7 @@ func TestBroadcasts_CountryList(t *testing.T) {
 
 	testdb.AssertCount(t, db, "match_broadcast", 1)
 
-	if err := repository.RemoveBroadcastCountry(ctx, "POR"); !errors.Is(err, football.ErrRecordNotFound) {
+	if err := repository.RemoveBroadcastCountry(ctx, "POR"); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("removing a country that is not on the list: err = %v, want ErrRecordNotFound", err)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -33,7 +34,7 @@ func (f *fakeStadiumClient) GetCity(_ context.Context, cityID uint) (football.Ci
 func (f *fakeStadiumRepo) GetCityByID(_ context.Context, cityID uint) (football.City, error) {
 	c, ok := f.cities[cityID]
 	if !ok {
-		return football.City{}, football.ErrRecordNotFound
+		return football.City{}, apperr.ErrRecordNotFound
 	}
 
 	return c, nil

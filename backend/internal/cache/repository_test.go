@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -123,7 +124,7 @@ func (f *fakeCompetitionRepository) GetCompetitionByID(_ context.Context, id uin
 
 	c, ok := f.competitions[id]
 	if !ok {
-		return football.Competition{}, football.ErrRecordNotFound
+		return football.Competition{}, apperr.ErrRecordNotFound
 	}
 
 	return c, nil
@@ -148,7 +149,7 @@ func (f *fakeCityRepository) GetCityByID(_ context.Context, id uint) (football.C
 
 	c, ok := f.cities[id]
 	if !ok {
-		return football.City{}, football.ErrRecordNotFound
+		return football.City{}, apperr.ErrRecordNotFound
 	}
 
 	return c, nil
@@ -169,7 +170,7 @@ func (f *fakeTeamRepository) GetTeamByID(_ context.Context, id uint) (football.T
 
 	team, ok := f.teams[id]
 	if !ok {
-		return football.Team{}, football.ErrRecordNotFound
+		return football.Team{}, apperr.ErrRecordNotFound
 	}
 
 	return team, nil
@@ -190,7 +191,7 @@ func (f *fakePlayerRepository) GetPlayerByID(_ context.Context, id uint) (footba
 
 	p, ok := f.players[id]
 	if !ok {
-		return football.Player{}, football.ErrRecordNotFound
+		return football.Player{}, apperr.ErrRecordNotFound
 	}
 
 	return p, nil
@@ -337,7 +338,7 @@ func TestCachedCityRepository(t *testing.T) {
 	next := &fakeCityRepository{}
 	repo := NewCachedCityRepository(next, store, testRepoCacheTTL)
 
-	if _, err := repo.GetCityByID(t.Context(), 10); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := repo.GetCityByID(t.Context(), 10); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Fatalf("err = %v, want ErrRecordNotFound", err)
 	}
 

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -57,7 +58,7 @@ func NewListCompetitions(r Lister) *ListCompetitions {
 func (uc FetchCompetition) Execute(ctx context.Context, competitionID uint) error {
 	if _, err := uc.r.GetCompetitionByID(ctx, competitionID); err == nil {
 		return nil
-	} else if !errors.Is(err, football.ErrRecordNotFound) {
+	} else if !errors.Is(err, apperr.ErrRecordNotFound) {
 		return err
 	}
 

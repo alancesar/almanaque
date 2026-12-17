@@ -406,7 +406,7 @@ func (p Postgres) ListSeasonPowerRanking(
 }
 
 // GetMatchStatistics returns a match's stored advanced statistics and power
-// ranking, or an error wrapping football.ErrRecordNotFound when the match is
+// ranking, or an error wrapping apperr.ErrRecordNotFound when the match is
 // unknown. A match FIFA has no statistics for is not an error: every list
 // comes back empty. Teams and players are in id order and the power ranking by
 // category and rank, so the answer is stable.

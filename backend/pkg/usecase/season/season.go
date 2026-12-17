@@ -124,7 +124,7 @@ func (uc FetchSeason) Store(ctx context.Context, s football.Season) error {
 }
 
 // Execute returns the competition's stored seasons that the public API shows,
-// or an error wrapping football.ErrRecordNotFound when the competition is
+// or an error wrapping apperr.ErrRecordNotFound when the competition is
 // unknown.
 func (uc ListSeasons) Execute(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error) {
 	seasons, err := uc.r.ListSeasons(ctx, competitionID)
@@ -144,7 +144,7 @@ func (uc ListSeasons) Execute(ctx context.Context, competitionID uint) ([]footba
 }
 
 // Execute returns the overview of the season, or an error wrapping
-// football.ErrRecordNotFound when it is unknown.
+// apperr.ErrRecordNotFound when it is unknown.
 func (uc GetSeasonOverview) Execute(ctx context.Context, seasonID uint) (football.SeasonOverview, error) {
 	return uc.r.GetSeasonOverview(ctx, seasonID)
 }

@@ -8,7 +8,9 @@ import (
 	"strings"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 const (
@@ -31,7 +33,7 @@ type (
 	// BroadcastRepository is what fetching a season's broadcasts needs: the
 	// countries to fetch and where to save them.
 	BroadcastRepository interface {
-		ListBroadcastCountries(ctx context.Context, seasonID uint) ([]football.BroadcastCountry, error)
+		ListBroadcastCountries(ctx context.Context, seasonID uint) ([]job.BroadcastCountry, error)
 		SaveSeasonBroadcasts(ctx context.Context, seasonID uint, countryCode string, broadcasts []football.Broadcast) error
 	}
 
@@ -86,7 +88,7 @@ func (uc FetchBroadcasts) Execute(ctx context.Context, season football.Season) e
 
 // Execute returns the channels that show matchID in countryCode, DefaultBroadcastCountry
 // when it is empty. A country that is not configured returns an error wrapping
-// football.ErrInvalidInput.
+// apperr.ErrInvalidInput.
 func (uc GetMatchBroadcasts) Execute(ctx context.Context, matchID uint, countryCode string) ([]football.Broadcast, error) {
 	if countryCode == "" {
 		countryCode = DefaultBroadcastCountry
@@ -103,18 +105,18 @@ func (uc GetMatchBroadcasts) Execute(ctx context.Context, matchID uint, countryC
 	}
 
 	if !configured {
-		return nil, fmt.Errorf("%w: broadcasts are not stored for %s", football.ErrInvalidInput, countryCode)
+		return nil, fmt.Errorf("%w: broadcasts are not stored for %s", apperr.ErrInvalidInput, countryCode)
 	}
 
 	return uc.r.ListMatchBroadcasts(ctx, matchID, countryCode)
 }
 
 // NormalizeCountryCode upper-cases and trims a country code and checks it is
-// three letters; anything else returns an error wrapping football.ErrInvalidInput.
+// three letters; anything else returns an error wrapping apperr.ErrInvalidInput.
 func NormalizeCountryCode(code string) (string, error) {
 	code = strings.ToUpper(strings.TrimSpace(code))
 	if !countryCodePattern.MatchString(code) {
-		return "", fmt.Errorf("%w: country code %q is not three letters", football.ErrInvalidInput, code)
+		return "", fmt.Errorf("%w: country code %q is not three letters", apperr.ErrInvalidInput, code)
 	}
 
 	return code, nil
@@ -129,8 +131,8 @@ func FetchSeasonBroadcasts(
 	c BroadcastClient,
 	r BroadcastRepository,
 	seasonID uint,
-	countries []football.BroadcastCountry,
-) (result football.BroadcastsResult, failures, err error) {
+	countries []job.BroadcastCountry,
+) (result job.BroadcastsResult, failures, err error) {
 	var errs []error
 
 	for _, country := range countries {

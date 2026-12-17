@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 )
 
 type (
@@ -37,7 +37,7 @@ func (rs Responder) RequireVisibleSeason(visibility SeasonVisibility) func(http.
 	}
 }
 
-// CheckVisible returns an error wrapping football.ErrRecordNotFound when the
+// CheckVisible returns an error wrapping apperr.ErrRecordNotFound when the
 // public API does not show the season.
 func (rs Responder) CheckVisible(ctx context.Context, visibility SeasonVisibility, seasonID uint) error {
 	visible, err := visibility.Visible(ctx, seasonID)
@@ -46,7 +46,7 @@ func (rs Responder) CheckVisible(ctx context.Context, visibility SeasonVisibilit
 	}
 
 	if !visible {
-		return fmt.Errorf("%w: season_id %d", football.ErrRecordNotFound, seasonID)
+		return fmt.Errorf("%w: season_id %d", apperr.ErrRecordNotFound, seasonID)
 	}
 
 	return nil

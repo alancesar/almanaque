@@ -12,6 +12,7 @@ import (
 
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/match"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -26,7 +27,7 @@ func (fakeBroadcasts) Execute(_ context.Context, _ uint, countryCode string) ([]
 	case "POR":
 		return nil, nil
 	default:
-		return nil, fmt.Errorf("%w: not configured", football.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: not configured", apperr.ErrInvalidInput)
 	}
 }
 

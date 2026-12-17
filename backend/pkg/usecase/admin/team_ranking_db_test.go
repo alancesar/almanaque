@@ -9,7 +9,9 @@ import (
 
 	"almanaque/internal/database"
 	"almanaque/internal/testdb"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 	"almanaque/pkg/usecase/match"
 )
 
@@ -56,11 +58,11 @@ func TestTeamRankings_OneRefreshAtATime(t *testing.T) {
 		t.Fatalf("first request: %v", err)
 	}
 
-	if _, err := request.Execute(ctx); !errors.Is(err, football.ErrConflict) {
+	if _, err := request.Execute(ctx); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("second request error = %v, want ErrConflict", err)
 	}
 
-	if err := repository.FinishTeamRankingsRun(ctx, run.RunID, football.TeamRankingsResult{Female: 205}, ""); err != nil {
+	if err := repository.FinishTeamRankingsRun(ctx, run.RunID, job.TeamRankingsResult{Female: 205}, ""); err != nil {
 		t.Fatalf("finish: %v", err)
 	}
 

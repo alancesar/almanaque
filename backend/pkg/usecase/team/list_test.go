@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -82,7 +83,7 @@ func TestListStoredTeams_Execute_InvalidFilter(t *testing.T) {
 			t.Parallel()
 
 			_, err := NewListStoredTeams(&fakeTeamLister{}).Execute(t.Context(), tt.filter)
-			if !errors.Is(err, football.ErrInvalidInput) {
+			if !errors.Is(err, apperr.ErrInvalidInput) {
 				t.Errorf("err = %v, want ErrInvalidInput", err)
 			}
 		})

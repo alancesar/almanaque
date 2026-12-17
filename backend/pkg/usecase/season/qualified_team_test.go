@@ -9,6 +9,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -42,7 +43,7 @@ func (f *fakeQualifiedTeamRepository) GetTeamByID(_ context.Context, teamID uint
 		return football.Team{TeamID: teamID}, nil
 	}
 
-	return football.Team{}, football.ErrRecordNotFound
+	return football.Team{}, apperr.ErrRecordNotFound
 }
 
 func (f *fakeQualifiedTeamRepository) SaveTeam(_ context.Context, team football.Team) error {

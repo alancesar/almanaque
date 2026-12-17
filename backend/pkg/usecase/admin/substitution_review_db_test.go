@@ -8,6 +8,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
@@ -76,11 +77,11 @@ func TestSubstitutionReview_ResolveStoresTheSubstitution(t *testing.T) {
 		t.Fatalf("save details: %v", err)
 	}
 
-	if err := resolve.Execute(ctx, reviewMatchID, testdb.RecomputeHomeID, 0, testdb.ScorerOne); !errors.Is(err, football.ErrInvalidInput) {
+	if err := resolve.Execute(ctx, reviewMatchID, testdb.RecomputeHomeID, 0, testdb.ScorerOne); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("a starter: err = %v, want ErrInvalidInput", err)
 	}
 
-	if err := resolve.Execute(ctx, reviewMatchID, testdb.RecomputeHomeID, 9, testdb.BenchPlayer); !errors.Is(err, football.ErrRecordNotFound) {
+	if err := resolve.Execute(ctx, reviewMatchID, testdb.RecomputeHomeID, 9, testdb.BenchPlayer); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown review: err = %v, want ErrRecordNotFound", err)
 	}
 

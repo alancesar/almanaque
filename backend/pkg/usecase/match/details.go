@@ -58,7 +58,7 @@ func NewGetMatchDetails(r DetailsReader) *GetMatchDetails {
 }
 
 // Execute returns the match's details, or an error wrapping
-// football.ErrRecordNotFound when it is unknown.
+// apperr.ErrRecordNotFound when it is unknown.
 func (uc GetMatchDetails) Execute(ctx context.Context, matchID uint) (football.MatchDetails, error) {
 	return uc.r.GetMatchDetails(ctx, matchID)
 }

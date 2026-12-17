@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"time"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -27,14 +27,14 @@ type (
 
 // ToDomain maps the database row back to its domain entity. A result that is
 // absent or does not parse comes back nil; its shape depends on the job type.
-func (j JobRun) ToDomain() football.JobRun {
-	run := football.JobRun{
+func (j JobRun) ToDomain() job.Run {
+	run := job.Run{
 		RunID:         j.RunID,
-		JobType:       football.ParseJobType(j.JobType),
+		JobType:       job.ParseType(j.JobType),
 		SeasonID:      uintVal(j.SeasonID),
 		CompetitionID: uintVal(j.CompetitionID),
 		Force:         j.Force,
-		Status:        football.ParseJobStatus(j.Status),
+		Status:        job.ParseStatus(j.Status),
 		Error:         j.Error,
 		RequestedAt:   j.RequestedAt,
 		StartedAt:     j.StartedAt.Time,
@@ -42,25 +42,25 @@ func (j JobRun) ToDomain() football.JobRun {
 	}
 
 	switch run.JobType {
-	case football.StadiumPhotosJob:
+	case job.StadiumPhotosJob:
 		run.StadiumPhotos = stadiumPhotosResultOf(j.Result)
-	case football.TeamRankingsJob:
+	case job.TeamRankingsJob:
 		run.TeamRankings = teamRankingsResultOf(j.Result)
-	case football.BroadcastsJob:
+	case job.BroadcastsJob:
 		run.Broadcasts = broadcastsResultOf(j.Result)
-	case football.SeasonStatsJob, football.IngestionJob:
+	case job.SeasonStatsJob, job.IngestionJob:
 		run.Recompute = recomputeOf(j.Result)
 	}
 
 	return run
 }
 
-func broadcastsResultOf(raw []byte) *football.BroadcastsResult {
+func broadcastsResultOf(raw []byte) *job.BroadcastsResult {
 	if len(raw) == 0 {
 		return nil
 	}
 
-	var result football.BroadcastsResult
+	var result job.BroadcastsResult
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return nil
 	}
@@ -68,12 +68,12 @@ func broadcastsResultOf(raw []byte) *football.BroadcastsResult {
 	return &result
 }
 
-func teamRankingsResultOf(raw []byte) *football.TeamRankingsResult {
+func teamRankingsResultOf(raw []byte) *job.TeamRankingsResult {
 	if len(raw) == 0 {
 		return nil
 	}
 
-	var result football.TeamRankingsResult
+	var result job.TeamRankingsResult
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return nil
 	}
@@ -81,12 +81,12 @@ func teamRankingsResultOf(raw []byte) *football.TeamRankingsResult {
 	return &result
 }
 
-func stadiumPhotosResultOf(raw []byte) *football.StadiumPhotosResult {
+func stadiumPhotosResultOf(raw []byte) *job.StadiumPhotosResult {
 	if len(raw) == 0 {
 		return nil
 	}
 
-	var result football.StadiumPhotosResult
+	var result job.StadiumPhotosResult
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return nil
 	}
@@ -94,12 +94,12 @@ func stadiumPhotosResultOf(raw []byte) *football.StadiumPhotosResult {
 	return &result
 }
 
-func recomputeOf(raw []byte) *football.SeasonRecompute {
+func recomputeOf(raw []byte) *job.SeasonRecompute {
 	if len(raw) == 0 {
 		return nil
 	}
 
-	var result football.SeasonRecompute
+	var result job.SeasonRecompute
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return nil
 	}

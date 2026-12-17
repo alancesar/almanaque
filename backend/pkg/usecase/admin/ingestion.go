@@ -8,6 +8,7 @@ import (
 
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 	"almanaque/pkg/usecase/competition"
 )
 
@@ -25,24 +26,24 @@ type (
 	// IngestionRunRecorder records the queued run of an ingestion and closes it
 	// when the command cannot be published.
 	IngestionRunRecorder interface {
-		CreateIngestionRun(ctx context.Context, competitionID uint) (football.JobRun, error)
+		CreateIngestionRun(ctx context.Context, competitionID uint) (job.Run, error)
 		FinishIngestionRun(ctx context.Context, runID uint, failure string) error
 	}
 
 	// IngestionRunLister reads the latest ingestion run of the competitions.
 	IngestionRunLister interface {
-		ListLastIngestionRuns(ctx context.Context) (map[uint]football.IngestionRun, error)
+		ListLastIngestionRuns(ctx context.Context) (map[uint]job.IngestionRun, error)
 	}
 
 	// IngestionRunGetter reads the latest ingestion run of a competition.
 	IngestionRunGetter interface {
-		GetLastIngestionRun(ctx context.Context, competitionID uint) (football.IngestionRun, error)
+		GetLastIngestionRun(ctx context.Context, competitionID uint) (job.IngestionRun, error)
 	}
 
 	// IngestionRunStore is what RunIngestion needs to report on a run besides the
 	// backfill itself.
 	IngestionRunStore interface {
-		StartJobRun(ctx context.Context, runID uint) (football.JobStatus, error)
+		StartJobRun(ctx context.Context, runID uint) (job.Status, error)
 		FinishIngestionRun(ctx context.Context, runID uint, failure string) error
 		SettleIngestionRun(ctx context.Context, runID uint) error
 	}
@@ -118,7 +119,7 @@ func NewGetIngestionRun(r IngestionRunGetter) *GetIngestionRun {
 
 // Execute fetches FIFA's competition catalog, cross-references it against
 // locally stored competitions, and returns the list sorted by name.
-func (uc ListAvailableCompetitions) Execute(ctx context.Context) ([]football.AvailableCompetition, error) {
+func (uc ListAvailableCompetitions) Execute(ctx context.Context) ([]job.AvailableCompetition, error) {
 	catalog, err := uc.c.GetCompetitions(ctx)
 	if err != nil {
 		return nil, err
@@ -139,10 +140,10 @@ func (uc ListAvailableCompetitions) Execute(ctx context.Context) ([]football.Ava
 		byID[s.CompetitionID] = s
 	}
 
-	available := make([]football.AvailableCompetition, len(catalog))
+	available := make([]job.AvailableCompetition, len(catalog))
 	for i, c := range catalog {
 		summary, ok := byID[c.CompetitionID]
-		available[i] = football.AvailableCompetition{
+		available[i] = job.AvailableCompetition{
 			Competition: c,
 			Ingested:    ok,
 			Seasons:     summary.Seasons,
@@ -153,7 +154,7 @@ func (uc ListAvailableCompetitions) Execute(ctx context.Context) ([]football.Ava
 		}
 	}
 
-	slices.SortFunc(available, func(a, b football.AvailableCompetition) int {
+	slices.SortFunc(available, func(a, b job.AvailableCompetition) int {
 		if cmp := strings.Compare(a.Name, b.Name); cmp != 0 {
 			return cmp
 		}
@@ -173,12 +174,12 @@ func (uc ListAvailableCompetitions) Execute(ctx context.Context) ([]football.Ava
 
 // Execute records a queued run for competitionID and publishes the command for
 // the worker. A competition with a run still active returns an error wrapping
-// football.ErrConflict. When the command cannot be published the run is marked
+// apperr.ErrConflict. When the command cannot be published the run is marked
 // as failed.
-func (uc RequestIngestion) Execute(ctx context.Context, competitionID uint) (football.JobRun, error) {
+func (uc RequestIngestion) Execute(ctx context.Context, competitionID uint) (job.Run, error) {
 	run, err := uc.r.CreateIngestionRun(ctx, competitionID)
 	if err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	if err := uc.p.PublishIngestionRequested(ctx, run.RunID, competitionID); err != nil {
@@ -186,7 +187,7 @@ func (uc RequestIngestion) Execute(ctx context.Context, competitionID uint) (foo
 		// the publish failed; otherwise the unique index would block the competition.
 		finishErr := uc.r.FinishIngestionRun(context.WithoutCancel(ctx), run.RunID, "publish command: "+err.Error())
 
-		return football.JobRun{}, errors.Join(err, finishErr)
+		return job.Run{}, errors.Join(err, finishErr)
 	}
 
 	return run, nil
@@ -203,7 +204,7 @@ func (uc RunIngestion) Execute(ctx context.Context, cmd event.CompetitionIngesti
 		return err
 	}
 
-	if previous == football.JobSucceeded {
+	if previous == job.Succeeded {
 		return nil
 	}
 
@@ -217,7 +218,7 @@ func (uc RunIngestion) Execute(ctx context.Context, cmd event.CompetitionIngesti
 }
 
 // Execute returns the latest ingestion run of competitionID. A competition
-// without a run returns an error wrapping football.ErrRecordNotFound.
-func (uc GetIngestionRun) Execute(ctx context.Context, competitionID uint) (football.IngestionRun, error) {
+// without a run returns an error wrapping apperr.ErrRecordNotFound.
+func (uc GetIngestionRun) Execute(ctx context.Context, competitionID uint) (job.IngestionRun, error) {
 	return uc.r.GetLastIngestionRun(ctx, competitionID)
 }

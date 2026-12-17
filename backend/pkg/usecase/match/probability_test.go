@@ -6,6 +6,7 @@ import (
 	"math"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -18,7 +19,7 @@ type (
 
 func (f fakeProbabilityReader) GetSeasonByID(_ context.Context, seasonID uint) (football.Season, error) {
 	if !f.seasons[seasonID] {
-		return football.Season{}, football.ErrRecordNotFound
+		return football.Season{}, apperr.ErrRecordNotFound
 	}
 
 	return football.Season{SeasonID: seasonID}, nil
@@ -52,7 +53,7 @@ func TestListMatchProbabilities(t *testing.T) {
 		t.Errorf("even match = %+v", got[1].Probability)
 	}
 
-	if _, err := NewListMatchProbabilities(reader).Execute(t.Context(), 8); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := NewListMatchProbabilities(reader).Execute(t.Context(), 8); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown season error = %v, want ErrRecordNotFound", err)
 	}
 }

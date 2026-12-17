@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -72,5 +73,5 @@ func (uc FetchSeasonSummary) Execute(ctx context.Context, s football.Season) err
 		return uc.r.SaveSeasonStats(ctx, st)
 	}
 
-	return fmt.Errorf("%w: statistics of season_id %d", football.ErrRecordNotFound, s.SeasonID)
+	return fmt.Errorf("%w: statistics of season_id %d", apperr.ErrRecordNotFound, s.SeasonID)
 }

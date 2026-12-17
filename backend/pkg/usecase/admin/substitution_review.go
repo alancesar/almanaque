@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/job"
 )
 
 type (
 	// SubstitutionReviewLister is what ListSubstitutionReviews reads.
 	SubstitutionReviewLister interface {
-		ListSubstitutionReviews(ctx context.Context) ([]football.SubstitutionReview, error)
+		ListSubstitutionReviews(ctx context.Context) ([]job.SubstitutionReview, error)
 	}
 
 	// SubstitutionReviewResolver is what ResolveSubstitutionReview writes.
@@ -44,14 +45,14 @@ func NewResolveSubstitutionReview(r SubstitutionReviewResolver) *ResolveSubstitu
 }
 
 // Execute returns the pending reviews, an empty slice when there are none.
-func (uc ListSubstitutionReviews) Execute(ctx context.Context) ([]football.SubstitutionReview, error) {
+func (uc ListSubstitutionReviews) Execute(ctx context.Context) ([]job.SubstitutionReview, error) {
 	reviews, err := uc.r.ListSubstitutionReviews(ctx)
 	if err != nil {
 		return nil, err
 	}
 
 	if reviews == nil {
-		reviews = []football.SubstitutionReview{}
+		reviews = []job.SubstitutionReview{}
 	}
 
 	return reviews, nil
@@ -59,12 +60,12 @@ func (uc ListSubstitutionReviews) Execute(ctx context.Context) ([]football.Subst
 
 // Execute stores playerID as the missing player of the review identified by
 // matchID, teamID and sequence. Zero IDs return an error wrapping
-// football.ErrInvalidInput, a review that does not exist one wrapping
-// football.ErrRecordNotFound, and a player outside the review's candidates one
-// wrapping football.ErrInvalidInput.
+// apperr.ErrInvalidInput, a review that does not exist one wrapping
+// apperr.ErrRecordNotFound, and a player outside the review's candidates one
+// wrapping apperr.ErrInvalidInput.
 func (uc ResolveSubstitutionReview) Execute(ctx context.Context, matchID, teamID, sequence, playerID uint) error {
 	if matchID == 0 || teamID == 0 || playerID == 0 {
-		return fmt.Errorf("%w: match, team and player IDs are required", football.ErrInvalidInput)
+		return fmt.Errorf("%w: match, team and player IDs are required", apperr.ErrInvalidInput)
 	}
 
 	return uc.r.ResolveSubstitutionReview(ctx, matchID, teamID, sequence, playerID)

@@ -8,15 +8,17 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
 	fakeRunRecorder struct {
 		seasons   []uint
 		active    map[uint]bool
-		created   []football.JobRun
+		created   []job.Run
 		finished  map[uint]string
 		createErr error
 	}
@@ -27,10 +29,10 @@ type (
 	}
 
 	fakeRunStore struct {
-		previous football.JobStatus
+		previous job.Status
 		started  []uint
 		finished map[uint]string
-		results  map[uint]football.SeasonRecompute
+		results  map[uint]job.SeasonRecompute
 		missing  bool
 		failSave error
 	}
@@ -43,29 +45,29 @@ func (f *fakeRunRecorder) GetSeasonByID(_ context.Context, seasonID uint) (footb
 		}
 	}
 
-	return football.Season{}, football.ErrRecordNotFound
+	return football.Season{}, apperr.ErrRecordNotFound
 }
 
 func (f *fakeRunRecorder) ListSeasonIDs(context.Context) ([]uint, error) {
 	return f.seasons, nil
 }
 
-func (f *fakeRunRecorder) CreateSeasonStatsRun(_ context.Context, seasonID uint, force bool) (football.JobRun, error) {
+func (f *fakeRunRecorder) CreateSeasonStatsRun(_ context.Context, seasonID uint, force bool) (job.Run, error) {
 	if f.createErr != nil {
-		return football.JobRun{}, f.createErr
+		return job.Run{}, f.createErr
 	}
 
 	if f.active[seasonID] {
-		return football.JobRun{}, football.ErrConflict
+		return job.Run{}, apperr.ErrConflict
 	}
 
-	run := football.JobRun{RunID: uint(len(f.created) + 1), SeasonID: seasonID, Force: force}
+	run := job.Run{RunID: uint(len(f.created) + 1), SeasonID: seasonID, Force: force}
 	f.created = append(f.created, run)
 
 	return run, nil
 }
 
-func (f *fakeRunRecorder) FinishSeasonStatsRun(_ context.Context, runID uint, _ football.SeasonRecompute, failure string) error {
+func (f *fakeRunRecorder) FinishSeasonStatsRun(_ context.Context, runID uint, _ job.SeasonRecompute, failure string) error {
 	if f.finished == nil {
 		f.finished = map[uint]string{}
 	}
@@ -93,17 +95,17 @@ func (f *fakeRunStore) ListSeasonIDs(context.Context) ([]uint, error) {
 	return nil, nil
 }
 
-func (f *fakeRunStore) RecomputeSeasonStats(_ context.Context, seasonID uint, _ bool) (football.SeasonRecompute, error) {
+func (f *fakeRunStore) RecomputeSeasonStats(_ context.Context, seasonID uint, _ bool) (job.SeasonRecompute, error) {
 	if f.failSave != nil {
-		return football.SeasonRecompute{}, f.failSave
+		return job.SeasonRecompute{}, f.failSave
 	}
 
-	return football.SeasonRecompute{SeasonID: seasonID, StatsWritten: true, ScorersWritten: 4}, nil
+	return job.SeasonRecompute{SeasonID: seasonID, StatsWritten: true, ScorersWritten: 4}, nil
 }
 
-func (f *fakeRunStore) StartJobRun(_ context.Context, runID uint) (football.JobStatus, error) {
+func (f *fakeRunStore) StartJobRun(_ context.Context, runID uint) (job.Status, error) {
 	if f.missing {
-		return football.JobQueued, football.ErrRecordNotFound
+		return job.Queued, apperr.ErrRecordNotFound
 	}
 
 	f.started = append(f.started, runID)
@@ -111,10 +113,10 @@ func (f *fakeRunStore) StartJobRun(_ context.Context, runID uint) (football.JobS
 	return f.previous, nil
 }
 
-func (f *fakeRunStore) FinishSeasonStatsRun(_ context.Context, runID uint, result football.SeasonRecompute, failure string) error {
+func (f *fakeRunStore) FinishSeasonStatsRun(_ context.Context, runID uint, result job.SeasonRecompute, failure string) error {
 	if f.finished == nil {
 		f.finished = map[uint]string{}
-		f.results = map[uint]football.SeasonRecompute{}
+		f.results = map[uint]job.SeasonRecompute{}
 	}
 
 	f.finished[runID] = failure
@@ -153,7 +155,7 @@ func TestRequestSeasonStatsRecompute_Execute(t *testing.T) {
 		publisher := &fakeRecomputePublisher{}
 
 		_, err := NewRequestSeasonStatsRecompute(recorder, publisher).Execute(t.Context(), 1, false)
-		if !errors.Is(err, football.ErrRecordNotFound) {
+		if !errors.Is(err, apperr.ErrRecordNotFound) {
 			t.Fatalf("err = %v, want ErrRecordNotFound", err)
 		}
 
@@ -169,7 +171,7 @@ func TestRequestSeasonStatsRecompute_Execute(t *testing.T) {
 		publisher := &fakeRecomputePublisher{}
 
 		_, err := NewRequestSeasonStatsRecompute(recorder, publisher).Execute(t.Context(), 285023, false)
-		if !errors.Is(err, football.ErrConflict) {
+		if !errors.Is(err, apperr.ErrConflict) {
 			t.Fatalf("err = %v, want ErrConflict", err)
 		}
 
@@ -241,7 +243,7 @@ func TestRunSeasonStatsRecompute_Execute(t *testing.T) {
 	t.Run("a run already succeeded is not recomputed again", func(t *testing.T) {
 		t.Parallel()
 
-		store := &fakeRunStore{previous: football.JobSucceeded}
+		store := &fakeRunStore{previous: job.Succeeded}
 		if err := NewRunSeasonStatsRecompute(store).Execute(t.Context(), run); err != nil {
 			t.Fatal(err)
 		}
@@ -270,7 +272,7 @@ func TestRunSeasonStatsRecompute_Execute(t *testing.T) {
 		t.Parallel()
 
 		store := &fakeRunStore{missing: true}
-		if err := NewRunSeasonStatsRecompute(store).Execute(t.Context(), run); !errors.Is(err, football.ErrRecordNotFound) {
+		if err := NewRunSeasonStatsRecompute(store).Execute(t.Context(), run); !errors.Is(err, apperr.ErrRecordNotFound) {
 			t.Fatalf("err = %v, want ErrRecordNotFound", err)
 		}
 	})
@@ -292,7 +294,7 @@ func TestSeasonStatsAdmin_RunLifecycle(t *testing.T) {
 	}
 
 	statuses := listStatuses(t, repository)
-	if statuses[0].LastRun != nil || statuses[0].StatsSource != football.StatsFIFA {
+	if statuses[0].LastRun != nil || statuses[0].StatsSource != job.StatsFIFA {
 		t.Fatalf("status = %+v, want FIFA statistics and no runs", statuses[0])
 	}
 
@@ -301,7 +303,7 @@ func TestSeasonStatsAdmin_RunLifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := repository.CreateSeasonStatsRun(ctx, testdb.RecomputeSeasonID, true); !errors.Is(err, football.ErrConflict) {
+	if _, err := repository.CreateSeasonStatsRun(ctx, testdb.RecomputeSeasonID, true); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("overlapping run err = %v, want ErrConflict", err)
 	}
 
@@ -315,7 +317,7 @@ func TestSeasonStatsAdmin_RunLifecycle(t *testing.T) {
 	status := listStatuses(t, repository)[0]
 	assertSucceeded(t, status.LastRun)
 
-	if status.StatsSource != football.StatsDerived || status.ScorersDerived == 0 {
+	if status.StatsSource != job.StatsDerived || status.ScorersDerived == 0 {
 		t.Errorf("status = %+v, want derived stats and scorers", status)
 	}
 
@@ -332,12 +334,12 @@ func TestSeasonStatsAdmin_RunLifecycle(t *testing.T) {
 	}
 
 	unknown := event.SeasonStatsRecomputeRun{RunID: 999999, SeasonID: testdb.RecomputeSeasonID}
-	if err := runner.Execute(ctx, unknown); !errors.Is(err, football.ErrRecordNotFound) {
+	if err := runner.Execute(ctx, unknown); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown run err = %v, want ErrRecordNotFound", err)
 	}
 }
 
-func listStatuses(t *testing.T, repository *database.Postgres) []football.SeasonStatsStatus {
+func listStatuses(t *testing.T, repository *database.Postgres) []job.SeasonStatsStatus {
 	t.Helper()
 
 	statuses, err := repository.ListSeasonStatsStatus(context.Background())
@@ -352,10 +354,10 @@ func listStatuses(t *testing.T, repository *database.Postgres) []football.Season
 	return statuses
 }
 
-func assertSucceeded(t *testing.T, last *football.JobRun) {
+func assertSucceeded(t *testing.T, last *job.Run) {
 	t.Helper()
 
-	if last == nil || last.Status != football.JobSucceeded || last.Recompute == nil || !last.Recompute.StatsWritten ||
+	if last == nil || last.Status != job.Succeeded || last.Recompute == nil || !last.Recompute.StatsWritten ||
 		last.StartedAt.IsZero() || last.FinishedAt.IsZero() {
 		t.Fatalf("last run = %+v, want a succeeded run with its result", last)
 	}

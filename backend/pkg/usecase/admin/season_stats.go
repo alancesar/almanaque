@@ -4,15 +4,17 @@ import (
 	"context"
 	"errors"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 	"almanaque/pkg/usecase/season"
 )
 
 type (
 	// SeasonStatsStatusLister is what ListSeasonStatsStatus reads.
 	SeasonStatsStatusLister interface {
-		ListSeasonStatsStatus(ctx context.Context) ([]football.SeasonStatsStatus, error)
+		ListSeasonStatsStatus(ctx context.Context) ([]job.SeasonStatsStatus, error)
 	}
 
 	// SeasonStatsRunRecorder is what RequestSeasonStatsRecompute needs to
@@ -20,8 +22,8 @@ type (
 	SeasonStatsRunRecorder interface {
 		GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error)
 		ListSeasonIDs(ctx context.Context) ([]uint, error)
-		CreateSeasonStatsRun(ctx context.Context, seasonID uint, force bool) (football.JobRun, error)
-		FinishSeasonStatsRun(ctx context.Context, runID uint, result football.SeasonRecompute, failure string) error
+		CreateSeasonStatsRun(ctx context.Context, seasonID uint, force bool) (job.Run, error)
+		FinishSeasonStatsRun(ctx context.Context, runID uint, result job.SeasonRecompute, failure string) error
 	}
 
 	// SeasonStatsRecomputePublisher publishes commands requesting the recompute
@@ -34,8 +36,8 @@ type (
 	// run besides the recompute itself.
 	SeasonStatsRunStore interface {
 		season.StatsRecomputer
-		StartJobRun(ctx context.Context, runID uint) (football.JobStatus, error)
-		FinishSeasonStatsRun(ctx context.Context, runID uint, result football.SeasonRecompute, failure string) error
+		StartJobRun(ctx context.Context, runID uint) (job.Status, error)
+		FinishSeasonStatsRun(ctx context.Context, runID uint, result job.SeasonRecompute, failure string) error
 	}
 
 	// ListSeasonStatsStatus lists every season with the state of its
@@ -88,30 +90,30 @@ func NewRunSeasonStatsRecompute(r SeasonStatsRunStore) *RunSeasonStatsRecompute 
 }
 
 // Execute lists the seasons with their statistics state and last run.
-func (uc ListSeasonStatsStatus) Execute(ctx context.Context) ([]football.SeasonStatsStatus, error) {
+func (uc ListSeasonStatsStatus) Execute(ctx context.Context) ([]job.SeasonStatsStatus, error) {
 	return uc.r.ListSeasonStatsStatus(ctx)
 }
 
 // Execute records a queued run for seasonID and publishes the command for the
-// worker. An unknown season returns an error wrapping football.ErrRecordNotFound
-// and a season with a run still active one wrapping football.ErrConflict. When
+// worker. An unknown season returns an error wrapping apperr.ErrRecordNotFound
+// and a season with a run still active one wrapping apperr.ErrConflict. When
 // the command cannot be published the run is marked as failed.
-func (uc RequestSeasonStatsRecompute) Execute(ctx context.Context, seasonID uint, force bool) (football.JobRun, error) {
+func (uc RequestSeasonStatsRecompute) Execute(ctx context.Context, seasonID uint, force bool) (job.Run, error) {
 	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	run, err := uc.r.CreateSeasonStatsRun(ctx, seasonID, force)
 	if err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	if err := uc.p.PublishSeasonStatsRecomputeRequested(ctx, run.RunID, seasonID, force); err != nil {
 		// The detached context lets the run be closed even when ctx is the reason
 		// the publish failed; otherwise the unique index would block the season.
-		finishErr := uc.r.FinishSeasonStatsRun(context.WithoutCancel(ctx), run.RunID, football.SeasonRecompute{}, "publish command: "+err.Error())
+		finishErr := uc.r.FinishSeasonStatsRun(context.WithoutCancel(ctx), run.RunID, job.SeasonRecompute{}, "publish command: "+err.Error())
 
-		return football.JobRun{}, errors.Join(err, finishErr)
+		return job.Run{}, errors.Join(err, finishErr)
 	}
 
 	return run, nil
@@ -119,13 +121,13 @@ func (uc RequestSeasonStatsRecompute) Execute(ctx context.Context, seasonID uint
 
 // Execute queues a recompute run for every stored season. A season that
 // already has an active run is skipped and counted, not an error.
-func (uc RequestAllSeasonStatsRecompute) Execute(ctx context.Context, force bool) (football.SeasonStatsRequest, error) {
+func (uc RequestAllSeasonStatsRecompute) Execute(ctx context.Context, force bool) (job.SeasonStatsRequest, error) {
 	ids, err := uc.r.ListSeasonIDs(ctx)
 	if err != nil {
-		return football.SeasonStatsRequest{}, err
+		return job.SeasonStatsRequest{}, err
 	}
 
-	var request football.SeasonStatsRequest
+	var request job.SeasonStatsRequest
 
 	for _, id := range ids {
 		_, err := uc.one.Execute(ctx, id, force)
@@ -133,7 +135,7 @@ func (uc RequestAllSeasonStatsRecompute) Execute(ctx context.Context, force bool
 		switch {
 		case err == nil:
 			request.Queued++
-		case errors.Is(err, football.ErrConflict):
+		case errors.Is(err, apperr.ErrConflict):
 			request.Skipped++
 		default:
 			return request, err
@@ -152,13 +154,13 @@ func (uc RunSeasonStatsRecompute) Execute(ctx context.Context, run event.SeasonS
 		return err
 	}
 
-	if previous == football.JobSucceeded {
+	if previous == job.Succeeded {
 		return nil
 	}
 
 	results, err := season.NewRecomputeSeasonStats(uc.r).Execute(ctx, run.SeasonID, run.Force)
 	if err != nil {
-		finishErr := uc.r.FinishSeasonStatsRun(context.WithoutCancel(ctx), run.RunID, football.SeasonRecompute{}, err.Error())
+		finishErr := uc.r.FinishSeasonStatsRun(context.WithoutCancel(ctx), run.RunID, job.SeasonRecompute{}, err.Error())
 
 		return errors.Join(err, finishErr)
 	}

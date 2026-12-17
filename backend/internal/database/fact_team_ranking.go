@@ -7,7 +7,9 @@ import (
 	"errors"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jmoiron/sqlx"
@@ -45,7 +47,7 @@ func (p Postgres) SaveTeamRankings(ctx context.Context, rankings []football.Team
 
 // ListGenderRankings returns, for each gender with a stored ranking, its latest
 // publication and how many teams it ranks.
-func (p Postgres) ListGenderRankings(ctx context.Context) ([]football.GenderRanking, error) {
+func (p Postgres) ListGenderRankings(ctx context.Context) ([]job.GenderRanking, error) {
 	var rows []entity.GenderRanking
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT gender, published_at, COUNT(*) AS teams
@@ -56,7 +58,7 @@ func (p Postgres) ListGenderRankings(ctx context.Context) ([]football.GenderRank
 		return nil, err
 	}
 
-	genders := make([]football.GenderRanking, len(rows))
+	genders := make([]job.GenderRanking, len(rows))
 	for i, row := range rows {
 		genders[i] = row.ToDomain()
 	}
@@ -99,8 +101,8 @@ func (p Postgres) ListUpcomingMatchRankings(ctx context.Context, seasonID uint) 
 
 // CreateTeamRankingsRun records a queued team rankings refresh and returns it.
 // While any refresh is active (queued or running) the result is an error
-// wrapping football.ErrConflict.
-func (p Postgres) CreateTeamRankingsRun(ctx context.Context) (football.JobRun, error) {
+// wrapping apperr.ErrConflict.
+func (p Postgres) CreateTeamRankingsRun(ctx context.Context) (job.Run, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -110,10 +112,10 @@ func (p Postgres) CreateTeamRankingsRun(ctx context.Context) (football.JobRun, e
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return football.JobRun{}, football.ErrConflict
+			return job.Run{}, apperr.ErrConflict
 		}
 
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	return row.ToDomain(), nil
@@ -121,7 +123,7 @@ func (p Postgres) CreateTeamRankingsRun(ctx context.Context) (football.JobRun, e
 
 // FinishTeamRankingsRun marks a run as succeeded, storing what it did, or as
 // failed with the reason failure carries when failure is not empty.
-func (p Postgres) FinishTeamRankingsRun(ctx context.Context, runID uint, result football.TeamRankingsResult, failure string) error {
+func (p Postgres) FinishTeamRankingsRun(ctx context.Context, runID uint, result job.TeamRankingsResult, failure string) error {
 	status := "succeeded"
 
 	var payload []byte
@@ -144,8 +146,8 @@ func (p Postgres) FinishTeamRankingsRun(ctx context.Context, runID uint, result 
 }
 
 // GetLastTeamRankingsRun returns the latest team rankings run. No run returns
-// football.ErrRecordNotFound.
-func (p Postgres) GetLastTeamRankingsRun(ctx context.Context) (football.JobRun, error) {
+// apperr.ErrRecordNotFound.
+func (p Postgres) GetLastTeamRankingsRun(ctx context.Context) (job.Run, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -154,11 +156,11 @@ func (p Postgres) GetLastTeamRankingsRun(ctx context.Context) (football.JobRun, 
 		WHERE job_type = 'team_rankings'
 		ORDER BY requested_at DESC, run_id DESC LIMIT 1`)
 	if errors.Is(err, sql.ErrNoRows) {
-		return football.JobRun{}, football.ErrRecordNotFound
+		return job.Run{}, apperr.ErrRecordNotFound
 	}
 
 	if err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	return row.ToDomain(), nil

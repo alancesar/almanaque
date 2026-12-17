@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"strconv"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
@@ -64,11 +64,11 @@ func (rs Responder) RespondStatus(w http.ResponseWriter, r *http.Request, status
 // state, 500 for anything else.
 func (rs Responder) Error(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
-	case errors.Is(err, ErrInvalidParam), errors.Is(err, football.ErrInvalidInput):
+	case errors.Is(err, ErrInvalidParam), errors.Is(err, apperr.ErrInvalidInput):
 		rs.write(w, r, http.StatusBadRequest, err.Error())
-	case errors.Is(err, football.ErrRecordNotFound):
+	case errors.Is(err, apperr.ErrRecordNotFound):
 		rs.write(w, r, http.StatusNotFound, "not found")
-	case errors.Is(err, football.ErrConflict):
+	case errors.Is(err, apperr.ErrConflict):
 		rs.write(w, r, http.StatusConflict, err.Error())
 	default:
 		rs.logger.ErrorContext(r.Context(), "request failed",

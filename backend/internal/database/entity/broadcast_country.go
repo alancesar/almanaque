@@ -3,7 +3,7 @@ package entity
 import (
 	"time"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -18,8 +18,8 @@ type (
 )
 
 // ToDomain maps the database row back to its domain entity.
-func (c BroadcastCountry) ToDomain() football.BroadcastCountry {
-	return football.BroadcastCountry{
+func (c BroadcastCountry) ToDomain() job.BroadcastCountry {
+	return job.BroadcastCountry{
 		CountryCode: c.CountryCode,
 		CreatedAt:   c.CreatedAt,
 		Matches:     c.Matches,
