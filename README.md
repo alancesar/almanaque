@@ -24,7 +24,7 @@ flowchart LR
     DB --> API["HTTP API\n(backend/cmd/api :8080)"]
     API -- "/api/* proxy" --> FE["Web Explorer\n(frontend/ Vite :5173)"]
 
-    CONS -- "OTLP metrics + logs + traces\n(opt-in)" --> OTEL["OTel Collector\n(otel.alancesar.org)"]
+    CONS -- "OTLP metrics + logs + traces\n(opt-in)" --> OTEL["OTel Collector"]
     API -- "OTLP logs + traces\n(opt-in)" --> OTEL
     OTEL --> PROM["Prometheus"]
     OTEL --> LOKI["Loki"]
@@ -155,7 +155,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below); the Fotos tab lists the stadiums of an edition with the state of each photo and queues the download of the missing ones, or the retry of one stadium. The worker writes the photos and the API serves them from the same `STADIUM_IMAGES_DIR` (default `data/stadiums`), so both must see the same directory (a shared volume if they run as separate containers). Player photos follow the same rule with `PLAYER_IMAGES_DIR` (default `data/players`, the `player-photos` volume in `deploy/compose.yml`): the worker's `FetchPlayerPhoto` consumer writes them and the API serves them at `GET /api/players/{id}/photo` (`404` when there is none).
+Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below); the Fotos tab lists the stadiums of an edition with the state of each photo and queues the download of the missing ones, or the retry of one stadium. The worker writes the photos and the API serves them from the same `STADIUM_IMAGES_DIR` (default `data/stadiums`), so both must see the same directory (a shared volume if they run as separate containers). Player photos follow the same rule with `PLAYER_IMAGES_DIR` (default `data/players`): the worker's `FetchPlayerPhoto` consumer writes them and the API serves them at `GET /api/players/{id}/photo` (`404` when there is none).
 
 ### 5. Run the Frontend
 
@@ -171,7 +171,7 @@ Vite serves the app locally (default `http://localhost:5173`) and proxies `/api`
 
 ## Admin authentication
 
-`/api/admin/*` is open only to members of one Pocket ID group. The API itself runs the OIDC login (authorization code + PKCE, confidential client) and keeps the session in a signed, encrypted, `HttpOnly` cookie, so the rule holds on every path that reaches the API; the public site's nginx (`deploy/web/default.conf.template`) also answers `404` for `/api/admin/`, and the API is not published: in `deploy/compose.yml` only `web` is on Traefik's network. The public routes and `/healthz` stay open.
+`/api/admin/*` is open only to members of one Pocket ID group. The API itself runs the OIDC login (authorization code + PKCE, confidential client) and keeps the session in a signed, encrypted, `HttpOnly` cookie, so the rule holds on every path that reaches the API; the public site's nginx (`web/default.conf.template`) also answers `404` for `/api/admin/`, and the API should not be published directly (only `web` should be exposed through your reverse proxy). The public routes and `/healthz` stay open.
 
 | Variable | Purpose |
 |----------|---------|
@@ -277,28 +277,25 @@ GitHub Actions (`.github/workflows/`) test, build and deploy the project; images
 | Workflow | Runs on | What it does |
 |----------|---------|--------------|
 | `ci.yml` | pull requests, pushes to any branch but `main` | `golangci-lint`, `cmd/layout`, `go test ./...` against a Postgres service, and `lint` + `build` of `frontend/` and `admin/`. |
-| `cd.yml` | pushes to `main`, tags `v*` | Runs CI, then builds and pushes `ghcr.io/<owner>/almanaque-{backend,frontend}` (`backend` holds the `api` and `worker` binaries, the compose picks one with `command`; `frontend` is one nginx serving the public site and the admin by host, see `deploy/web`) (tags `latest` on `main`, `sha-<short>`, and `X.Y.Z` / `X.Y` on a `v*` tag). On `main` it then deploys to the VPS over SSH. |
+| `cd.yml` | pushes to `main`, tags `v*` | Runs CI, then builds and pushes `ghcr.io/<owner>/almanaque-{backend,frontend}` (`backend` holds the `api` and `worker` binaries, the compose picks one with `command`; `frontend` is one nginx serving the public site and the admin by host, see `web/`) (tags `latest` on `main`, `sha-<short>`, and `X.Y.Z` / `X.Y` on a `v*` tag). On `main` it then deploys to the VPS over SSH. |
 
-**Deploy.** `VPS_PATH` is a clone of this repository on the VPS (remote `origin` must be reachable from it, e.g. via a read-only deploy key).
-The `deploy` job runs `git fetch && git reset --hard` there, logs in to ghcr.io when `GHCR_TOKEN` is set, and runs
-`docker compose -f deploy/compose.yml --env-file deploy/.env pull && up -d` with `IMAGE_TAG=sha-<short>`, so each deploy is pinned to the commit.
+**Deploy.** `VPS_PATH` is a server-local directory holding the production `compose.yml` and `.env` (kept only on the VPS, outside this repository — no git clone is required).
+The `deploy` job logs in to ghcr.io when `GHCR_TOKEN` is set, and runs
+`docker compose --env-file .env pull && docker compose --env-file .env up -d --remove-orphans` with `IMAGE_TAG=sha-<short>`, so each deploy is pinned to the commit.
 Roll back by running the same compose by hand with an older `IMAGE_TAG`.
 
 Repository secrets (Settings → Secrets and variables → Actions, scoped to the `production` environment):
-`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (private key of a user that can run Docker), `VPS_PATH` (path of the clone), and optionally `VPS_PORT`.
+`VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY` (private key of a user that can run Docker), `VPS_PATH` (directory containing `compose.yml` and `.env`), and optionally `VPS_PORT`.
 If the packages stay private, also `GHCR_USER` and `GHCR_TOKEN` (a PAT with `read:packages`); public packages need neither.
 
-**Production stack.** `deploy/compose.yml` runs redis, api, worker, admin and frontend. Postgres is the instance that already runs on the VPS,
-reached on the external `postgres_network` as host `postgres`; Traefik routes through the external `proxy_network`. Copy `deploy/.env.example`
-to `deploy/.env` and fill it in. The schema is not created by this stack: apply `backend/migrations/*.sql` to that database by hand (and later changes
-with `psql`, see AGENTS.md). The production stack never sets `ADMIN_AUTH_DISABLED`.
+**Production stack.** The production `compose.yml` and `.env` live only on the server and run `redis`, `api`, `worker`, and `web` (nginx serving both the public site and admin SPAs), connecting to Postgres and the reverse proxy configured on the host. The schema is not created by the stack: apply `backend/migrations/*.sql` to the database by hand (and later changes with `psql`, see AGENTS.md). The production stack never sets `ADMIN_AUTH_DISABLED`.
 
 ## Observability
 
-Telemetry is **opt-in** and runs on a server, not locally. The apps export logs (`slog`), traces and metrics (the worker's Prometheus registry, bridged) over **OTLP/HTTP** with basic auth to the OpenTelemetry Collector (`https://otel.alancesar.org`), which routes metrics to **Prometheus** (`prometheus.alancesar.org`), logs to **Loki** (`loki.alancesar.org`) and traces to **Tempo**; **Grafana** (`grafana.alancesar.org`) reads from all three. Without credentials nothing is exported and the apps only log to stdout.
+Telemetry is **opt-in** and runs on a server, not locally. The apps export logs (`slog`), traces and metrics (the worker's Prometheus registry, bridged) over **OTLP/HTTP** with basic auth to an OpenTelemetry Collector, which routes metrics to **Prometheus**, logs to **Loki** and traces to **Tempo**; **Grafana** reads from all three. Without credentials nothing is exported and the apps only log to stdout.
 
 - Enable it by setting `OTEL_EXPORTER_OTLP_ENDPOINT` plus `OTEL_USER`/`OTEL_PASSWORD` (or `OTEL_EXPORTER_OTLP_HEADERS`); see [.env.example](.env.example). Code: `backend/internal/telemetry`.
-- The server stack (OTel Collector, Prometheus, Loki, Grafana) and its configs live only on the server, not in this repo; it expects the external Docker network `proxy_network` and Traefik. Only `observability/grafana` (provisioning) is versioned here.
+- The server stack (OTel Collector, Prometheus, Loki, Grafana) and its configs live only on the server, not in this repo. Only `observability/grafana` (provisioning) is versioned here.
 - Traces: one trace per API request or admin ingestion, from `otelhttp` in `internal/router` through the Redis Streams hop (the `Publisher` injects the W3C `traceparent` into `message.Metadata`, `event.TraceMiddleware` continues it in the worker) down to SQL (`otelsql`), Redis (`redisotel`) and the FIFA/fdh-api/photo calls (`otelhttp` transport). Logs written with a context (`InfoContext`, ...) carry `trace_id`/`span_id`, and Grafana jumps from a log line to its trace. `OTEL_TRACES_SAMPLER_ARG` sets the fraction kept. The Collector needs a `traces` pipeline to Tempo (server side, not in this repo).
 - Metrics come from `cmd/worker`: Watermill router metrics, Redis stream/consumer-group lag (`internal/metrics/stream_collector.go`) and parked-event counts (`internal/metrics/parked_events.go`). `:2112/metrics` is still exposed for local debugging.
 - Grafana auto-provisions the Prometheus and Loki datasources alongside 10 dashboards in [observability/grafana/provisioning/dashboards/json/](observability/grafana/provisioning/dashboards/json/):

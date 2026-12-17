@@ -35,7 +35,7 @@ jobs:
           # the repository root because it builds both apps.
           - image: frontend
             context: .
-            file: deploy/web/Dockerfile
+            file: web/Dockerfile
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
@@ -94,7 +94,7 @@ jobs:
           [ -n "$GHCR_TOKEN" ] && [ -n "$GHCR_USER" ] || { echo "::warning::GHCR_USER/GHCR_TOKEN not set: skipping docker login, the packages must be public."; exit 0; }
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy -p "${VPS_PORT:-22}" \
             "$VPS_USER@$VPS_HOST" "docker login ghcr.io -u '$GHCR_USER' --password-stdin"
-      - name: Update the clone, pull images and restart
+      - name: Pull images and restart
         env:
           VPS_USER: ${{ secrets.VPS_USER }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
@@ -102,18 +102,16 @@ jobs:
           VPS_PATH: ${{ secrets.VPS_PATH }}
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
-          # VPS_PATH is the clone of this repo. The tag matches the 7-char
-          # sha tag that docker/metadata-action (type=sha) pushes.
-          [ -n "$VPS_PATH" ] || { echo "::error::Secret VPS_PATH is empty: set it to the path of the repository clone on the VPS."; exit 1; }
+          # VPS_PATH holds the server-local compose.yml and .env (not a git clone).
+          # The tag matches the 7-char sha tag that docker/metadata-action (type=sha) pushes.
+          [ -n "$VPS_PATH" ] || { echo "::error::Secret VPS_PATH is empty: set it to the path holding compose.yml and .env on the VPS."; exit 1; }
           ssh -i ~/.ssh/id_deploy -p "${VPS_PORT:-22}" "$VPS_USER@$VPS_HOST" \
             "cd '$VPS_PATH' && IMAGE_TAG='${IMAGE_TAG:0:11}' bash -s" <<'REMOTE'
           set -euo pipefail
-          # An empty or wrong VPS_PATH would otherwise fail with a bare git error.
-          git rev-parse --show-toplevel >/dev/null 2>&1 || { echo "::error::$PWD is not a git clone: point VPS_PATH at the repository root (the directory that holds deploy/compose.yml)."; exit 1; }
-          git fetch origin main
-          git reset --hard FETCH_HEAD
+          [ -f compose.yml ] || { echo "::error::$PWD has no compose.yml: point VPS_PATH at the directory holding compose.yml and .env."; exit 1; }
+          [ -f .env ] || { echo "::error::$PWD has no .env: create it next to compose.yml on the VPS."; exit 1; }
           export IMAGE_TAG
-          docker compose -f deploy/compose.yml --env-file deploy/.env pull
-          docker compose -f deploy/compose.yml --env-file deploy/.env up -d --remove-orphans
+          docker compose --env-file .env pull
+          docker compose --env-file .env up -d --remove-orphans
           docker image prune -f
           REMOTE
