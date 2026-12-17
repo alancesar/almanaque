@@ -495,7 +495,9 @@ checking each claim against the code, with the `golang-documentation`, `golang-c
 
 ## Pull Requests
 
-`origin` is Gitea (`gitea.alancesar.org`), so `gh` does not work there: use the `gt` CLI
-(`gt pr create`, `gt pr view`, ...), not `tea`. The `github` remote (`alancesar/almanaque`) runs CI/CD:
-`.github/workflows/ci.yml` (lint, tests, builds) and `cd.yml` (images on `ghcr.io`, SSH deploy from `main`);
-the production compose lives only on the VPS (outside this repo); `web/` holds the frontend nginx Dockerfile and template. Details in `README.md` ("CI/CD").
+`origin` is GitHub (`alancesar/almanaque`) — use `gh` (`gh pr create`, `gh pr view`, ...);
+it runs CI/CD: `.github/workflows/ci.yml` (lint, tests, builds) and `cd.yml` (images on
+`ghcr.io`, SSH deploy from `main`); the production compose lives only on the VPS (outside
+this repo); `web/` holds the frontend nginx Dockerfile and template. Details in `README.md`
+("CI/CD"). The `gitea` remote (`gitea.alancesar.org`) is a secondary remote; when interacting
+with it, use the `gt` CLI (`gt pr create`, `gt pr view`, ...), not `tea`.
