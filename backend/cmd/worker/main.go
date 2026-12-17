@@ -100,10 +100,12 @@ func main() {
 		_ = redisClient.Close()
 	}()
 
+	httpTransport := telemetry.NewHTTPTransport()
 	cacheStore := cache.NewRedisStore(redisClient)
 	cachedRepo := cache.NewCachedRepository(repository, cacheStore, cacheTTL)
-	client := cache.NewCachedClient(fifa.NewClient(fifaAPIURL), cacheStore, cacheTTL)
-	fdhClient := fifa.NewFDHClient(fdhAPIURL)
+	fifaClient := fifa.NewClient(fifaAPIURL, httpTransport)
+	client := cache.NewCachedClient(fifaClient, cacheStore, cacheTTL)
+	fdhClient := fifa.NewFDHClient(fdhAPIURL, httpTransport)
 
 	fdhDelay := defaultFDHRequestDelay
 
@@ -144,7 +146,7 @@ func main() {
 	registry.MustRegister(playerPhotoDownloads.Collector())
 
 	playerPhotos := usecase.NewFetchPlayerPhoto(
-		playerphoto.NewStore(playerImagesDir, playerphoto.NewClient()),
+		playerphoto.NewStore(playerImagesDir, playerphoto.NewClient(httpTransport)),
 		cache.NewPhotoMarker(cacheStore),
 	).WithObserver(playerPhotoDownloads)
 
@@ -171,7 +173,7 @@ func main() {
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, playerPhotos, logger), adminBindings(repository, fifa.NewClient(fifaAPIURL), stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient()))...)
+	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, playerPhotos, logger), adminBindings(repository, fifaClient, stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient(httpTransport)))...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {

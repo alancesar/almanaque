@@ -107,7 +107,7 @@ func TestClient_TopRankings_NullBody(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	c := NewClient(srv.URL)
+	c := NewClient(srv.URL, nil)
 
 	attempts, err := c.GetTopAttempts(t.Context(), 251164)
 	if err != nil || len(attempts) != 0 {

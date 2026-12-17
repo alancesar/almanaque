@@ -164,3 +164,37 @@ func TestSamplerRatio(t *testing.T) {
 		})
 	}
 }
+
+func TestNewHTTPTransport(t *testing.T) {
+	t.Parallel()
+
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(srv.Close)
+
+	transport := NewHTTPTransport()
+	if transport == nil {
+		t.Fatal("NewHTTPTransport() = nil")
+	}
+
+	if transport == http.DefaultTransport {
+		t.Fatal("NewHTTPTransport() returned unwrapped http.DefaultTransport")
+	}
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL, http.NoBody)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := (&http.Client{Transport: transport}).Do(req)
+	if err != nil {
+		t.Fatalf("Do() error = %v", err)
+	}
+
+	_ = resp.Body.Close()
+
+	if resp.StatusCode != http.StatusNoContent {
+		t.Errorf("StatusCode = %d, want %d", resp.StatusCode, http.StatusNoContent)
+	}
+}

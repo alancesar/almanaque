@@ -79,7 +79,7 @@ func TestBackfill_Execute(t *testing.T) {
 	srv := newBackfillStub(t)
 	db := newBackfillDB(t)
 
-	client := fifa.NewClient(srv.URL)
+	client := fifa.NewClient(srv.URL, nil)
 	repository := database.NewPostgres(db)
 	seasonPublisher := &fakeSeasonEventPublisher{}
 	backfill := NewBackfill(client, repository, seasonPublisher, fakeLogger{})

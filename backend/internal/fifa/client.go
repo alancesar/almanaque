@@ -19,8 +19,6 @@ import (
 	"time"
 
 	"almanaque/pkg/football"
-
-	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const (
@@ -89,11 +87,16 @@ type (
 )
 
 // NewClient returns a Client rooted at basePath, which should be an API root
-// with no trailing slash (e.g. "https://api.fifa.com/api/v3").
-func NewClient(basePath string) *Client {
+// with no trailing slash (e.g. "https://api.fifa.com/api/v3"). When transport
+// is nil, it falls back to http.DefaultTransport.
+func NewClient(basePath string, transport http.RoundTripper) *Client {
+	if transport == nil {
+		transport = http.DefaultTransport
+	}
+
 	return &Client{
 		BasePath:   basePath,
-		httpClient: &http.Client{Timeout: defaultTimeout, Transport: otelhttp.NewTransport(http.DefaultTransport)},
+		httpClient: &http.Client{Timeout: defaultTimeout, Transport: transport},
 	}
 }
 

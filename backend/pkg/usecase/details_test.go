@@ -40,7 +40,7 @@ func TestFetchMatchDetails_Execute(t *testing.T) {
 	srv, hits := newMatchDetailsStub(t)
 	db := newBackfillDB(t)
 
-	client := fifa.NewClient(srv.URL)
+	client := fifa.NewClient(srv.URL, nil)
 	repository := database.NewPostgres(db)
 
 	// Real FK constraints mean the match's competition/season/stage/teams, and
@@ -211,7 +211,7 @@ func TestFetchMatchDetails_Execute_FetchesPlayersTheSquadsOmitted(t *testing.T) 
 	t.Cleanup(srv.Close)
 
 	db := newBackfillDB(t)
-	client := fifa.NewClient(srv.URL)
+	client := fifa.NewClient(srv.URL, nil)
 	repository := database.NewPostgres(db)
 
 	mustExec(t, db, `INSERT INTO country (country_code, name) VALUES ('BRA', 'Brazil')`)

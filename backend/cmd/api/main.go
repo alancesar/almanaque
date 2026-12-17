@@ -96,11 +96,12 @@ func main() {
 
 	visibility := usecase.NewSeasonVisibility(repository, flags)
 
-	fifaClient := fifa.NewClient(fifaAPIURL)
+	httpTransport := telemetry.NewHTTPTransport()
+	fifaClient := fifa.NewClient(fifaAPIURL, httpTransport)
 	eventPublisher := eventadapter.NewPublisher(publisher)
 	responder := handler.NewResponder(logger)
 	requestSeasonStats := usecase.NewRequestSeasonStatsRecompute(repository, eventPublisher)
-	stadiumPhotos := stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient())
+	stadiumPhotos := stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient(httpTransport))
 
 	adminEvents := adminevents.NewHub(adminevents.PostgresListener(postgresDSN), logger)
 
