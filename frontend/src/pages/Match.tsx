@@ -12,13 +12,13 @@ import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMatch, useMatchBroadcasts, useMatchDetails, useMatchStatistics, useOverview, useTeam, useTimeline } from '@/lib/api'
 import { fmtInt, fmtTime, fmtWeekday, isUpcoming, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
-import { lineupPoints } from '@/lib/lineup'
+import { pitchSpots, type PitchSide, type PitchSpot } from '@/lib/lineup'
 import { usePlayerNames } from '@/lib/players'
 import { teamStatRows } from '@/lib/teamStats'
-import type { MatchDetails, MatchTimeline, PlayerDetails, TeamSheet } from '@/lib/types'
+import type { MatchDetails, MatchTimeline, TeamSheet } from '@/lib/types'
 
 type Names = Map<number, { name: string; short: string; number: number | null; position: number }>
-type Side = 'home' | 'away'
+type Side = PitchSide
 type Line = { icon: ReactNode; text: string; sub?: string; muted?: boolean }
 type Ev = {
   side: Side
@@ -142,7 +142,7 @@ function Timeline({ d, tl, names, homeId, codes }: { d: MatchDetails; tl?: Match
                   <span className="text-center font-mono text-xs text-muted-foreground">{e.minute}</span>
                   {e.side === 'away' ? <EventCell ev={e} /> : <span />}
                 </div>
-                <div className="grid min-h-12 grid-cols-[44px_20px_1fr] items-center gap-x-2 border-b border-border py-1.5 text-sm md:hidden">
+                <div className="grid min-h-12 grid-cols-[44px_20px_minmax(0,1fr)] items-center gap-x-2 border-b border-border py-1.5 text-sm md:hidden">
                   <span className="font-mono text-xs text-muted-foreground">{e.minute}</span>
                   {codes[e.side] ? <Flag code={codes[e.side]!} w={20} h={14} /> : <span />}
                   <span className="flex min-w-0 flex-col gap-0.5">
@@ -177,14 +177,8 @@ function Timeline({ d, tl, names, homeId, codes }: { d: MatchDetails; tl?: Match
   )
 }
 
-type Spot = { p: PlayerDetails; left: number; top: number }
-
-function placeStarters(sheet: TeamSheet, side: Side, tactics?: string): Spot[] {
-  const starters = sheet.players.filter((p) => p.status === 1)
-  return lineupPoints(starters, tactics).map(({ player, x, y }) => {
-    const depth = 5 + y * 40
-    return { p: player, left: 8 + x * 84, top: side === 'home' ? 98 - depth : depth }
-  })
+function placeStarters(sheet: TeamSheet, side: Side, tactics?: string): PitchSpot[] {
+  return pitchSpots(sheet.players.filter((p) => p.status === 1), side, tactics)
 }
 
 type Discipline = { yellows: number; red: boolean; sentOff: boolean }
@@ -213,17 +207,17 @@ function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names:
         <span>Mandante {homeTactics}</span>
         <span>Visitante {awayTactics}</span>
       </div>
-      <div className="relative h-[520px] w-full overflow-hidden rounded-lg bg-muted md:h-[640px]">
+      <div className="relative h-[640px] w-full overflow-hidden rounded-lg bg-muted">
         <div className="absolute inset-x-0 top-1/2 h-px bg-border" />
         <div className="absolute left-1/2 top-1/2 size-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-border" />
         {sides.flatMap(([side, sheet, tactics]) =>
-          placeStarters(sheet, side, tactics).map(({ p, left, top }) => {
+          placeStarters(sheet, side, tactics).map(({ player: p, left, top }) => {
             const n = names.get(p.player_id)
             const dis = disciplines[side].get(p.player_id)
             return (
               <div
                 key={`${side}-${p.player_id}`}
-                className={`absolute flex w-20 -translate-x-1/2 -translate-y-1/2 flex-col items-center ${dis?.sentOff ? 'opacity-50 grayscale' : ''}`}
+                className={`absolute flex w-[72px] -translate-x-1/2 -translate-y-1/2 flex-col items-center sm:w-20 ${dis?.sentOff ? 'opacity-50 grayscale' : ''}`}
                 style={{ left: `${left}%`, top: `${top}%` }}
               >
                 {(() => {
@@ -245,7 +239,7 @@ function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names:
                     </Tooltip>
                   ) : badge
                 })()}
-                <span className="mt-0.5 flex max-w-full items-center gap-0.5 text-[11px] font-medium">
+                <span className="mt-0.5 flex max-w-full items-center gap-0.5 text-[11px] font-medium leading-tight">
                   <span className={`truncate ${dis?.sentOff ? 'line-through' : ''}`}>{n?.short ?? ''}</span>
                   {dis && (
                     <span className="flex shrink-0 gap-px">
@@ -311,10 +305,10 @@ export default function MatchPage() {
       lines.set(g.player_id, [...(lines.get(g.player_id) ?? []), `${g.minute}${tag}`])
     }
     return (
-      <div className={`flex flex-1 flex-col items-center gap-2 text-center md:text-left ${side === 'home' ? 'md:items-start' : 'md:items-end md:text-right'}`}>
-        <div className={`flex flex-col items-center gap-2 md:flex-row md:gap-3 ${side === 'away' ? 'md:flex-row-reverse' : ''}`}>
+      <div className={`flex min-w-0 flex-1 flex-col items-center gap-2 text-center md:text-left ${side === 'home' ? 'md:items-start' : 'md:items-end md:text-right'}`}>
+        <div className={`flex max-w-full flex-col items-center gap-2 md:flex-row md:gap-3 ${side === 'away' ? 'md:flex-row-reverse' : ''}`}>
           {t && <Flag code={t.country_code} w={48} h={32} />}
-          <span className="font-display-title text-xl leading-none md:text-5xl">
+          <span className="font-display-title max-w-full break-words text-xl leading-none md:text-5xl">
             {m[`${side}_team`].team_id > 0 ? teamName(t) : (side === 'home' ? m.place_holder_home : m.place_holder_away) || 'A definir'}
           </span>
         </div>
@@ -325,25 +319,42 @@ export default function MatchPage() {
     )
   }
 
+  const tabTrigger =
+    'h-auto min-h-11 flex-none shrink-0 rounded-none px-1 py-2 text-sm text-nav-muted hover:text-white data-[state=active]:text-white after:bg-accent group-data-[orientation=horizontal]/tabs:after:bottom-0 group-data-[orientation=horizontal]/tabs:after:h-[3px] md:min-h-9'
+
   return (
     <main className="pb-16">
       <section className="bg-ink text-white">
         <div className="page-x pb-6 md:pb-8">
           <div className="flex items-center justify-between gap-3 pt-4 md:pt-2">
-            <Crumbs
-              dark
-              items={[
-                { label: season ? editionTitle(season) : '…', to: `/seasons/${seasonId}` },
-                { label: stage ? stageName(stage) : '…', to: `/seasons/${seasonId}/knockout` },
-                { label: upcoming ? `Jogo nº ${m.match_number}` : home.data && away.data ? `${teamName(home.data)} × ${teamName(away.data)}` : '…' },
-              ]}
-            />
-            <span className="rounded-full border border-nav-border px-3 py-1 text-xs font-semibold uppercase tracking-wide">{status}</span>
+            <Link
+              to={`/seasons/${seasonId}`}
+              className="-my-2 inline-flex min-w-0 items-center gap-1 py-2 text-[13px] text-nav-muted hover:text-white md:hidden"
+            >
+              <span aria-hidden="true">←</span>
+              <span className="truncate">
+                {season ? editionTitle(season) : '…'}
+                {stage ? ` · ${stageName(stage)}` : ''}
+              </span>
+            </Link>
+            <div className="hidden min-w-0 md:block">
+              <Crumbs
+                dark
+                items={[
+                  { label: season ? editionTitle(season) : '…', to: `/seasons/${seasonId}` },
+                  { label: stage ? stageName(stage) : '…', to: `/seasons/${seasonId}/knockout` },
+                  { label: upcoming ? `Jogo nº ${m.match_number}` : home.data && away.data ? `${teamName(home.data)} × ${teamName(away.data)}` : '…' },
+                ]}
+              />
+            </div>
+            <span className="shrink-0 whitespace-nowrap rounded-full border border-nav-border px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide md:px-3 md:text-xs">
+              {status}
+            </span>
           </div>
           <div className="mt-6 flex items-center md:mt-8">
             {sideBlock('home')}
-            <div className="px-2 text-center md:px-10">
-              <div className="font-display-title text-[64px] leading-[56px] md:text-[146px] md:leading-[120px]">
+            <div className="shrink-0 px-2 text-center md:px-10">
+              <div className="font-display-title whitespace-nowrap text-[64px] leading-[56px] md:text-[146px] md:leading-[120px]">
                 {upcoming ? (
                   <span className="text-muted-foreground">{fmtTime(m.local_date)}</span>
                 ) : (
@@ -356,8 +367,8 @@ export default function MatchPage() {
             </div>
             {sideBlock('away')}
           </div>
-          <div className="mt-6 flex items-center justify-between gap-6 pt-4 text-sm text-nav-muted md:mt-8 md:border-t md:border-nav-border">
-            <div className="flex flex-wrap gap-x-8 gap-y-1 text-xs md:text-sm">
+          <div className="mt-6 flex flex-col items-start gap-3 pt-4 text-sm text-nav-muted md:mt-8 md:flex-row md:items-center md:justify-between md:gap-6 md:border-t md:border-nav-border">
+            <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs md:gap-x-8 md:text-sm">
               <span>{fmtWeekday(m.local_date)} {season && seasonYear(season.start_date)} · {fmtTime(m.local_date)} local</span>
               {m.stadium.name && <span>{m.stadium.name}</span>}
               {m.attendance > 0 && <span>Público {fmtInt(m.attendance)}</span>}
@@ -373,12 +384,15 @@ export default function MatchPage() {
             )}
           </div>
         </div>
-        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-          <TabsList variant="line" className="h-12 w-full border-b border-nav-border text-nav-muted">
-            <TabsTrigger value="timeline" className="text-sm text-nav-muted data-[state=active]:text-white">Linha do tempo</TabsTrigger>
-            {hasTeamStats && <TabsTrigger value="stats" className="text-sm text-nav-muted data-[state=active]:text-white">Estatísticas</TabsTrigger>}
-            <TabsTrigger value="lineups" className="text-sm text-nav-muted data-[state=active]:text-white md:hidden">Escalações</TabsTrigger>
-            {hasHighlights && <TabsTrigger value="highlights" className="text-sm text-nav-muted data-[state=active]:text-white">Destaques</TabsTrigger>}
+        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="min-w-0">
+          <TabsList
+            variant="line"
+            className="flex w-full max-w-full scroll-px-4 flex-nowrap justify-start gap-5 overflow-x-auto border-b border-nav-border p-0 px-4 whitespace-nowrap text-nav-muted [scrollbar-width:none] [&::-webkit-scrollbar]:hidden group-data-[orientation=horizontal]/tabs:h-auto md:justify-center md:gap-8 md:px-20"
+          >
+            <TabsTrigger value="timeline" className={tabTrigger}>Linha do tempo</TabsTrigger>
+            {hasTeamStats && <TabsTrigger value="stats" className={tabTrigger}>Estatísticas</TabsTrigger>}
+            <TabsTrigger value="lineups" className={`${tabTrigger} md:hidden`}>Escalações</TabsTrigger>
+            {hasHighlights && <TabsTrigger value="highlights" className={tabTrigger}>Destaques</TabsTrigger>}
           </TabsList>
         </Tabs>
       </section>
@@ -390,21 +404,21 @@ export default function MatchPage() {
       )}
 
       <div className="page-x mt-6 flex flex-col gap-12 md:mt-10 md:flex-row">
-        <div className={`md:w-[776px] ${tab === 'timeline' ? '' : 'hidden'} ${tab === 'highlights' || tab === 'stats' ? '' : 'md:block'}`}>
+        <div className={`min-w-0 md:w-[776px] ${tab === 'timeline' ? '' : 'hidden'} ${tab === 'highlights' || tab === 'stats' ? '' : 'md:block'}`}>
           {details.data ? <Timeline d={details.data} tl={timeline.data} names={names} homeId={m.home_team.team_id} codes={{ home: home.data?.country_code, away: away.data?.country_code }} /> : null}
         </div>
         {hasTeamStats && (
-          <div className={`md:w-[776px] ${tab === 'stats' ? '' : 'hidden'}`}>
+          <div className={`min-w-0 md:w-[776px] ${tab === 'stats' ? '' : 'hidden'}`}>
             <MatchStatistics rows={teamRows} homeName={teamName(home.data)} awayName={teamName(away.data)} />
           </div>
         )}
-        <section className={`md:w-[440px] ${tab === 'lineups' ? '' : 'hidden'} ${tab === 'highlights' ? '' : 'md:block'}`}>
+        <section className={`min-w-0 md:w-[440px] ${tab === 'lineups' ? '' : 'hidden'} ${tab === 'highlights' ? '' : 'md:block'}`}>
           <div className="hidden md:block"><SectionHeading title="Escalações" /></div>
           <div className="mt-4">
             {details.data && <Pitch d={details.data} names={names} homeTactics={m.home_team.tactics} awayTactics={m.away_team.tactics} />}
           </div>
         </section>
-        {highlights && <div className={`md:w-full ${tab === 'highlights' ? '' : 'hidden'}`}>{highlights}</div>}
+        {highlights && <div className={`min-w-0 md:w-full ${tab === 'highlights' ? '' : 'hidden'}`}>{highlights}</div>}
       </div>
     </main>
   )

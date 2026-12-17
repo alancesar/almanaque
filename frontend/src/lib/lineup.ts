@@ -3,6 +3,18 @@ import type { PlayerDetails } from '@/lib/types'
 // Where a starter sits on the pitch: x across (0–1), y from own goal line (0, goalkeeper) to the attack (1).
 export type LineupPoint = { player: PlayerDetails; x: number; y: number }
 
+export type PitchSide = 'home' | 'away'
+
+// Percentage coordinates (0–100) for rendering a starter on the vertical pitch.
+export type PitchSpot = { player: PlayerDetails; left: number; top: number }
+
+const PITCH_LEFT_MIN = 10
+const PITCH_LEFT_SPAN = 80
+const PITCH_HALF_MIN = 5.5
+const PITCH_HALF_SPAN = 37.5
+
+const clamp01 = (n: number) => Math.min(1, Math.max(0, n))
+
 // "4-2-3-1" → [4, 2, 3, 1]. Anything that is not a formation of 10 outfield
 // players (missing, no numbers, a sum other than 10) comes back as null.
 export function parseTactics(tactics?: string): number[] | null {
@@ -45,5 +57,20 @@ export function lineupPoints(starters: PlayerDetails[], tactics?: string): Lineu
   return starters.map((player) => {
     const r = rowOf(player.position)
     return { player, x: (lines[r].indexOf(player) + 1) / (lines[r].length + 1), y: r / 3 }
+  })
+}
+
+// Maps starters onto percentage coordinates of a vertical pitch: away attacks
+// downward in the top half (5.5%–43%) and home upward in the bottom half
+// (94.5%–57%), keeping 14% clearance across the halfway line so opposing
+// forwards and their bottom labels never collide.
+export function pitchSpots(starters: PlayerDetails[], side: PitchSide, tactics?: string): PitchSpot[] {
+  return lineupPoints(starters, tactics).map(({ player, x, y }) => {
+    const depth = PITCH_HALF_MIN + clamp01(y) * PITCH_HALF_SPAN
+    return {
+      player,
+      left: PITCH_LEFT_MIN + clamp01(x) * PITCH_LEFT_SPAN,
+      top: side === 'home' ? 100 - depth : depth,
+    }
   })
 }
