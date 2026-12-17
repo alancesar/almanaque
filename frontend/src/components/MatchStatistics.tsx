@@ -10,7 +10,7 @@ function StatRow({ row }: { row: TeamStatRow }) {
   const awayLeads = row.away >= row.home
   return (
     <div className="flex flex-col gap-2 border-b border-border py-3.5">
-      <div className="grid grid-cols-[5.5rem_1fr_5.5rem] items-baseline">
+      <div className="grid grid-cols-[5.5rem_minmax(0,1fr)_5.5rem] items-baseline">
         <span className={`text-base ${homeLeads ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>{row.format(row.home)}</span>
         <span className="text-center text-sm text-muted-foreground">{row.label}</span>
         <span className={`text-right text-base ${awayLeads ? 'font-semibold text-foreground' : 'font-medium text-muted-foreground'}`}>{row.format(row.away)}</span>

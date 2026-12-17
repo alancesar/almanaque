@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineupPoints, parseTactics } from '@/lib/lineup'
+import { lineupPoints, parseTactics, pitchSpots } from '@/lib/lineup'
 import type { PlayerDetails } from '@/lib/types'
 
 const GK = 0
@@ -98,5 +98,63 @@ describe('lineupPoints', () => {
     const ten = squad(4, 3, 3).slice(0, 10)
 
     expect(rows(lineupPoints(ten, '4-3-3')).map((r) => r.length)).toEqual([1, 4, 3, 2])
+  })
+})
+
+describe('pitchSpots', () => {
+  it('keeps away and home forwards separated across the halfway line', () => {
+    const away = pitchSpots(squad(4, 3, 3), 'away', '4-3-3')
+    const home = pitchSpots(squad(4, 2, 4), 'home', '4-2-3-1')
+
+    const awayMaxTop = Math.max(...away.map((s) => s.top))
+    const homeMinTop = Math.min(...home.map((s) => s.top))
+
+    expect(awayMaxTop).toBe(43)
+    expect(homeMinTop).toBe(57)
+    expect(homeMinTop - awayMaxTop).toBeGreaterThanOrEqual(14)
+  })
+
+  it('keeps FIFA grid forwards clear of each other at the midfield line', () => {
+    const awayGrid = [
+      starter(1, GK, { lineup_x: 10, lineup_y: 1 }),
+      starter(2, FWD, { lineup_x: 10, lineup_y: 12 }),
+    ]
+    const homeGrid = [
+      starter(3, GK, { lineup_x: 10, lineup_y: 1 }),
+      starter(4, FWD, { lineup_x: 10, lineup_y: 12 }),
+    ]
+
+    const awayFwd = pitchSpots(awayGrid, 'away').find((s) => s.player.player_id === 2)!
+    const homeFwd = pitchSpots(homeGrid, 'home').find((s) => s.player.player_id === 4)!
+
+    expect(awayFwd.top).toBeLessThan(45)
+    expect(homeFwd.top).toBeGreaterThan(55)
+    expect(homeFwd.top - awayFwd.top).toBeGreaterThanOrEqual(14)
+  })
+
+  it('spaces every line of a 5-row formation with clear vertical separation', () => {
+    const spots = pitchSpots(squad(4, 5, 1), 'away', '4-2-3-1')
+    const tops = [...new Set(spots.map((s) => s.top))].sort((a, b) => a - b)
+
+    expect(tops).toHaveLength(5)
+    for (let i = 1; i < tops.length; i++) {
+      expect(tops[i] - tops[i - 1]).toBeGreaterThanOrEqual(9)
+    }
+  })
+
+  it('clamps coordinates inside safe vertical and horizontal pitch margins', () => {
+    const extreme = [
+      starter(1, GK, { lineup_x: 1, lineup_y: 0 }),
+      starter(2, FWD, { lineup_x: 20, lineup_y: 15 }),
+    ]
+
+    for (const side of ['away', 'home'] as const) {
+      for (const spot of pitchSpots(extreme, side)) {
+        expect(spot.left).toBeGreaterThanOrEqual(10)
+        expect(spot.left).toBeLessThanOrEqual(90)
+        expect(spot.top).toBeGreaterThanOrEqual(5.5)
+        expect(spot.top).toBeLessThanOrEqual(94.5)
+      }
+    }
   })
 })

@@ -81,10 +81,10 @@ export function MatchHighlights({ statistics, names, teams }: Props) {
   const visible = COLUMNS.map((_, i) => rows.some((r) => r.cells[i] !== undefined))
 
   return (
-    <section className="flex flex-col gap-8">
+    <section className="flex min-w-0 flex-col gap-8">
       {top.length > 0 && (
-        <div>
-          <SectionHeading title="Melhores em campo" note="Ranking de desempenho da FIFA" />
+        <div className="min-w-0">
+          <SectionHeading title="Melhores em campo" note={<span className="hidden sm:inline">Ranking de desempenho da FIFA</span>} />
           <ol className="mt-2">
             {top.map((e, i) => (
               <li key={e.player_id} className="flex min-h-12 items-center gap-3 border-b border-border text-sm">
@@ -101,12 +101,16 @@ export function MatchHighlights({ statistics, names, teams }: Props) {
         </div>
       )}
       {rows.length > 0 && (
-        <div>
+        <div className="min-w-0">
           <SectionHeading title="Estatísticas dos jogadores" />
           <Tabs value={String(teamId)} onValueChange={(v) => setTeamId(Number(v))} className="mt-2">
-            <TabsList variant="line">
+            <TabsList variant="line" className="gap-4 p-0 group-data-[orientation=horizontal]/tabs:h-auto">
               {teams.map((t) => (
-                <TabsTrigger key={t.id} value={String(t.id)} className="gap-1.5">
+                <TabsTrigger
+                  key={t.id}
+                  value={String(t.id)}
+                  className="h-auto min-h-11 flex-none gap-1.5 rounded-none px-1 py-2 group-data-[orientation=horizontal]/tabs:after:bottom-0 md:min-h-9"
+                >
                   {t.code && <Flag code={t.code} w={20} h={14} />}
                   {t.code ?? t.id}
                 </TabsTrigger>
@@ -129,6 +133,9 @@ export function MatchHighlights({ statistics, names, teams }: Props) {
               ))}
             </TableBody>
           </Table>
+          <p className="mt-2.5 text-xs text-muted-foreground md:hidden">
+            Deslize para o lado para ver finalizações, passes e defesas.
+          </p>
         </div>
       )}
     </section>
