@@ -28,7 +28,7 @@ function TeamCard({ t }: { t: TeamSummary }) {
       to={`/teams/${t.team_id}`}
       className="flex items-center gap-3.5 rounded-[10px] border border-border p-3.5 transition-colors hover:bg-muted/50 md:flex-col md:items-stretch md:gap-4 md:p-5"
     >
-      <div className="flex items-start justify-between">
+      <div className="flex shrink-0 items-start justify-between md:shrink">
         <Flag code={t.country_code} w={48} h={32} />
         {t.titles > 0 && (
           <span className="hidden rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground md:inline">
@@ -46,7 +46,7 @@ function TeamCard({ t }: { t: TeamSummary }) {
         </div>
       </div>
       {t.titles > 0 && (
-        <span className="rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground md:hidden">
+        <span className="shrink-0 rounded-full bg-accent px-2 py-0.5 text-xs font-semibold text-accent-foreground md:hidden">
           {t.titles} {t.titles > 1 ? 'TÍTULOS' : 'TÍTULO'}
         </span>
       )}
@@ -88,7 +88,7 @@ export default function Teams() {
 
       <div className="page-x mt-4 flex flex-col gap-4 md:mt-8 md:gap-6">
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="-mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+          <div className="-mx-4 scroll-px-4 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden md:mx-0 md:scroll-px-0 md:px-0">
             <ToggleGroup
               type="single"
               variant="pill"

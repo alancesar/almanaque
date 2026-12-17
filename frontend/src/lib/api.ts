@@ -147,7 +147,7 @@ export const useTeamHistory = (teamId: number, competitionId = WORLD_CUP_ID) =>
     teamId > 0,
   )
 export const useSquad = (teamId: number, seasonId: number) =>
-  useGet<Squad>(['squad', teamId, seasonId], `/teams/${teamId}/seasons/${seasonId}/squad`)
+  useGet<Squad>(['squad', teamId, seasonId], `/teams/${teamId}/seasons/${seasonId}/squad`, teamId > 0 && seasonId > 0)
 export const useCoaches = (teamId: number, seasonId: number) =>
   useGet<Coach[]>(['coaches', teamId, seasonId], `/teams/${teamId}/seasons/${seasonId}/coaches`, teamId > 0 && seasonId > 0)
 export const useHeadToHead = (
