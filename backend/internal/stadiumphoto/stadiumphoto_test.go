@@ -103,3 +103,16 @@ func TestErrRateLimited_isTheDomainError(t *testing.T) {
 		t.Error("stadiumphoto.ErrRateLimited is not football.ErrRateLimited")
 	}
 }
+
+func TestNewClient_ForwardsTransport(t *testing.T) {
+	t.Parallel()
+
+	if got := stadiumphoto.NewClient(nil).Transport; got != http.DefaultTransport {
+		t.Errorf("NewClient(nil).Transport = %T, want http.DefaultTransport", got)
+	}
+
+	custom := &http.Transport{}
+	if got := stadiumphoto.NewClient(custom).Transport; got != custom {
+		t.Errorf("NewClient(custom).Transport = %T, want custom transport", got)
+	}
+}

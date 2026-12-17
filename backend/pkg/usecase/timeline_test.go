@@ -34,7 +34,7 @@ func TestFetchMatchTimeline_Execute(t *testing.T) {
 	srv := newMatchTimelineStub(t)
 	db := newBackfillDB(t)
 
-	client := fifa.NewClient(srv.URL)
+	client := fifa.NewClient(srv.URL, nil)
 	repository := database.NewPostgres(db)
 
 	// Real FK constraints mean the match, its competition/season/stage/teams

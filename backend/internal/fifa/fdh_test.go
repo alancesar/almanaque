@@ -2,9 +2,11 @@ package fifa
 
 import (
 	"errors"
+	"io"
 	"math"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"almanaque/pkg/football"
@@ -37,7 +39,7 @@ func newFDHClientFromFixture(t *testing.T, wantPath, fixture string) *FDHClient 
 	}))
 	t.Cleanup(srv.Close)
 
-	return NewFDHClient(srv.URL)
+	return NewFDHClient(srv.URL, nil)
 }
 
 func newFDHClientWithBody(t *testing.T, status int, body string) *FDHClient {
@@ -49,7 +51,43 @@ func newFDHClientWithBody(t *testing.T, status int, body string) *FDHClient {
 	}))
 	t.Cleanup(srv.Close)
 
-	return NewFDHClient(srv.URL)
+	return NewFDHClient(srv.URL, nil)
+}
+
+func TestNewFDHClient_Transport(t *testing.T) {
+	t.Parallel()
+
+	t.Run("nil defaults to http.DefaultTransport", func(t *testing.T) {
+		t.Parallel()
+
+		c := NewFDHClient("https://example.test", nil)
+		if c.client.httpClient.Transport != http.DefaultTransport {
+			t.Errorf("Transport = %T, want http.DefaultTransport", c.client.httpClient.Transport)
+		}
+	})
+
+	t.Run("uses custom transport", func(t *testing.T) {
+		t.Parallel()
+
+		called := false
+		transport := roundTripFunc(func(_ *http.Request) (*http.Response, error) {
+			called = true
+
+			return &http.Response{
+				StatusCode: http.StatusOK,
+				Body:       io.NopCloser(strings.NewReader(`{}`)),
+			}, nil
+		})
+
+		c := NewFDHClient("https://example.test", transport)
+		if _, err := c.GetMatchTeamStatistics(t.Context(), 1); err != nil {
+			t.Fatalf("GetMatchTeamStatistics() error = %v", err)
+		}
+
+		if !called {
+			t.Error("custom transport was not called")
+		}
+	})
 }
 
 func TestFDHClient_GetMatchTeamStatistics_2022Final(t *testing.T) {

@@ -13,8 +13,6 @@ import (
 	"time"
 
 	"almanaque/pkg/football"
-
-	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 )
 
 const (
@@ -145,6 +143,11 @@ func Download(ctx context.Context, config Config, client *http.Client, dir strin
 }
 
 // NewClient returns the HTTP client Download is meant to be used with.
-func NewClient() *http.Client {
-	return &http.Client{Timeout: clientTimeout, Transport: otelhttp.NewTransport(http.DefaultTransport)}
+// When transport is nil, it falls back to http.DefaultTransport.
+func NewClient(transport http.RoundTripper) *http.Client {
+	if transport == nil {
+		transport = http.DefaultTransport
+	}
+
+	return &http.Client{Timeout: clientTimeout, Transport: transport}
 }

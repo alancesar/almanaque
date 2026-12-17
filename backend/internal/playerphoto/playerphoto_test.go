@@ -122,3 +122,16 @@ func TestStore_UsesItsOwnDirectory(t *testing.T) {
 		t.Fatal("players and stadiums must not share a default directory")
 	}
 }
+
+func TestNewClient_ForwardsTransport(t *testing.T) {
+	t.Parallel()
+
+	if got := playerphoto.NewClient(nil).Transport; got != http.DefaultTransport {
+		t.Errorf("NewClient(nil).Transport = %T, want http.DefaultTransport", got)
+	}
+
+	custom := &http.Transport{}
+	if got := playerphoto.NewClient(custom).Transport; got != custom {
+		t.Errorf("NewClient(custom).Transport = %T, want custom transport", got)
+	}
+}

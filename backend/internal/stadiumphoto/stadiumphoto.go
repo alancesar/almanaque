@@ -61,6 +61,7 @@ func Download(ctx context.Context, client *http.Client, dir string, stadiumID ui
 }
 
 // NewClient returns the HTTP client Download is meant to be used with.
-func NewClient() *http.Client {
-	return photostore.NewClient()
+// When transport is nil, it falls back to http.DefaultTransport.
+func NewClient(transport http.RoundTripper) *http.Client {
+	return photostore.NewClient(transport)
 }

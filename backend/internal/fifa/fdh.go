@@ -90,9 +90,10 @@ type (
 )
 
 // NewFDHClient returns an FDHClient rooted at basePath, an API root with no
-// trailing slash (e.g. "https://fdh-api.fifa.com/v1").
-func NewFDHClient(basePath string) *FDHClient {
-	return &FDHClient{client: *NewClient(basePath)}
+// trailing slash (e.g. "https://fdh-api.fifa.com/v1"). When transport is nil,
+// it falls back to http.DefaultTransport.
+func NewFDHClient(basePath string, transport http.RoundTripper) *FDHClient {
+	return &FDHClient{client: *NewClient(basePath, transport)}
 }
 
 // GetMatchTeamStatistics returns the metrics of each team of a match.

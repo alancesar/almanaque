@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"log/slog"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"go.opentelemetry.io/contrib/bridges/otelslog"
 	otelprometheus "go.opentelemetry.io/contrib/bridges/prometheus"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
 	"go.opentelemetry.io/otel"
 	"go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp"
 	"go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp"
@@ -200,6 +202,12 @@ func Setup(ctx context.Context, service string, opts ...Option) (*Telemetry, err
 	}
 
 	return t, nil
+}
+
+// NewHTTPTransport returns an http.RoundTripper that wraps http.DefaultTransport
+// with OpenTelemetry HTTP client instrumentation.
+func NewHTTPTransport() http.RoundTripper {
+	return otelhttp.NewTransport(http.DefaultTransport)
 }
 
 // samplerRatio reads EnvTracesSamplerArg, falling back to 1 when it is unset
