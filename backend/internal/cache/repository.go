@@ -20,88 +20,157 @@ const (
 )
 
 type (
-	// IngestionRepository is the persistence surface used by cmd/consumer.
-	// *database.Postgres satisfies it directly.
-	IngestionRepository interface {
-		SaveCountries(ctx context.Context, countries []football.Country) error
-		SaveConfederations(ctx context.Context, confederations []football.Confederation) error
+	// CompetitionRepository reads and persists competitions.
+	CompetitionRepository interface {
 		GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error)
 		SaveCompetition(ctx context.Context, competition football.Competition) error
-		SaveSeason(ctx context.Context, season football.Season) error
-		SaveStages(ctx context.Context, stages []football.Stage) error
-		ListStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error)
-		SaveGroups(ctx context.Context, groups []football.Group) error
+	}
+
+	// CityRepository reads and persists cities.
+	CityRepository interface {
 		GetCityByID(ctx context.Context, cityID uint) (football.City, error)
 		SaveCity(ctx context.Context, city football.City) error
-		SaveStadiums(ctx context.Context, stadiums []football.Stadium) error
+	}
+
+	// TeamRepository reads and persists teams.
+	TeamRepository interface {
 		GetTeamByID(ctx context.Context, teamID uint) (football.Team, error)
 		SaveTeam(ctx context.Context, team football.Team) error
+	}
+
+	// PlayerRepository reads, persists, and checks existence of players.
+	PlayerRepository interface {
 		GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error)
 		SavePlayer(ctx context.Context, player football.Player) error
 		SavePlayers(ctx context.Context, players []football.Player) error
-		SavePlayerPhotos(ctx context.Context, photos []football.PlayerPhoto) error
-		SaveCoaches(ctx context.Context, coaches []football.Coach) error
 		MissingPlayerIDs(ctx context.Context, ids []uint) ([]uint, error)
-		SaveSquadPlayers(ctx context.Context, squadPlayers []football.SquadPlayer) error
-		SaveMatches(ctx context.Context, matches []football.Match) error
-		SaveSeasonHostTeams(ctx context.Context, seasonID uint, teamIDs []uint) error
-		SaveSeasonQualifiedTeams(ctx context.Context, seasonID uint, teamIDs []uint) error
-		ListBroadcastCountries(ctx context.Context, seasonID uint) ([]football.BroadcastCountry, error)
-		SaveSeasonBroadcasts(ctx context.Context, seasonID uint, countryCode string, broadcasts []football.Broadcast) error
-		SaveSeasonChampion(ctx context.Context, seasonID, teamID uint) error
-		SaveSeasonStats(ctx context.Context, stats football.SeasonStats) error
-		SaveStandings(ctx context.Context, standings []football.Standing) error
-		SaveThirdPlaceStandings(ctx context.Context, seasonID uint, standings []football.Standing) error
-		SaveTopScorers(ctx context.Context, scorers []football.TopScorer) error
-		SaveTopAttempts(ctx context.Context, attempts []football.TopAttempt) error
-		SaveTopCards(ctx context.Context, cards []football.TopCard) error
-		SaveTopSavers(ctx context.Context, savers []football.TopSaver) error
-		SaveSeasonAwards(ctx context.Context, awards []football.SeasonAward) error
-		HasMatchDetails(ctx context.Context, matchID uint) (bool, error)
-		SaveMatchDetails(ctx context.Context, details football.MatchDetails) error
-		SaveMatchTimeline(ctx context.Context, timeline football.MatchTimeline) error
-		SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error
 	}
 
-	// CachedRepository decorates an IngestionRepository with a short-lived Redis
-	// cache on lookups and writes that repeat across seasons, matches or
-	// re-runs during ingestion.
-	CachedRepository struct {
-		IngestionRepository
+	// SeasonStagesRepository lists and persists a season's stages.
+	SeasonStagesRepository interface {
+		ListStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error)
+		SaveStages(ctx context.Context, stages []football.Stage) error
+	}
+
+	// MatchDetailsRepository checks existence of and persists match details.
+	MatchDetailsRepository interface {
+		HasMatchDetails(ctx context.Context, matchID uint) (bool, error)
+		SaveMatchDetails(ctx context.Context, details football.MatchDetails) error
+	}
+
+	// CachedCompetitionRepository decorates a CompetitionRepository with a
+	// short-lived Redis cache keyed by competition ID.
+	CachedCompetitionRepository struct {
+		next  CompetitionRepository
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedCityRepository decorates a CityRepository with a short-lived Redis
+	// cache keyed by city ID.
+	CachedCityRepository struct {
+		next  CityRepository
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedTeamRepository decorates a TeamRepository with a short-lived Redis
+	// cache keyed by team ID.
+	CachedTeamRepository struct {
+		next  TeamRepository
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedPlayerRepository decorates a PlayerRepository with a short-lived
+	// Redis cache keyed by player ID.
+	CachedPlayerRepository struct {
+		next  PlayerRepository
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedSeasonStagesRepository decorates a SeasonStagesRepository with a
+	// short-lived Redis cache keyed by season ID.
+	CachedSeasonStagesRepository struct {
+		next  SeasonStagesRepository
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedMatchDetailsRepository decorates a MatchDetailsRepository with a
+	// short-lived Redis cache keyed by match ID.
+	CachedMatchDetailsRepository struct {
+		next  MatchDetailsRepository
 		store Store
 		ttl   time.Duration
 	}
 )
 
-// NewCachedRepository wraps next with a Redis cache using ttl for every entry.
-func NewCachedRepository(next IngestionRepository, store Store, ttl time.Duration) *CachedRepository {
-	return &CachedRepository{
-		IngestionRepository: next,
-		store:               store,
-		ttl:                 ttl,
+// NewCachedCompetitionRepository wraps next with a Redis cache using ttl for every entry.
+func NewCachedCompetitionRepository(next CompetitionRepository, store Store, ttl time.Duration) *CachedCompetitionRepository {
+	return &CachedCompetitionRepository{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedCityRepository wraps next with a Redis cache using ttl for every entry.
+func NewCachedCityRepository(next CityRepository, store Store, ttl time.Duration) *CachedCityRepository {
+	return &CachedCityRepository{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedTeamRepository wraps next with a Redis cache using ttl for every entry.
+func NewCachedTeamRepository(next TeamRepository, store Store, ttl time.Duration) *CachedTeamRepository {
+	return &CachedTeamRepository{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedPlayerRepository wraps next with a Redis cache using ttl for every entry.
+func NewCachedPlayerRepository(next PlayerRepository, store Store, ttl time.Duration) *CachedPlayerRepository {
+	return &CachedPlayerRepository{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedSeasonStagesRepository wraps next with a Redis cache using ttl for every entry.
+func NewCachedSeasonStagesRepository(next SeasonStagesRepository, store Store, ttl time.Duration) *CachedSeasonStagesRepository {
+	return &CachedSeasonStagesRepository{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedMatchDetailsRepository wraps next with a Redis cache using ttl for every entry.
+func NewCachedMatchDetailsRepository(next MatchDetailsRepository, store Store, ttl time.Duration) *CachedMatchDetailsRepository {
+	return &CachedMatchDetailsRepository{
+		next:  next,
+		store: store,
+		ttl:   ttl,
 	}
 }
 
 // GetCompetitionByID checks Redis before querying the underlying repository.
-func (r CachedRepository) GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error) {
-	key := uintKey(keyPrefixCompetition, competitionID)
-	if cached, ok := getJSON[football.Competition](ctx, r.store, key); ok {
-		return cached, nil
-	}
-
-	comp, err := r.IngestionRepository.GetCompetitionByID(ctx, competitionID)
-	if err != nil {
-		return football.Competition{}, err
-	}
-
-	setJSON(ctx, r.store, key, comp, r.ttl)
-
-	return comp, nil
+func (r CachedCompetitionRepository) GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error) {
+	return cachedFetch(ctx, r.store, uintKey(keyPrefixCompetition, competitionID), r.ttl, func(ctx context.Context) (football.Competition, error) {
+		return r.next.GetCompetitionByID(ctx, competitionID)
+	})
 }
 
 // SaveCompetition persists the competition and warms its cache entry.
-func (r CachedRepository) SaveCompetition(ctx context.Context, competition football.Competition) error {
-	if err := r.IngestionRepository.SaveCompetition(ctx, competition); err != nil {
+func (r CachedCompetitionRepository) SaveCompetition(ctx context.Context, competition football.Competition) error {
+	if err := r.next.SaveCompetition(ctx, competition); err != nil {
 		return err
 	}
 
@@ -111,25 +180,15 @@ func (r CachedRepository) SaveCompetition(ctx context.Context, competition footb
 }
 
 // GetCityByID checks Redis before querying the underlying repository.
-func (r CachedRepository) GetCityByID(ctx context.Context, cityID uint) (football.City, error) {
-	key := uintKey(keyPrefixCity, cityID)
-	if cached, ok := getJSON[football.City](ctx, r.store, key); ok {
-		return cached, nil
-	}
-
-	city, err := r.IngestionRepository.GetCityByID(ctx, cityID)
-	if err != nil {
-		return football.City{}, err
-	}
-
-	setJSON(ctx, r.store, key, city, r.ttl)
-
-	return city, nil
+func (r CachedCityRepository) GetCityByID(ctx context.Context, cityID uint) (football.City, error) {
+	return cachedFetch(ctx, r.store, uintKey(keyPrefixCity, cityID), r.ttl, func(ctx context.Context) (football.City, error) {
+		return r.next.GetCityByID(ctx, cityID)
+	})
 }
 
 // SaveCity persists the city and warms its cache entry.
-func (r CachedRepository) SaveCity(ctx context.Context, city football.City) error {
-	if err := r.IngestionRepository.SaveCity(ctx, city); err != nil {
+func (r CachedCityRepository) SaveCity(ctx context.Context, city football.City) error {
+	if err := r.next.SaveCity(ctx, city); err != nil {
 		return err
 	}
 
@@ -139,25 +198,15 @@ func (r CachedRepository) SaveCity(ctx context.Context, city football.City) erro
 }
 
 // GetTeamByID checks Redis before querying the underlying repository.
-func (r CachedRepository) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
-	key := uintKey(keyPrefixTeam, teamID)
-	if cached, ok := getJSON[football.Team](ctx, r.store, key); ok {
-		return cached, nil
-	}
-
-	team, err := r.IngestionRepository.GetTeamByID(ctx, teamID)
-	if err != nil {
-		return football.Team{}, err
-	}
-
-	setJSON(ctx, r.store, key, team, r.ttl)
-
-	return team, nil
+func (r CachedTeamRepository) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
+	return cachedFetch(ctx, r.store, uintKey(keyPrefixTeam, teamID), r.ttl, func(ctx context.Context) (football.Team, error) {
+		return r.next.GetTeamByID(ctx, teamID)
+	})
 }
 
 // SaveTeam persists the team and warms its cache entry.
-func (r CachedRepository) SaveTeam(ctx context.Context, team football.Team) error {
-	if err := r.IngestionRepository.SaveTeam(ctx, team); err != nil {
+func (r CachedTeamRepository) SaveTeam(ctx context.Context, team football.Team) error {
+	if err := r.next.SaveTeam(ctx, team); err != nil {
 		return err
 	}
 
@@ -167,25 +216,15 @@ func (r CachedRepository) SaveTeam(ctx context.Context, team football.Team) erro
 }
 
 // GetPlayerByID checks Redis before querying the underlying repository.
-func (r CachedRepository) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
-	key := uintKey(keyPrefixPlayer, playerID)
-	if cached, ok := getJSON[football.Player](ctx, r.store, key); ok {
-		return cached, nil
-	}
-
-	player, err := r.IngestionRepository.GetPlayerByID(ctx, playerID)
-	if err != nil {
-		return football.Player{}, err
-	}
-
-	setJSON(ctx, r.store, key, player, r.ttl)
-
-	return player, nil
+func (r CachedPlayerRepository) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
+	return cachedFetch(ctx, r.store, uintKey(keyPrefixPlayer, playerID), r.ttl, func(ctx context.Context) (football.Player, error) {
+		return r.next.GetPlayerByID(ctx, playerID)
+	})
 }
 
 // SavePlayer persists the player and warms its cache entry.
-func (r CachedRepository) SavePlayer(ctx context.Context, player football.Player) error {
-	if err := r.IngestionRepository.SavePlayer(ctx, player); err != nil {
+func (r CachedPlayerRepository) SavePlayer(ctx context.Context, player football.Player) error {
+	if err := r.next.SavePlayer(ctx, player); err != nil {
 		return err
 	}
 
@@ -196,7 +235,7 @@ func (r CachedRepository) SavePlayer(ctx context.Context, player football.Player
 
 // SavePlayers filters out players already cached in Redis via a single MGet,
 // persists only the uncached subset in bulk, and caches them with a pipeline.
-func (r CachedRepository) SavePlayers(ctx context.Context, players []football.Player) error {
+func (r CachedPlayerRepository) SavePlayers(ctx context.Context, players []football.Player) error {
 	if len(players) == 0 {
 		return nil
 	}
@@ -222,7 +261,7 @@ func (r CachedRepository) SavePlayers(ctx context.Context, players []football.Pl
 		return nil
 	}
 
-	if err := r.IngestionRepository.SavePlayers(ctx, missing); err != nil {
+	if err := r.next.SavePlayers(ctx, missing); err != nil {
 		return err
 	}
 
@@ -243,7 +282,7 @@ func (r CachedRepository) SavePlayers(ctx context.Context, players []football.Pl
 // player already stored this run) costs one MGet. A Redis error sends all of
 // them. Only players saved through this decorator are cached, so an id found in
 // PostgreSQL is not warmed here: there is no player to store under its key.
-func (r CachedRepository) MissingPlayerIDs(ctx context.Context, ids []uint) ([]uint, error) {
+func (r CachedPlayerRepository) MissingPlayerIDs(ctx context.Context, ids []uint) ([]uint, error) {
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -255,7 +294,7 @@ func (r CachedRepository) MissingPlayerIDs(ctx context.Context, ids []uint) ([]u
 
 	cached, err := r.store.MGet(ctx, keys)
 	if err != nil {
-		return r.IngestionRepository.MissingPlayerIDs(ctx, ids)
+		return r.next.MissingPlayerIDs(ctx, ids)
 	}
 
 	unknown := make([]uint, 0, len(ids))
@@ -270,17 +309,17 @@ func (r CachedRepository) MissingPlayerIDs(ctx context.Context, ids []uint) ([]u
 		return nil, nil
 	}
 
-	return r.IngestionRepository.MissingPlayerIDs(ctx, unknown)
+	return r.next.MissingPlayerIDs(ctx, unknown)
 }
 
 // ListStagesBySeasonID checks Redis before querying the underlying repository.
-func (r CachedRepository) ListStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error) {
+func (r CachedSeasonStagesRepository) ListStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error) {
 	key := uintKey(keyPrefixSeasonStages, seasonID)
 	if cached, ok := getJSON[[]football.Stage](ctx, r.store, key); ok {
 		return cached, nil
 	}
 
-	stages, err := r.IngestionRepository.ListStagesBySeasonID(ctx, seasonID)
+	stages, err := r.next.ListStagesBySeasonID(ctx, seasonID)
 	if err != nil {
 		return nil, err
 	}
@@ -294,8 +333,8 @@ func (r CachedRepository) ListStagesBySeasonID(ctx context.Context, seasonID uin
 
 // SaveStages persists the stages and warms the per-season stage list cache so
 // downstream handlers (e.g. FetchStandings) avoid both FIFA and Postgres calls.
-func (r CachedRepository) SaveStages(ctx context.Context, stages []football.Stage) error {
-	if err := r.IngestionRepository.SaveStages(ctx, stages); err != nil {
+func (r CachedSeasonStagesRepository) SaveStages(ctx context.Context, stages []football.Stage) error {
+	if err := r.next.SaveStages(ctx, stages); err != nil {
 		return err
 	}
 
@@ -313,13 +352,13 @@ func (r CachedRepository) SaveStages(ctx context.Context, stages []football.Stag
 
 // HasMatchDetails checks Redis before querying PostgreSQL; only positive hits
 // are cached so newly played matches are still fetched.
-func (r CachedRepository) HasMatchDetails(ctx context.Context, matchID uint) (bool, error) {
+func (r CachedMatchDetailsRepository) HasMatchDetails(ctx context.Context, matchID uint) (bool, error) {
 	key := uintKey(keyPrefixMatchDetails, matchID)
 	if raw, ok, err := r.store.Get(ctx, key); err == nil && ok && string(raw) == presentMarker {
 		return true, nil
 	}
 
-	exists, err := r.IngestionRepository.HasMatchDetails(ctx, matchID)
+	exists, err := r.next.HasMatchDetails(ctx, matchID)
 	if err != nil {
 		return false, err
 	}
@@ -333,8 +372,8 @@ func (r CachedRepository) HasMatchDetails(ctx context.Context, matchID uint) (bo
 
 // SaveMatchDetails persists the match details and marks the match as fetched in
 // Redis.
-func (r CachedRepository) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
-	if err := r.IngestionRepository.SaveMatchDetails(ctx, details); err != nil {
+func (r CachedMatchDetailsRepository) SaveMatchDetails(ctx context.Context, details football.MatchDetails) error {
+	if err := r.next.SaveMatchDetails(ctx, details); err != nil {
 		return err
 	}
 

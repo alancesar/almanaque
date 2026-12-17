@@ -1,5 +1,5 @@
-// Package cache provides Redis read-through and write-through decorators
-// (CachedRepository and per-key FIFA client decorators) scoped strictly to
+// Package cache provides per-key Redis read-through and write-through
+// decorators for repository lookups and FIFA API calls, scoped strictly to
 // the ingestion pipeline (cmd/worker).
 //
 // Keys live under the "ingest:" prefix with a short TTL long enough to cover

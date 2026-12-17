@@ -218,19 +218,3 @@ func (c CachedMatchTimelineClient) GetMatchTimeline(ctx context.Context, matchID
 		return c.next.GetMatchTimeline(ctx, matchID)
 	})
 }
-
-func cachedFetch[T any](ctx context.Context, store Store, key string, ttl time.Duration, fetch func(context.Context) (T, error)) (T, error) {
-	if cached, ok := getJSON[T](ctx, store, key); ok {
-		return cached, nil
-	}
-
-	value, err := fetch(ctx)
-	if err != nil {
-		var zero T
-		return zero, err
-	}
-
-	setJSON(ctx, store, key, value, ttl)
-
-	return value, nil
-}

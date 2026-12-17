@@ -11,8 +11,8 @@ import (
 )
 
 type (
-	// Store is the minimal key-value subset CachedRepository and the FIFA
-	// client cache decorators need from Redis.
+	// Store is the minimal key-value subset the repository and FIFA client
+	// cache decorators need from Redis.
 	Store interface {
 		Get(ctx context.Context, key string) ([]byte, bool, error)
 		MGet(ctx context.Context, keys []string) (map[string][]byte, error)
@@ -114,4 +114,20 @@ func setJSON(ctx context.Context, store Store, key string, value any, ttl time.D
 	}
 
 	_ = store.Set(ctx, key, raw, ttl)
+}
+
+func cachedFetch[T any](ctx context.Context, store Store, key string, ttl time.Duration, fetch func(context.Context) (T, error)) (T, error) {
+	if cached, ok := getJSON[T](ctx, store, key); ok {
+		return cached, nil
+	}
+
+	value, err := fetch(ctx)
+	if err != nil {
+		var zero T
+		return zero, err
+	}
+
+	setJSON(ctx, store, key, value, ttl)
+
+	return value, nil
 }

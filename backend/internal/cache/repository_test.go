@@ -11,6 +11,10 @@ import (
 	"almanaque/pkg/football"
 )
 
+const (
+	testRepoCacheTTL = 15 * time.Minute
+)
+
 type (
 	memoryStore struct {
 		data   map[string][]byte
@@ -19,26 +23,39 @@ type (
 		setErr error
 	}
 
-	fakeIngestionRepository struct {
-		IngestionRepository
-
+	fakeCompetitionRepository struct {
 		competitions map[uint]football.Competition
-		cities       map[uint]football.City
-		teams        map[uint]football.Team
-		players      map[uint]football.Player
-		stages       map[uint][]football.Stage
-		matchDetails map[uint]bool
+		getCalls     int
+		saveErr      error
+	}
 
-		getCompetitionCalls int
-		getCityCalls        int
-		getTeamCalls        int
-		getPlayerCalls      int
-		savePlayersCalls    int
-		missingCalls        int
-		missingAsked        []uint
-		savedPlayers        []football.Player
-		listStagesCalls     int
-		hasDetailsCalls     int
+	fakeCityRepository struct {
+		cities   map[uint]football.City
+		getCalls int
+	}
+
+	fakeTeamRepository struct {
+		teams    map[uint]football.Team
+		getCalls int
+	}
+
+	fakePlayerRepository struct {
+		players          map[uint]football.Player
+		getPlayerCalls   int
+		savePlayersCalls int
+		missingCalls     int
+		missingAsked     []uint
+		savedPlayers     []football.Player
+	}
+
+	fakeSeasonStagesRepository struct {
+		stages          map[uint][]football.Stage
+		listStagesCalls int
+	}
+
+	fakeMatchDetailsRepository struct {
+		matchDetails    map[uint]bool
+		hasDetailsCalls int
 	}
 )
 
@@ -101,8 +118,8 @@ func (m *memoryStore) SetMany(_ context.Context, entries map[string][]byte, ttl 
 	return nil
 }
 
-func (f *fakeIngestionRepository) GetCompetitionByID(_ context.Context, id uint) (football.Competition, error) {
-	f.getCompetitionCalls++
+func (f *fakeCompetitionRepository) GetCompetitionByID(_ context.Context, id uint) (football.Competition, error) {
+	f.getCalls++
 
 	c, ok := f.competitions[id]
 	if !ok {
@@ -112,7 +129,11 @@ func (f *fakeIngestionRepository) GetCompetitionByID(_ context.Context, id uint)
 	return c, nil
 }
 
-func (f *fakeIngestionRepository) SaveCompetition(_ context.Context, c football.Competition) error {
+func (f *fakeCompetitionRepository) SaveCompetition(_ context.Context, c football.Competition) error {
+	if f.saveErr != nil {
+		return f.saveErr
+	}
+
 	if f.competitions == nil {
 		f.competitions = make(map[uint]football.Competition)
 	}
@@ -122,8 +143,8 @@ func (f *fakeIngestionRepository) SaveCompetition(_ context.Context, c football.
 	return nil
 }
 
-func (f *fakeIngestionRepository) GetCityByID(_ context.Context, id uint) (football.City, error) {
-	f.getCityCalls++
+func (f *fakeCityRepository) GetCityByID(_ context.Context, id uint) (football.City, error) {
+	f.getCalls++
 
 	c, ok := f.cities[id]
 	if !ok {
@@ -133,7 +154,7 @@ func (f *fakeIngestionRepository) GetCityByID(_ context.Context, id uint) (footb
 	return c, nil
 }
 
-func (f *fakeIngestionRepository) SaveCity(_ context.Context, c football.City) error {
+func (f *fakeCityRepository) SaveCity(_ context.Context, c football.City) error {
 	if f.cities == nil {
 		f.cities = make(map[uint]football.City)
 	}
@@ -143,8 +164,8 @@ func (f *fakeIngestionRepository) SaveCity(_ context.Context, c football.City) e
 	return nil
 }
 
-func (f *fakeIngestionRepository) GetTeamByID(_ context.Context, id uint) (football.Team, error) {
-	f.getTeamCalls++
+func (f *fakeTeamRepository) GetTeamByID(_ context.Context, id uint) (football.Team, error) {
+	f.getCalls++
 
 	team, ok := f.teams[id]
 	if !ok {
@@ -154,7 +175,7 @@ func (f *fakeIngestionRepository) GetTeamByID(_ context.Context, id uint) (footb
 	return team, nil
 }
 
-func (f *fakeIngestionRepository) SaveTeam(_ context.Context, team football.Team) error {
+func (f *fakeTeamRepository) SaveTeam(_ context.Context, team football.Team) error {
 	if f.teams == nil {
 		f.teams = make(map[uint]football.Team)
 	}
@@ -164,7 +185,7 @@ func (f *fakeIngestionRepository) SaveTeam(_ context.Context, team football.Team
 	return nil
 }
 
-func (f *fakeIngestionRepository) GetPlayerByID(_ context.Context, id uint) (football.Player, error) {
+func (f *fakePlayerRepository) GetPlayerByID(_ context.Context, id uint) (football.Player, error) {
 	f.getPlayerCalls++
 
 	p, ok := f.players[id]
@@ -175,7 +196,7 @@ func (f *fakeIngestionRepository) GetPlayerByID(_ context.Context, id uint) (foo
 	return p, nil
 }
 
-func (f *fakeIngestionRepository) SavePlayer(_ context.Context, p football.Player) error {
+func (f *fakePlayerRepository) SavePlayer(_ context.Context, p football.Player) error {
 	if f.players == nil {
 		f.players = make(map[uint]football.Player)
 	}
@@ -185,7 +206,7 @@ func (f *fakeIngestionRepository) SavePlayer(_ context.Context, p football.Playe
 	return nil
 }
 
-func (f *fakeIngestionRepository) SavePlayers(_ context.Context, players []football.Player) error {
+func (f *fakePlayerRepository) SavePlayers(_ context.Context, players []football.Player) error {
 	f.savePlayersCalls++
 
 	if f.players == nil {
@@ -201,7 +222,7 @@ func (f *fakeIngestionRepository) SavePlayers(_ context.Context, players []footb
 	return nil
 }
 
-func (f *fakeIngestionRepository) MissingPlayerIDs(_ context.Context, ids []uint) ([]uint, error) {
+func (f *fakePlayerRepository) MissingPlayerIDs(_ context.Context, ids []uint) ([]uint, error) {
 	f.missingCalls++
 	f.missingAsked = append(f.missingAsked, ids...)
 
@@ -216,13 +237,13 @@ func (f *fakeIngestionRepository) MissingPlayerIDs(_ context.Context, ids []uint
 	return missing, nil
 }
 
-func (f *fakeIngestionRepository) ListStagesBySeasonID(_ context.Context, seasonID uint) ([]football.Stage, error) {
+func (f *fakeSeasonStagesRepository) ListStagesBySeasonID(_ context.Context, seasonID uint) ([]football.Stage, error) {
 	f.listStagesCalls++
 
 	return f.stages[seasonID], nil
 }
 
-func (f *fakeIngestionRepository) SaveStages(_ context.Context, stages []football.Stage) error {
+func (f *fakeSeasonStagesRepository) SaveStages(_ context.Context, stages []football.Stage) error {
 	if f.stages == nil {
 		f.stages = make(map[uint][]football.Stage)
 	}
@@ -234,13 +255,13 @@ func (f *fakeIngestionRepository) SaveStages(_ context.Context, stages []footbal
 	return nil
 }
 
-func (f *fakeIngestionRepository) HasMatchDetails(_ context.Context, matchID uint) (bool, error) {
+func (f *fakeMatchDetailsRepository) HasMatchDetails(_ context.Context, matchID uint) (bool, error) {
 	f.hasDetailsCalls++
 
 	return f.matchDetails[matchID], nil
 }
 
-func (f *fakeIngestionRepository) SaveMatchDetails(_ context.Context, details football.MatchDetails) error {
+func (f *fakeMatchDetailsRepository) SaveMatchDetails(_ context.Context, details football.MatchDetails) error {
 	if f.matchDetails == nil {
 		f.matchDetails = make(map[uint]bool)
 	}
@@ -250,76 +271,16 @@ func (f *fakeIngestionRepository) SaveMatchDetails(_ context.Context, details fo
 	return nil
 }
 
-func TestCachedRepository_GetAndSaveEntities(t *testing.T) {
+func TestCachedCompetitionRepository(t *testing.T) {
 	t.Parallel()
 
-	const ttl = 15 * time.Minute
-
-	t.Run("city read-through and write-through", func(t *testing.T) {
-		t.Parallel()
-
-		store := newMemoryStore()
-		next := &fakeIngestionRepository{}
-		repo := NewCachedRepository(next, store, ttl)
-
-		if _, err := repo.GetCityByID(t.Context(), 10); !errors.Is(err, football.ErrRecordNotFound) {
-			t.Fatalf("err = %v, want ErrRecordNotFound", err)
-		}
-
-		city := football.City{CityID: 10, Name: "Rio", CountryCode: "BRA"}
-		if err := repo.SaveCity(t.Context(), city); err != nil {
-			t.Fatal(err)
-		}
-
-		got, err := repo.GetCityByID(t.Context(), 10)
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if got != city {
-			t.Errorf("city = %+v, want %+v", got, city)
-		}
-
-		if next.getCityCalls != 1 {
-			t.Errorf("getCityCalls = %d, want 1 (second read must hit Redis)", next.getCityCalls)
-		}
-
-		if store.ttls["ingest:city:10"] != ttl {
-			t.Errorf("ttl = %v, want %v", store.ttls["ingest:city:10"], ttl)
-		}
-	})
-
-	t.Run("team read-through caches Postgres hit", func(t *testing.T) {
-		t.Parallel()
-
-		store := newMemoryStore()
-		team := football.Team{TeamID: 42, Name: "Brazil", CountryCode: "BRA"}
-		next := &fakeIngestionRepository{teams: map[uint]football.Team{42: team}}
-		repo := NewCachedRepository(next, store, ttl)
-
-		for range 2 {
-			got, err := repo.GetTeamByID(t.Context(), 42)
-			if err != nil {
-				t.Fatal(err)
-			}
-
-			if got != team {
-				t.Errorf("team = %+v, want %+v", got, team)
-			}
-		}
-
-		if next.getTeamCalls != 1 {
-			t.Errorf("getTeamCalls = %d, want 1", next.getTeamCalls)
-		}
-	})
-
-	t.Run("competition read-through caches Postgres hit", func(t *testing.T) {
+	t.Run("read-through caches Postgres hit", func(t *testing.T) {
 		t.Parallel()
 
 		store := newMemoryStore()
 		comp := football.Competition{CompetitionID: 17, Name: "FIFA World Cup"}
-		next := &fakeIngestionRepository{competitions: map[uint]football.Competition{17: comp}}
-		repo := NewCachedRepository(next, store, ttl)
+		next := &fakeCompetitionRepository{competitions: map[uint]football.Competition{17: comp}}
+		repo := NewCachedCompetitionRepository(next, store, testRepoCacheTTL)
 
 		for range 2 {
 			got, err := repo.GetCompetitionByID(t.Context(), 17)
@@ -332,20 +293,148 @@ func TestCachedRepository_GetAndSaveEntities(t *testing.T) {
 			}
 		}
 
-		if next.getCompetitionCalls != 1 {
-			t.Errorf("getCompetitionCalls = %d, want 1", next.getCompetitionCalls)
+		if next.getCalls != 1 {
+			t.Errorf("getCalls = %d, want 1", next.getCalls)
+		}
+
+		if store.ttls["ingest:competition:17"] != testRepoCacheTTL {
+			t.Errorf("ttl = %v, want %v", store.ttls["ingest:competition:17"], testRepoCacheTTL)
+		}
+	})
+
+	t.Run("write-through warms cache and does not cache save error", func(t *testing.T) {
+		t.Parallel()
+
+		store := newMemoryStore()
+		next := &fakeCompetitionRepository{saveErr: errors.New("db down")}
+		repo := NewCachedCompetitionRepository(next, store, testRepoCacheTTL)
+
+		comp := football.Competition{CompetitionID: 17, Name: "FIFA World Cup"}
+		if err := repo.SaveCompetition(t.Context(), comp); err == nil {
+			t.Fatal("expected error from SaveCompetition")
+		}
+
+		if _, ok := store.data["ingest:competition:17"]; ok {
+			t.Fatal("failed SaveCompetition must not warm Redis")
+		}
+
+		next.saveErr = nil
+		if err := repo.SaveCompetition(t.Context(), comp); err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := repo.GetCompetitionByID(t.Context(), 17)
+		if err != nil || got != comp || next.getCalls != 0 {
+			t.Errorf("got=(%+v, %v) getCalls=%d, want %+v with 0 Postgres calls", got, err, next.getCalls, comp)
 		}
 	})
 }
 
-func TestCachedRepository_Players(t *testing.T) {
+func TestCachedCityRepository(t *testing.T) {
+	t.Parallel()
+
+	store := newMemoryStore()
+	next := &fakeCityRepository{}
+	repo := NewCachedCityRepository(next, store, testRepoCacheTTL)
+
+	if _, err := repo.GetCityByID(t.Context(), 10); !errors.Is(err, football.ErrRecordNotFound) {
+		t.Fatalf("err = %v, want ErrRecordNotFound", err)
+	}
+
+	city := football.City{CityID: 10, Name: "Rio", CountryCode: "BRA"}
+	if err := repo.SaveCity(t.Context(), city); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := repo.GetCityByID(t.Context(), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if got != city {
+		t.Errorf("city = %+v, want %+v", got, city)
+	}
+
+	if next.getCalls != 1 {
+		t.Errorf("getCalls = %d, want 1 (second read must hit Redis)", next.getCalls)
+	}
+
+	if store.ttls["ingest:city:10"] != testRepoCacheTTL {
+		t.Errorf("ttl = %v, want %v", store.ttls["ingest:city:10"], testRepoCacheTTL)
+	}
+}
+
+func TestCachedTeamRepository(t *testing.T) {
+	t.Parallel()
+
+	t.Run("read-through caches Postgres hit", func(t *testing.T) {
+		t.Parallel()
+
+		store := newMemoryStore()
+		team := football.Team{TeamID: 42, Name: "Brazil", CountryCode: "BRA"}
+		next := &fakeTeamRepository{teams: map[uint]football.Team{42: team}}
+		repo := NewCachedTeamRepository(next, store, testRepoCacheTTL)
+
+		for range 2 {
+			got, err := repo.GetTeamByID(t.Context(), 42)
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			if got != team {
+				t.Errorf("team = %+v, want %+v", got, team)
+			}
+		}
+
+		if next.getCalls != 1 {
+			t.Errorf("getCalls = %d, want 1", next.getCalls)
+		}
+	})
+
+	t.Run("write-through warms cache", func(t *testing.T) {
+		t.Parallel()
+
+		store := newMemoryStore()
+		next := &fakeTeamRepository{}
+		repo := NewCachedTeamRepository(next, store, testRepoCacheTTL)
+
+		team := football.Team{TeamID: 42, Name: "Brazil", CountryCode: "BRA"}
+		if err := repo.SaveTeam(t.Context(), team); err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := repo.GetTeamByID(t.Context(), 42)
+		if err != nil || got != team || next.getCalls != 0 {
+			t.Errorf("got=(%+v, %v) getCalls=%d, want %+v with 0 Postgres calls", got, err, next.getCalls, team)
+		}
+	})
+
+	t.Run("fail-open on Redis errors", func(t *testing.T) {
+		t.Parallel()
+
+		store := newMemoryStore()
+		store.getErr = errors.New("redis down")
+		store.setErr = errors.New("redis down")
+
+		team := football.Team{TeamID: 7, Name: "Uruguay"}
+		next := &fakeTeamRepository{teams: map[uint]football.Team{7: team}}
+		repo := NewCachedTeamRepository(next, store, testRepoCacheTTL)
+
+		got, err := repo.GetTeamByID(t.Context(), 7)
+		if err != nil || got != team {
+			t.Fatalf("got = (%+v, %v), want (%+v, nil)", got, err, team)
+		}
+	})
+}
+
+func TestCachedPlayerRepository_SavePlayers(t *testing.T) {
 	t.Parallel()
 
 	const ttl = 30 * time.Minute
 
 	store := newMemoryStore()
-	next := &fakeIngestionRepository{}
-	repo := NewCachedRepository(next, store, ttl)
+	next := &fakePlayerRepository{}
+	repo := NewCachedPlayerRepository(next, store, ttl)
 
 	p1 := football.Player{PlayerID: 1, Name: "Pelé"}
 	p2 := football.Player{PlayerID: 2, Name: "Messi"}
@@ -389,12 +478,34 @@ func TestCachedRepository_Players(t *testing.T) {
 	}
 }
 
-func TestCachedRepository_MissingPlayerIDs(t *testing.T) {
+func TestCachedPlayerRepository_SavePlayer(t *testing.T) {
 	t.Parallel()
 
+	const ttl = 30 * time.Minute
+
 	store := newMemoryStore()
-	next := &fakeIngestionRepository{players: map[uint]football.Player{2: {PlayerID: 2}}}
-	repo := NewCachedRepository(next, store, 30*time.Minute)
+	next := &fakePlayerRepository{}
+	repo := NewCachedPlayerRepository(next, store, ttl)
+
+	p := football.Player{PlayerID: 10, Name: "Zico"}
+	if err := repo.SavePlayer(t.Context(), p); err != nil {
+		t.Fatal(err)
+	}
+
+	got, err := repo.GetPlayerByID(t.Context(), 10)
+	if err != nil || got != p || next.getPlayerCalls != 0 {
+		t.Errorf("got=(%+v, %v) getPlayerCalls=%d, want %+v with 0 Postgres calls", got, err, next.getPlayerCalls, p)
+	}
+}
+
+func TestCachedPlayerRepository_MissingPlayerIDs(t *testing.T) {
+	t.Parallel()
+
+	const ttl = 30 * time.Minute
+
+	store := newMemoryStore()
+	next := &fakePlayerRepository{players: map[uint]football.Player{2: {PlayerID: 2}}}
+	repo := NewCachedPlayerRepository(next, store, ttl)
 
 	// Player 1 is cached by a save; 2 is only in Postgres; 3 is nowhere.
 	if err := repo.SavePlayers(t.Context(), []football.Player{{PlayerID: 1}}); err != nil {
@@ -424,22 +535,33 @@ func TestCachedRepository_MissingPlayerIDs(t *testing.T) {
 	}
 }
 
-func TestCachedRepository_MissingPlayerIDs_FailOpen(t *testing.T) {
+func TestCachedPlayerRepository_FailOpen(t *testing.T) {
 	t.Parallel()
+
+	const ttl = 30 * time.Minute
 
 	store := newMemoryStore()
 	store.getErr = errors.New("redis down")
+	store.setErr = errors.New("redis down")
 
-	next := &fakeIngestionRepository{players: map[uint]football.Player{1: {PlayerID: 1}}}
-	repo := NewCachedRepository(next, store, 30*time.Minute)
+	next := &fakePlayerRepository{players: map[uint]football.Player{1: {PlayerID: 1}}}
+	repo := NewCachedPlayerRepository(next, store, ttl)
 
 	got, err := repo.MissingPlayerIDs(t.Context(), []uint{1, 2})
 	if err != nil || !reflect.DeepEqual(got, []uint{2}) {
 		t.Errorf("got=%v err=%v, want [2] straight from Postgres", got, err)
 	}
+
+	if err := repo.SavePlayers(t.Context(), []football.Player{{PlayerID: 5, Name: "Forlan"}}); err != nil {
+		t.Fatalf("SavePlayers failed on Redis error: %v", err)
+	}
+
+	if next.savePlayersCalls != 1 {
+		t.Errorf("savePlayersCalls = %d, want 1", next.savePlayersCalls)
+	}
 }
 
-func TestCachedRepository_StagesAndMatchDetails(t *testing.T) {
+func TestCachedSeasonStagesRepository(t *testing.T) {
 	t.Parallel()
 
 	const ttl = 30 * time.Minute
@@ -448,8 +570,8 @@ func TestCachedRepository_StagesAndMatchDetails(t *testing.T) {
 		t.Parallel()
 
 		store := newMemoryStore()
-		next := &fakeIngestionRepository{}
-		repo := NewCachedRepository(next, store, ttl)
+		next := &fakeSeasonStagesRepository{}
+		repo := NewCachedSeasonStagesRepository(next, store, ttl)
 
 		stages := []football.Stage{
 			{StageID: 1, SeasonID: 255711, Name: "Group Stage", Type: football.GroupStage},
@@ -469,12 +591,37 @@ func TestCachedRepository_StagesAndMatchDetails(t *testing.T) {
 		}
 	})
 
+	t.Run("empty stage list is not cached", func(t *testing.T) {
+		t.Parallel()
+
+		store := newMemoryStore()
+		next := &fakeSeasonStagesRepository{}
+		repo := NewCachedSeasonStagesRepository(next, store, ttl)
+
+		for range 2 {
+			got, err := repo.ListStagesBySeasonID(t.Context(), 999)
+			if err != nil || len(got) != 0 {
+				t.Fatalf("got=(%+v, %v), want empty slice", got, err)
+			}
+		}
+
+		if next.listStagesCalls != 2 {
+			t.Errorf("listStagesCalls = %d, want 2 (empty slice must not be cached)", next.listStagesCalls)
+		}
+	})
+}
+
+func TestCachedMatchDetailsRepository(t *testing.T) {
+	t.Parallel()
+
+	const ttl = 30 * time.Minute
+
 	t.Run("HasMatchDetails caches only positive hits", func(t *testing.T) {
 		t.Parallel()
 
 		store := newMemoryStore()
-		next := &fakeIngestionRepository{}
-		repo := NewCachedRepository(next, store, ttl)
+		next := &fakeMatchDetailsRepository{}
+		repo := NewCachedMatchDetailsRepository(next, store, ttl)
 
 		exists, err := repo.HasMatchDetails(t.Context(), 99)
 		if err != nil || exists {
@@ -495,28 +642,22 @@ func TestCachedRepository_StagesAndMatchDetails(t *testing.T) {
 		}
 	})
 
-	t.Run("fail-open on Redis errors", func(t *testing.T) {
+	t.Run("HasMatchDetails read-through caches Postgres positive hit", func(t *testing.T) {
 		t.Parallel()
 
 		store := newMemoryStore()
-		store.getErr = errors.New("redis down")
-		store.setErr = errors.New("redis down")
+		next := &fakeMatchDetailsRepository{matchDetails: map[uint]bool{100: true}}
+		repo := NewCachedMatchDetailsRepository(next, store, ttl)
 
-		team := football.Team{TeamID: 7, Name: "Uruguay"}
-		next := &fakeIngestionRepository{teams: map[uint]football.Team{7: team}}
-		repo := NewCachedRepository(next, store, ttl)
-
-		got, err := repo.GetTeamByID(t.Context(), 7)
-		if err != nil || got != team {
-			t.Fatalf("got = (%+v, %v), want (%+v, nil)", got, err, team)
+		for range 2 {
+			exists, err := repo.HasMatchDetails(t.Context(), 100)
+			if err != nil || !exists {
+				t.Fatalf("check = (%v, %v), want (true, nil)", exists, err)
+			}
 		}
 
-		if err := repo.SavePlayers(t.Context(), []football.Player{{PlayerID: 5, Name: "Forlan"}}); err != nil {
-			t.Fatalf("SavePlayers failed on Redis error: %v", err)
-		}
-
-		if next.savePlayersCalls != 1 {
-			t.Errorf("savePlayersCalls = %d, want 1", next.savePlayersCalls)
+		if next.hasDetailsCalls != 1 {
+			t.Errorf("hasDetailsCalls = %d, want 1", next.hasDetailsCalls)
 		}
 	})
 }
