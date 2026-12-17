@@ -102,14 +102,14 @@ jobs:
           VPS_PATH: ${{ secrets.VPS_PATH }}
           IMAGE_TAG: sha-${{ github.sha }}
         run: |
-          # VPS_PATH holds the server-local compose.yml and .env (not a git clone).
+          # VPS_PATH holds the server-local compose file (compose.yaml/yml) and .env (not a git clone).
           # The tag matches the 7-char sha tag that docker/metadata-action (type=sha) pushes.
-          [ -n "$VPS_PATH" ] || { echo "::error::Secret VPS_PATH is empty: set it to the path holding compose.yml and .env on the VPS."; exit 1; }
+          [ -n "$VPS_PATH" ] || { echo "::error::Secret VPS_PATH is empty: set it to the path holding the compose file and .env on the VPS."; exit 1; }
           ssh -i ~/.ssh/id_deploy -p "${VPS_PORT:-22}" "$VPS_USER@$VPS_HOST" \
             "cd '$VPS_PATH' && IMAGE_TAG='${IMAGE_TAG:0:11}' bash -s" <<'REMOTE'
           set -euo pipefail
-          [ -f compose.yml ] || { echo "::error::$PWD has no compose.yml: point VPS_PATH at the directory holding compose.yml and .env."; exit 1; }
-          [ -f .env ] || { echo "::error::$PWD has no .env: create it next to compose.yml on the VPS."; exit 1; }
+          [ -f compose.yaml ] || [ -f compose.yml ] || [ -f docker-compose.yaml ] || [ -f docker-compose.yml ] || { echo "::error::$PWD has no compose file (compose.yaml/yml or docker-compose.yaml/yml): point VPS_PATH at the stack directory."; exit 1; }
+          [ -f .env ] || { echo "::error::$PWD has no .env: create it next to the compose file on the VPS."; exit 1; }
           export IMAGE_TAG
           docker compose --env-file .env pull
           docker compose --env-file .env up -d --remove-orphans
