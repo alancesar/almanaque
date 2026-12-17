@@ -68,6 +68,36 @@ type (
 		group       string
 		handler     message.NoPublishHandlerFunc
 	}
+
+	// uncachedClient embeds *fifa.Client one level deeper than per-key cache
+	// decorators so cached methods win Go's selector resolution while uncached
+	// FIFA methods promote directly from *fifa.Client without pass-through
+	// boilerplate.
+	uncachedClient struct {
+		*fifa.Client
+	}
+
+	backfillClient struct {
+		uncachedClient
+		*cache.CachedCountriesClient
+		*cache.CachedConfederationsClient
+		*cache.CachedStatsClient
+	}
+
+	stadiumClient struct {
+		uncachedClient
+		*cache.CachedCityClient
+	}
+
+	teamCachedClient struct {
+		uncachedClient
+		*cache.CachedTeamClient
+	}
+
+	seasonSummaryClient struct {
+		uncachedClient
+		*cache.CachedStatsClient
+	}
 )
 
 func main() {
@@ -114,7 +144,6 @@ func main() {
 	cacheStore := cache.NewRedisStore(redisClient)
 	cachedRepo := cache.NewCachedRepository(repository, cacheStore, cacheTTL)
 	fifaClient := fifa.NewClient(fifaAPIURL, httpTransport)
-	client := cache.NewCachedClient(fifaClient, cacheStore, cacheTTL)
 	fdhClient := fifa.NewFDHClient(fdhAPIURL, httpTransport)
 
 	fdhDelay := defaultFDHRequestDelay
@@ -183,7 +212,7 @@ func main() {
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := append(pipelineBindings(client, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, playerPhotos, logger), adminBindings(repository, fifaClient, stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient(httpTransport)))...)
+	bindings := append(pipelineBindings(fifaClient, cacheStore, fdhClient, fdhDelay, cachedRepo, repository, eventPublisher, playerPhotos, logger), adminBindings(repository, fifaClient, stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient(httpTransport)))...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {
@@ -216,7 +245,8 @@ func main() {
 // aggregates, match details, match timelines, and player photo downloads.
 // See backend/docs/ingestion-pipeline.md (§1) for the full event flow map.
 func pipelineBindings(
-	client *cache.CachedClient,
+	fifaClient *fifa.Client,
+	cacheStore cache.Store,
 	fdhClient *fifa.FDHClient,
 	fdhDelay time.Duration,
 	cachedRepo *cache.CachedRepository,
@@ -225,44 +255,75 @@ func pipelineBindings(
 	playerPhotos *usecase.FetchPlayerPhoto,
 	logger *slog.Logger,
 ) []consumerBinding {
-	backfill := usecase.NewBackfill(client, cachedRepo, eventPublisher, internallog.NewAdapter(logger)).WithSteps(repository)
+	uncached := uncachedClient{Client: fifaClient}
+	statsCache := cache.NewCachedStatsClient(fifaClient, cacheStore, cacheTTL)
+	teamCache := teamCachedClient{
+		uncachedClient:   uncached,
+		CachedTeamClient: cache.NewCachedTeamClient(fifaClient, cacheStore, cacheTTL),
+	}
+
+	backfill := usecase.NewBackfill(
+		backfillClient{
+			uncachedClient:             uncached,
+			CachedCountriesClient:      cache.NewCachedCountriesClient(fifaClient, cacheStore, cacheTTL),
+			CachedConfederationsClient: cache.NewCachedConfederationsClient(fifaClient, cacheStore, cacheTTL),
+			CachedStatsClient:          statsCache,
+		},
+		cachedRepo,
+		eventPublisher,
+		internallog.NewAdapter(logger),
+	).WithSteps(repository)
+
 	// Players the squads endpoint omits are fetched on demand before the rows
 	// that point at them are saved.
-	ensurePlayers := usecase.NewEnsurePlayers(client, cachedRepo)
+	ensurePlayers := usecase.NewEnsurePlayers(
+		cache.NewCachedPlayerClient(fifaClient, cacheStore, cacheTTL),
+		cachedRepo,
+	)
+
+	stadiumsClient := stadiumClient{
+		uncachedClient:   uncached,
+		CachedCityClient: cache.NewCachedCityClient(fifaClient, cacheStore, cacheTTL),
+	}
+	summaryClient := seasonSummaryClient{
+		uncachedClient:    uncached,
+		CachedStatsClient: statsCache,
+	}
+	timelineClient := cache.NewCachedMatchTimelineClient(fifaClient, cacheStore, cacheTTL)
 
 	return []consumerBinding{
 		{"backfill_on_ingestion_requested", event.IngestionRequested, "fifa-dataset-backfill",
 			eventadapter.NewIngestionRequestedHandler(usecase.NewRunIngestion(repository, backfill)).Handle},
 		{football.StepStages, event.SeasonSaved, "fifa-dataset-stages",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchStages(client, cachedRepo, eventPublisher)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchStages(fifaClient, cachedRepo, eventPublisher)).Handle},
 		{football.StepGroups, event.StagesFetched, "fifa-dataset-groups",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchGroups(client, cachedRepo, eventPublisher)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchGroups(fifaClient, cachedRepo, eventPublisher)).Handle},
 		{football.StepStadiums, event.GroupsFetched, "fifa-dataset-stadiums",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchStadiums(client, cachedRepo, eventPublisher)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchStadiums(stadiumsClient, cachedRepo, eventPublisher)).Handle},
 		{football.StepSquads, event.StadiumsFetched, "fifa-dataset-squads",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchSquads(client, cachedRepo, eventPublisher)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchSquads(teamCache, cachedRepo, eventPublisher)).Handle},
 		{football.StepMatches, event.SquadsFetched, "fifa-dataset-matches",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatches(client, cachedRepo, eventPublisher)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatches(fifaClient, cachedRepo, eventPublisher)).Handle},
 		{football.StepSeasonSummary, event.MatchesFetched, "fifa-dataset-season-summary",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonSummary(client, cachedRepo)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonSummary(summaryClient, cachedRepo)).Handle},
 		{football.StepStandings, event.MatchesFetched, "fifa-dataset-standings",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchStandings(client, cachedRepo)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchStandings(fifaClient, cachedRepo)).Handle},
 		{football.StepThirdPlace, event.MatchesFetched, "fifa-dataset-third-place",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchThirdPlaceStandings(client, cachedRepo)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchThirdPlaceStandings(fifaClient, cachedRepo)).Handle},
 		{football.StepTopScorers, event.MatchesFetched, "fifa-dataset-top-scorers",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopScorers(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopScorers(fifaClient, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 		{football.StepTopAttempts, event.MatchesFetched, "fifa-dataset-top-attempts",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopAttempts(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopAttempts(fifaClient, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 		{football.StepTopCards, event.MatchesFetched, "fifa-dataset-top-cards",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopCards(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopCards(fifaClient, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 		{football.StepTopSavers, event.MatchesFetched, "fifa-dataset-top-savers",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopSavers(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchTopSavers(fifaClient, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 		{football.StepSeasonAwards, event.MatchesFetched, "fifa-dataset-season-awards",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonAwards(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonAwards(fifaClient, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 		{football.StepQualifiedTeams, event.MatchesFetched, "fifa-dataset-qualified-teams",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchQualifiedTeams(client, cachedRepo)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchQualifiedTeams(teamCache, cachedRepo)).Handle},
 		{football.StepBroadcasts, event.MatchesFetched, "fifa-dataset-broadcasts",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchBroadcasts(client, cachedRepo)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchBroadcasts(fifaClient, cachedRepo)).Handle},
 		{football.StepSeasonStatistics, event.MatchesFetched, "fifa-dataset-season-statistics",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchSeasonStatistics(fdhClient, repository).WithDelay(fdhDelay)).Handle},
 		// The three match resources are apart so they run at the same time, each
@@ -274,15 +335,15 @@ func pipelineBindings(
 		{football.StepMatchPowerRanking, event.MatchesFetched, "fifa-dataset-match-power-ranking",
 			eventadapter.NewSeasonEventHandler(usecase.NewFetchMatchPowerRanking(fdhClient, repository).WithDelay(fdhDelay)).Handle},
 		{football.StepPlayerPhotos, event.MatchesFetched, "fifa-dataset-player-photos",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchPlayerPhotos(client, cachedRepo, eventPublisher)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchPlayerPhotos(fifaClient, cachedRepo, eventPublisher)).Handle},
 		{football.StepCoaches, event.MatchesFetched, "fifa-dataset-coaches",
-			eventadapter.NewSeasonEventHandler(usecase.NewFetchCoaches(client, cachedRepo)).Handle},
+			eventadapter.NewSeasonEventHandler(usecase.NewFetchCoaches(teamCache, cachedRepo)).Handle},
 		{"download_player_photo_on_player_photo_saved", event.PlayerPhotoSaved, "fifa-dataset-player-photo-download",
 			eventadapter.NewPlayerPhotoHandler(playerPhotos).Handle},
 		{"fetch_match_details_on_match_saved", event.MatchSaved, "fifa-dataset-match-details",
-			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
+			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchDetails(fifaClient, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 		{"fetch_match_timeline_on_match_saved", event.MatchSaved, "fifa-dataset-match-timeline",
-			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchTimeline(client, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
+			eventadapter.NewMatchSavedHandler(usecase.NewFetchMatchTimeline(timelineClient, cachedRepo).WithPlayerFallback(ensurePlayers)).Handle},
 	}
 }
 

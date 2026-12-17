@@ -18,171 +18,219 @@ const (
 )
 
 type (
-	// IngestionClient is the FIFA API surface used by cmd/worker.
-	// *fifa.Client satisfies it directly.
-	IngestionClient interface {
-		GetCountries(ctx context.Context) ([]football.Country, error)
-		GetConfederations(ctx context.Context) ([]football.Confederation, error)
-		GetCompetition(ctx context.Context, competitionID uint) (football.Competition, error)
-		GetSeason(ctx context.Context, seasonID uint) (football.Season, error)
+	// StatsClient fetches a competition's per-season statistics from FIFA.
+	StatsClient interface {
 		GetStatsByCompetitionID(ctx context.Context, competitionID uint) (football.CompetitionStats, error)
-		GetStagesBySeasonID(ctx context.Context, seasonID uint) ([]football.Stage, error)
-		GetGroupsBySeasonID(ctx context.Context, seasonID uint) ([]football.Group, error)
-		GetStadiumsBySeasonID(ctx context.Context, seasonID uint) ([]football.Stadium, error)
-		GetCity(ctx context.Context, cityID uint) (football.City, error)
-		GetSquads(ctx context.Context, competitionID, seasonID uint) ([]football.Squad, error)
+	}
+
+	// CountriesClient fetches countries from FIFA.
+	CountriesClient interface {
+		GetCountries(ctx context.Context) ([]football.Country, error)
+	}
+
+	// ConfederationsClient fetches confederations from FIFA.
+	ConfederationsClient interface {
+		GetConfederations(ctx context.Context) ([]football.Confederation, error)
+	}
+
+	// TeamClient fetches a team from FIFA.
+	TeamClient interface {
 		GetTeam(ctx context.Context, teamID uint) (football.Team, error)
+	}
+
+	// CityClient fetches a city from FIFA.
+	CityClient interface {
+		GetCity(ctx context.Context, cityID uint) (football.City, error)
+	}
+
+	// PlayerClient fetches a player from FIFA.
+	PlayerClient interface {
 		GetPlayer(ctx context.Context, playerID uint) (football.Player, error)
-		GetPlayerPhotos(ctx context.Context, seasonID uint) ([]football.PlayerPhoto, error)
-		GetCoaches(ctx context.Context, seasonID uint) ([]football.Coach, error)
-		GetQualifiedTeams(ctx context.Context, seasonID uint) ([]football.QualifiedTeam, error)
-		GetBroadcasts(ctx context.Context, seasonID uint, countryCode string) ([]football.Broadcast, error)
-		GetMatchesBySeasonID(ctx context.Context, seasonID uint) ([]football.Match, error)
-		GetSeasonChampionID(ctx context.Context, seasonID uint) (*uint, error)
-		GetStandings(ctx context.Context, seasonID, stageID uint) ([]football.Standing, error)
-		GetThirdPlaceStandings(ctx context.Context, seasonID uint) ([]football.Standing, error)
-		GetTopScorers(ctx context.Context, seasonID uint) ([]football.TopScorer, error)
-		GetTopAttempts(ctx context.Context, seasonID uint) ([]football.TopAttempt, error)
-		GetTopCards(ctx context.Context, seasonID uint) ([]football.TopCard, error)
-		GetTopSavers(ctx context.Context, seasonID uint) ([]football.TopSaver, error)
-		GetSeasonAwards(ctx context.Context, seasonID uint) ([]football.SeasonAward, error)
-		GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error)
+	}
+
+	// MatchTimelineClient fetches a match's timeline from FIFA.
+	MatchTimelineClient interface {
 		GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error)
 	}
 
-	// CachedClient decorates an IngestionClient with a short-lived Redis cache
-	// on FIFA endpoints requested repeatedly with the same arguments during
-	// ingestion (such as competition statistics across all seasons).
-	CachedClient struct {
-		IngestionClient
+	// CachedStatsClient decorates a StatsClient with a short-lived Redis cache
+	// keyed by competition ID.
+	CachedStatsClient struct {
+		next  StatsClient
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedCountriesClient decorates a CountriesClient with a short-lived
+	// Redis cache.
+	CachedCountriesClient struct {
+		next  CountriesClient
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedConfederationsClient decorates a ConfederationsClient with a
+	// short-lived Redis cache.
+	CachedConfederationsClient struct {
+		next  ConfederationsClient
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedTeamClient decorates a TeamClient with a short-lived Redis cache
+	// keyed by team ID.
+	CachedTeamClient struct {
+		next  TeamClient
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedCityClient decorates a CityClient with a short-lived Redis cache
+	// keyed by city ID.
+	CachedCityClient struct {
+		next  CityClient
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedPlayerClient decorates a PlayerClient with a short-lived Redis
+	// cache keyed by player ID.
+	CachedPlayerClient struct {
+		next  PlayerClient
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedMatchTimelineClient decorates a MatchTimelineClient with a
+	// short-lived Redis cache keyed by match ID.
+	CachedMatchTimelineClient struct {
+		next  MatchTimelineClient
 		store Store
 		ttl   time.Duration
 	}
 )
 
-// NewCachedClient wraps next with a Redis cache using ttl for every entry.
-func NewCachedClient(next IngestionClient, store Store, ttl time.Duration) *CachedClient {
-	return &CachedClient{
-		IngestionClient: next,
-		store:           store,
-		ttl:             ttl,
+// NewCachedStatsClient wraps next with a Redis cache using ttl for every entry.
+func NewCachedStatsClient(next StatsClient, store Store, ttl time.Duration) *CachedStatsClient {
+	return &CachedStatsClient{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedCountriesClient wraps next with a Redis cache using ttl for every entry.
+func NewCachedCountriesClient(next CountriesClient, store Store, ttl time.Duration) *CachedCountriesClient {
+	return &CachedCountriesClient{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedConfederationsClient wraps next with a Redis cache using ttl for every entry.
+func NewCachedConfederationsClient(next ConfederationsClient, store Store, ttl time.Duration) *CachedConfederationsClient {
+	return &CachedConfederationsClient{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedTeamClient wraps next with a Redis cache using ttl for every entry.
+func NewCachedTeamClient(next TeamClient, store Store, ttl time.Duration) *CachedTeamClient {
+	return &CachedTeamClient{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedCityClient wraps next with a Redis cache using ttl for every entry.
+func NewCachedCityClient(next CityClient, store Store, ttl time.Duration) *CachedCityClient {
+	return &CachedCityClient{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedPlayerClient wraps next with a Redis cache using ttl for every entry.
+func NewCachedPlayerClient(next PlayerClient, store Store, ttl time.Duration) *CachedPlayerClient {
+	return &CachedPlayerClient{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
+// NewCachedMatchTimelineClient wraps next with a Redis cache using ttl for every entry.
+func NewCachedMatchTimelineClient(next MatchTimelineClient, store Store, ttl time.Duration) *CachedMatchTimelineClient {
+	return &CachedMatchTimelineClient{
+		next:  next,
+		store: store,
+		ttl:   ttl,
 	}
 }
 
 // GetStatsByCompetitionID checks Redis before calling the FIFA API.
-func (c CachedClient) GetStatsByCompetitionID(ctx context.Context, competitionID uint) (football.CompetitionStats, error) {
-	key := uintKey(keyPrefixFIFAStats, competitionID)
-	if cached, ok := getJSON[football.CompetitionStats](ctx, c.store, key); ok {
-		return cached, nil
-	}
-
-	stats, err := c.IngestionClient.GetStatsByCompetitionID(ctx, competitionID)
-	if err != nil {
-		return football.CompetitionStats{}, err
-	}
-
-	setJSON(ctx, c.store, key, stats, c.ttl)
-
-	return stats, nil
+func (c CachedStatsClient) GetStatsByCompetitionID(ctx context.Context, competitionID uint) (football.CompetitionStats, error) {
+	return cachedFetch(ctx, c.store, uintKey(keyPrefixFIFAStats, competitionID), c.ttl, func(ctx context.Context) (football.CompetitionStats, error) {
+		return c.next.GetStatsByCompetitionID(ctx, competitionID)
+	})
 }
 
 // GetCountries checks Redis before calling the FIFA API.
-func (c CachedClient) GetCountries(ctx context.Context) ([]football.Country, error) {
-	if cached, ok := getJSON[[]football.Country](ctx, c.store, keyPrefixFIFACountries); ok {
-		return cached, nil
-	}
-
-	countries, err := c.IngestionClient.GetCountries(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	setJSON(ctx, c.store, keyPrefixFIFACountries, countries, c.ttl)
-
-	return countries, nil
+func (c CachedCountriesClient) GetCountries(ctx context.Context) ([]football.Country, error) {
+	return cachedFetch(ctx, c.store, keyPrefixFIFACountries, c.ttl, c.next.GetCountries)
 }
 
 // GetConfederations checks Redis before calling the FIFA API.
-func (c CachedClient) GetConfederations(ctx context.Context) ([]football.Confederation, error) {
-	if cached, ok := getJSON[[]football.Confederation](ctx, c.store, keyPrefixFIFAConfederations); ok {
-		return cached, nil
-	}
-
-	confederations, err := c.IngestionClient.GetConfederations(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	setJSON(ctx, c.store, keyPrefixFIFAConfederations, confederations, c.ttl)
-
-	return confederations, nil
+func (c CachedConfederationsClient) GetConfederations(ctx context.Context) ([]football.Confederation, error) {
+	return cachedFetch(ctx, c.store, keyPrefixFIFAConfederations, c.ttl, c.next.GetConfederations)
 }
 
 // GetTeam checks Redis before calling the FIFA API.
-func (c CachedClient) GetTeam(ctx context.Context, teamID uint) (football.Team, error) {
-	key := uintKey(keyPrefixFIFATeam, teamID)
-	if cached, ok := getJSON[football.Team](ctx, c.store, key); ok {
-		return cached, nil
-	}
+func (c CachedTeamClient) GetTeam(ctx context.Context, teamID uint) (football.Team, error) {
+	return cachedFetch(ctx, c.store, uintKey(keyPrefixFIFATeam, teamID), c.ttl, func(ctx context.Context) (football.Team, error) {
+		return c.next.GetTeam(ctx, teamID)
+	})
+}
 
-	team, err := c.IngestionClient.GetTeam(ctx, teamID)
-	if err != nil {
-		return football.Team{}, err
-	}
-
-	setJSON(ctx, c.store, key, team, c.ttl)
-
-	return team, nil
+// GetCity checks Redis before calling the FIFA API.
+func (c CachedCityClient) GetCity(ctx context.Context, cityID uint) (football.City, error) {
+	return cachedFetch(ctx, c.store, uintKey(keyPrefixFIFACity, cityID), c.ttl, func(ctx context.Context) (football.City, error) {
+		return c.next.GetCity(ctx, cityID)
+	})
 }
 
 // GetPlayer checks Redis before calling the FIFA API. Only a found player is
 // cached: an unknown one stays an error, so a retry asks FIFA again.
-func (c CachedClient) GetPlayer(ctx context.Context, playerID uint) (football.Player, error) {
-	key := uintKey(keyPrefixFIFAPlayer, playerID)
-	if cached, ok := getJSON[football.Player](ctx, c.store, key); ok {
-		return cached, nil
-	}
-
-	player, err := c.IngestionClient.GetPlayer(ctx, playerID)
-	if err != nil {
-		return football.Player{}, err
-	}
-
-	setJSON(ctx, c.store, key, player, c.ttl)
-
-	return player, nil
-}
-
-// GetCity checks Redis before calling the FIFA API.
-func (c CachedClient) GetCity(ctx context.Context, cityID uint) (football.City, error) {
-	key := uintKey(keyPrefixFIFACity, cityID)
-	if cached, ok := getJSON[football.City](ctx, c.store, key); ok {
-		return cached, nil
-	}
-
-	city, err := c.IngestionClient.GetCity(ctx, cityID)
-	if err != nil {
-		return football.City{}, err
-	}
-
-	setJSON(ctx, c.store, key, city, c.ttl)
-
-	return city, nil
+func (c CachedPlayerClient) GetPlayer(ctx context.Context, playerID uint) (football.Player, error) {
+	return cachedFetch(ctx, c.store, uintKey(keyPrefixFIFAPlayer, playerID), c.ttl, func(ctx context.Context) (football.Player, error) {
+		return c.next.GetPlayer(ctx, playerID)
+	})
 }
 
 // GetMatchTimeline checks Redis before calling the FIFA API.
-func (c CachedClient) GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error) {
-	key := uintKey(keyPrefixFIFATimeline, matchID)
-	if cached, ok := getJSON[football.MatchTimeline](ctx, c.store, key); ok {
+func (c CachedMatchTimelineClient) GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error) {
+	return cachedFetch(ctx, c.store, uintKey(keyPrefixFIFATimeline, matchID), c.ttl, func(ctx context.Context) (football.MatchTimeline, error) {
+		return c.next.GetMatchTimeline(ctx, matchID)
+	})
+}
+
+func cachedFetch[T any](ctx context.Context, store Store, key string, ttl time.Duration, fetch func(context.Context) (T, error)) (T, error) {
+	if cached, ok := getJSON[T](ctx, store, key); ok {
 		return cached, nil
 	}
 
-	timeline, err := c.IngestionClient.GetMatchTimeline(ctx, matchID)
+	value, err := fetch(ctx)
 	if err != nil {
-		return football.MatchTimeline{}, err
+		var zero T
+		return zero, err
 	}
 
-	setJSON(ctx, c.store, key, timeline, c.ttl)
+	setJSON(ctx, store, key, value, ttl)
 
-	return timeline, nil
+	return value, nil
 }
