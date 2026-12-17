@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -28,13 +29,13 @@ func NewListSeasonPlayerRanking(r PlayerRankingReader) *ListSeasonPlayerRanking 
 }
 
 // Execute returns the ranking of the season on the metric stored under key.
-// A key the API does not serve is football.ErrInvalidInput. Entries carry
+// A key the API does not serve is apperr.ErrInvalidInput. Entries carry
 // their position, and a per-90 value for a counting metric once the player has
 // football.MinMinutesForPer90Ranking minutes.
 func (uc ListSeasonPlayerRanking) Execute(ctx context.Context, seasonID uint, key string) (football.PlayerStatRanking, error) {
 	metric, ok := football.ParseStatMetric(key)
 	if !ok {
-		return football.PlayerStatRanking{}, fmt.Errorf("%w: unknown ranking %q", football.ErrInvalidInput, key)
+		return football.PlayerStatRanking{}, fmt.Errorf("%w: unknown ranking %q", apperr.ErrInvalidInput, key)
 	}
 
 	entries, err := uc.r.ListSeasonPlayerStatRanking(ctx, seasonID, metric)

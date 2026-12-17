@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -90,7 +91,7 @@ func (uc FetchStadiums) Execute(ctx context.Context, season football.Season) err
 func (uc FetchStadiums) fetchAndSaveCity(ctx context.Context, cityID uint) error {
 	if _, err := uc.r.GetCityByID(ctx, cityID); err == nil {
 		return nil
-	} else if !errors.Is(err, football.ErrRecordNotFound) {
+	} else if !errors.Is(err, apperr.ErrRecordNotFound) {
 		return err
 	}
 

@@ -7,6 +7,7 @@ import (
 
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -17,15 +18,15 @@ type (
 	}
 
 	fakeBroadcastRepository struct {
-		countries []football.BroadcastCountry
+		countries []job.BroadcastCountry
 		saved     map[string][]football.Broadcast
 		saveErr   error
 	}
 
 	fakeBroadcastRuns struct {
 		fakeBroadcastRepository
-		started  football.JobStatus
-		finished *football.BroadcastsResult
+		started  job.Status
+		finished *job.BroadcastsResult
 		failure  string
 	}
 )
@@ -36,7 +37,7 @@ func (f *fakeBroadcastClient) GetBroadcasts(_ context.Context, _ uint, countryCo
 	return f.byCountry[countryCode], f.errs[countryCode]
 }
 
-func (f *fakeBroadcastRepository) ListBroadcastCountries(_ context.Context, _ uint) ([]football.BroadcastCountry, error) {
+func (f *fakeBroadcastRepository) ListBroadcastCountries(_ context.Context, _ uint) ([]job.BroadcastCountry, error) {
 	return f.countries, nil
 }
 
@@ -54,11 +55,11 @@ func (f *fakeBroadcastRepository) SaveSeasonBroadcasts(_ context.Context, _ uint
 	return nil
 }
 
-func (f *fakeBroadcastRuns) StartJobRun(_ context.Context, _ uint) (football.JobStatus, error) {
+func (f *fakeBroadcastRuns) StartJobRun(_ context.Context, _ uint) (job.Status, error) {
 	return f.started, nil
 }
 
-func (f *fakeBroadcastRuns) FinishBroadcastsRun(_ context.Context, _ uint, result football.BroadcastsResult, failure string) error {
+func (f *fakeBroadcastRuns) FinishBroadcastsRun(_ context.Context, _ uint, result job.BroadcastsResult, failure string) error {
 	f.finished, f.failure = &result, failure
 
 	return nil
@@ -82,7 +83,7 @@ func TestRunBroadcastsRefresh_Execute(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		want := football.BroadcastsResult{Countries: 1, Failed: 1, Matches: 2, Channels: 3}
+		want := job.BroadcastsResult{Countries: 1, Failed: 1, Matches: 2, Channels: 3}
 		if r.finished == nil || *r.finished != want || r.failure != "" {
 			t.Errorf("finished = %+v (%q), want %+v", r.finished, r.failure, want)
 		}
@@ -108,7 +109,7 @@ func TestRunBroadcastsRefresh_Execute(t *testing.T) {
 		t.Parallel()
 
 		c := &fakeBroadcastClient{}
-		r := &fakeBroadcastRuns{started: football.JobSucceeded}
+		r := &fakeBroadcastRuns{started: job.Succeeded}
 
 		if err := NewRunBroadcastsRefresh(c, r).Execute(t.Context(), run); err != nil || len(c.asked) != 0 || r.finished != nil {
 			t.Errorf("err = %v, asked = %v, finished = %v, want nothing done", err, c.asked, r.finished)
@@ -116,6 +117,6 @@ func TestRunBroadcastsRefresh_Execute(t *testing.T) {
 	})
 }
 
-func brazilAndPortugal() []football.BroadcastCountry {
-	return []football.BroadcastCountry{{CountryCode: "BRA"}, {CountryCode: "POR"}}
+func brazilAndPortugal() []job.BroadcastCountry {
+	return []job.BroadcastCountry{{CountryCode: "BRA"}, {CountryCode: "POR"}}
 }

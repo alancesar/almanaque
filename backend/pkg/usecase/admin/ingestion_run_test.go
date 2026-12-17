@@ -7,7 +7,8 @@ import (
 
 	"almanaque/internal/database"
 	"almanaque/internal/testdb"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/job"
 )
 
 const (
@@ -23,7 +24,7 @@ func TestIngestionRun_Lifecycle(t *testing.T) {
 
 	ctx := context.Background()
 	repository := testdb.NewIngestionRepository(t)
-	total := stepsSeasons * uint(len(football.IngestionSteps()))
+	total := stepsSeasons * uint(len(job.IngestionSteps()))
 
 	run := startIngestionRun(t, repository)
 
@@ -39,20 +40,20 @@ func TestIngestionRun_Lifecycle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertRunStatus(t, repository, football.JobRunning, total)
+	assertRunStatus(t, repository, job.Running, total)
 
 	runSteps(t, repository, run.RunID)
 
 	// Every step finished and one failed: the run failed, with the progress per season.
-	last := assertRunStatus(t, repository, football.JobFailed, total)
+	last := assertRunStatus(t, repository, job.Failed, total)
 	assertSquadsFailed(t, last)
 
 	// A redelivered event that finally succeeds recovers the run.
-	if err := repository.MarkStepDone(ctx, run.RunID, 2, football.StepSquads); err != nil {
+	if err := repository.MarkStepDone(ctx, run.RunID, 2, job.StepSquads); err != nil {
 		t.Fatal(err)
 	}
 
-	assertRunStatus(t, repository, football.JobSucceeded, total)
+	assertRunStatus(t, repository, job.Succeeded, total)
 }
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
@@ -66,7 +67,7 @@ func TestIngestionRun_OneActiveRunPerCompetition(t *testing.T) {
 
 	run := startIngestionRun(t, repository)
 
-	if _, err := repository.CreateIngestionRun(ctx, ingestedCompetitionID); !errors.Is(err, football.ErrConflict) {
+	if _, err := repository.CreateIngestionRun(ctx, ingestedCompetitionID); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("overlapping run err = %v, want ErrConflict", err)
 	}
 
@@ -94,7 +95,7 @@ func TestIngestionRun_OneActiveRunPerCompetition(t *testing.T) {
 		t.Errorf("listed %d competitions with run %d, want 2 with run %d", len(runs), runs[ingestedCompetitionID].RunID, next.RunID)
 	}
 
-	if _, err := repository.GetLastIngestionRun(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := repository.GetLastIngestionRun(ctx, 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown competition err = %v, want ErrRecordNotFound", err)
 	}
 }
@@ -112,11 +113,11 @@ func TestIngestionRun_NoSeasonsSucceedsOnSettle(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	assertRunStatus(t, repository, football.JobSucceeded, 0)
+	assertRunStatus(t, repository, job.Succeeded, 0)
 }
 
 // startIngestionRun records an ingestion run of the competition and starts it.
-func startIngestionRun(t *testing.T, repository *database.Postgres) football.JobRun {
+func startIngestionRun(t *testing.T, repository *database.Postgres) job.Run {
 	t.Helper()
 
 	ctx := context.Background()
@@ -126,7 +127,7 @@ func startIngestionRun(t *testing.T, repository *database.Postgres) football.Job
 		t.Fatal(err)
 	}
 
-	if run.JobType != football.IngestionJob || run.CompetitionID != ingestedCompetitionID || run.Status != football.JobQueued {
+	if run.JobType != job.IngestionJob || run.CompetitionID != ingestedCompetitionID || run.Status != job.Queued {
 		t.Fatalf("run = %+v, want a queued ingestion of competition %d", run, ingestedCompetitionID)
 	}
 
@@ -145,7 +146,7 @@ func runSteps(t *testing.T, repository *database.Postgres, runID uint) {
 	ctx := context.Background()
 
 	for _, season := range []uint{1, 2} {
-		for _, step := range football.IngestionSteps() {
+		for _, step := range job.IngestionSteps() {
 			if err := repository.MarkStepRunning(ctx, runID, season, step); err != nil {
 				t.Fatal(err)
 			}
@@ -155,7 +156,7 @@ func runSteps(t *testing.T, repository *database.Postgres, runID uint) {
 			}
 
 			var err error
-			if season == 2 && step == football.StepSquads {
+			if season == 2 && step == job.StepSquads {
 				err = repository.MarkStepFailed(ctx, runID, season, step, "retries exhausted")
 			} else {
 				err = repository.MarkStepDone(ctx, runID, season, step)
@@ -168,7 +169,7 @@ func runSteps(t *testing.T, repository *database.Postgres, runID uint) {
 	}
 }
 
-func assertSquadsFailed(t *testing.T, run football.IngestionRun) {
+func assertSquadsFailed(t *testing.T, run job.IngestionRun) {
 	t.Helper()
 
 	for _, season := range run.Seasons {
@@ -176,12 +177,12 @@ func assertSquadsFailed(t *testing.T, run football.IngestionRun) {
 			continue
 		}
 
-		if season.StepsFailed != 1 || season.StepsDone != uint(len(football.IngestionSteps()))-1 {
+		if season.StepsFailed != 1 || season.StepsDone != uint(len(job.IngestionSteps()))-1 {
 			t.Errorf("season 2 = %+v, want one failed and the rest done", season)
 		}
 
 		for _, step := range season.Steps {
-			if step.Step == football.StepSquads && (step.Status != football.StepFailed || step.Error != "retries exhausted") {
+			if step.Step == job.StepSquads && (step.Status != job.StepFailed || step.Error != "retries exhausted") {
 				t.Errorf("squads = %+v, want failed with its reason", step)
 			}
 		}
@@ -192,7 +193,7 @@ func assertSquadsFailed(t *testing.T, run football.IngestionRun) {
 	t.Error("season 2 is missing from the run")
 }
 
-func assertRunStatus(t *testing.T, repository *database.Postgres, want football.JobStatus, wantSteps uint) football.IngestionRun {
+func assertRunStatus(t *testing.T, repository *database.Postgres, want job.Status, wantSteps uint) job.IngestionRun {
 	t.Helper()
 
 	run, err := repository.GetLastIngestionRun(context.Background(), ingestedCompetitionID)

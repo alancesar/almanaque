@@ -12,7 +12,8 @@ import (
 
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/admin"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -32,21 +33,21 @@ type (
 	removeAdapter struct{ c *fakeBroadcastCountries }
 )
 
-func (fakeBroadcastsLister) Execute(_ context.Context, seasonID uint) (football.SeasonBroadcasts, error) {
-	return football.SeasonBroadcasts{SeasonID: seasonID, Countries: []football.BroadcastCountry{{CountryCode: "BRA", Matches: 104}}}, nil
+func (fakeBroadcastsLister) Execute(_ context.Context, seasonID uint) (job.SeasonBroadcasts, error) {
+	return job.SeasonBroadcasts{SeasonID: seasonID, Countries: []job.BroadcastCountry{{CountryCode: "BRA", Matches: 104}}}, nil
 }
 
-func (f fakeBroadcastsRequester) Execute(_ context.Context, seasonID uint) (football.JobRun, error) {
-	return football.JobRun{RunID: 8, SeasonID: seasonID}, f.err
+func (f fakeBroadcastsRequester) Execute(_ context.Context, seasonID uint) (job.Run, error) {
+	return job.Run{RunID: 8, SeasonID: seasonID}, f.err
 }
 
-func (f *fakeBroadcastCountries) List(context.Context) ([]football.BroadcastCountry, error) {
+func (f *fakeBroadcastCountries) List(context.Context) ([]job.BroadcastCountry, error) {
 	return nil, nil
 }
 
 func (f *fakeBroadcastCountries) Add(_ context.Context, code string) error {
 	if len(code) != 3 {
-		return fmt.Errorf("%w: bad code", football.ErrInvalidInput)
+		return fmt.Errorf("%w: bad code", apperr.ErrInvalidInput)
 	}
 
 	f.added = append(f.added, code)
@@ -60,7 +61,7 @@ func (f *fakeBroadcastCountries) Remove(_ context.Context, code string) error {
 	return f.removeErr
 }
 
-func (a listAdapter) Execute(ctx context.Context) ([]football.BroadcastCountry, error) {
+func (a listAdapter) Execute(ctx context.Context) ([]job.BroadcastCountry, error) {
 	return a.c.List(ctx)
 }
 
@@ -119,7 +120,7 @@ func TestHandler_Broadcasts(t *testing.T) {
 			t.Errorf("DELETE status = %d, want 204", rec.Code)
 		}
 
-		countries.removeErr = football.ErrRecordNotFound
+		countries.removeErr = apperr.ErrRecordNotFound
 		if rec := do(h, http.MethodDelete, "/broadcast-countries/ARG"); rec.Code != http.StatusNotFound {
 			t.Errorf("DELETE of a country not listed status = %d, want 404", rec.Code)
 		}
@@ -146,7 +147,7 @@ func TestHandler_Broadcasts(t *testing.T) {
 	t.Run("a refresh already active answers 409", func(t *testing.T) {
 		t.Parallel()
 
-		h := newHandler(fakeBroadcastsRequester{err: football.ErrConflict}, &fakeBroadcastCountries{})
+		h := newHandler(fakeBroadcastsRequester{err: apperr.ErrConflict}, &fakeBroadcastCountries{})
 
 		if rec := do(h, http.MethodPost, "/seasons/9/broadcasts/refresh"); rec.Code != http.StatusConflict {
 			t.Errorf("POST status = %d, want 409", rec.Code)

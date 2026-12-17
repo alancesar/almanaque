@@ -1,4 +1,4 @@
-package football
+package job
 
 type (
 	// SubstitutionReview is a substitution FIFA sent without one of its

@@ -6,7 +6,9 @@ import (
 	"testing"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -17,7 +19,7 @@ type (
 	}
 
 	fakeBroadcastRepository struct {
-		countries []football.BroadcastCountry
+		countries []job.BroadcastCountry
 		saved     map[string][]football.Broadcast
 		saveErr   error
 	}
@@ -29,7 +31,7 @@ func (f *fakeBroadcastClient) GetBroadcasts(_ context.Context, _ uint, countryCo
 	return f.byCountry[countryCode], f.errs[countryCode]
 }
 
-func (f *fakeBroadcastRepository) ListBroadcastCountries(_ context.Context, _ uint) ([]football.BroadcastCountry, error) {
+func (f *fakeBroadcastRepository) ListBroadcastCountries(_ context.Context, _ uint) ([]job.BroadcastCountry, error) {
 	return f.countries, nil
 }
 
@@ -118,12 +120,12 @@ func TestNormalizeCountryCode(t *testing.T) {
 	}
 
 	for _, in := range []string{"", "BR", "BRAZ", "B1A"} {
-		if _, err := NormalizeCountryCode(in); !errors.Is(err, football.ErrInvalidInput) {
+		if _, err := NormalizeCountryCode(in); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("NormalizeCountryCode(%q) err = %v, want ErrInvalidInput", in, err)
 		}
 	}
 }
 
-func brazilAndPortugal() []football.BroadcastCountry {
-	return []football.BroadcastCountry{{CountryCode: "BRA"}, {CountryCode: "POR"}}
+func brazilAndPortugal() []job.BroadcastCountry {
+	return []job.BroadcastCountry{{CountryCode: "BRA"}, {CountryCode: "POR"}}
 }

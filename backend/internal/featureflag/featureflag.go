@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"almanaque/pkg/football"
+	pkgflag "almanaque/pkg/featureflag"
 )
 
 const (
@@ -22,8 +22,8 @@ const (
 type (
 	// Store is where the flags are persisted.
 	Store interface {
-		ListFeatureFlags(ctx context.Context) ([]football.FeatureFlag, error)
-		SetFeatureFlag(ctx context.Context, name string, enabled bool) (football.FeatureFlag, error)
+		ListFeatureFlags(ctx context.Context) ([]pkgflag.FeatureFlag, error)
+		SetFeatureFlag(ctx context.Context, name string, enabled bool) (pkgflag.FeatureFlag, error)
 	}
 
 	// Flags reads feature flags from a Store, through an in-memory copy.
@@ -66,10 +66,10 @@ func (f *Flags) Enabled(name string) bool {
 
 // SetFeatureFlag persists the flag and applies it to this process right away;
 // other processes pick it up on their next refresh.
-func (f *Flags) SetFeatureFlag(ctx context.Context, name string, enabled bool) (football.FeatureFlag, error) {
+func (f *Flags) SetFeatureFlag(ctx context.Context, name string, enabled bool) (pkgflag.FeatureFlag, error) {
 	flag, err := f.store.SetFeatureFlag(ctx, name, enabled)
 	if err != nil {
-		return football.FeatureFlag{}, err
+		return pkgflag.FeatureFlag{}, err
 	}
 
 	f.mu.Lock()

@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"almanaque/internal/playerphoto"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 )
 
 func TestDownload(t *testing.T) {
@@ -38,7 +38,7 @@ func TestDownload(t *testing.T) {
 		{
 			name:    "reports a rate limit",
 			handler: func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusTooManyRequests) },
-			wantErr: football.ErrRateLimited,
+			wantErr: apperr.ErrRateLimited,
 		},
 		{
 			name:    "reports another status",

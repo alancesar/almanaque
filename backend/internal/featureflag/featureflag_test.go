@@ -6,33 +6,33 @@ import (
 	"sync"
 	"testing"
 
-	"almanaque/pkg/football"
+	pkgflag "almanaque/pkg/featureflag"
 )
 
 type (
 	fakeStore struct {
 		mu    sync.Mutex
-		flags []football.FeatureFlag
+		flags []pkgflag.FeatureFlag
 		err   error
 	}
 )
 
-func (f *fakeStore) ListFeatureFlags(context.Context) ([]football.FeatureFlag, error) {
+func (f *fakeStore) ListFeatureFlags(context.Context) ([]pkgflag.FeatureFlag, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	return f.flags, f.err
 }
 
-func (f *fakeStore) SetFeatureFlag(_ context.Context, name string, enabled bool) (football.FeatureFlag, error) {
+func (f *fakeStore) SetFeatureFlag(_ context.Context, name string, enabled bool) (pkgflag.FeatureFlag, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
 	if f.err != nil {
-		return football.FeatureFlag{}, f.err
+		return pkgflag.FeatureFlag{}, f.err
 	}
 
-	return football.FeatureFlag{Name: name, Enabled: enabled}, nil
+	return pkgflag.FeatureFlag{Name: name, Enabled: enabled}, nil
 }
 
 func (f *fakeStore) fail(err error) {
@@ -48,7 +48,7 @@ func TestFlags_Enabled(t *testing.T) {
 	t.Run("reads the stored flags", func(t *testing.T) {
 		t.Parallel()
 
-		flags := NewFlags(&fakeStore{flags: []football.FeatureFlag{{Name: "on", Enabled: true}, {Name: "off"}}})
+		flags := NewFlags(&fakeStore{flags: []pkgflag.FeatureFlag{{Name: "on", Enabled: true}, {Name: "off"}}})
 		defer flags.Close()
 
 		if !flags.Enabled("on") || flags.Enabled("off") {
@@ -70,7 +70,7 @@ func TestFlags_Enabled(t *testing.T) {
 	t.Run("fails closed when the first load fails", func(t *testing.T) {
 		t.Parallel()
 
-		flags := NewFlags(&fakeStore{flags: []football.FeatureFlag{{Name: "on", Enabled: true}}, err: errors.New("db down")})
+		flags := NewFlags(&fakeStore{flags: []pkgflag.FeatureFlag{{Name: "on", Enabled: true}}, err: errors.New("db down")})
 		defer flags.Close()
 
 		if flags.Enabled("on") {
@@ -81,7 +81,7 @@ func TestFlags_Enabled(t *testing.T) {
 	t.Run("keeps the last values when a refresh fails", func(t *testing.T) {
 		t.Parallel()
 
-		store := &fakeStore{flags: []football.FeatureFlag{{Name: "on", Enabled: true}}}
+		store := &fakeStore{flags: []pkgflag.FeatureFlag{{Name: "on", Enabled: true}}}
 		flags := NewFlags(store)
 		defer flags.Close()
 
@@ -96,12 +96,12 @@ func TestFlags_Enabled(t *testing.T) {
 	t.Run("picks up a change on refresh", func(t *testing.T) {
 		t.Parallel()
 
-		store := &fakeStore{flags: []football.FeatureFlag{{Name: "on", Enabled: true}}}
+		store := &fakeStore{flags: []pkgflag.FeatureFlag{{Name: "on", Enabled: true}}}
 		flags := NewFlags(store)
 		defer flags.Close()
 
 		store.mu.Lock()
-		store.flags = []football.FeatureFlag{{Name: "on"}}
+		store.flags = []pkgflag.FeatureFlag{{Name: "on"}}
 		store.mu.Unlock()
 		flags.refresh(t.Context())
 
@@ -117,7 +117,7 @@ func TestFlags_SetFeatureFlag(t *testing.T) {
 	t.Run("applies right away", func(t *testing.T) {
 		t.Parallel()
 
-		flags := NewFlags(&fakeStore{flags: []football.FeatureFlag{{Name: "f"}}})
+		flags := NewFlags(&fakeStore{flags: []pkgflag.FeatureFlag{{Name: "f"}}})
 		defer flags.Close()
 
 		if _, err := flags.SetFeatureFlag(t.Context(), "f", true); err != nil {
@@ -132,7 +132,7 @@ func TestFlags_SetFeatureFlag(t *testing.T) {
 	t.Run("a failed write leaves the flag alone", func(t *testing.T) {
 		t.Parallel()
 
-		store := &fakeStore{flags: []football.FeatureFlag{{Name: "f"}}}
+		store := &fakeStore{flags: []pkgflag.FeatureFlag{{Name: "f"}}}
 		flags := NewFlags(store)
 		defer flags.Close()
 

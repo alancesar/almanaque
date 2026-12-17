@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
 )
 
 type (
@@ -27,7 +27,7 @@ func TestResolveSubstitutionReview_RejectsZeroIDs(t *testing.T) {
 		resolver := &fakeReviewResolver{}
 
 		err := NewResolveSubstitutionReview(resolver).Execute(context.Background(), ids[0], ids[1], ids[2], ids[3])
-		if !errors.Is(err, football.ErrInvalidInput) || resolver.called {
+		if !errors.Is(err, apperr.ErrInvalidInput) || resolver.called {
 			t.Errorf("ids %v: err = %v, called = %v, want ErrInvalidInput and no write", ids, err, resolver.called)
 		}
 	}

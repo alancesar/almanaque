@@ -5,6 +5,7 @@ import (
 
 	"almanaque/internal/database/entity"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -268,8 +269,8 @@ func (p Postgres) ListSeasonIDs(ctx context.Context) ([]uint, error) {
 // Derived rows are always refreshed. avg_total_attempts, minutes_played,
 // attempts and attempts_on_target cannot be derived and are never touched. It
 // also fills a missing champion (see deriveSeasonChampion).
-func (p Postgres) RecomputeSeasonStats(ctx context.Context, seasonID uint, force bool) (football.SeasonRecompute, error) {
-	result := football.SeasonRecompute{SeasonID: seasonID}
+func (p Postgres) RecomputeSeasonStats(ctx context.Context, seasonID uint, force bool) (job.SeasonRecompute, error) {
+	result := job.SeasonRecompute{SeasonID: seasonID}
 
 	err := p.withTx(ctx, func(tx *sqlx.Tx) error {
 		res, err := tx.ExecContext(ctx, `

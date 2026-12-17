@@ -56,7 +56,7 @@ func (p Postgres) ListSeasonAwards(ctx context.Context, seasonID uint) ([]footba
 }
 
 // GetPlayerProfile returns a player with every award won, or an error wrapping
-// football.ErrRecordNotFound when the player is unknown.
+// apperr.ErrRecordNotFound when the player is unknown.
 func (p Postgres) GetPlayerProfile(ctx context.Context, playerID uint) (football.PlayerProfile, error) {
 	player, err := p.GetPlayerByID(ctx, playerID)
 	if err != nil {

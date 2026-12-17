@@ -10,6 +10,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
@@ -32,7 +33,7 @@ type (
 func (f *fakeHeadToHeadReader) GetTeamByID(_ context.Context, teamID uint) (football.Team, error) {
 	team, ok := f.teams[teamID]
 	if !ok {
-		return football.Team{}, football.ErrRecordNotFound
+		return football.Team{}, apperr.ErrRecordNotFound
 	}
 
 	return team, nil
@@ -41,7 +42,7 @@ func (f *fakeHeadToHeadReader) GetTeamByID(_ context.Context, teamID uint) (foot
 func (f *fakeHeadToHeadReader) GetCompetitionByID(_ context.Context, competitionID uint) (football.Competition, error) {
 	comp, ok := f.competitions[competitionID]
 	if !ok {
-		return football.Competition{}, football.ErrRecordNotFound
+		return football.Competition{}, apperr.ErrRecordNotFound
 	}
 
 	return comp, nil
@@ -229,17 +230,17 @@ func TestGetHeadToHead_Execute_ValidationErrors(t *testing.T) {
 		filter  football.HeadToHeadFilter
 		wantErr error
 	}{
-		{"same team", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43924}, football.ErrInvalidInput},
-		{"zero limit", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, RecentLimit: new(uint(0))}, football.ErrInvalidInput},
-		{"excessive limit", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, RecentLimit: new(uint(51))}, football.ErrInvalidInput},
-		{"different genders", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1882881}, football.ErrInvalidInput},
-		{"different age types senior vs u20", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1888242}, football.ErrInvalidInput},
-		{"different age types senior vs olympic", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1889265}, football.ErrInvalidInput},
-		{"competition gender mismatch", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(103))}, football.ErrInvalidInput},
-		{"competition age type mismatch", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(104))}, football.ErrInvalidInput},
-		{"unknown team A", football.HeadToHeadFilter{TeamAID: 999, TeamBID: 43922}, football.ErrRecordNotFound},
-		{"unknown team B", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 999}, football.ErrRecordNotFound},
-		{"unknown competition", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(999))}, football.ErrRecordNotFound},
+		{"same team", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43924}, apperr.ErrInvalidInput},
+		{"zero limit", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, RecentLimit: new(uint(0))}, apperr.ErrInvalidInput},
+		{"excessive limit", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, RecentLimit: new(uint(51))}, apperr.ErrInvalidInput},
+		{"different genders", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1882881}, apperr.ErrInvalidInput},
+		{"different age types senior vs u20", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1888242}, apperr.ErrInvalidInput},
+		{"different age types senior vs olympic", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 1889265}, apperr.ErrInvalidInput},
+		{"competition gender mismatch", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(103))}, apperr.ErrInvalidInput},
+		{"competition age type mismatch", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(104))}, apperr.ErrInvalidInput},
+		{"unknown team A", football.HeadToHeadFilter{TeamAID: 999, TeamBID: 43922}, apperr.ErrRecordNotFound},
+		{"unknown team B", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 999}, apperr.ErrRecordNotFound},
+		{"unknown competition", football.HeadToHeadFilter{TeamAID: 43924, TeamBID: 43922, CompetitionID: new(uint(999))}, apperr.ErrRecordNotFound},
 	}
 
 	for _, tt := range tests {
@@ -296,12 +297,12 @@ func assertHeadToHeadPostgresGuards(t *testing.T, uc *GetHeadToHead, repository 
 	ctx := context.Background()
 
 	// Comparing male team (1) against female team (101) fails with ErrInvalidInput.
-	if _, err := uc.Execute(ctx, football.HeadToHeadFilter{TeamAID: 1, TeamBID: 101}); !errors.Is(err, football.ErrInvalidInput) {
+	if _, err := uc.Execute(ctx, football.HeadToHeadFilter{TeamAID: 1, TeamBID: 101}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("male vs female error = %v, want ErrInvalidInput", err)
 	}
 
 	// Comparing senior team (1) against U-20 team (102) fails with ErrInvalidInput.
-	if _, err := uc.Execute(ctx, football.HeadToHeadFilter{TeamAID: 1, TeamBID: 102}); !errors.Is(err, football.ErrInvalidInput) {
+	if _, err := uc.Execute(ctx, football.HeadToHeadFilter{TeamAID: 1, TeamBID: 102}); !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("senior vs u20 error = %v, want ErrInvalidInput", err)
 	}
 

@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -57,7 +58,7 @@ func TestListTeamSummaries_Execute_RequiresCompetition(t *testing.T) {
 	t.Parallel()
 
 	_, err := NewListTeamSummaries(teamHistoryFixture()).Execute(t.Context(), 0)
-	if !errors.Is(err, football.ErrInvalidInput) {
+	if !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("err = %v, want ErrInvalidInput", err)
 	}
 }
@@ -135,7 +136,7 @@ func TestGetTeamHistory_Execute_UnknownTeam(t *testing.T) {
 	t.Parallel()
 
 	_, err := NewGetTeamHistory(teamHistoryFixture()).Execute(t.Context(), 99, 17)
-	if !errors.Is(err, football.ErrRecordNotFound) {
+	if !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("err = %v, want ErrRecordNotFound", err)
 	}
 }

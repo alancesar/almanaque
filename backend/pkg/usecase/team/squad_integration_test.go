@@ -8,6 +8,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
@@ -128,7 +129,7 @@ func TestSquad_IncludesPlayersWhoPlayedButFIFAOmitted(t *testing.T) {
 	testdb.AssertCount(t, db, "squad_player", 5)
 
 	// A team with neither a squad nor a match still has none.
-	if _, err := database.NewPostgres(db).GetSquadByTeamAndSeasonID(t.Context(), 999, squadSeasonID); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := database.NewPostgres(db).GetSquadByTeamAndSeasonID(t.Context(), 999, squadSeasonID); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown team err = %v, want ErrRecordNotFound", err)
 	}
 }

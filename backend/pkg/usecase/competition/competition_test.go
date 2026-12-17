@@ -6,6 +6,7 @@ import (
 
 	"almanaque/internal/database"
 	"almanaque/internal/testdb"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
@@ -30,7 +31,7 @@ func (f *fakeCompetitionClient) GetCompetition(_ context.Context, _ uint) (footb
 func (f *fakeCompetitionRepo) GetCompetitionByID(_ context.Context, id uint) (football.Competition, error) {
 	c, ok := f.stored[id]
 	if !ok {
-		return football.Competition{}, football.ErrRecordNotFound
+		return football.Competition{}, apperr.ErrRecordNotFound
 	}
 
 	return c, nil

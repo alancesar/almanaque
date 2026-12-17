@@ -5,22 +5,24 @@ import (
 	"errors"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
 	// TeamRankingStatusReader is what GetTeamRankingsStatus reads.
 	TeamRankingStatusReader interface {
-		ListGenderRankings(ctx context.Context) ([]football.GenderRanking, error)
-		GetLastTeamRankingsRun(ctx context.Context) (football.JobRun, error)
+		ListGenderRankings(ctx context.Context) ([]job.GenderRanking, error)
+		GetLastTeamRankingsRun(ctx context.Context) (job.Run, error)
 	}
 
 	// TeamRankingRunRecorder is what RequestTeamRankingsRefresh needs to record
 	// the queued run.
 	TeamRankingRunRecorder interface {
-		CreateTeamRankingsRun(ctx context.Context) (football.JobRun, error)
-		FinishTeamRankingsRun(ctx context.Context, runID uint, result football.TeamRankingsResult, failure string) error
+		CreateTeamRankingsRun(ctx context.Context) (job.Run, error)
+		FinishTeamRankingsRun(ctx context.Context, runID uint, result job.TeamRankingsResult, failure string) error
 	}
 
 	// TeamRankingsRefreshPublisher publishes commands requesting a refresh of
@@ -38,9 +40,9 @@ type (
 	// TeamRankingRunStore is what RunTeamRankingsRefresh needs to store the
 	// rankings and report on a run.
 	TeamRankingRunStore interface {
-		StartJobRun(ctx context.Context, runID uint) (football.JobStatus, error)
+		StartJobRun(ctx context.Context, runID uint) (job.Status, error)
 		SaveTeamRankings(ctx context.Context, rankings []football.TeamRanking) error
-		FinishTeamRankingsRun(ctx context.Context, runID uint, result football.TeamRankingsResult, failure string) error
+		FinishTeamRankingsRun(ctx context.Context, runID uint, result job.TeamRankingsResult, failure string) error
 	}
 
 	// GetTeamRankingsStatus reads the stored rankings and the last refresh run.
@@ -82,21 +84,21 @@ func NewRunTeamRankingsRefresh(c TeamRankingClient, r TeamRankingRunStore) *RunT
 
 // Execute returns the latest stored publication of each gender and the last
 // refresh run, which is nil when none was ever requested.
-func (uc GetTeamRankingsStatus) Execute(ctx context.Context) (football.TeamRankingsStatus, error) {
+func (uc GetTeamRankingsStatus) Execute(ctx context.Context) (job.TeamRankingsStatus, error) {
 	genders, err := uc.r.ListGenderRankings(ctx)
 	if err != nil {
-		return football.TeamRankingsStatus{}, err
+		return job.TeamRankingsStatus{}, err
 	}
 
-	status := football.TeamRankingsStatus{Genders: genders}
+	status := job.TeamRankingsStatus{Genders: genders}
 
 	run, err := uc.r.GetLastTeamRankingsRun(ctx)
 
 	switch {
 	case err == nil:
 		status.LastRun = &run
-	case !errors.Is(err, football.ErrRecordNotFound):
-		return football.TeamRankingsStatus{}, err
+	case !errors.Is(err, apperr.ErrRecordNotFound):
+		return job.TeamRankingsStatus{}, err
 	}
 
 	return status, nil
@@ -104,20 +106,20 @@ func (uc GetTeamRankingsStatus) Execute(ctx context.Context) (football.TeamRanki
 
 // Execute records a queued run and publishes the command for the worker. While
 // another refresh is queued or running the result is an error wrapping
-// football.ErrConflict. When the command cannot be published the run is marked
+// apperr.ErrConflict. When the command cannot be published the run is marked
 // as failed.
-func (uc RequestTeamRankingsRefresh) Execute(ctx context.Context) (football.JobRun, error) {
+func (uc RequestTeamRankingsRefresh) Execute(ctx context.Context) (job.Run, error) {
 	run, err := uc.r.CreateTeamRankingsRun(ctx)
 	if err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	if err := uc.p.PublishTeamRankingsRefreshRequested(ctx, run.RunID); err != nil {
 		// The detached context lets the run be closed even when ctx is the reason
 		// the publish failed; otherwise the unique index would block every run.
-		finishErr := uc.r.FinishTeamRankingsRun(context.WithoutCancel(ctx), run.RunID, football.TeamRankingsResult{}, "publish command: "+err.Error())
+		finishErr := uc.r.FinishTeamRankingsRun(context.WithoutCancel(ctx), run.RunID, job.TeamRankingsResult{}, "publish command: "+err.Error())
 
-		return football.JobRun{}, errors.Join(err, finishErr)
+		return job.Run{}, errors.Join(err, finishErr)
 	}
 
 	return run, nil
@@ -133,13 +135,13 @@ func (uc RunTeamRankingsRefresh) Execute(ctx context.Context, run event.TeamRank
 		return err
 	}
 
-	if previous == football.JobSucceeded {
+	if previous == job.Succeeded {
 		return nil
 	}
 
 	result, err := uc.refresh(ctx)
 	if err != nil {
-		finishErr := uc.r.FinishTeamRankingsRun(context.WithoutCancel(ctx), run.RunID, football.TeamRankingsResult{}, err.Error())
+		finishErr := uc.r.FinishTeamRankingsRun(context.WithoutCancel(ctx), run.RunID, job.TeamRankingsResult{}, err.Error())
 
 		return errors.Join(err, finishErr)
 	}
@@ -147,12 +149,12 @@ func (uc RunTeamRankingsRefresh) Execute(ctx context.Context, run event.TeamRank
 	return uc.r.FinishTeamRankingsRun(ctx, run.RunID, result, "")
 }
 
-func (uc RunTeamRankingsRefresh) refresh(ctx context.Context) (football.TeamRankingsResult, error) {
-	var result football.TeamRankingsResult
+func (uc RunTeamRankingsRefresh) refresh(ctx context.Context) (job.TeamRankingsResult, error) {
+	var result job.TeamRankingsResult
 
 	for _, gender := range []football.Gender{football.Male, football.Female} {
 		published, err := uc.c.GetRankingPublication(ctx, gender)
-		if errors.Is(err, football.ErrRecordNotFound) {
+		if errors.Is(err, apperr.ErrRecordNotFound) {
 			continue
 		}
 

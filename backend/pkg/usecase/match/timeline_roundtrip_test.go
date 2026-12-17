@@ -8,6 +8,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -98,7 +99,7 @@ func TestMatchTimeline_RoundTrip(t *testing.T) {
 		t.Errorf("empty timeline = %+v, want no penalties or assists", empty)
 	}
 
-	if _, err := repository.GetMatchTimeline(ctx, 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := repository.GetMatchTimeline(ctx, 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown match err = %v, want ErrRecordNotFound", err)
 	}
 }

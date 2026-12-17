@@ -6,6 +6,7 @@ import (
 	"math"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -28,7 +29,7 @@ func TestListSeasonPlayerRanking_UnknownMetric(t *testing.T) {
 	t.Parallel()
 
 	_, err := NewListSeasonPlayerRanking(&fakePlayerRankingReader{}).Execute(context.Background(), 1, "aura")
-	if !errors.Is(err, football.ErrInvalidInput) {
+	if !errors.Is(err, apperr.ErrInvalidInput) {
 		t.Errorf("err = %v, want ErrInvalidInput", err)
 	}
 }

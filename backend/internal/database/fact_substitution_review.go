@@ -8,7 +8,9 @@ import (
 	"slices"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -40,7 +42,7 @@ const (
 // ListSubstitutionReviews returns the substitutions waiting for the admin to
 // name a player, oldest edition first, each with the squad players that can
 // fill its missing side.
-func (p Postgres) ListSubstitutionReviews(ctx context.Context) ([]football.SubstitutionReview, error) {
+func (p Postgres) ListSubstitutionReviews(ctx context.Context) ([]job.SubstitutionReview, error) {
 	var rows []entity.SubstitutionReviewListing
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT r.match_id, r.season_id, s.name AS season_name,
@@ -66,7 +68,7 @@ func (p Postgres) ListSubstitutionReviews(ctx context.Context) ([]football.Subst
 		return nil, err
 	}
 
-	reviews := make([]football.SubstitutionReview, len(rows))
+	reviews := make([]job.SubstitutionReview, len(rows))
 
 	for i, row := range rows {
 		candidates, err := p.reviewCandidates(ctx, p.db, row.MatchID, row.TeamID, !row.PlayerOnID.Valid, knownPlayerID(row.PlayerOffID, row.PlayerOnID))
@@ -82,9 +84,9 @@ func (p Postgres) ListSubstitutionReviews(ctx context.Context) ([]football.Subst
 
 // ResolveSubstitutionReview names playerID as the missing player of the review
 // identified by matchID, teamID and sequence and moves it to the stored
-// substitutions. A review that does not exist returns football.ErrRecordNotFound;
+// substitutions. A review that does not exist returns apperr.ErrRecordNotFound;
 // a player outside its candidates returns an error wrapping
-// football.ErrInvalidInput.
+// apperr.ErrInvalidInput.
 func (p Postgres) ResolveSubstitutionReview(ctx context.Context, matchID, teamID, sequence, playerID uint) error {
 	return p.withTx(ctx, func(tx *sqlx.Tx) error {
 		var review entity.MatchSubstitutionReview
@@ -97,7 +99,7 @@ func (p Postgres) ResolveSubstitutionReview(ctx context.Context, matchID, teamID
 			WHERE match_id = $1 AND team_id = $2 AND sequence = $3
 			FOR UPDATE`, matchID, teamID, sequence)
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.ErrRecordNotFound
+			return apperr.ErrRecordNotFound
 		}
 
 		if err != nil {
@@ -112,7 +114,7 @@ func (p Postgres) ResolveSubstitutionReview(ctx context.Context, matchID, teamID
 		}
 
 		if !hasCandidate(candidates, playerID) {
-			return fmt.Errorf("%w: player %d is not a candidate for this substitution", football.ErrInvalidInput, playerID)
+			return fmt.Errorf("%w: player %d is not a candidate for this substitution", apperr.ErrInvalidInput, playerID)
 		}
 
 		substitution := entity.MatchSubstitution{

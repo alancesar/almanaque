@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -18,7 +20,7 @@ type (
 	}
 
 	fakeRankingStore struct {
-		previous  football.JobStatus
+		previous  job.Status
 		saved     []football.TeamRanking
 		saveErr   error
 		finished  []rankingFinish
@@ -28,7 +30,7 @@ type (
 
 	rankingFinish struct {
 		runID   uint
-		result  football.TeamRankingsResult
+		result  job.TeamRankingsResult
 		failure string
 	}
 
@@ -38,8 +40,8 @@ type (
 	}
 
 	fakeRankingStatus struct {
-		genders []football.GenderRanking
-		last    *football.JobRun
+		genders []job.GenderRanking
+		last    *job.Run
 	}
 )
 
@@ -54,13 +56,13 @@ func (f *fakeRankingClient) GetApprovedRankings(_ context.Context, gender footba
 func (f *fakeRankingClient) GetRankingPublication(_ context.Context, gender football.Gender) (time.Time, error) {
 	published, ok := f.published[gender]
 	if !ok {
-		return time.Time{}, football.ErrRecordNotFound
+		return time.Time{}, apperr.ErrRecordNotFound
 	}
 
 	return published, nil
 }
 
-func (f *fakeRankingStore) StartJobRun(context.Context, uint) (football.JobStatus, error) {
+func (f *fakeRankingStore) StartJobRun(context.Context, uint) (job.Status, error) {
 	return f.previous, nil
 }
 
@@ -74,20 +76,20 @@ func (f *fakeRankingStore) SaveTeamRankings(_ context.Context, rankings []footba
 	return nil
 }
 
-func (f *fakeRankingStore) FinishTeamRankingsRun(_ context.Context, runID uint, result football.TeamRankingsResult, failure string) error {
+func (f *fakeRankingStore) FinishTeamRankingsRun(_ context.Context, runID uint, result job.TeamRankingsResult, failure string) error {
 	f.finished = append(f.finished, rankingFinish{runID, result, failure})
 
 	return nil
 }
 
-func (f *fakeRankingStore) CreateTeamRankingsRun(context.Context) (football.JobRun, error) {
+func (f *fakeRankingStore) CreateTeamRankingsRun(context.Context) (job.Run, error) {
 	if f.createErr != nil {
-		return football.JobRun{}, f.createErr
+		return job.Run{}, f.createErr
 	}
 
 	f.created++
 
-	return football.JobRun{RunID: uint(f.created)}, nil
+	return job.Run{RunID: uint(f.created)}, nil
 }
 
 func (f *fakeRankingPublisher) PublishTeamRankingsRefreshRequested(_ context.Context, runID uint) error {
@@ -100,13 +102,13 @@ func (f *fakeRankingPublisher) PublishTeamRankingsRefreshRequested(_ context.Con
 	return nil
 }
 
-func (f fakeRankingStatus) ListGenderRankings(context.Context) ([]football.GenderRanking, error) {
+func (f fakeRankingStatus) ListGenderRankings(context.Context) ([]job.GenderRanking, error) {
 	return f.genders, nil
 }
 
-func (f fakeRankingStatus) GetLastTeamRankingsRun(context.Context) (football.JobRun, error) {
+func (f fakeRankingStatus) GetLastTeamRankingsRun(context.Context) (job.Run, error) {
 	if f.last == nil {
-		return football.JobRun{}, football.ErrRecordNotFound
+		return job.Run{}, apperr.ErrRecordNotFound
 	}
 
 	return *f.last, nil
@@ -145,7 +147,7 @@ func TestRunTeamRankingsRefresh_StoresBothGendersWithTheirPublication(t *testing
 		}
 	}
 
-	want := rankingFinish{runID: 7, result: football.TeamRankingsResult{Male: 1, Female: 2}}
+	want := rankingFinish{runID: 7, result: job.TeamRankingsResult{Male: 1, Female: 2}}
 	if len(store.finished) != 1 || store.finished[0] != want {
 		t.Errorf("finished = %+v, want %+v", store.finished, want)
 	}
@@ -172,7 +174,7 @@ func TestRunTeamRankingsRefresh_SkipsAGenderWithoutPublication(t *testing.T) {
 func TestRunTeamRankingsRefresh_AlreadySucceededIsLeftAlone(t *testing.T) {
 	t.Parallel()
 
-	store := &fakeRankingStore{previous: football.JobSucceeded}
+	store := &fakeRankingStore{previous: job.Succeeded}
 
 	if err := NewRunTeamRankingsRefresh(&fakeRankingClient{}, store).Execute(t.Context(), event.TeamRankingsRefreshRun{RunID: 7}); err != nil {
 		t.Fatalf("Execute: %v", err)
@@ -222,8 +224,8 @@ func TestRequestTeamRankingsRefresh(t *testing.T) {
 
 		pub := &fakeRankingPublisher{}
 
-		_, err := NewRequestTeamRankingsRefresh(&fakeRankingStore{createErr: football.ErrConflict}, pub).Execute(t.Context())
-		if !errors.Is(err, football.ErrConflict) || len(pub.runs) != 0 {
+		_, err := NewRequestTeamRankingsRefresh(&fakeRankingStore{createErr: apperr.ErrConflict}, pub).Execute(t.Context())
+		if !errors.Is(err, apperr.ErrConflict) || len(pub.runs) != 0 {
 			t.Fatalf("error = %v, published = %v", err, pub.runs)
 		}
 	})
@@ -244,12 +246,12 @@ func TestRequestTeamRankingsRefresh(t *testing.T) {
 func TestGetTeamRankingsStatus(t *testing.T) {
 	t.Parallel()
 
-	got, err := NewGetTeamRankingsStatus(fakeRankingStatus{genders: []football.GenderRanking{{Gender: football.Female, Teams: 205}}}).Execute(t.Context())
+	got, err := NewGetTeamRankingsStatus(fakeRankingStatus{genders: []job.GenderRanking{{Gender: football.Female, Teams: 205}}}).Execute(t.Context())
 	if err != nil || len(got.Genders) != 1 || got.LastRun != nil {
 		t.Fatalf("got = %+v, err = %v, want one gender and no run", got, err)
 	}
 
-	got, err = NewGetTeamRankingsStatus(fakeRankingStatus{last: &football.JobRun{RunID: 3}}).Execute(t.Context())
+	got, err = NewGetTeamRankingsStatus(fakeRankingStatus{last: &job.Run{RunID: 3}}).Execute(t.Context())
 	if err != nil || got.LastRun == nil || got.LastRun.RunID != 3 {
 		t.Fatalf("got = %+v, err = %v, want run 3", got, err)
 	}

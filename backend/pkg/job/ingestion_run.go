@@ -1,6 +1,10 @@
-package football
+package job
 
-import "slices"
+import (
+	"slices"
+
+	"almanaque/pkg/football"
+)
 
 // Step names of the season chain: each is the name of the consumer handler that
 // runs it, so the worker and the run history agree on the key.
@@ -61,8 +65,19 @@ type (
 
 	// IngestionRun is an ingestion run with the progress of each season.
 	IngestionRun struct {
-		JobRun
+		Run
 		Seasons []SeasonIngestion `json:"seasons"`
+	}
+
+	// AvailableCompetition is a FIFA competition that can be selected for
+	// ingestion, enriched with whether it is already stored locally.
+	AvailableCompetition struct {
+		football.Competition
+		Ingested bool `json:"ingested"`
+		Seasons  uint `json:"seasons"`
+		// LastRun is the competition's latest ingestion run, with the progress
+		// per season; nil when it was never ingested through the admin.
+		LastRun *IngestionRun `json:"last_run"`
 	}
 )
 

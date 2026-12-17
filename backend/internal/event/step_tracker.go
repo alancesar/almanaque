@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	domainevent "almanaque/pkg/event"
-	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 )
@@ -91,7 +91,7 @@ func (t StepTracker) stepOf(msg *message.Message) (step string, seasonID uint, o
 	step = t.handlerName(msg.Context())
 	seasonID = metadataUint(msg, MetadataSeasonID)
 
-	return step, seasonID, seasonID != 0 && football.IsIngestionStep(step)
+	return step, seasonID, seasonID != 0 && job.IsIngestionStep(step)
 }
 
 func (t StepTracker) report(ctx context.Context, action string, err error) {

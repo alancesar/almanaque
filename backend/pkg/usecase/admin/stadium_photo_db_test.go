@@ -8,7 +8,8 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/job"
 
 	"github.com/jmoiron/sqlx"
 )
@@ -26,7 +27,7 @@ func TestStadiumPhotos_ListsTheSeasonsStadiums(t *testing.T) {
 		t.Fatalf("list: %v", err)
 	}
 
-	if len(got.Photos) != 1 || got.Photos[0].StadiumID != 0 || got.Photos[0].PhotoURL == "" || got.Photos[0].Status != football.PhotoMissing {
+	if len(got.Photos) != 1 || got.Photos[0].StadiumID != 0 || got.Photos[0].PhotoURL == "" || got.Photos[0].Status != job.PhotoMissing {
 		t.Fatalf("photos = %+v, want only the season's stadium, missing, with its source", got.Photos)
 	}
 
@@ -51,7 +52,7 @@ func TestStadiumPhotos_RecordsAttempts(t *testing.T) {
 	}
 
 	got, _ := lister.Execute(ctx, testdb.RecomputeSeasonID)
-	if p := got.Photos[0]; p.Status != football.PhotoFailed || p.Attempts != 1 || p.LastError == "" || p.LastAttemptAt.IsZero() {
+	if p := got.Photos[0]; p.Status != job.PhotoFailed || p.Attempts != 1 || p.LastError == "" || p.LastAttemptAt.IsZero() {
 		t.Fatalf("photo after failure = %+v", p)
 	}
 
@@ -92,11 +93,11 @@ func TestStadiumPhotos_OneRunAtATimeAcrossSeasons(t *testing.T) {
 		t.Fatalf("first request: %v", err)
 	}
 
-	if _, err := request.Execute(ctx, 1, 0); !errors.Is(err, football.ErrConflict) {
+	if _, err := request.Execute(ctx, 1, 0); !errors.Is(err, apperr.ErrConflict) {
 		t.Fatalf("second request error = %v, want ErrConflict", err)
 	}
 
-	if err := repository.FinishStadiumPhotosRun(ctx, run.RunID, football.StadiumPhotosResult{Downloaded: 2, Failed: 1}, ""); err != nil {
+	if err := repository.FinishStadiumPhotosRun(ctx, run.RunID, job.StadiumPhotosResult{Downloaded: 2, Failed: 1}, ""); err != nil {
 		t.Fatalf("finish: %v", err)
 	}
 
@@ -109,7 +110,7 @@ func TestStadiumPhotos_OneRunAtATimeAcrossSeasons(t *testing.T) {
 		t.Fatalf("last run: %v", err)
 	}
 
-	if last.Status != football.JobSucceeded || last.StadiumPhotos == nil || last.StadiumPhotos.Downloaded != 2 || last.StadiumPhotos.Failed != 1 {
+	if last.Status != job.Succeeded || last.StadiumPhotos == nil || last.StadiumPhotos.Downloaded != 2 || last.StadiumPhotos.Failed != 1 {
 		t.Errorf("last run = %+v, want succeeded with 2 downloaded and 1 failed", last)
 	}
 }

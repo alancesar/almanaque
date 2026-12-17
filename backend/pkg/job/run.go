@@ -1,21 +1,20 @@
-package football
+package job
 
 import "time"
 
-// JobType, JobStatus and StatsSource values: the admin jobs whose runs are
-// recorded, where a run is in its life, and where a season's stored statistics
-// came from.
+// Type, Status and StatsSource values: the admin jobs whose runs are recorded,
+// where a run is in its life, and where a season's stored statistics came from.
 const (
-	SeasonStatsJob   JobType = 0
-	IngestionJob     JobType = 1
-	StadiumPhotosJob JobType = 2
-	TeamRankingsJob  JobType = 3
-	BroadcastsJob    JobType = 4
+	SeasonStatsJob   Type = 0
+	IngestionJob     Type = 1
+	StadiumPhotosJob Type = 2
+	TeamRankingsJob  Type = 3
+	BroadcastsJob    Type = 4
 
-	JobQueued    JobStatus = 0
-	JobRunning   JobStatus = 1
-	JobSucceeded JobStatus = 2
-	JobFailed    JobStatus = 3
+	Queued    Status = 0
+	Running   Status = 1
+	Succeeded Status = 2
+	Failed    Status = 3
 
 	StatsNone    StatsSource = 0
 	StatsFIFA    StatsSource = 1
@@ -23,26 +22,26 @@ const (
 )
 
 type (
-	// JobType identifies an admin job.
-	JobType uint
+	// Type identifies an admin job.
+	Type uint
 
-	// JobStatus is the state of an admin job run.
-	JobStatus uint
+	// Status is the state of an admin job run.
+	Status uint
 
 	// StatsSource says where a season's aggregate statistics row came from.
 	StatsSource uint
 
-	// JobRun is one run of an admin job on a season or competition.
-	JobRun struct {
-		RunID   uint    `json:"run_id"`
-		JobType JobType `json:"job_type"`
+	// Run is one run of an admin job on a season or competition.
+	Run struct {
+		RunID   uint `json:"run_id"`
+		JobType Type `json:"job_type"`
 		// SeasonID is the season of a season stats run; zero for an ingestion.
 		SeasonID uint `json:"season_id"`
 		// CompetitionID is the competition of an ingestion run; zero for a
 		// season stats run.
-		CompetitionID uint      `json:"competition_id"`
-		Force         bool      `json:"force"`
-		Status        JobStatus `json:"status"`
+		CompetitionID uint   `json:"competition_id"`
+		Force         bool   `json:"force"`
+		Status        Status `json:"status"`
 		// Recompute is what a season stats run wrote; nil until it finishes.
 		Recompute *SeasonRecompute `json:"recompute,omitempty"`
 		// StadiumPhotos is what a stadium photos run did; nil until it finishes.
@@ -59,6 +58,19 @@ type (
 		FinishedAt time.Time `json:"finished_at"`
 	}
 
+	// SeasonRecompute reports what recomputing a season's statistics from its
+	// stored matches wrote.
+	SeasonRecompute struct {
+		SeasonID uint `json:"season_id"`
+		// StatsWritten is whether the season's aggregate row was written.
+		StatsWritten bool `json:"stats_written"`
+		// ScorersWritten is how many top scorer rows were inserted or updated.
+		ScorersWritten uint `json:"scorers_written"`
+		// ChampionWritten is whether a champion FIFA left empty was derived
+		// from the table of the season's final league stage.
+		ChampionWritten bool `json:"champion_written"`
+	}
+
 	// SeasonStatsStatus is the state of a season's statistics and its last
 	// recompute run, as the admin lists it.
 	SeasonStatsStatus struct {
@@ -73,7 +85,7 @@ type (
 		ScorersFIFA    uint `json:"scorers_fifa"`
 		ScorersDerived uint `json:"scorers_derived"`
 		// LastRun is nil when the season never had a run.
-		LastRun *JobRun `json:"last_run"`
+		LastRun *Run `json:"last_run"`
 	}
 
 	// SeasonStatsRequest is how many seasons a recompute of all of them
@@ -84,7 +96,7 @@ type (
 	}
 )
 
-func (t JobType) String() string {
+func (t Type) String() string {
 	switch t {
 	case SeasonStatsJob:
 		return "season_stats"
@@ -101,15 +113,15 @@ func (t JobType) String() string {
 	}
 }
 
-func (s JobStatus) String() string {
+func (s Status) String() string {
 	switch s {
-	case JobQueued:
+	case Queued:
 		return "queued"
-	case JobRunning:
+	case Running:
 		return "running"
-	case JobSucceeded:
+	case Succeeded:
 		return "succeeded"
-	case JobFailed:
+	case Failed:
 		return "failed"
 	default:
 		return "Unknown"
@@ -129,9 +141,8 @@ func (s StatsSource) String() string {
 	}
 }
 
-// ParseJobType is the inverse of JobType.String; an unknown name is
-// SeasonStatsJob.
-func ParseJobType(s string) JobType {
+// ParseType is the inverse of Type.String; an unknown name is SeasonStatsJob.
+func ParseType(s string) Type {
 	switch s {
 	case "ingestion":
 		return IngestionJob
@@ -146,19 +157,19 @@ func ParseJobType(s string) JobType {
 	}
 }
 
-// ParseJobStatus is the inverse of JobStatus.String.
-func ParseJobStatus(s string) JobStatus {
+// ParseStatus is the inverse of Status.String.
+func ParseStatus(s string) Status {
 	switch s {
 	case "queued":
-		return JobQueued
+		return Queued
 	case "running":
-		return JobRunning
+		return Running
 	case "succeeded":
-		return JobSucceeded
+		return Succeeded
 	case "failed":
-		return JobFailed
+		return Failed
 	default:
-		return JobQueued
+		return Queued
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -73,7 +74,7 @@ func TestListMatches_Execute(t *testing.T) {
 		t.Errorf("last entry = %+v, want the Final without a group", last)
 	}
 
-	if _, err := uc.Execute(ctx, football.MatchFilter{SeasonID: 1}); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := uc.Execute(ctx, football.MatchFilter{SeasonID: 1}); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown season error = %v, want ErrRecordNotFound", err)
 	}
 }

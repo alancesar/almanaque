@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"time"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -136,7 +137,7 @@ func (c Client) GetCompetitions(ctx context.Context) ([]football.Competition, er
 //
 // GET /seasons/{idSeason}. FIFA answers a body of `null` for a season it lists
 // in the statistics but has no details for yet (the 2030 World Cup); that is
-// reported as football.ErrRecordNotFound, never as an empty season.
+// reported as apperr.ErrRecordNotFound, never as an empty season.
 func (c Client) GetSeason(ctx context.Context, seasonID uint) (football.Season, error) {
 	url := fmt.Sprintf("%s/seasons/%d", c.BasePath, seasonID)
 
@@ -146,7 +147,7 @@ func (c Client) GetSeason(ctx context.Context, seasonID uint) (football.Season, 
 	}
 
 	if season.IDSeason == "" {
-		return football.Season{}, football.ErrRecordNotFound
+		return football.Season{}, apperr.ErrRecordNotFound
 	}
 
 	return season.ToDomain(), nil
@@ -229,7 +230,7 @@ func (c Client) GetTeam(ctx context.Context, teamID uint) (football.Team, error)
 //
 // GET /players/{idPlayer}. Player 58666 (Szerfke, Poland 1938) is one the squads
 // miss. FIFA answers an unknown ID with 200 and a bare null, which comes back as
-// football.ErrRecordNotFound.
+// apperr.ErrRecordNotFound.
 func (c Client) GetPlayer(ctx context.Context, playerID uint) (football.Player, error) {
 	url := fmt.Sprintf("%s/players/%d", c.BasePath, playerID)
 
@@ -239,7 +240,7 @@ func (c Client) GetPlayer(ctx context.Context, playerID uint) (football.Player, 
 	}
 
 	if response == nil {
-		return football.Player{}, fmt.Errorf("%w: player_id %d", football.ErrRecordNotFound, playerID)
+		return football.Player{}, fmt.Errorf("%w: player_id %d", apperr.ErrRecordNotFound, playerID)
 	}
 
 	return response.ToDomain(), nil
@@ -658,7 +659,7 @@ func (c Client) GetApprovedRankings(ctx context.Context, gender football.Gender)
 // GetRankingPublication returns the official date of the latest visible
 // publication of the world ranking of gender: what GetApprovedRankings is the
 // ranking of. A gender with no visible publication returns
-// football.ErrRecordNotFound.
+// apperr.ErrRecordNotFound.
 //
 // GET /rankingschedules/all, the path without "fifarankings": that one answers
 // 404. Newest first; a schedule whose VisibilityDate is still ahead is not the
@@ -677,7 +678,7 @@ func (c Client) GetRankingPublication(ctx context.Context, gender football.Gende
 		}
 	}
 
-	return time.Time{}, football.ErrRecordNotFound
+	return time.Time{}, apperr.ErrRecordNotFound
 }
 
 // doGet fetches url and decodes the JSON body into output. A status outside

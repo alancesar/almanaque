@@ -8,7 +8,9 @@ import (
 	"slices"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jmoiron/sqlx"
@@ -17,7 +19,7 @@ import (
 // ListBroadcastCountries returns the countries whose broadcasts are fetched,
 // by code. When seasonID is not zero each carries how many matches of that
 // season and channels it has stored.
-func (p Postgres) ListBroadcastCountries(ctx context.Context, seasonID uint) ([]football.BroadcastCountry, error) {
+func (p Postgres) ListBroadcastCountries(ctx context.Context, seasonID uint) ([]job.BroadcastCountry, error) {
 	var rows []entity.BroadcastCountry
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT bc.country_code, bc.created_at,
@@ -33,7 +35,7 @@ func (p Postgres) ListBroadcastCountries(ctx context.Context, seasonID uint) ([]
 		return nil, err
 	}
 
-	countries := make([]football.BroadcastCountry, len(rows))
+	countries := make([]job.BroadcastCountry, len(rows))
 	for i, row := range rows {
 		countries[i] = row.ToDomain()
 	}
@@ -51,7 +53,7 @@ func (p Postgres) AddBroadcastCountry(ctx context.Context, countryCode string) e
 }
 
 // RemoveBroadcastCountry takes a country off the list; its stored broadcasts
-// stay. A country that is not on the list returns football.ErrRecordNotFound.
+// stay. A country that is not on the list returns apperr.ErrRecordNotFound.
 func (p Postgres) RemoveBroadcastCountry(ctx context.Context, countryCode string) error {
 	result, err := p.db.ExecContext(ctx, `DELETE FROM broadcast_country WHERE country_code = $1`, countryCode)
 	if err != nil {
@@ -59,7 +61,7 @@ func (p Postgres) RemoveBroadcastCountry(ctx context.Context, countryCode string
 	}
 
 	if n, err := result.RowsAffected(); err == nil && n == 0 {
-		return football.ErrRecordNotFound
+		return apperr.ErrRecordNotFound
 	}
 
 	return nil
@@ -143,8 +145,8 @@ func (p Postgres) HasBroadcastCountry(ctx context.Context, countryCode string) (
 
 // CreateBroadcastsRun records a queued broadcasts refresh run for seasonID and
 // returns it. While one is active (queued or running) for the season the result
-// is an error wrapping football.ErrConflict.
-func (p Postgres) CreateBroadcastsRun(ctx context.Context, seasonID uint) (football.JobRun, error) {
+// is an error wrapping apperr.ErrConflict.
+func (p Postgres) CreateBroadcastsRun(ctx context.Context, seasonID uint) (job.Run, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -155,10 +157,10 @@ func (p Postgres) CreateBroadcastsRun(ctx context.Context, seasonID uint) (footb
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return football.JobRun{}, football.ErrConflict
+			return job.Run{}, apperr.ErrConflict
 		}
 
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	return row.ToDomain(), nil
@@ -166,7 +168,7 @@ func (p Postgres) CreateBroadcastsRun(ctx context.Context, seasonID uint) (footb
 
 // FinishBroadcastsRun marks a run as succeeded, storing what it did, or as
 // failed with the reason failure carries when failure is not empty.
-func (p Postgres) FinishBroadcastsRun(ctx context.Context, runID uint, result football.BroadcastsResult, failure string) error {
+func (p Postgres) FinishBroadcastsRun(ctx context.Context, runID uint, result job.BroadcastsResult, failure string) error {
 	status := "succeeded"
 
 	var payload []byte
@@ -189,8 +191,8 @@ func (p Postgres) FinishBroadcastsRun(ctx context.Context, runID uint, result fo
 }
 
 // GetLastBroadcastsRun returns the latest broadcasts run of seasonID. A season
-// without one returns football.ErrRecordNotFound.
-func (p Postgres) GetLastBroadcastsRun(ctx context.Context, seasonID uint) (football.JobRun, error) {
+// without one returns apperr.ErrRecordNotFound.
+func (p Postgres) GetLastBroadcastsRun(ctx context.Context, seasonID uint) (job.Run, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -199,11 +201,11 @@ func (p Postgres) GetLastBroadcastsRun(ctx context.Context, seasonID uint) (foot
 		WHERE job_type = 'broadcasts' AND season_id = $1
 		ORDER BY requested_at DESC, run_id DESC LIMIT 1`, seasonID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return football.JobRun{}, football.ErrRecordNotFound
+		return job.Run{}, apperr.ErrRecordNotFound
 	}
 
 	if err != nil {
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	return row.ToDomain(), nil

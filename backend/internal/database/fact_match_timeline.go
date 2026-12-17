@@ -6,20 +6,21 @@ import (
 	"fmt"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 )
 
 // GetMatchTimeline returns the penalties, in kick order, and the assists of a
-// match, or an error wrapping football.ErrRecordNotFound when the match is
+// match, or an error wrapping apperr.ErrRecordNotFound when the match is
 // unknown. A match with neither is not an error: it comes back with empty
 // slices.
 func (p Postgres) GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error) {
 	match, err := p.GetMatchByID(ctx, matchID)
 	if err != nil {
-		if errors.Is(err, football.ErrRecordNotFound) {
-			return football.MatchTimeline{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
+		if errors.Is(err, apperr.ErrRecordNotFound) {
+			return football.MatchTimeline{}, fmt.Errorf("%w: match_id %d", apperr.ErrRecordNotFound, matchID)
 		}
 
 		return football.MatchTimeline{}, err

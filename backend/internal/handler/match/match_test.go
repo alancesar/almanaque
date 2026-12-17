@@ -10,6 +10,7 @@ import (
 
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/match"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -29,7 +30,7 @@ type (
 
 func (fakeGetter) Execute(_ context.Context, matchID uint) (football.Match, error) {
 	if matchID == 1 {
-		return football.Match{}, football.ErrRecordNotFound
+		return football.Match{}, apperr.ErrRecordNotFound
 	}
 
 	return football.Match{MatchKey: football.MatchKey{SeasonID: matchID % 1000}}, nil

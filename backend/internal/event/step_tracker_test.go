@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	domainevent "almanaque/pkg/event"
-	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 )
@@ -69,13 +69,13 @@ func TestStepTracker_Middleware(t *testing.T) {
 		store := &fakeStepStore{}
 		h := newStepTrackerWith(store).Middleware(func(*message.Message) ([]*message.Message, error) { return nil, nil })
 
-		if _, err := h(stepMessage(football.StepStages, meta)); err != nil {
+		if _, err := h(stepMessage(job.StepStages, meta)); err != nil {
 			t.Fatal(err)
 		}
 
 		want := []string{
-			"running 9/255711/" + football.StepStages + " ",
-			"done 9/255711/" + football.StepStages + " ",
+			"running 9/255711/" + job.StepStages + " ",
+			"done 9/255711/" + job.StepStages + " ",
 		}
 		if fmt.Sprint(store.calls) != fmt.Sprint(want) {
 			t.Errorf("calls = %q, want %q", store.calls, want)
@@ -89,11 +89,11 @@ func TestStepTracker_Middleware(t *testing.T) {
 		wantErr := errors.New("fifa down")
 		h := newStepTrackerWith(store).Middleware(func(*message.Message) ([]*message.Message, error) { return nil, wantErr })
 
-		if _, err := h(stepMessage(football.StepStages, meta)); !errors.Is(err, wantErr) {
+		if _, err := h(stepMessage(job.StepStages, meta)); !errors.Is(err, wantErr) {
 			t.Fatalf("err = %v, want %v", err, wantErr)
 		}
 
-		want := "error 9/255711/" + football.StepStages + " fifa down"
+		want := "error 9/255711/" + job.StepStages + " fifa down"
 		if got := store.calls[len(store.calls)-1]; got != want {
 			t.Errorf("last call = %q, want %q", got, want)
 		}
@@ -127,7 +127,7 @@ func TestStepTracker_Middleware(t *testing.T) {
 		h := newStepTrackerWith(store).Middleware(func(*message.Message) ([]*message.Message, error) { return nil, nil })
 
 		for _, msg := range []*message.Message{
-			stepMessage(football.StepStages, map[string]string{MetadataSeasonID: "255711"}),
+			stepMessage(job.StepStages, map[string]string{MetadataSeasonID: "255711"}),
 			stepMessage("fetch_match_details_on_match_saved", meta),
 		} {
 			if _, err := h(msg); err != nil {
@@ -146,7 +146,7 @@ func TestStepTracker_Middleware(t *testing.T) {
 		h := newStepTrackerWith(&fakeStepStore{err: errors.New("db down")}).Middleware(
 			func(*message.Message) ([]*message.Message, error) { return nil, nil })
 
-		if _, err := h(stepMessage(football.StepStages, meta)); err != nil {
+		if _, err := h(stepMessage(job.StepStages, meta)); err != nil {
 			t.Errorf("err = %v, want nil", err)
 		}
 	})
@@ -158,10 +158,10 @@ func TestStepTracker_Parked(t *testing.T) {
 	store := &fakeStepStore{}
 	tracker := newStepTrackerWith(store)
 
-	tracker.Parked(stepMessage(football.StepSquads, map[string]string{MetadataRunID: "9", MetadataSeasonID: "255711"}), "boom")
-	tracker.Parked(stepMessage(football.StepSquads, map[string]string{MetadataSeasonID: "255711"}), "no run")
+	tracker.Parked(stepMessage(job.StepSquads, map[string]string{MetadataRunID: "9", MetadataSeasonID: "255711"}), "boom")
+	tracker.Parked(stepMessage(job.StepSquads, map[string]string{MetadataSeasonID: "255711"}), "no run")
 
-	want := []string{"failed 9/255711/" + football.StepSquads + " boom"}
+	want := []string{"failed 9/255711/" + job.StepSquads + " boom"}
 	if fmt.Sprint(store.calls) != fmt.Sprint(want) {
 		t.Errorf("calls = %q, want %q", store.calls, want)
 	}

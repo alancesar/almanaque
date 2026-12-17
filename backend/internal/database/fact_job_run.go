@@ -7,7 +7,8 @@ import (
 	"errors"
 
 	"almanaque/internal/database/entity"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/job"
 
 	"github.com/jackc/pgx/v5/pgconn"
 )
@@ -19,8 +20,8 @@ const (
 
 // CreateSeasonStatsRun records a queued season stats run and returns it. A
 // season that already has an active run (queued or running) returns an error
-// wrapping football.ErrConflict.
-func (p Postgres) CreateSeasonStatsRun(ctx context.Context, seasonID uint, force bool) (football.JobRun, error) {
+// wrapping apperr.ErrConflict.
+func (p Postgres) CreateSeasonStatsRun(ctx context.Context, seasonID uint, force bool) (job.Run, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -31,10 +32,10 @@ func (p Postgres) CreateSeasonStatsRun(ctx context.Context, seasonID uint, force
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return football.JobRun{}, football.ErrConflict
+			return job.Run{}, apperr.ErrConflict
 		}
 
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	return row.ToDomain(), nil
@@ -42,8 +43,8 @@ func (p Postgres) CreateSeasonStatsRun(ctx context.Context, seasonID uint, force
 
 // StartJobRun marks a run as running and returns what it was before. A run
 // already succeeded (a redelivered command) is left untouched. A run that does
-// not exist returns football.ErrRecordNotFound.
-func (p Postgres) StartJobRun(ctx context.Context, runID uint) (football.JobStatus, error) {
+// not exist returns apperr.ErrRecordNotFound.
+func (p Postgres) StartJobRun(ctx context.Context, runID uint) (job.Status, error) {
 	var previous string
 
 	// The subquery reads the status the UPDATE is about to overwrite.
@@ -57,19 +58,19 @@ func (p Postgres) StartJobRun(ctx context.Context, runID uint) (football.JobStat
 		WHERE j.run_id = old.run_id
 		RETURNING old.status`, runID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return football.JobQueued, football.ErrRecordNotFound
+		return job.Queued, apperr.ErrRecordNotFound
 	}
 
 	if err != nil {
-		return football.JobQueued, err
+		return job.Queued, err
 	}
 
-	return football.ParseJobStatus(previous), nil
+	return job.ParseStatus(previous), nil
 }
 
 // FinishSeasonStatsRun marks a run as succeeded, storing what it wrote, or as
 // failed with the reason failure carries when failure is not empty.
-func (p Postgres) FinishSeasonStatsRun(ctx context.Context, runID uint, result football.SeasonRecompute, failure string) error {
+func (p Postgres) FinishSeasonStatsRun(ctx context.Context, runID uint, result job.SeasonRecompute, failure string) error {
 	status := "succeeded"
 
 	var payload []byte
@@ -93,7 +94,7 @@ func (p Postgres) FinishSeasonStatsRun(ctx context.Context, runID uint, result f
 
 // ListSeasonStatsStatus returns every season with the source of its stored
 // statistics and its last season stats run, newest competition editions first.
-func (p Postgres) ListSeasonStatsStatus(ctx context.Context) ([]football.SeasonStatsStatus, error) {
+func (p Postgres) ListSeasonStatsStatus(ctx context.Context) ([]job.SeasonStatsStatus, error) {
 	var rows []entity.SeasonStatsStatus
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT
@@ -120,7 +121,7 @@ func (p Postgres) ListSeasonStatsStatus(ctx context.Context) ([]football.SeasonS
 		return nil, err
 	}
 
-	statuses := make([]football.SeasonStatsStatus, len(rows))
+	statuses := make([]job.SeasonStatsStatus, len(rows))
 	for i, row := range rows {
 		statuses[i] = row.ToDomain()
 	}
@@ -130,8 +131,8 @@ func (p Postgres) ListSeasonStatsStatus(ctx context.Context) ([]football.SeasonS
 
 // CreateIngestionRun records a queued ingestion run of competitionID and
 // returns it. A competition that already has an active run (queued or running)
-// returns football.ErrConflict.
-func (p Postgres) CreateIngestionRun(ctx context.Context, competitionID uint) (football.JobRun, error) {
+// returns apperr.ErrConflict.
+func (p Postgres) CreateIngestionRun(ctx context.Context, competitionID uint) (job.Run, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -142,10 +143,10 @@ func (p Postgres) CreateIngestionRun(ctx context.Context, competitionID uint) (f
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == uniqueViolation {
-			return football.JobRun{}, football.ErrConflict
+			return job.Run{}, apperr.ErrConflict
 		}
 
-		return football.JobRun{}, err
+		return job.Run{}, err
 	}
 
 	return row.ToDomain(), nil
@@ -166,7 +167,7 @@ func (p Postgres) FinishIngestionRun(ctx context.Context, runID uint, failure st
 // Seeding again leaves the steps already recorded as they are.
 func (p Postgres) SeedIngestionSteps(ctx context.Context, runID uint, seasonIDs []uint) error {
 	for _, seasonID := range seasonIDs {
-		for _, step := range football.IngestionSteps() {
+		for _, step := range job.IngestionSteps() {
 			if _, err := p.db.ExecContext(ctx, `
 				INSERT INTO admin_job_step (run_id, season_id, step) VALUES ($1, $2, $3)
 				ON CONFLICT (run_id, season_id, step) DO NOTHING`, runID, seasonID, step); err != nil {
@@ -240,7 +241,7 @@ func (p Postgres) SettleIngestionRun(ctx context.Context, runID uint) error {
 
 // ListLastIngestionRuns returns the latest ingestion run of every competition
 // that has one, with the progress counters of each season but not the steps.
-func (p Postgres) ListLastIngestionRuns(ctx context.Context) (map[uint]football.IngestionRun, error) {
+func (p Postgres) ListLastIngestionRuns(ctx context.Context) (map[uint]job.IngestionRun, error) {
 	var rows []entity.JobRun
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT DISTINCT ON (competition_id)
@@ -270,15 +271,15 @@ func (p Postgres) ListLastIngestionRuns(ctx context.Context) (map[uint]football.
 		return nil, err
 	}
 
-	byRun := make(map[uint][]football.SeasonIngestion, len(rows))
+	byRun := make(map[uint][]job.SeasonIngestion, len(rows))
 	for _, c := range counts {
 		byRun[c.RunID] = append(byRun[c.RunID], c.ToDomain())
 	}
 
-	runs := make(map[uint]football.IngestionRun, len(rows))
+	runs := make(map[uint]job.IngestionRun, len(rows))
 	for _, row := range rows {
 		run := row.ToDomain()
-		runs[run.CompetitionID] = football.IngestionRun{JobRun: run, Seasons: byRun[run.RunID]}
+		runs[run.CompetitionID] = job.IngestionRun{Run: run, Seasons: byRun[run.RunID]}
 	}
 
 	return runs, nil
@@ -286,8 +287,8 @@ func (p Postgres) ListLastIngestionRuns(ctx context.Context) (map[uint]football.
 
 // GetLastIngestionRun returns the latest ingestion run of competitionID with
 // every step of each season. A competition without a run returns
-// football.ErrRecordNotFound.
-func (p Postgres) GetLastIngestionRun(ctx context.Context, competitionID uint) (football.IngestionRun, error) {
+// apperr.ErrRecordNotFound.
+func (p Postgres) GetLastIngestionRun(ctx context.Context, competitionID uint) (job.IngestionRun, error) {
 	var row entity.JobRun
 
 	err := p.db.GetContext(ctx, &row, `
@@ -296,11 +297,11 @@ func (p Postgres) GetLastIngestionRun(ctx context.Context, competitionID uint) (
 		WHERE job_type = 'ingestion' AND competition_id = $1
 		ORDER BY requested_at DESC, run_id DESC LIMIT 1`, competitionID)
 	if errors.Is(err, sql.ErrNoRows) {
-		return football.IngestionRun{}, football.ErrRecordNotFound
+		return job.IngestionRun{}, apperr.ErrRecordNotFound
 	}
 
 	if err != nil {
-		return football.IngestionRun{}, err
+		return job.IngestionRun{}, err
 	}
 
 	var steps []entity.JobStep
@@ -310,10 +311,10 @@ func (p Postgres) GetLastIngestionRun(ctx context.Context, competitionID uint) (
 		LEFT JOIN season s ON s.season_id = st.season_id
 		WHERE st.run_id = $1
 		ORDER BY s.start_date DESC NULLS LAST, st.season_id DESC, st.started_at NULLS LAST, st.step`, row.RunID); err != nil {
-		return football.IngestionRun{}, err
+		return job.IngestionRun{}, err
 	}
 
-	run := football.IngestionRun{JobRun: row.ToDomain()}
+	run := job.IngestionRun{Run: row.ToDomain()}
 
 	index := map[uint]int{}
 
@@ -322,7 +323,7 @@ func (p Postgres) GetLastIngestionRun(ctx context.Context, competitionID uint) (
 		if !ok {
 			i = len(run.Seasons)
 			index[st.SeasonID] = i
-			run.Seasons = append(run.Seasons, football.SeasonIngestion{SeasonID: st.SeasonID, SeasonName: st.SeasonName})
+			run.Seasons = append(run.Seasons, job.SeasonIngestion{SeasonID: st.SeasonID, SeasonName: st.SeasonName})
 		}
 
 		step := st.ToDomain()
@@ -331,11 +332,11 @@ func (p Postgres) GetLastIngestionRun(ctx context.Context, competitionID uint) (
 		season.StepsTotal++
 
 		switch step.Status {
-		case football.StepDone:
+		case job.StepDone:
 			season.StepsDone++
-		case football.StepFailed:
+		case job.StepFailed:
 			season.StepsFailed++
-		case football.StepPending, football.StepRunning:
+		case job.StepPending, job.StepRunning:
 		}
 	}
 

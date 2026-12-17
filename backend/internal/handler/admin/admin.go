@@ -9,7 +9,8 @@ import (
 
 	"almanaque/internal/adminevents"
 	"almanaque/internal/handler"
-	"almanaque/pkg/football"
+	"almanaque/pkg/featureflag"
+	"almanaque/pkg/job"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/render"
@@ -27,36 +28,36 @@ type (
 	// AvailableCompetitionLister is the usecase behind the available FIFA
 	// competitions listing.
 	AvailableCompetitionLister interface {
-		Execute(ctx context.Context) ([]football.AvailableCompetition, error)
+		Execute(ctx context.Context) ([]job.AvailableCompetition, error)
 	}
 
 	// IngestionRequester is the usecase that enqueues a competition ingestion
 	// command.
 	IngestionRequester interface {
-		Execute(ctx context.Context, competitionID uint) (football.JobRun, error)
+		Execute(ctx context.Context, competitionID uint) (job.Run, error)
 	}
 
 	// IngestionGetter is the usecase behind the latest ingestion run of a
 	// competition.
 	IngestionGetter interface {
-		Execute(ctx context.Context, competitionID uint) (football.IngestionRun, error)
+		Execute(ctx context.Context, competitionID uint) (job.IngestionRun, error)
 	}
 
 	// SeasonStatsLister is the usecase behind the per-season statistics state.
 	SeasonStatsLister interface {
-		Execute(ctx context.Context) ([]football.SeasonStatsStatus, error)
+		Execute(ctx context.Context) ([]job.SeasonStatsStatus, error)
 	}
 
 	// SeasonStatsRequester is the usecase that queues the recompute of one
 	// season's statistics.
 	SeasonStatsRequester interface {
-		Execute(ctx context.Context, seasonID uint, force bool) (football.JobRun, error)
+		Execute(ctx context.Context, seasonID uint, force bool) (job.Run, error)
 	}
 
 	// AllSeasonStatsRequester is the usecase that queues the recompute of every
 	// season's statistics.
 	AllSeasonStatsRequester interface {
-		Execute(ctx context.Context, force bool) (football.SeasonStatsRequest, error)
+		Execute(ctx context.Context, force bool) (job.SeasonStatsRequest, error)
 	}
 
 	// SeasonStats groups the usecases behind the season statistics endpoints.
@@ -69,13 +70,13 @@ type (
 	// StadiumPhotosLister is the usecase behind the photo state of a season's
 	// stadiums.
 	StadiumPhotosLister interface {
-		Execute(ctx context.Context, seasonID uint) (football.SeasonStadiumPhotos, error)
+		Execute(ctx context.Context, seasonID uint) (job.SeasonStadiumPhotos, error)
 	}
 
 	// StadiumPhotosRequester is the usecase that queues the download of a
 	// season's stadium photos, or of one stadium's when stadiumID is not zero.
 	StadiumPhotosRequester interface {
-		Execute(ctx context.Context, seasonID, stadiumID uint) (football.JobRun, error)
+		Execute(ctx context.Context, seasonID, stadiumID uint) (job.Run, error)
 	}
 
 	// StadiumPhotos groups the usecases behind the stadium photo endpoints.
@@ -87,19 +88,19 @@ type (
 	// BroadcastsLister is the usecase behind what is stored of a season's
 	// broadcasts and its last refresh run.
 	BroadcastsLister interface {
-		Execute(ctx context.Context, seasonID uint) (football.SeasonBroadcasts, error)
+		Execute(ctx context.Context, seasonID uint) (job.SeasonBroadcasts, error)
 	}
 
 	// BroadcastsRequester is the usecase that queues the refresh of a season's
 	// broadcasts.
 	BroadcastsRequester interface {
-		Execute(ctx context.Context, seasonID uint) (football.JobRun, error)
+		Execute(ctx context.Context, seasonID uint) (job.Run, error)
 	}
 
 	// BroadcastCountriesLister is the usecase behind the countries whose
 	// broadcasts are fetched.
 	BroadcastCountriesLister interface {
-		Execute(ctx context.Context) ([]football.BroadcastCountry, error)
+		Execute(ctx context.Context) ([]job.BroadcastCountry, error)
 	}
 
 	// BroadcastCountryAdder is the usecase that adds a country to that list.
@@ -124,7 +125,7 @@ type (
 	// SubstitutionReviewsLister is the usecase behind the substitutions waiting
 	// for the admin to name a player.
 	SubstitutionReviewsLister interface {
-		Execute(ctx context.Context) ([]football.SubstitutionReview, error)
+		Execute(ctx context.Context) ([]job.SubstitutionReview, error)
 	}
 
 	// SubstitutionReviewResolver is the usecase that names the missing player
@@ -143,13 +144,13 @@ type (
 	// TeamRankingsGetter is the usecase behind the state of the stored world
 	// rankings.
 	TeamRankingsGetter interface {
-		Execute(ctx context.Context) (football.TeamRankingsStatus, error)
+		Execute(ctx context.Context) (job.TeamRankingsStatus, error)
 	}
 
 	// TeamRankingsRequester is the usecase that queues a refresh of the world
 	// rankings.
 	TeamRankingsRequester interface {
-		Execute(ctx context.Context) (football.JobRun, error)
+		Execute(ctx context.Context) (job.Run, error)
 	}
 
 	// TeamRankings groups the usecases behind the world ranking endpoints.
@@ -160,12 +161,12 @@ type (
 
 	// FeatureFlagLister is the usecase behind the feature flags listing.
 	FeatureFlagLister interface {
-		Execute(ctx context.Context) ([]football.FeatureFlag, error)
+		Execute(ctx context.Context) ([]featureflag.FeatureFlag, error)
 	}
 
 	// FeatureFlagSetter is the usecase that turns a feature flag on or off.
 	FeatureFlagSetter interface {
-		Execute(ctx context.Context, name string, enabled bool) (football.FeatureFlag, error)
+		Execute(ctx context.Context, name string, enabled bool) (featureflag.FeatureFlag, error)
 	}
 
 	// FeatureFlags groups the usecases behind the feature flag endpoints.

@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -17,6 +18,6 @@ type (
 )
 
 // ToDomain maps the row to its domain entity.
-func (g GenderRanking) ToDomain() football.GenderRanking {
-	return football.GenderRanking{Gender: football.Gender(g.Gender), Teams: g.Teams, PublishedAt: g.PublishedAt}
+func (g GenderRanking) ToDomain() job.GenderRanking {
+	return job.GenderRanking{Gender: football.Gender(g.Gender), Teams: g.Teams, PublishedAt: g.PublishedAt}
 }

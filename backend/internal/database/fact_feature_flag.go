@@ -6,17 +6,18 @@ import (
 	"errors"
 
 	"almanaque/internal/database/entity"
-	"almanaque/pkg/football"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/featureflag"
 )
 
 // ListFeatureFlags returns every feature flag by name.
-func (p Postgres) ListFeatureFlags(ctx context.Context) ([]football.FeatureFlag, error) {
+func (p Postgres) ListFeatureFlags(ctx context.Context) ([]featureflag.FeatureFlag, error) {
 	var rows []entity.FeatureFlag
 	if err := p.db.SelectContext(ctx, &rows, `SELECT * FROM feature_flag ORDER BY name`); err != nil {
 		return nil, err
 	}
 
-	flags := make([]football.FeatureFlag, len(rows))
+	flags := make([]featureflag.FeatureFlag, len(rows))
 	for i, row := range rows {
 		flags[i] = row.ToDomain()
 	}
@@ -25,8 +26,8 @@ func (p Postgres) ListFeatureFlags(ctx context.Context) ([]football.FeatureFlag,
 }
 
 // SetFeatureFlag turns the named flag on or off and returns it. A flag that
-// does not exist returns football.ErrRecordNotFound.
-func (p Postgres) SetFeatureFlag(ctx context.Context, name string, enabled bool) (football.FeatureFlag, error) {
+// does not exist returns apperr.ErrRecordNotFound.
+func (p Postgres) SetFeatureFlag(ctx context.Context, name string, enabled bool) (featureflag.FeatureFlag, error) {
 	var row entity.FeatureFlag
 
 	err := p.db.GetContext(ctx, &row, `
@@ -34,11 +35,11 @@ func (p Postgres) SetFeatureFlag(ctx context.Context, name string, enabled bool)
 		WHERE name = $1
 		RETURNING name, enabled, created_at, updated_at`, name, enabled)
 	if errors.Is(err, sql.ErrNoRows) {
-		return football.FeatureFlag{}, football.ErrRecordNotFound
+		return featureflag.FeatureFlag{}, apperr.ErrRecordNotFound
 	}
 
 	if err != nil {
-		return football.FeatureFlag{}, err
+		return featureflag.FeatureFlag{}, err
 	}
 
 	return row.ToDomain(), nil

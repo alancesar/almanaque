@@ -6,8 +6,10 @@ import (
 	"reflect"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 	"almanaque/pkg/usecase/admin"
 )
 
@@ -29,14 +31,14 @@ type (
 	}
 
 	fakeIngestionRuns struct {
-		runs      map[uint]football.IngestionRun
+		runs      map[uint]job.IngestionRun
 		created   []uint
 		finished  map[uint]string
 		createErr error
 		listErr   error
 	}
 	fakeRunStore struct {
-		previous football.JobStatus
+		previous job.Status
 		startErr error
 		failures map[uint]string
 		settled  []uint
@@ -48,14 +50,14 @@ type (
 	}
 )
 
-func (f *fakeIngestionRuns) CreateIngestionRun(_ context.Context, competitionID uint) (football.JobRun, error) {
+func (f *fakeIngestionRuns) CreateIngestionRun(_ context.Context, competitionID uint) (job.Run, error) {
 	if f.createErr != nil {
-		return football.JobRun{}, f.createErr
+		return job.Run{}, f.createErr
 	}
 
 	f.created = append(f.created, competitionID)
 
-	return football.JobRun{RunID: uint(len(f.created)), JobType: football.IngestionJob, CompetitionID: competitionID}, nil
+	return job.Run{RunID: uint(len(f.created)), JobType: job.IngestionJob, CompetitionID: competitionID}, nil
 }
 
 func (f *fakeIngestionRuns) FinishIngestionRun(_ context.Context, runID uint, failure string) error {
@@ -68,7 +70,7 @@ func (f *fakeIngestionRuns) FinishIngestionRun(_ context.Context, runID uint, fa
 	return nil
 }
 
-func (f *fakeIngestionRuns) ListLastIngestionRuns(context.Context) (map[uint]football.IngestionRun, error) {
+func (f *fakeIngestionRuns) ListLastIngestionRuns(context.Context) (map[uint]job.IngestionRun, error) {
 	return f.runs, f.listErr
 }
 
@@ -98,7 +100,7 @@ func (f *fakeIngestionPublisher) PublishIngestionRequested(_ context.Context, ru
 	return nil
 }
 
-func (f *fakeRunStore) StartJobRun(context.Context, uint) (football.JobStatus, error) {
+func (f *fakeRunStore) StartJobRun(context.Context, uint) (job.Status, error) {
 	return f.previous, f.startErr
 }
 
@@ -146,18 +148,18 @@ func TestListAvailableCompetitions_Execute(t *testing.T) {
 			},
 		}
 
-		got, err := admin.NewListAvailableCompetitions(client, repo, &fakeIngestionRuns{runs: map[uint]football.IngestionRun{
-			17: {JobRun: football.JobRun{RunID: 4, CompetitionID: 17}},
+		got, err := admin.NewListAvailableCompetitions(client, repo, &fakeIngestionRuns{runs: map[uint]job.IngestionRun{
+			17: {Run: job.Run{RunID: 4, CompetitionID: 17}},
 		}}).Execute(t.Context())
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		want := []football.AvailableCompetition{
+		want := []job.AvailableCompetition{
 			{Competition: football.Competition{CompetitionID: 101, Name: "FIFA Confederations Cup™", Gender: football.Male, AgeType: football.Main}, Ingested: false, Seasons: 0},
 			{Competition: football.Competition{CompetitionID: 103, Name: "FIFA Women's World Cup™", Gender: football.Female, AgeType: football.Main}, Ingested: false, Seasons: 0},
 			{Competition: football.Competition{CompetitionID: 17, Name: "FIFA World Cup™", Gender: football.Male, AgeType: football.Main}, Ingested: true, Seasons: 23,
-				LastRun: &football.IngestionRun{JobRun: football.JobRun{RunID: 4, CompetitionID: 17}}},
+				LastRun: &job.IngestionRun{Run: job.Run{RunID: 4, CompetitionID: 17}}},
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Errorf("got %+v, want %+v", got, want)
@@ -219,9 +221,9 @@ func TestRequestIngestion_Execute(t *testing.T) {
 		t.Parallel()
 
 		pub := &fakeIngestionPublisher{}
-		runs := &fakeIngestionRuns{createErr: football.ErrConflict}
+		runs := &fakeIngestionRuns{createErr: apperr.ErrConflict}
 
-		if _, err := admin.NewRequestIngestion(runs, pub).Execute(t.Context(), 103); !errors.Is(err, football.ErrConflict) {
+		if _, err := admin.NewRequestIngestion(runs, pub).Execute(t.Context(), 103); !errors.Is(err, apperr.ErrConflict) {
 			t.Errorf("err = %v, want ErrConflict", err)
 		}
 
@@ -272,7 +274,7 @@ func TestRunIngestion_Execute(t *testing.T) {
 		t.Parallel()
 
 		backfill := &fakeBackfiller{}
-		if err := admin.NewRunIngestion(&fakeRunStore{previous: football.JobSucceeded}, backfill).Execute(t.Context(), cmd); err != nil {
+		if err := admin.NewRunIngestion(&fakeRunStore{previous: job.Succeeded}, backfill).Execute(t.Context(), cmd); err != nil {
 			t.Fatal(err)
 		}
 
@@ -300,9 +302,9 @@ func TestRunIngestion_Execute(t *testing.T) {
 		t.Parallel()
 
 		backfill := &fakeBackfiller{}
-		store := &fakeRunStore{startErr: football.ErrRecordNotFound}
+		store := &fakeRunStore{startErr: apperr.ErrRecordNotFound}
 
-		if err := admin.NewRunIngestion(store, backfill).Execute(t.Context(), cmd); !errors.Is(err, football.ErrRecordNotFound) {
+		if err := admin.NewRunIngestion(store, backfill).Execute(t.Context(), cmd); !errors.Is(err, apperr.ErrRecordNotFound) {
 			t.Errorf("err = %v, want ErrRecordNotFound", err)
 		}
 

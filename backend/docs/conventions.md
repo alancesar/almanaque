@@ -11,10 +11,12 @@ stale.
 ## Architecture & Persistence Rationale
 
 The split is the point: FIFA's oddities stay in `internal/fifa`, the database's
-oddities stay in `internal/database`, and `pkg/football` stays clean.
-Dependencies point one way — `internal/fifa` and `internal/database` import
-`pkg/football`, never the reverse (enforced by `depguard` in
-`backend/.golangci.yml`).
+oddities stay in `internal/database`, and `pkg/football` stays clean (pure
+football domain entities, with application errors in `pkg/apperr`, feature-flag
+models in `pkg/featureflag`, and operational admin job/ingestion views in
+`pkg/job`). Dependencies point one way — `internal/fifa`, `internal/database`,
+and `pkg/job` import `pkg/football`, never the reverse (enforced by `depguard`
+in `backend/.golangci.yml`).
 
 `sqlx` is the one exception to zero-dependency for database access; otherwise
 keep it that way unless there's a strong reason. There is no ORM:
@@ -151,7 +153,7 @@ func (p Player) ToDomain() football.Player { ... } // entity -> domain
   use `GetContext`/`SelectContext` against `entity` structs; writes use
   `NamedExecContext` with `:field` placeholders bound to an `entity` struct's
   `db` tags. `sql.ErrNoRows` (not GORM's `ErrRecordNotFound`) is what maps to
-  `football.ErrRecordNotFound`. Same "no logic beyond the mapping" rule as
+  `apperr.ErrRecordNotFound`. Same "no logic beyond the mapping" rule as
   `Client` in `internal/fifa`.
 
 ---

@@ -28,7 +28,7 @@ func NewListMatchProbabilities(r ProbabilityReader) *ListMatchProbabilities {
 // Execute returns the probability of each upcoming match of seasonID in kickoff
 // order. A match with a side not decided yet, or a side with no stored ranking,
 // is left out rather than given a made-up probability. An unknown season
-// returns an error wrapping football.ErrRecordNotFound.
+// returns an error wrapping apperr.ErrRecordNotFound.
 func (uc ListMatchProbabilities) Execute(ctx context.Context, seasonID uint) ([]football.MatchProbability, error) {
 	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err != nil {
 		return nil, err

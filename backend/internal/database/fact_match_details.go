@@ -8,6 +8,7 @@ import (
 	"slices"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
@@ -25,12 +26,12 @@ func (p Postgres) HasMatchDetails(ctx context.Context, matchID uint) (bool, erro
 }
 
 // GetMatchDetails returns both team sheets of a match, or an error wrapping
-// football.ErrRecordNotFound when the match is unknown.
+// apperr.ErrRecordNotFound when the match is unknown.
 func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.MatchDetails, error) {
 	match, err := p.GetMatchByID(ctx, matchID)
 	if err != nil {
-		if errors.Is(err, football.ErrRecordNotFound) {
-			return football.MatchDetails{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
+		if errors.Is(err, apperr.ErrRecordNotFound) {
+			return football.MatchDetails{}, fmt.Errorf("%w: match_id %d", apperr.ErrRecordNotFound, matchID)
 		}
 
 		return football.MatchDetails{}, err
@@ -42,7 +43,7 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 	}
 
 	if len(players) == 0 {
-		return football.MatchDetails{}, fmt.Errorf("%w: match_id %d", football.ErrRecordNotFound, matchID)
+		return football.MatchDetails{}, fmt.Errorf("%w: match_id %d", apperr.ErrRecordNotFound, matchID)
 	}
 
 	var bookings []entity.MatchBooking

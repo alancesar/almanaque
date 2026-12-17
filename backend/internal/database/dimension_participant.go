@@ -8,18 +8,19 @@ import (
 	"sort"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 )
 
 // GetTeamByID returns the team with the given ID, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
 	var m entity.Team
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM team WHERE team_id = $1`, teamID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Team{}, fmt.Errorf("%w: team_id %d", football.ErrRecordNotFound, teamID)
+			return football.Team{}, fmt.Errorf("%w: team_id %d", apperr.ErrRecordNotFound, teamID)
 		}
 
 		return football.Team{}, err
@@ -76,12 +77,12 @@ func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 }
 
 // GetPlayerByID returns the player with the given ID, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
 	var m entity.Player
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM player WHERE player_id = $1`, playerID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Player{}, fmt.Errorf("%w: player_id %d", football.ErrRecordNotFound, playerID)
+			return football.Player{}, fmt.Errorf("%w: player_id %d", apperr.ErrRecordNotFound, playerID)
 		}
 
 		return football.Player{}, err
@@ -185,12 +186,12 @@ func (p Postgres) MissingPlayerIDs(ctx context.Context, ids []uint) ([]uint, err
 }
 
 // GetRefereeByID returns the referee with the given ID, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetRefereeByID(ctx context.Context, refereeID uint) (football.Referee, error) {
 	var m entity.Referee
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM referee WHERE referee_id = $1`, refereeID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Referee{}, fmt.Errorf("%w: referee_id %d", football.ErrRecordNotFound, refereeID)
+			return football.Referee{}, fmt.Errorf("%w: referee_id %d", apperr.ErrRecordNotFound, refereeID)
 		}
 
 		return football.Referee{}, err

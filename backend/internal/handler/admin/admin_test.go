@@ -15,12 +15,15 @@ import (
 	"almanaque/internal/adminevents"
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/admin"
+	"almanaque/pkg/apperr"
+	"almanaque/pkg/featureflag"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
 	fakeAvailableLister struct {
-		items []football.AvailableCompetition
+		items []job.AvailableCompetition
 		err   error
 	}
 
@@ -30,7 +33,7 @@ type (
 	}
 
 	fakeIngestionGetter struct {
-		run football.IngestionRun
+		run job.IngestionRun
 		err error
 	}
 
@@ -69,7 +72,7 @@ type (
 	}
 
 	fakeFlagLister struct {
-		flags []football.FeatureFlag
+		flags []featureflag.FeatureFlag
 		err   error
 	}
 
@@ -80,92 +83,92 @@ type (
 	}
 )
 
-func (f fakeAvailableLister) Execute(context.Context) ([]football.AvailableCompetition, error) {
+func (f fakeAvailableLister) Execute(context.Context) ([]job.AvailableCompetition, error) {
 	return f.items, f.err
 }
 
-func (f *fakeRequester) Execute(_ context.Context, competitionID uint) (football.JobRun, error) {
+func (f *fakeRequester) Execute(_ context.Context, competitionID uint) (job.Run, error) {
 	if f.err != nil {
-		return football.JobRun{}, f.err
+		return job.Run{}, f.err
 	}
 
 	f.competitionIDs = append(f.competitionIDs, competitionID)
 
-	return football.JobRun{RunID: 5, JobType: football.IngestionJob, CompetitionID: competitionID}, nil
+	return job.Run{RunID: 5, JobType: job.IngestionJob, CompetitionID: competitionID}, nil
 }
 
-func (f fakeIngestionGetter) Execute(context.Context, uint) (football.IngestionRun, error) {
+func (f fakeIngestionGetter) Execute(context.Context, uint) (job.IngestionRun, error) {
 	return f.run, f.err
 }
 
-func (f fakeStatsLister) Execute(context.Context) ([]football.SeasonStatsStatus, error) {
+func (f fakeStatsLister) Execute(context.Context) ([]job.SeasonStatsStatus, error) {
 	return nil, f.err
 }
 
-func (f *fakeStatsRequester) Execute(_ context.Context, seasonID uint, force bool) (football.JobRun, error) {
+func (f *fakeStatsRequester) Execute(_ context.Context, seasonID uint, force bool) (job.Run, error) {
 	if f.err != nil {
-		return football.JobRun{}, f.err
+		return job.Run{}, f.err
 	}
 
 	f.seasonIDs = append(f.seasonIDs, seasonID)
 	f.forces = append(f.forces, force)
 
-	return football.JobRun{RunID: 7, SeasonID: seasonID, Force: force}, nil
+	return job.Run{RunID: 7, SeasonID: seasonID, Force: force}, nil
 }
 
-func (f *fakeAllStatsRequester) Execute(_ context.Context, force bool) (football.SeasonStatsRequest, error) {
+func (f *fakeAllStatsRequester) Execute(_ context.Context, force bool) (job.SeasonStatsRequest, error) {
 	if f.err != nil {
-		return football.SeasonStatsRequest{}, f.err
+		return job.SeasonStatsRequest{}, f.err
 	}
 
 	f.forces = append(f.forces, force)
 
-	return football.SeasonStatsRequest{Queued: 3, Skipped: 1}, nil
+	return job.SeasonStatsRequest{Queued: 3, Skipped: 1}, nil
 }
 
-func (f *fakePhotosLister) Execute(_ context.Context, seasonID uint) (football.SeasonStadiumPhotos, error) {
+func (f *fakePhotosLister) Execute(_ context.Context, seasonID uint) (job.SeasonStadiumPhotos, error) {
 	f.seasonIDs = append(f.seasonIDs, seasonID)
 
-	return football.SeasonStadiumPhotos{SeasonID: seasonID, Photos: []football.StadiumPhoto{}}, f.err
+	return job.SeasonStadiumPhotos{SeasonID: seasonID, Photos: []job.StadiumPhoto{}}, f.err
 }
 
-func (f *fakePhotosRequester) Execute(_ context.Context, seasonID, stadiumID uint) (football.JobRun, error) {
+func (f *fakePhotosRequester) Execute(_ context.Context, seasonID, stadiumID uint) (job.Run, error) {
 	if f.err != nil {
-		return football.JobRun{}, f.err
+		return job.Run{}, f.err
 	}
 
 	f.calls = append(f.calls, [2]uint{seasonID, stadiumID})
 
-	return football.JobRun{RunID: 5, SeasonID: seasonID}, nil
+	return job.Run{RunID: 5, SeasonID: seasonID}, nil
 }
 
-func (f fakeRankingsGetter) Execute(context.Context) (football.TeamRankingsStatus, error) {
-	return football.TeamRankingsStatus{Genders: []football.GenderRanking{{Gender: football.Female, Teams: 205}}}, f.err
+func (f fakeRankingsGetter) Execute(context.Context) (job.TeamRankingsStatus, error) {
+	return job.TeamRankingsStatus{Genders: []job.GenderRanking{{Gender: football.Female, Teams: 205}}}, f.err
 }
 
-func (f *fakeRankingsRequester) Execute(context.Context) (football.JobRun, error) {
+func (f *fakeRankingsRequester) Execute(context.Context) (job.Run, error) {
 	if f.err != nil {
-		return football.JobRun{}, f.err
+		return job.Run{}, f.err
 	}
 
 	f.calls++
 
-	return football.JobRun{RunID: 6}, nil
+	return job.Run{RunID: 6}, nil
 }
 
-func (f fakeFlagLister) Execute(context.Context) ([]football.FeatureFlag, error) {
+func (f fakeFlagLister) Execute(context.Context) ([]featureflag.FeatureFlag, error) {
 	return f.flags, f.err
 }
 
-func (f *fakeFlagSetter) Execute(_ context.Context, name string, enabled bool) (football.FeatureFlag, error) {
+func (f *fakeFlagSetter) Execute(_ context.Context, name string, enabled bool) (featureflag.FeatureFlag, error) {
 	if f.err != nil {
-		return football.FeatureFlag{}, f.err
+		return featureflag.FeatureFlag{}, f.err
 	}
 
 	f.names = append(f.names, name)
 	f.enabled = append(f.enabled, enabled)
 
-	return football.FeatureFlag{Name: name, Enabled: enabled}, nil
+	return featureflag.FeatureFlag{Name: name, Enabled: enabled}, nil
 }
 
 func TestHandler_Routes(t *testing.T) {
@@ -238,7 +241,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 			t.Errorf("competitionIDs = %v, want [103]", req.competitionIDs)
 		}
 
-		var run football.JobRun
+		var run job.Run
 		if err := json.Unmarshal(rec.Body.Bytes(), &run); err != nil {
 			t.Fatal(err)
 		}
@@ -251,7 +254,7 @@ func TestHandler_IngestCompetition(t *testing.T) {
 		t.Parallel()
 
 		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: football.ErrConflict}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
+		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{err: apperr.ErrConflict}, fakeIngestionGetter{}, statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).Routes()
 
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/competitions/103/ingest", nil))
@@ -288,9 +291,9 @@ func TestHandler_GetIngestion(t *testing.T) {
 	t.Run("serves the latest run with its seasons", func(t *testing.T) {
 		t.Parallel()
 
-		getter := fakeIngestionGetter{run: football.IngestionRun{
-			JobRun:  football.JobRun{RunID: 5, CompetitionID: 17},
-			Seasons: []football.SeasonIngestion{{SeasonID: 255711, StepsTotal: 12, StepsDone: 3}},
+		getter := fakeIngestionGetter{run: job.IngestionRun{
+			Run:     job.Run{RunID: 5, CompetitionID: 17},
+			Seasons: []job.SeasonIngestion{{SeasonID: 255711, StepsTotal: 12, StepsDone: 3}},
 		}}
 		rec := httptest.NewRecorder()
 		newHandler(getter).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/competitions/17/ingestion", nil))
@@ -299,7 +302,7 @@ func TestHandler_GetIngestion(t *testing.T) {
 			t.Fatalf("status = %d, want 200", rec.Code)
 		}
 
-		var run football.IngestionRun
+		var run job.IngestionRun
 		if err := json.Unmarshal(rec.Body.Bytes(), &run); err != nil {
 			t.Fatal(err)
 		}
@@ -313,7 +316,7 @@ func TestHandler_GetIngestion(t *testing.T) {
 		t.Parallel()
 
 		rec := httptest.NewRecorder()
-		newHandler(fakeIngestionGetter{err: football.ErrRecordNotFound}).ServeHTTP(rec,
+		newHandler(fakeIngestionGetter{err: apperr.ErrRecordNotFound}).ServeHTTP(rec,
 			httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/competitions/17/ingestion", nil))
 
 		if rec.Code != http.StatusNotFound {
@@ -359,7 +362,7 @@ func TestHandler_RecomputeSeasonStats(t *testing.T) {
 			t.Errorf("requested seasons = %v forces = %v, want [255711] [true]", requester.seasonIDs, requester.forces)
 		}
 
-		var run football.JobRun
+		var run job.Run
 		if err := json.Unmarshal(rec.Body.Bytes(), &run); err != nil {
 			t.Fatal(err)
 		}
@@ -374,8 +377,8 @@ func TestHandler_RecomputeSeasonStats(t *testing.T) {
 		err    error
 		status int
 	}{
-		{"unknown season", football.ErrRecordNotFound, http.StatusNotFound},
-		{"run already active", football.ErrConflict, http.StatusConflict},
+		{"unknown season", apperr.ErrRecordNotFound, http.StatusNotFound},
+		{"run already active", apperr.ErrConflict, http.StatusConflict},
 		{"broker down", errors.New("broker down"), http.StatusInternalServerError},
 	}
 
@@ -400,7 +403,7 @@ func TestHandler_RecomputeSeasonStats(t *testing.T) {
 		newHandler(statsUsecases(nil)).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(),
 			http.MethodPost, "/seasons/stats/recompute", nil))
 
-		var body football.SeasonStatsRequest
+		var body job.SeasonStatsRequest
 		if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
 			t.Fatal(err)
 		}
@@ -426,7 +429,7 @@ func TestHandler_FeatureFlags(t *testing.T) {
 	t.Run("lists the flags", func(t *testing.T) {
 		t.Parallel()
 
-		lister := fakeFlagLister{flags: []football.FeatureFlag{{Name: "show-upcoming-seasons", Enabled: true}}}
+		lister := fakeFlagLister{flags: []featureflag.FeatureFlag{{Name: "show-upcoming-seasons", Enabled: true}}}
 		rec := httptest.NewRecorder()
 		newHandler(admin.FeatureFlags{Lister: lister}).ServeHTTP(rec,
 			httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/flags", nil))
@@ -435,7 +438,7 @@ func TestHandler_FeatureFlags(t *testing.T) {
 			t.Fatalf("status = %d, want 200", rec.Code)
 		}
 
-		var got []football.FeatureFlag
+		var got []featureflag.FeatureFlag
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 			t.Fatal(err)
 		}
@@ -484,7 +487,7 @@ func TestHandler_FeatureFlags(t *testing.T) {
 	t.Run("answers 404 for an unknown flag", func(t *testing.T) {
 		t.Parallel()
 
-		setter := &fakeFlagSetter{err: football.ErrRecordNotFound}
+		setter := &fakeFlagSetter{err: apperr.ErrRecordNotFound}
 		rec := httptest.NewRecorder()
 		newHandler(admin.FeatureFlags{Setter: setter}).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(),
 			http.MethodPut, "/flags/nope", strings.NewReader(`{"enabled": true}`)))
@@ -511,7 +514,7 @@ func TestHandler_TeamRankings(t *testing.T) {
 		rec := httptest.NewRecorder()
 		newHandler(nil).ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/rankings", nil))
 
-		var got football.TeamRankingsStatus
+		var got job.TeamRankingsStatus
 		if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil || rec.Code != http.StatusOK {
 			t.Fatalf("status = %d, err = %v, body = %s", rec.Code, err, rec.Body.String())
 		}
@@ -537,7 +540,7 @@ func TestHandler_TeamRankings(t *testing.T) {
 		t.Parallel()
 
 		rec := httptest.NewRecorder()
-		newHandler(&fakeRankingsRequester{err: football.ErrConflict}).ServeHTTP(rec,
+		newHandler(&fakeRankingsRequester{err: apperr.ErrConflict}).ServeHTTP(rec,
 			httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/rankings/refresh", nil))
 
 		if rec.Code != http.StatusConflict {
@@ -581,9 +584,9 @@ func TestHandler_DownloadStadiumPhotos(t *testing.T) {
 		err    error
 		status int
 	}{
-		{"a run already active answers 409", football.ErrConflict, http.StatusConflict},
-		{"an unknown season or stadium answers 404", football.ErrRecordNotFound, http.StatusNotFound},
-		{"a stadium without a source answers 400", football.ErrInvalidInput, http.StatusBadRequest},
+		{"a run already active answers 409", apperr.ErrConflict, http.StatusConflict},
+		{"an unknown season or stadium answers 404", apperr.ErrRecordNotFound, http.StatusNotFound},
+		{"a stadium without a source answers 400", apperr.ErrInvalidInput, http.StatusBadRequest},
 	}
 
 	for _, tt := range tests {
@@ -616,7 +619,7 @@ func TestHandler_ListStadiumPhotos(t *testing.T) {
 		t.Fatalf("status = %d, want %d", rec.Code, http.StatusOK)
 	}
 
-	var got football.SeasonStadiumPhotos
+	var got job.SeasonStadiumPhotos
 	if err := json.Unmarshal(rec.Body.Bytes(), &got); err != nil {
 		t.Fatalf("decode: %v", err)
 	}

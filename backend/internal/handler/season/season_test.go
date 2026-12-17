@@ -13,6 +13,7 @@ import (
 
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/season"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -70,7 +71,7 @@ func (f *fakeOverview) Execute(_ context.Context, seasonID uint) (football.Seaso
 
 func (fakePlayerRankings) Execute(_ context.Context, _ uint, metric string) (football.PlayerStatRanking, error) {
 	if _, ok := football.ParseStatMetric(metric); !ok {
-		return football.PlayerStatRanking{}, football.ErrInvalidInput
+		return football.PlayerStatRanking{}, apperr.ErrInvalidInput
 	}
 
 	return football.PlayerStatRanking{Metric: metric, Unit: football.UnitCount, Entries: []football.PlayerStatRankingEntry{}}, nil
@@ -78,7 +79,7 @@ func (fakePlayerRankings) Execute(_ context.Context, _ uint, metric string) (foo
 
 func (fakeTeamRankings) Execute(_ context.Context, _ uint, metric string) (football.TeamStatRanking, error) {
 	if _, ok := football.ParseTeamStatMetric(metric); !ok {
-		return football.TeamStatRanking{}, football.ErrInvalidInput
+		return football.TeamStatRanking{}, apperr.ErrInvalidInput
 	}
 
 	return football.TeamStatRanking{Metric: metric, Unit: football.UnitCount, Entries: []football.TeamStatRankingEntry{}}, nil
@@ -90,7 +91,7 @@ func (fakeTeamProfiles) Execute(context.Context, uint) ([]football.TeamProfile, 
 
 func (fakePowerRanking) Execute(_ context.Context, _ uint, category string) (football.SeasonPowerRanking, error) {
 	if category != "" && !football.IsPowerRankingCategory(category) {
-		return football.SeasonPowerRanking{}, football.ErrInvalidInput
+		return football.SeasonPowerRanking{}, apperr.ErrInvalidInput
 	}
 
 	return football.SeasonPowerRanking{Category: category, Entries: []football.SeasonPowerRankingEntry{}}, nil
@@ -174,7 +175,7 @@ func TestHandler_Overview(t *testing.T) {
 	t.Run("maps not found to 404", func(t *testing.T) {
 		t.Parallel()
 
-		rec := get(t, newServer(&fakeOverview{err: football.ErrRecordNotFound}, &fakeMatches{}), "/1/overview")
+		rec := get(t, newServer(&fakeOverview{err: apperr.ErrRecordNotFound}, &fakeMatches{}), "/1/overview")
 		if rec.Code != http.StatusNotFound {
 			t.Errorf("status = %d, want 404", rec.Code)
 		}

@@ -8,18 +8,19 @@ import (
 	"time"
 
 	"almanaque/internal/database/entity"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
 )
 
 // GetCompetitionByID returns the competition with the given ID, or an error
-// wrapping football.ErrRecordNotFound when there is none.
+// wrapping apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error) {
 	var m entity.Competition
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM competition WHERE competition_id = $1`, competitionID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Competition{}, fmt.Errorf("%w: competition_id %d", football.ErrRecordNotFound, competitionID)
+			return football.Competition{}, fmt.Errorf("%w: competition_id %d", apperr.ErrRecordNotFound, competitionID)
 		}
 
 		return football.Competition{}, err
@@ -67,12 +68,12 @@ func (p Postgres) ListCompetitions(ctx context.Context) ([]football.CompetitionS
 }
 
 // GetSeasonByID returns the season with the given ID, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetSeasonByID(ctx context.Context, seasonID uint) (football.Season, error) {
 	var m entity.Season
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM season WHERE season_id = $1`, seasonID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Season{}, fmt.Errorf("%w: season_id %d", football.ErrRecordNotFound, seasonID)
+			return football.Season{}, fmt.Errorf("%w: season_id %d", apperr.ErrRecordNotFound, seasonID)
 		}
 
 		return football.Season{}, err
@@ -102,7 +103,7 @@ func (p Postgres) SaveSeasonChampion(ctx context.Context, seasonID, teamID uint)
 
 // ListSeasons returns the seasons of a competition, newest first, each with
 // its champion and host countries, or an error wrapping
-// football.ErrRecordNotFound when the competition is unknown. Champion and
+// apperr.ErrRecordNotFound when the competition is unknown. Champion and
 // hosts are the ones FIFA names for the season; a season FIFA names no winner
 // for has no champion.
 func (p Postgres) ListSeasons(ctx context.Context, competitionID uint) ([]football.SeasonSummary, error) {
@@ -205,7 +206,7 @@ func (p Postgres) ListUpcomingSeasons(ctx context.Context) ([]football.Season, e
 
 // GetSeasonOverview returns a season's stored FIFA statistics, the attendance
 // its matches add up to and its stages in playing order, or an error wrapping
-// football.ErrRecordNotFound when the season is unknown.
+// apperr.ErrRecordNotFound when the season is unknown.
 func (p Postgres) GetSeasonOverview(ctx context.Context, seasonID uint) (football.SeasonOverview, error) {
 	season, err := p.GetSeasonByID(ctx, seasonID)
 	if err != nil {
@@ -238,12 +239,12 @@ func (p Postgres) GetSeasonOverview(ctx context.Context, seasonID uint) (footbal
 }
 
 // GetStageByID returns the stage with the given ID, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetStageByID(ctx context.Context, stageID uint) (football.Stage, error) {
 	var m entity.Stage
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM stage WHERE stage_id = $1`, stageID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Stage{}, fmt.Errorf("%w: stage_id %d", football.ErrRecordNotFound, stageID)
+			return football.Stage{}, fmt.Errorf("%w: stage_id %d", apperr.ErrRecordNotFound, stageID)
 		}
 
 		return football.Stage{}, err
@@ -289,12 +290,12 @@ func (p Postgres) SaveStages(ctx context.Context, stages []football.Stage) error
 }
 
 // GetGroupByID returns the group with the given ID, or an error wrapping
-// football.ErrRecordNotFound when there is none.
+// apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetGroupByID(ctx context.Context, groupID uint) (football.Group, error) {
 	var m entity.Group
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM "group" WHERE group_id = $1`, groupID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
-			return football.Group{}, fmt.Errorf("%w: group_id %d", football.ErrRecordNotFound, groupID)
+			return football.Group{}, fmt.Errorf("%w: group_id %d", apperr.ErrRecordNotFound, groupID)
 		}
 
 		return football.Group{}, err

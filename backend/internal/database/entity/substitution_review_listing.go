@@ -3,7 +3,7 @@ package entity
 import (
 	"database/sql"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
@@ -33,8 +33,8 @@ type (
 
 // ToDomain maps the listing row and the candidates for its missing side to
 // the domain review.
-func (l SubstitutionReviewListing) ToDomain(candidates []ReviewCandidate) football.SubstitutionReview {
-	review := football.SubstitutionReview{
+func (l SubstitutionReviewListing) ToDomain(candidates []ReviewCandidate) job.SubstitutionReview {
+	review := job.SubstitutionReview{
 		MatchID:      l.MatchID,
 		SeasonID:     l.SeasonID,
 		SeasonName:   l.SeasonName,
@@ -47,22 +47,22 @@ func (l SubstitutionReviewListing) ToDomain(candidates []ReviewCandidate) footba
 		Period:       l.Period,
 		PlayerOff:    reviewPlayer(l.PlayerOffID, l.PlayerOffName, l.PlayerOffShirt, l.PlayerOffPos),
 		PlayerOn:     reviewPlayer(l.PlayerOnID, l.PlayerOnName, l.PlayerOnShirt, l.PlayerOnPos),
-		Candidates:   make([]football.ReviewPlayer, len(candidates)),
+		Candidates:   make([]job.ReviewPlayer, len(candidates)),
 	}
 
 	for i, candidate := range candidates {
-		review.Candidates[i] = football.ReviewPlayer(candidate)
+		review.Candidates[i] = job.ReviewPlayer(candidate)
 	}
 
 	return review
 }
 
-func reviewPlayer(id sql.NullInt64, name sql.NullString, shirt sql.NullInt64, position sql.NullString) *football.ReviewPlayer {
+func reviewPlayer(id sql.NullInt64, name sql.NullString, shirt sql.NullInt64, position sql.NullString) *job.ReviewPlayer {
 	if !id.Valid {
 		return nil
 	}
 
-	return &football.ReviewPlayer{
+	return &job.ReviewPlayer{
 		PlayerID:    toUint(id.Int64),
 		Name:        name.String,
 		ShirtNumber: toUint(shirt.Int64),

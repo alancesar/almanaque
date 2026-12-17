@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/event"
 	"almanaque/pkg/football"
 	"almanaque/pkg/usecase/competition"
@@ -127,7 +128,7 @@ func (uc Backfill) fetchSeasons(ctx context.Context, stats []football.SeasonStat
 		uc.logger.Info(ctx, "fetching season data", map[string]any{"season": stat.Name})
 
 		s, err := uc.seasonClient.GetSeason(ctx, stat.SeasonID)
-		if errors.Is(err, football.ErrRecordNotFound) {
+		if errors.Is(err, apperr.ErrRecordNotFound) {
 			uc.logger.Info(ctx, "skipping season without details", map[string]any{"season": stat.Name, "season_id": stat.SeasonID})
 			continue
 		}

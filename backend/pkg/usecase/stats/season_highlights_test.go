@@ -5,6 +5,7 @@ import (
 	"errors"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 	"almanaque/pkg/usecase/stats"
 )
@@ -58,7 +59,7 @@ func TestListSeasonTeamRanking_Execute(t *testing.T) {
 		repo := &fakeHighlights{}
 
 		_, err := stats.NewListSeasonTeamRanking(repo).Execute(t.Context(), 285023, "aura")
-		if !errors.Is(err, football.ErrInvalidInput) || repo.hitRepo {
+		if !errors.Is(err, apperr.ErrInvalidInput) || repo.hitRepo {
 			t.Fatalf("err = %v, hitRepo = %v", err, repo.hitRepo)
 		}
 	})
@@ -88,7 +89,7 @@ func TestListSeasonPowerRanking_Execute(t *testing.T) {
 		repo := &fakeHighlights{}
 
 		_, err := stats.NewListSeasonPowerRanking(repo).Execute(t.Context(), 285023, "aura")
-		if !errors.Is(err, football.ErrInvalidInput) || repo.hitRepo {
+		if !errors.Is(err, apperr.ErrInvalidInput) || repo.hitRepo {
 			t.Fatalf("err = %v, hitRepo = %v", err, repo.hitRepo)
 		}
 	})

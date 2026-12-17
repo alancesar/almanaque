@@ -6,6 +6,7 @@ import (
 	"reflect"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -112,7 +113,7 @@ func TestFetchSeasonSummary_Execute(t *testing.T) {
 		t.Parallel()
 
 		err := NewFetchSeasonSummary(fakeSeasonSummaryClient{}, &fakeSeasonSummaryRepository{}).Execute(t.Context(), s)
-		if !errors.Is(err, football.ErrRecordNotFound) {
+		if !errors.Is(err, apperr.ErrRecordNotFound) {
 			t.Errorf("err = %v, want ErrRecordNotFound", err)
 		}
 	})

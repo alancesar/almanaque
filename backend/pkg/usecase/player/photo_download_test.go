@@ -6,6 +6,7 @@ import (
 	"slices"
 	"testing"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -163,9 +164,9 @@ func TestFetchPlayerPhoto_ARateLimitedSourceIsAnErrorTheRetryRecognises(t *testi
 	t.Parallel()
 
 	c := newPlayerPhotoCase(false, "")
-	c.files.err = football.ErrRateLimited
+	c.files.err = apperr.ErrRateLimited
 
-	if err := c.uc.Execute(t.Context(), playerPhotoFixture("A")); !errors.Is(err, football.ErrRateLimited) {
+	if err := c.uc.Execute(t.Context(), playerPhotoFixture("A")); !errors.Is(err, apperr.ErrRateLimited) {
 		t.Fatalf("err = %v, want ErrRateLimited", err)
 	}
 }
@@ -186,7 +187,7 @@ func TestFetchPlayerPhoto_RejectsAURLThatIsNotHTTPSOnTheFIFAPhotoHost(t *testing
 		photo := playerPhotoFixture("A")
 		photo.PictureURL = url
 
-		if err := c.uc.Execute(t.Context(), photo); !errors.Is(err, football.ErrInvalidInput) {
+		if err := c.uc.Execute(t.Context(), photo); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("%q: err = %v, want ErrInvalidInput", url, err)
 		}
 
@@ -205,7 +206,7 @@ func TestFetchPlayerPhoto_RejectsAnEventWithoutAPlayerOrAGUID(t *testing.T) {
 		{PictureGUID: "A", PictureURL: "https://digitalhub.fifa.com/a"},
 		playerPhotoFixture(""),
 	} {
-		if err := c.uc.Execute(t.Context(), photo); !errors.Is(err, football.ErrInvalidInput) {
+		if err := c.uc.Execute(t.Context(), photo); !errors.Is(err, apperr.ErrInvalidInput) {
 			t.Errorf("%+v: err = %v, want ErrInvalidInput", photo, err)
 		}
 	}

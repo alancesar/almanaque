@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -115,7 +116,7 @@ func NewGetSquad(r SquadReader) *GetSquad {
 	}
 }
 
-// Execute returns the team, or an error wrapping football.ErrRecordNotFound
+// Execute returns the team, or an error wrapping apperr.ErrRecordNotFound
 // when it is unknown.
 func (uc GetTeam) Execute(ctx context.Context, teamID uint) (football.Team, error) {
 	return uc.r.GetTeamByID(ctx, teamID)
@@ -126,15 +127,15 @@ func (uc GetTeam) Execute(ctx context.Context, teamID uint) (football.Team, erro
 func (uc ListStoredTeams) Execute(ctx context.Context, filter football.TeamFilter) ([]football.Team, error) {
 	if filter.Gender != nil && *filter.Gender != football.Male && *filter.Gender != football.Female {
 		return nil, fmt.Errorf("%w: gender must be Male (%d) or Female (%d)",
-			football.ErrInvalidInput, football.Male, football.Female)
+			apperr.ErrInvalidInput, football.Male, football.Female)
 	}
 
 	if filter.Type != nil && *filter.Type > football.Other {
-		return nil, fmt.Errorf("%w: unknown team type %d", football.ErrInvalidInput, *filter.Type)
+		return nil, fmt.Errorf("%w: unknown team type %d", apperr.ErrInvalidInput, *filter.Type)
 	}
 
 	if filter.AgeType != nil && !filter.AgeType.IsKnown() {
-		return nil, fmt.Errorf("%w: unknown age type %d", football.ErrInvalidInput, *filter.AgeType)
+		return nil, fmt.Errorf("%w: unknown age type %d", apperr.ErrInvalidInput, *filter.AgeType)
 	}
 
 	return uc.r.ListTeams(ctx, filter)
@@ -201,7 +202,7 @@ func (uc FetchSquads) fetchAndSaveTeam(ctx context.Context, teamID uint) error {
 func EnsureTeam(ctx context.Context, c Client, r Repository, teamID uint) error {
 	if _, err := r.GetTeamByID(ctx, teamID); err == nil {
 		return nil
-	} else if !errors.Is(err, football.ErrRecordNotFound) {
+	} else if !errors.Is(err, apperr.ErrRecordNotFound) {
 		return err
 	}
 

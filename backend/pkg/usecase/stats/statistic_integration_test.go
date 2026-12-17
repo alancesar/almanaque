@@ -11,6 +11,7 @@ import (
 	"almanaque/internal/testdb"
 
 	"almanaque/internal/database"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 
 	"github.com/jmoiron/sqlx"
@@ -246,7 +247,7 @@ func assertMatchStatisticsEmpty(t *testing.T, repository *database.Postgres) {
 		t.Errorf("match 2 = %+v, %v, want empty lists", empty, err)
 	}
 
-	if _, err := repository.GetMatchStatistics(context.Background(), 999); !errors.Is(err, football.ErrRecordNotFound) {
+	if _, err := repository.GetMatchStatistics(context.Background(), 999); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown match err = %v, want ErrRecordNotFound", err)
 	}
 }
