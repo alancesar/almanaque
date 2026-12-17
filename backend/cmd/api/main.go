@@ -28,7 +28,14 @@ import (
 	"almanaque/internal/router"
 	"almanaque/internal/stadiumphoto"
 	"almanaque/internal/telemetry"
-	"almanaque/pkg/usecase"
+	adminuc "almanaque/pkg/usecase/admin"
+	competitionuc "almanaque/pkg/usecase/competition"
+	matchuc "almanaque/pkg/usecase/match"
+	playeruc "almanaque/pkg/usecase/player"
+	seasonuc "almanaque/pkg/usecase/season"
+	stadiumuc "almanaque/pkg/usecase/stadium"
+	statsuc "almanaque/pkg/usecase/stats"
+	teamuc "almanaque/pkg/usecase/team"
 
 	"github.com/ThreeDotsLabs/watermill-redisstream/pkg/redisstream"
 )
@@ -104,95 +111,95 @@ func main() {
 	flags := featureflag.NewFlags(repository)
 	defer flags.Close()
 
-	visibility := usecase.NewSeasonVisibility(repository, flags)
+	visibility := seasonuc.NewVisibility(repository, flags)
 
 	httpTransport := telemetry.NewHTTPTransport()
 	fifaClient := fifa.NewClient(fifaAPIURL, httpTransport)
 	eventPublisher := eventadapter.NewPublisher(publisher)
 	responder := handler.NewResponder(logger)
-	requestSeasonStats := usecase.NewRequestSeasonStatsRecompute(repository, eventPublisher)
+	requestSeasonStats := adminuc.NewRequestSeasonStatsRecompute(repository, eventPublisher)
 	stadiumPhotos := stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient(httpTransport))
 
 	adminEvents := adminevents.NewHub(adminevents.PostgresListener(postgresDSN), logger)
 
 	api := router.New(logger, router.Routes{
 		Admin: admin.NewHandler(responder,
-			usecase.NewListAvailableCompetitions(fifaClient, repository, repository),
-			usecase.NewRequestIngestion(repository, eventPublisher),
-			usecase.NewGetIngestionRun(repository),
+			adminuc.NewListAvailableCompetitions(fifaClient, repository, repository),
+			adminuc.NewRequestIngestion(repository, eventPublisher),
+			adminuc.NewGetIngestionRun(repository),
 			admin.SeasonStats{
-				Lister:       usecase.NewListSeasonStatsStatus(repository),
+				Lister:       adminuc.NewListSeasonStatsStatus(repository),
 				Requester:    requestSeasonStats,
-				AllRequester: usecase.NewRequestAllSeasonStatsRecompute(requestSeasonStats, repository),
+				AllRequester: adminuc.NewRequestAllSeasonStatsRecompute(requestSeasonStats, repository),
 			},
 			admin.StadiumPhotos{
-				Lister:    usecase.NewListSeasonStadiumPhotos(repository, stadiumPhotos),
-				Requester: usecase.NewRequestStadiumPhotosDownload(repository, eventPublisher),
+				Lister:    adminuc.NewListSeasonStadiumPhotos(repository, stadiumPhotos),
+				Requester: adminuc.NewRequestStadiumPhotosDownload(repository, eventPublisher),
 			},
 			admin.TeamRankings{
-				Getter:    usecase.NewGetTeamRankingsStatus(repository),
-				Requester: usecase.NewRequestTeamRankingsRefresh(repository, eventPublisher),
+				Getter:    adminuc.NewGetTeamRankingsStatus(repository),
+				Requester: adminuc.NewRequestTeamRankingsRefresh(repository, eventPublisher),
 			},
 			admin.FeatureFlags{
-				Lister: usecase.NewListFeatureFlags(repository),
-				Setter: usecase.NewSetFeatureFlag(flags),
+				Lister: adminuc.NewListFeatureFlags(repository),
+				Setter: adminuc.NewSetFeatureFlag(flags),
 			},
 		).WithBroadcasts(admin.Broadcasts{
-			Lister:    usecase.NewListSeasonBroadcasts(repository),
-			Requester: usecase.NewRequestBroadcastsRefresh(repository, eventPublisher),
-			Countries: usecase.NewListBroadcastCountries(repository),
-			Adder:     usecase.NewAddBroadcastCountry(repository),
-			Remover:   usecase.NewRemoveBroadcastCountry(repository),
+			Lister:    adminuc.NewListSeasonBroadcasts(repository),
+			Requester: adminuc.NewRequestBroadcastsRefresh(repository, eventPublisher),
+			Countries: adminuc.NewListBroadcastCountries(repository),
+			Adder:     adminuc.NewAddBroadcastCountry(repository),
+			Remover:   adminuc.NewRemoveBroadcastCountry(repository),
 		}).WithSubstitutionReviews(admin.SubstitutionReviews{
-			Lister:   usecase.NewListSubstitutionReviews(repository),
-			Resolver: usecase.NewResolveSubstitutionReview(repository),
+			Lister:   adminuc.NewListSubstitutionReviews(repository),
+			Resolver: adminuc.NewResolveSubstitutionReview(repository),
 		}).WithEvents(adminEvents).Routes(),
 		AdminAuth:  adminAuth.Routes(),
 		AdminGuard: adminAuth.RequireAdmin,
 		Competitions: competition.NewHandler(responder,
-			usecase.NewListCompetitions(repository),
-			usecase.NewListSeasons(repository, visibility),
+			competitionuc.NewListCompetitions(repository),
+			seasonuc.NewListSeasons(repository, visibility),
 		).Routes(),
 		Seasons: season.NewHandler(responder, visibility, season.Usecases{
-			Overview:       usecase.NewGetSeasonOverview(repository),
-			TopScorers:     usecase.NewListTopScorers(repository),
-			TopAssists:     usecase.NewListTopAssists(repository),
-			TopAttempts:    usecase.NewListTopAttempts(repository),
-			TopCards:       usecase.NewListTopCards(repository),
-			TopSavers:      usecase.NewListTopSavers(repository),
-			Awards:         usecase.NewListSeasonAwards(repository),
-			Standings:      usecase.NewGetGroupStandings(repository),
-			ThirdPlace:     usecase.NewListThirdPlaceStandings(repository),
-			Bracket:        usecase.NewGetKnockoutBracket(repository),
-			Matches:        usecase.NewListMatches(repository),
-			Teams:          usecase.NewListTeams(repository),
-			Stadiums:       usecase.NewListStadiums(repository),
-			PlayerRankings: usecase.NewListSeasonPlayerRanking(repository),
-			TeamRankings:   usecase.NewListSeasonTeamRanking(repository),
-			TeamProfiles:   usecase.NewListSeasonTeamProfiles(repository),
-			PowerRanking:   usecase.NewListSeasonPowerRanking(repository),
-			Probabilities:  usecase.NewListMatchProbabilities(repository),
+			Overview:       seasonuc.NewGetSeasonOverview(repository),
+			TopScorers:     statsuc.NewListTopScorers(repository),
+			TopAssists:     statsuc.NewListTopAssists(repository),
+			TopAttempts:    statsuc.NewListTopAttempts(repository),
+			TopCards:       statsuc.NewListTopCards(repository),
+			TopSavers:      statsuc.NewListTopSavers(repository),
+			Awards:         playeruc.NewListSeasonAwards(repository),
+			Standings:      seasonuc.NewGetGroupStandings(repository),
+			ThirdPlace:     seasonuc.NewListThirdPlaceStandings(repository),
+			Bracket:        seasonuc.NewGetKnockoutBracket(repository),
+			Matches:        matchuc.NewListMatches(repository),
+			Teams:          seasonuc.NewListTeams(repository),
+			Stadiums:       stadiumuc.NewListStadiums(repository),
+			PlayerRankings: statsuc.NewListSeasonPlayerRanking(repository),
+			TeamRankings:   statsuc.NewListSeasonTeamRanking(repository),
+			TeamProfiles:   statsuc.NewListSeasonTeamProfiles(repository),
+			PowerRanking:   statsuc.NewListSeasonPowerRanking(repository),
+			Probabilities:  matchuc.NewListMatchProbabilities(repository),
 		}).Routes(),
-		Stadiums: stadium.NewHandler(responder, usecase.NewGetStadium(repository), stadiumImagesDir).Routes(),
+		Stadiums: stadium.NewHandler(responder, stadiumuc.NewGetStadium(repository), stadiumImagesDir).Routes(),
 		Matches: match.NewHandler(responder, visibility,
-			usecase.NewGetMatch(repository),
-			usecase.NewGetMatchDetails(repository),
-			usecase.NewGetMatchTimeline(repository),
-			usecase.NewGetMatchStatistics(repository),
-		).WithBroadcasts(usecase.NewGetMatchBroadcasts(repository)).Routes(),
+			matchuc.NewGetMatch(repository),
+			matchuc.NewGetMatchDetails(repository),
+			matchuc.NewGetMatchTimeline(repository),
+			statsuc.NewGetMatchStatistics(repository),
+		).WithBroadcasts(matchuc.NewGetMatchBroadcasts(repository)).Routes(),
 		Teams: team.NewHandler(responder, visibility,
-			usecase.NewListStoredTeams(repository),
-			usecase.NewGetTeam(repository),
-			usecase.NewGetSquad(repository),
-			usecase.NewGetHeadToHead(repository),
-			usecase.NewListTeamSummaries(repository),
-			usecase.NewGetTeamHistory(repository),
-		).WithCoaches(usecase.NewListTeamCoaches(repository)).Routes(),
+			teamuc.NewListStoredTeams(repository),
+			teamuc.NewGetTeam(repository),
+			teamuc.NewGetSquad(repository),
+			teamuc.NewGetHeadToHead(repository),
+			teamuc.NewListTeamSummaries(repository),
+			teamuc.NewGetTeamHistory(repository),
+		).WithCoaches(teamuc.NewListTeamCoaches(repository)).Routes(),
 		Players: player.NewHandler(responder,
-			usecase.NewListAwards(repository),
-			usecase.NewGetPlayerProfile(repository),
-			usecase.NewSearchPlayers(repository),
-			usecase.NewGetPlayerSeasonStats(repository, visibility),
+			playeruc.NewListAwards(repository),
+			playeruc.NewGetPlayerProfile(repository),
+			playeruc.NewSearchPlayers(repository),
+			playeruc.NewGetPlayerSeasonStats(repository, visibility),
 		).WithPhotos(playerImagesDir).Routes(),
 	})
 

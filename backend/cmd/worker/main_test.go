@@ -12,26 +12,31 @@ import (
 	"almanaque/internal/cache"
 	"almanaque/internal/fifa"
 	"almanaque/pkg/football"
-	"almanaque/pkg/usecase"
+	"almanaque/pkg/usecase/admin"
+	"almanaque/pkg/usecase/match"
+	"almanaque/pkg/usecase/player"
+	"almanaque/pkg/usecase/season"
+	"almanaque/pkg/usecase/stadium"
+	"almanaque/pkg/usecase/team"
 )
 
 var (
-	_ usecase.BackfillClient      = backfillClient{}
-	_ usecase.StadiumClient       = stadiumClient{}
-	_ usecase.SquadClient         = teamCachedClient{}
-	_ usecase.QualifiedTeamClient = teamCachedClient{}
-	_ usecase.CoachClient         = teamCachedClient{}
-	_ usecase.SeasonSummaryClient = seasonSummaryClient{}
+	_ admin.BackfillClient       = backfillClient{}
+	_ stadium.Client             = stadiumClient{}
+	_ team.SquadClient           = teamCachedClient{}
+	_ season.QualifiedTeamClient = teamCachedClient{}
+	_ team.CoachClient           = teamCachedClient{}
+	_ season.SummaryClient       = seasonSummaryClient{}
 
-	_ usecase.BackfillRepository       = backfillRepository{}
-	_ usecase.StadiumRepository        = stadiumRepository{}
-	_ usecase.SquadRepository          = squadRepository{}
-	_ usecase.QualifiedTeamRepository  = teamCachedRepository{}
-	_ usecase.CoachRepository          = teamCachedRepository{}
-	_ usecase.StandingRepository       = standingRepository{}
-	_ usecase.StageRepository          = (*cache.CachedSeasonStagesRepository)(nil)
-	_ usecase.PlayerFallbackRepository = (*cache.CachedPlayerRepository)(nil)
-	_ usecase.MatchDetailsRepository   = (*cache.CachedMatchDetailsRepository)(nil)
+	_ admin.BackfillRepository       = backfillRepository{}
+	_ stadium.Repository             = stadiumRepository{}
+	_ team.SquadRepository           = squadRepository{}
+	_ season.QualifiedTeamRepository = teamCachedRepository{}
+	_ team.CoachRepository           = teamCachedRepository{}
+	_ season.StandingRepository      = standingRepository{}
+	_ season.StageRepository         = (*cache.CachedSeasonStagesRepository)(nil)
+	_ player.FallbackRepository      = (*cache.CachedPlayerRepository)(nil)
+	_ match.DetailsRepository        = (*cache.CachedMatchDetailsRepository)(nil)
 )
 
 type (

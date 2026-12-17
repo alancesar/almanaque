@@ -54,9 +54,10 @@ provisioning only; OTLP export is opt-in via `OTEL_EXPORTER_OTLP_ENDPOINT`).
 | `backend/internal/featureflag` | `feature_flag` table cached every 15 s (fails closed) |
 | `backend/internal/{photostore,stadiumphoto,playerphoto}` | Shared image downloader + on-disk stadium/player photo stores (`STADIUM_IMAGES_DIR`, `PLAYER_IMAGES_DIR`) |
 | `backend/internal/layout` | Custom AST analyzer (`go run ./cmd/layout ./...`): entity placement, declaration/function order, constructor naming |
+| `backend/internal/testdb` | Shared Postgres integration-test DB lifecycle, advisory locking, and fixture seeding helpers |
 | `backend/pkg/football` | Pure domain entities (stdlib only — no transport, JSON quirks, or `database/sql`) |
 | `backend/pkg/event` | Pure domain event envelopes (`Type` + payload — no broker or FIFA awareness) |
-| `backend/pkg/usecase` | Pipeline steps and read/admin usecases over interfaces |
+| `backend/pkg/usecase` | Domain subpackages (`competition`, `season`, `match`, `player`, `team`, `stadium`, `stats`, `admin`) over interfaces |
 | `backend/migrations/` | Hand-written init SQL (`01_schema.sql`, `02_stadium_metadata.sql`) mounted in Postgres `initdb.d` |
 | `backend/patches/` | One-off data patches for existing databases (not mounted) |
 | `frontend/` · `admin/` | Public explorer (`:5173`) and operational admin (`:5174`), React + Vite + Tailwind v4 + shadcn/ui (PT-BR) |

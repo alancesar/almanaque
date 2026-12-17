@@ -87,6 +87,7 @@ linters:
             - $gostd
             - almanaque/pkg/football
             - almanaque/pkg/event
+            - almanaque/pkg/usecase
           deny:
             - pkg: database/sql
               desc: "usecases depend on repository interfaces, not database/sql"
