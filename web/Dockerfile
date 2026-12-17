@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-# Build context: the repository root  (docker build -f deploy/web/Dockerfile .)
+# Build context: the repository root  (docker build -f web/Dockerfile .)
 # One nginx image serving both SPAs, routed by host: the public site and the
 # admin. The API is a separate container reached through API_UPSTREAM.
 
@@ -26,7 +26,7 @@ ENV API_UPSTREAM=http://api:8080 \
     DNS_RESOLVER=127.0.0.11 \
     SITE_HOST=_ \
     ADMIN_HOST=admin.invalid
-COPY deploy/web/default.conf.template /etc/nginx/templates/default.conf.template
+COPY web/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=site-build /app/dist /usr/share/nginx/html/site
 COPY --from=admin-build /app/dist /usr/share/nginx/html/admin
 EXPOSE 80
