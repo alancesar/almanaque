@@ -19,14 +19,14 @@ type Card = { key: string; label: string; name: string; team: Team; value: strin
 
 function HighlightCard({ card }: { card: Card }) {
   return (
-    <li className="flex flex-col gap-3 rounded-lg border border-border p-4">
-      <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{card.label}</span>
-      <div className="flex items-center gap-3">
-        <Flag code={card.team.country_code} />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-sm font-semibold">{card.name}</div>
-          <div className="text-xs text-muted-foreground">{card.value}</div>
-        </div>
+    <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-0.5 rounded-lg border border-border px-3.5 py-3 md:gap-y-3 md:p-4">
+      <span className="col-start-2 row-start-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground md:col-span-2 md:col-start-1 md:text-xs">
+        {card.label}
+      </span>
+      <Flag code={card.team.country_code} className="col-start-1 row-span-2 row-start-1 md:row-span-1 md:row-start-2" />
+      <div className="col-start-2 row-start-2 min-w-0">
+        <div className="truncate text-sm font-semibold">{card.name}</div>
+        <div className="truncate text-xs text-muted-foreground">{card.value}</div>
       </div>
     </li>
   )
@@ -61,7 +61,7 @@ export function SeasonHighlights({ seasonId, note }: { seasonId: number; note?: 
   return (
     <section className="page-x mt-10 md:mt-12">
       <SectionHeading title="Destaques" note={note} />
-      <ul className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 md:grid-cols-5">
+      <ul className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-5 md:gap-3">
         {cards.map((card) => <HighlightCard key={card.key} card={card} />)}
       </ul>
     </section>
