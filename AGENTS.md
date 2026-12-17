@@ -1,7 +1,8 @@
 # Almanaque
 
-Go client for the FIFA public API (`https://api.fifa.com/api/v3`), mapping raw
-responses into clean domain entities.
+Go client for FIFA's public APIs (`https://api.fifa.com/api/v3` and the
+undocumented `https://fdh-api.fifa.com/v1`), mapping raw responses into clean
+domain entities.
 
 ## Layout
 
@@ -18,7 +19,7 @@ Paths in the table are relative to `backend/`.
 
 | Path                     | Holds                                                                                       |
 |--------------------------|---------------------------------------------------------------------------------------------|
-| `internal/fifa`          | Integration/transport. `Client`, `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
+| `internal/fifa`          | Integration/transport. `Client` (`api.fifa.com/api/v3`, `docs/fifa-api.md`), `FDHClient` (`fdh-api.fifa.com/v1`, `docs/fdh-api.md`), `*Response` types, JSON mapping. Anything FIFA-API-shaped. |
 | `internal/database`      | Persistence. `Postgres` repository (sqlx); db entities in `internal/database/entity`.       |
 | `internal/event`         | Watermill/Redis Streams pub/sub adapter. Publishes and subscribes to `pkg/event` envelopes. |
 | `internal/handler`       | HTTP (chi + chi/render). `handler` holds ID parsing and JSON/error rendering; subpackages (`competition`, `season`, `match`, `team`) are thin handlers over the read usecases, no logic. |
@@ -33,7 +34,7 @@ Paths in the table are relative to `backend/`.
 | `pkg/event`              | Domain event envelopes (`Type` + payload) published/consumed across process boundaries. Not FIFA-shaped, no broker awareness. |
 | `migrations/`            | Hand-written SQL init scripts for a new database, mounted into Postgres's `/docker-entrypoint-initdb.d/` via `compose.yml`. |
 | `patches/`               | One-off data patches for existing databases (not mounted).                                  |
-| `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-apis.md` maps FIFA's APIs, including the undocumented `fdh-api`. |
+| `docs/`                  | Design docs and plans, written in English (new docs too). `fifa-api.md` (with `swagger_v1.json`) documents `api.fifa.com/api/v3`; `fdh-api.md` documents the undocumented `fdh-api.fifa.com/v1`. |
 | `admin/` (statistics, ingestion, photos, broadcasts, rankings, review) | Admin pages: the Revisão page (substitutions FIFA sent without a player, use cases `ListSubstitutionReviews` / `ResolveSubstitutionReview`, below), the Transmissões page (the countries whose broadcasts are fetched and a per-edition refresh, use cases `RequestBroadcastsRefresh` / `RunBroadcastsRefresh`), the Rankings page (last stored FIFA ranking per gender, queues its refresh, use cases `RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`), ingestion runs per competition (progress per edition/step), the Fotos page (stadiums of an edition with the state of each photo; queues the download of the missing ones or the retry of one, use cases `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`) and the page that queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (use cases `RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`). |
 | `internal/layout`        | The `layout` analyzer (`go run ./cmd/layout ./...`): file placement and declaration order.  |
 
@@ -271,7 +272,7 @@ hand reads as pending again. The API and the worker must see the same `STADIUM_I
 The FIFA team ranking is a fourth job type (`job_type = 'team_rankings'`, global: one active run in the whole
 system, `409` for another). The worker's `RunTeamRankingsRefresh` reads the approved ranking of each gender
 (`fifarankings/rankings/approved?sportType=0`) and the publication date from `rankingschedules/all`
-(`approved` carries none) and upserts `team_ranking`, keyed `(team_id, published_at)` so history accumulates
+(`approved` carries none; see `backend/docs/fifa-api.md`) and upserts `team_ranking`, keyed `(team_id, published_at)` so history accumulates
 with each refresh. It has no foreign key to `team` (205 teams per gender, the project stores fewer). The
 public `GET /api/seasons/{id}/probabilities` turns the latest points of both sides of an upcoming match into
 home/draw/away chances with `football.WinProbability` (Davidson model on top of the Elo-like points, no home
@@ -280,7 +281,7 @@ run it after the ingestion.
 
 Where to watch is a fifth job type (`job_type = 'broadcasts'`, one `season_id`, one active run per season,
 `409` for a second). FIFA's `GET /watch/season/{id}/{country}` (about 97 KB; the route without a country is
-8.6 MB and ignores filters) is read for each country of `broadcast_country`, a list edited in the admin's
+8.6 MB and ignores filters; see `backend/docs/fifa-api.md`) is read for each country of `broadcast_country`, a list edited in the admin's
 Transmissões tab (`GET/PUT/DELETE /api/admin/broadcast-countries[/{code}]`, three letters, `BRA` seeded; the
 `feature_flag` table is boolean-only, so it cannot hold a list) and stored in `match_broadcast`, one row per
 match, country and channel, replaced per season and country on each fetch (a country with an empty answer is
@@ -301,7 +302,7 @@ worker needs no code to announce a change, and `internal/adminevents` listens on
 coalesces a burst into one event per topic per 300 ms. A reverse proxy must not buffer the stream
 (`web/default.conf.template` has the location, in the admin's server block).
 
-The fdh-api statistics (FIFA's undocumented `fdh-api.fifa.com`, `docs/fifa-apis.md` §2) live in
+The fdh-api statistics (FIFA's undocumented `fdh-api.fifa.com/v1`, `backend/docs/fdh-api.md`) live in
 `match_team_stat`, `match_player_stat`, `season_team_stat`, `season_player_stat` (rows of `(name, value)`,
 never a column per metric: the set of names differs by edition and a new one is data) and
 `match_power_ranking` / `season_power_ranking` (one row per player and category). `match.ifes_id` is the
@@ -333,7 +334,7 @@ normal case: only the 2022 and 2026 World Cups have pictures, so the frontend sh
 reads carry no photo field (`football.Player` stays free of it); age comes from `birth_date`. Like the player search and
 profile, the route does not check season visibility (the known leak above).
 
-The player pictures (`GET /players/seasons/{id}?count=1000`, `PlayerPicture`) are read by the step
+The player pictures (`GET /players/seasons/{id}?count=1000`, `PlayerPicture`; see `backend/docs/fifa-api.md`) are read by the step
 `fetch_player_photos_on_matches_fetched` into `player.photo_url` and `player.photo_guid`; only the 2022 and 2026 World
 Cups have them. The step publishes `PLAYER_PHOTO_SAVED` for every picture it lists, new or not (at-least-once: the
 download consumer is the idempotent side and skips what it has). The cached `football.Player` does not carry the picture.
@@ -347,7 +348,7 @@ downloads in flight; a 429 returns `ErrRateLimited` and the router's retry (1 s 
 counter `fifa_dataset_player_photo_downloads_total{result=downloaded|skipped|failed}` follows it. The API and the worker must
 see the same `PLAYER_IMAGES_DIR`.
 
-The coaches (`GET /coaches/season/{id}?count=500`) are read by the step `fetch_coaches_on_matches_fetched` into
+The coaches (`GET /coaches/season/{id}?count=500`; see `backend/docs/fifa-api.md`) are read by the step `fetch_coaches_on_matches_fetched` into
 `coach`, keyed `(season_id, team_id, coach_id)` and carrying every coach FIFA lists, the manager (`Role` 0) and the
 assistants (`Role` 1), with the role stored as the `football.CoachRole` name. `GET
 /api/teams/{id}/seasons/{seasonID}/coaches` serves a team's coaches, manager first (`404` for a hidden season, an empty
@@ -452,15 +453,21 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
 
 ## Adding an Endpoint
 
-1. Check `docs/swagger_v1.json` for the shape, then **verify against the live API** —
-   swagger and reality diverge (nullable fields especially). The file is FIFA's spec
-   as served at `https://api.fifa.com/ApiFdcpSwagger/docs/v1` (UI:
+For `api.fifa.com/api/v3` (`Client`):
+1. Check `backend/docs/swagger_v1.json` and `backend/docs/fifa-api.md` (known quirks
+   and live-verified routes), then **verify against the live API** — swagger and
+   reality diverge (nullable fields especially). The swagger file is FIFA's spec as
+   served at `https://api.fifa.com/ApiFdcpSwagger/docs/v1` (UI:
    `https://api.fifa.com/ApiFdcpSwagger/ui/index`), captured 2026-12-13. If an
    endpoint is missing, refresh it with
    `curl -s https://api.fifa.com/ApiFdcpSwagger/docs/v1 -o backend/docs/swagger_v1.json`.
 2. Domain entity in `pkg/football/<entity>.go`.
 3. `<Entity>Response` with `ToDomain()` in `internal/fifa/<entity>.go`.
 4. Thin `Get<Entity>` on `Client`.
+
+For `fdh-api.fifa.com/v1` (`FDHClient`, `internal/fifa/fdh.go`): there is no swagger;
+check `backend/docs/fdh-api.md` for routes, `IdIFES` keying, metric differences by
+edition, and 404-as-empty semantics, and verify payloads live.
 
 Reference IDs for manual checks: competition `17` (FIFA World Cup), season
 `285023` (2026), season `255711` (Qatar 2022 — use this for referees; 2026 has
