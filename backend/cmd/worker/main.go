@@ -91,14 +91,24 @@ func main() {
 		logger.Warn("telemetry disabled", "error", telemErr)
 	}
 
-	repository, redisClient, err := bootstrap.NewDependencies(postgresDSN, redisAddr)
+	deps, err := bootstrap.NewDependencies(postgresDSN, redisAddr, bootstrap.WithRedisMetrics(telem.Enabled()))
 	if err != nil {
 		internallog.Fatal(logger, "initialize dependencies", err)
 	}
 
 	defer func() {
-		_ = redisClient.Close()
+		if err := deps.Close(); err != nil {
+			logger.Error("close dependencies", "error", err)
+		}
 	}()
+
+	internallog.OnFatal(func() {
+		_ = deps.Close()
+		telem.Shutdown()
+	})
+
+	repository := deps.Repository
+	redisClient := deps.Redis
 
 	httpTransport := telemetry.NewHTTPTransport()
 	cacheStore := cache.NewRedisStore(redisClient)

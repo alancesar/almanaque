@@ -169,6 +169,108 @@
           "expr": "{service_name=~\"consumer|api\"}"
         }
       ]
+    },
+    {
+      "id": 7,
+      "title": "Redis client connections (by state)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (db_client_connection_state) (db_client_connection_count{db_system_name=\"redis\"})",
+          "legendFormat": "{{db_client_connection_state}}"
+        }
+      ],
+      "description": "Active (used) and idle connections in the go-redis client pools (pool size 64 per process)."
+    },
+    {
+      "id": 8,
+      "title": "Redis command latency p95 (by command)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "histogram_quantile(0.95, sum by (db_operation_name, le) (rate(db_client_operation_duration_seconds_bucket{db_system_name=\"redis\"}[5m])))",
+          "legendFormat": "{{db_operation_name}}"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "title": "Redis command throughput (ops/sec, by command)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 32
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (db_operation_name) (rate(db_client_operation_duration_seconds_count{db_system_name=\"redis\"}[1m]))",
+          "legendFormat": "{{db_operation_name}}"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "title": "Redis client errors (1h, by category and type)",
+      "type": "timeseries",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 32
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "expr": "sum by (redis_client_errors_category, error_type) (increase(redis_client_errors_total[1h]))",
+          "legendFormat": "{{redis_client_errors_category}} {{error_type}} (1h)"
+        }
+      ],
+      "description": "Client-side Redis errors handled by go-redis (excluding cache-miss NIL replies). Should stay flat at zero."
     }
   ]
 }
