@@ -504,7 +504,7 @@ sequenceDiagram
     H->>CR: SaveSeasonStatistics
     CR->>CR: TX + batch INSERT season_team_stat, season_player_stat, season_power_ranking ON CONFLICT DO UPDATE
 
-    Note over H: The three match steps are separate consumer groups and run at the same time; each does one resource
+    Note over H: The three match steps are separate consumer groups and run at the same time — each does one resource
     H->>CR: ListMatchesMissingTeamStatistics / ...PlayerStatistics / ...PowerRanking (seasonID)
     CR-->>H: played matches with ifes_id and no row in match_team_stat / match_player_stat / match_power_ranking
     loop Each such match
@@ -627,7 +627,7 @@ sequenceDiagram
             CC->>F: GET /live/football/{matchID}
             H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer, SavePlayers (see Missing players)
             H->>CR: SaveMatchDetails(details)
-            CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away; a substitution without a player goes to match_substitution_review)
+            CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away — a substitution without a player goes to match_substitution_review)
             Note over CR,DB: Atomic rollback on error — never leaves a half-saved match
             CR->>R: SET ingest:match_details:{matchID} "1" (30m)
         end
