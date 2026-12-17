@@ -24,6 +24,8 @@ linters:
     - dupword
     - predeclared
     - errname
+    # architecture (enforces AGENTS.md dependency direction)
+    - depguard
     # layout (go run ./cmd/layout ./... covers the rest)
     - decorder
     - grouper
@@ -51,6 +53,57 @@ linters:
     - nolintlint
 
   settings:
+    depguard:
+      rules:
+        pkg-football-pure:
+          list-mode: strict
+          files:
+            - "**/pkg/football/**"
+          allow:
+            - $gostd
+            - almanaque/pkg/football
+          deny:
+            - pkg: database/sql
+              desc: "database/sql must stay out of pkg/football; use internal/database/entity"
+            - pkg: net/http
+              desc: "HTTP transport must stay out of pkg/football"
+        pkg-event-pure:
+          list-mode: strict
+          files:
+            - "**/pkg/event/**"
+          allow:
+            - $gostd
+            - almanaque/pkg/football
+            - almanaque/pkg/event
+          deny:
+            - pkg: database/sql
+              desc: "database/sql must stay out of pkg/event"
+        pkg-usecase-no-infra:
+          list-mode: strict
+          files:
+            - "**/pkg/usecase/**"
+            - "!$test"
+          allow:
+            - $gostd
+            - almanaque/pkg/football
+            - almanaque/pkg/event
+          deny:
+            - pkg: database/sql
+              desc: "usecases depend on repository interfaces, not database/sql"
+        internal-handler-thin:
+          list-mode: lax
+          files:
+            - "**/internal/handler/**"
+            - "!$test"
+          deny:
+            - pkg: almanaque/internal/database
+              desc: "handlers must go through usecase interfaces, not internal/database"
+            - pkg: almanaque/internal/fifa
+              desc: "handlers must not import internal/fifa directly"
+            - pkg: almanaque/internal/event
+              desc: "handlers must not import internal/event directly"
+            - pkg: database/sql
+              desc: "handlers must not import database/sql directly"
     decorder:
       dec-order: [const, var, type, func]
       disable-dec-order-check: false

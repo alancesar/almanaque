@@ -26,7 +26,8 @@ DB_NAME ?= fifa
 	install install-backend install-frontend install-admin \
 	build build-backend build-frontend build-admin \
 	test test-all test-frontend \
-	lint lint-backend lint-frontend lint-admin
+	lint lint-backend lint-frontend lint-admin \
+	check check-all
 
 ##@ Geral
 
@@ -206,7 +207,7 @@ build-admin: $(ADMIN_DIR)/node_modules ## Gera build de producao do admin
 	cd $(ADMIN_DIR) && $(NPM) run build
 
 test: ## Executa testes unitarios do backend (sem Postgres)
-	cd $(BACKEND_DIR) && $(GO) test -short ./...
+	cd $(BACKEND_DIR) && $(GO) test -race -short ./...
 
 test-frontend: $(FRONTEND_DIR)/node_modules ## Executa os testes unitarios do frontend (vitest)
 	cd $(FRONTEND_DIR) && $(NPM) test
@@ -214,7 +215,7 @@ test-frontend: $(FRONTEND_DIR)/node_modules ## Executa os testes unitarios do fr
 test-all: ## Sobe Postgres e executa toda a suite de testes do backend (com integracao)
 	$(COMPOSE) up -d postgres
 	@$(MAKE) --no-print-directory db-wait-postgres
-	cd $(BACKEND_DIR) && $(GO) test ./...
+	cd $(BACKEND_DIR) && $(GO) test -race ./...
 
 lint: lint-backend lint-frontend lint-admin ## Executa todos os linters (backend, frontend e admin)
 
@@ -227,3 +228,7 @@ lint-frontend: $(FRONTEND_DIR)/node_modules ## Executa oxlint no frontend
 
 lint-admin: $(ADMIN_DIR)/node_modules ## Executa oxlint no admin
 	cd $(ADMIN_DIR) && $(NPM) run lint
+
+check: lint test test-frontend build ## Executa toda verificacao rapida (lint, testes unitarios, vitest e build)
+
+check-all: lint test-all test-frontend build ## Executa verificacao completa (inclui testes de integracao com Postgres)

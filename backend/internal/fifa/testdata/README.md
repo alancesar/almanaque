@@ -69,7 +69,7 @@ Real, unedited FIFA API responses (`https://api.fifa.com/api/v3`) trimmed for si
 
 ## fdh-api fixtures
 
-Captured 2026-12-13 from `https://fdh-api.fifa.com/v1` (undocumented, see `docs/fifa-apis.md` §2), unedited apart from the trim rule and compacted JSON.
+Captured 2026-12-13 from `https://fdh-api.fifa.com/v1` (undocumented, see `docs/fdh-api.md`), unedited apart from the trim rule and compacted JSON.
 
 | File | Endpoint | Trim Rule |
 |------|----------|-----------|

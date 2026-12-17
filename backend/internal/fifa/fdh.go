@@ -25,7 +25,7 @@ const (
 
 type (
 	// FDHClient is a read-only client for FIFA's undocumented advanced
-	// statistics API (https://fdh-api.fifa.com/v1, see docs/fifa-apis.md §2).
+	// statistics API (https://fdh-api.fifa.com/v1, see docs/fdh-api.md).
 	// Its match routes are keyed by the match's IdIFES, not by IdMatch.
 	//
 	// Every method treats a 404 as "no data" and returns the zero value with a

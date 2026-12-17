@@ -98,7 +98,15 @@ func TestSessionRoundTrip(t *testing.T) {
 		t.Error("an expired session loaded")
 	}
 
-	tampered := &http.Cookie{Name: cookie.Name, Value: cookie.Value[:len(cookie.Value)-2] + "xx", HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode}
+	tamperedVal := []byte(cookie.Value)
+	mid := len(tamperedVal) / 2
+	if tamperedVal[mid] == 'a' {
+		tamperedVal[mid] = 'b'
+	} else {
+		tamperedVal[mid] = 'a'
+	}
+
+	tampered := &http.Cookie{Name: cookie.Name, Value: string(tamperedVal), HttpOnly: true, Secure: true, SameSite: http.SameSiteLaxMode}
 	if _, err := load(tampered, now); err == nil {
 		t.Error("a tampered session loaded")
 	}
