@@ -199,9 +199,10 @@ func main() {
 	}
 }
 
-// pipelineBindings wires the 23 consumer groups of the ingestion pipeline in
+// pipelineBindings wires the 25 consumer groups of the ingestion pipeline in
 // FK order, starting from INGESTION_REQUESTED (Backfill) through season
-// aggregates, match details and match timelines.
+// aggregates, match details, match timelines, and player photo downloads.
+// See backend/docs/ingestion-pipeline.md (§1) for the full event flow map.
 func pipelineBindings(
 	client *cache.CachedClient,
 	fdhClient *fifa.FDHClient,
@@ -273,8 +274,9 @@ func pipelineBindings(
 	}
 }
 
-// adminBindings wires the consumer groups of the commands the admin API
-// publishes, which run outside the ingestion chain.
+// adminBindings wires the 4 consumer groups of the commands the admin API
+// publishes, which run outside the ingestion chain (see
+// backend/docs/ingestion-pipeline.md §1).
 // The rankings and the broadcasts are read straight from FIFA: they change on their
 // own schedule and the ingestion cache would serve a stale publication.
 func adminBindings(repository *database.Postgres, fifaClient *fifa.Client, photos usecase.StadiumPhotoStore) []consumerBinding {

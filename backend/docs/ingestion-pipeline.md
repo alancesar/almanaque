@@ -1,96 +1,145 @@
 # Ingestion Pipeline — Architecture, Redis Cache and Per-Handler Flows
 
-This document describes the macro flow of the ingestion pipeline (`admin/` → `cmd/api` → Redis Streams → `cmd/consumer`), the use of the Redis cache decorators (`CachedRepository` and `CachedClient`) with a **30-minute** TTL (exclusive to ingestion; `cmd/api` reads straight from PostgreSQL with no cache), and the detailed flow of the handlers in `backend/cmd/consumer/main.go`.
+This document describes the macro event flow of `cmd/worker` (`admin/` → `cmd/api` → Redis Streams → `cmd/worker`), covering both the ingestion pipeline (`pipelineBindings`) and standalone admin command streams (`adminBindings`), the Redis cache decorators (`CachedRepository` and `CachedClient`) with a **30-minute** TTL (exclusive to ingestion; `cmd/api` reads straight from PostgreSQL with no cache), and detailed per-handler flows for `backend/cmd/worker/main.go`.
 
 ---
 
 ## 1. Pipeline Macro Flow
 
-The order of the streams mirrors the foreign-key graph of `backend/migrations/01_schema.sql`, which guarantees that parent entities always exist before their children. Every `cmd/consumer` handler runs under the `FailedEventMiddleware` (parks the event in `failed_event` once retries are exhausted) and `Retry` (5 attempts with exponential backoff from 1s to 30s) middlewares.
+`cmd/worker` registers **29 consumer groups** across **13 Redis Streams**: **25** in `pipelineBindings` (1 backfill entry, 21 season-chain steps tracked in `admin_job_step`, and 3 untracked per-match/per-photo fan-out consumers) plus **4** standalone admin command consumers in `adminBindings` (tracked in `admin_job_run` outside the ingestion chain).
+
+The order of the ingestion streams mirrors the foreign-key graph of `backend/migrations/01_schema.sql`, which guarantees that parent entities always exist before their children. Every `cmd/worker` handler runs under the router middleware stack in order (outermost to innermost): `TraceMiddleware` (propagates W3C trace context across attempts), `FailedEventMiddleware` (parks the event in `failed_event` once retries are exhausted and notifies the step tracker), `Retry` (5 attempts with exponential backoff from 1s to 30s), and `StepTracker` (records `admin_job_step` progress for the 21 tracked steps). Ingestion handlers targeting the FIFA Public API v3 read/write through the 30-minute fail-open Redis decorators (`CachedClient` / `CachedRepository`, detailed in §2).
+
+### 1.1 Ingestion Pipeline Spine
 
 ```mermaid
 flowchart TD
-    API["cmd/api (POST /api/admin/competitions/{id}/ingest)"] -->|"publish"| S0(("INGESTION_REQUESTED"))
+    S0(("INGESTION_REQUESTED")) --> H0["backfill_on_ingestion_requested"]
+    H0 -->|"1 per season"| S1(("SEASON_SAVED"))
 
-    subgraph Decorators["Ingestion Decorators (internal/cache — TTL 30m, fail-open)"]
-        CC["CachedClient"]
-        CR["CachedRepository"]
+    subgraph SeqChain["Season Chain (5 tracked steps)"]
+        H1["fetch_stages_on_season_saved"]
+        H2["fetch_groups_on_stages_fetched"]
+        H3["fetch_stadiums_on_groups_fetched"]
+        H4["fetch_squads_on_stadiums_fetched"]
+        H5["fetch_matches_on_squads_fetched"]
+
+        H1 --> S2(("STAGES_FETCHED"))
+        S2 --> H2
+        H2 --> S3(("GROUPS_FETCHED"))
+        S3 --> H3
+        H3 --> S4(("STADIUMS_FETCHED"))
+        S4 --> H4
+        H4 --> S5(("SQUADS_FETCHED"))
+        S5 --> H5
     end
 
-    subgraph Infra["Infrastructure"]
-        FIFA["FIFA Public API v3 (timeout 30s)"]
-        FDH["fdh-api (advanced statistics, undocumented)"]
-        REDIS[("Redis (Streams + Cache ingest:*)")]
-        PG[("PostgreSQL (batch + TX)")]
-        DLQ["failed_event (after 5 retries)"]
-    end
-
-    subgraph Consumer["cmd/consumer (23 Consumer Groups)"]
-        H0["0. backfill_on_ingestion_requested (Backfill)"]
-        H1["1. fetch_stages_on_season_saved"]
-        H2["2. fetch_groups_on_stages_fetched"]
-        H3["3. fetch_stadiums_on_groups_fetched"]
-        H4["4. fetch_squads_on_stadiums_fetched"]
-        H5["5. fetch_matches_on_squads_fetched"]
-
-        H6["6. fetch_season_summary_on_matches_fetched"]
-        H7["7. fetch_standings_on_matches_fetched"]
-        H8["8. fetch_top_scorers_on_matches_fetched"]
-        H8b["9. fetch_top_attempts_on_matches_fetched"]
-        H8c["10. fetch_top_cards_on_matches_fetched"]
-        H8d["11. fetch_top_savers_on_matches_fetched"]
-        H8e["fetch_season_statistics_on_matches_fetched"]
-        H8f["fetch_match_team_statistics_on_matches_fetched<br/>fetch_match_player_statistics_on_matches_fetched<br/>fetch_match_power_ranking_on_matches_fetched"]
-        H8g["fetch_player_photos_on_matches_fetched"]
-        H8h["fetch_coaches_on_matches_fetched"]
-
-        H9["12. fetch_match_details_on_match_saved"]
-        H10["13. fetch_match_timeline_on_match_saved"]
-        H8i["download_player_photo_on_player_photo_saved"]
-    end
-
-    S0 --> H0
-    H0 -->|"publish (per season)"| S1(("SEASON_SAVED"))
     S1 --> H1
-    H1 -->|"publish"| S2(("STAGES_FETCHED"))
-    S2 --> H2
-    H2 -->|"publish"| S3(("GROUPS_FETCHED"))
-    S3 --> H3
-    H3 -->|"publish"| S4(("STADIUMS_FETCHED"))
-    S4 --> H4
-    H4 -->|"publish"| S5(("SQUADS_FETCHED"))
-    S5 --> H5
 
-    H5 -->|"publish (1 per season)"| S6(("MATCHES_FETCHED"))
-    H5 -->|"publish (1 per match)"| S7(("MATCH_SAVED"))
+    H5 -->|"1 per season"| S6(("MATCHES_FETCHED"))
+    S6 --> FANOUT["16 parallel consumers (see §1.2)"]
+
+    H5 -->|"1 per match"| S7(("MATCH_SAVED"))
+    subgraph MatchFanout["Per-match fan-out (untracked)"]
+        H23["fetch_match_details_on_match_saved"]
+        H24["fetch_match_timeline_on_match_saved"]
+        H23 ~~~ H24
+    end
+    S7 --> H23
+    S7 --> H24
+```
+
+### 1.2 `MATCHES_FETCHED` Fan-out (16 Tracked Steps + Player Photo Download)
+
+```mermaid
+flowchart LR
+    S6(("MATCHES_FETCHED"))
+
+    subgraph Tracked["Tracked steps (16)"]
+        H6["fetch_season_summary_on_matches_fetched"]
+        H7["fetch_standings_on_matches_fetched"]
+        H8["fetch_third_place_on_matches_fetched"]
+        H9["fetch_top_scorers_on_matches_fetched"]
+        H10["fetch_top_attempts_on_matches_fetched"]
+        H11["fetch_top_cards_on_matches_fetched"]
+        H12["fetch_top_savers_on_matches_fetched"]
+        H13["fetch_season_awards_on_matches_fetched"]
+        H14["fetch_qualified_teams_on_matches_fetched"]
+        H15["fetch_broadcasts_on_matches_fetched"]
+        H16["fetch_season_statistics_on_matches_fetched"]
+        H17["fetch_match_team_statistics_on_matches_fetched"]
+        H18["fetch_match_player_statistics_on_matches_fetched"]
+        H19["fetch_match_power_ranking_on_matches_fetched"]
+        H21["fetch_coaches_on_matches_fetched"]
+        H20["fetch_player_photos_on_matches_fetched"]
+    end
 
     S6 --> H6
     S6 --> H7
     S6 --> H8
-    S6 --> H8b
-    S6 --> H8c
-    S6 --> H8d
-    S6 --> H8e
-    S6 --> H8f
-    S6 --> H8g
-    S6 --> H8h
-    H8g -->|"publish (1 per picture)"| S8(("PLAYER_PHOTO_SAVED"))
-    H8e -.-> FDH
-    H8f -.-> FDH
+    S6 --> H9
+    S6 --> H10
+    S6 --> H11
+    S6 --> H12
+    S6 --> H13
+    S6 --> H14
+    S6 --> H15
+    S6 --> H16
+    S6 --> H17
+    S6 --> H18
+    S6 --> H19
+    S6 --> H21
+    S6 --> H20
 
-    S7 --> H9
-    S7 --> H10
-    S8 --> H8i
-
-    Consumer -.-> CC
-    Consumer -.-> CR
-    Consumer -.->|"permanent failure"| DLQ
-
-    CC -->|"read/write"| REDIS
-    CC -->|"cache miss"| FIFA
-    CR -->|"read/write-through"| REDIS
-    CR -->|"cache miss / batch TX"| PG
+    H20 -->|"1 per picture"| S8(("PLAYER_PHOTO_SAVED"))
+    S8 --> H22["download_player_photo_on_player_photo_saved (untracked)"]
 ```
+
+### 1.3 Standalone Admin Commands (`adminBindings`)
+
+These 4 consumer groups run outside the ingestion chain and report on `admin_job_run` (not `admin_job_step`).
+
+```mermaid
+flowchart LR
+    A1(("SEASON_STATS_RECOMPUTE_REQUESTED")) --> C1["recompute_season_stats_on_requested"]
+    A2(("STADIUM_PHOTOS_DOWNLOAD_REQUESTED")) --> C2["download_stadium_photos_on_requested"]
+    A3(("BROADCASTS_REFRESH_REQUESTED")) --> C3["refresh_broadcasts_on_requested"]
+    A4(("TEAM_RANKINGS_REFRESH_REQUESTED")) --> C4["refresh_team_rankings_on_requested"]
+```
+
+### 1.4 Consumer Binding Inventory (29 Consumer Groups)
+
+| # | Binding | Stream | Handler Name | Consumer Group | Usecase | Emits | `admin_job_step` |
+|---|---|---|---|---|---|---|---|
+| 1 | `pipelineBindings` | `INGESTION_REQUESTED` | `backfill_on_ingestion_requested` | `fifa-dataset-backfill` | `RunIngestion` / `Backfill` | `SEASON_SAVED` (1/season) | No (seeds steps; `admin_job_run`) |
+| 2 | `pipelineBindings` | `SEASON_SAVED` | `fetch_stages_on_season_saved` | `fifa-dataset-stages` | `FetchStages` | `STAGES_FETCHED` | Yes |
+| 3 | `pipelineBindings` | `STAGES_FETCHED` | `fetch_groups_on_stages_fetched` | `fifa-dataset-groups` | `FetchGroups` | `GROUPS_FETCHED` | Yes |
+| 4 | `pipelineBindings` | `GROUPS_FETCHED` | `fetch_stadiums_on_groups_fetched` | `fifa-dataset-stadiums` | `FetchStadiums` | `STADIUMS_FETCHED` | Yes |
+| 5 | `pipelineBindings` | `STADIUMS_FETCHED` | `fetch_squads_on_stadiums_fetched` | `fifa-dataset-squads` | `FetchSquads` | `SQUADS_FETCHED` | Yes |
+| 6 | `pipelineBindings` | `SQUADS_FETCHED` | `fetch_matches_on_squads_fetched` | `fifa-dataset-matches` | `FetchMatches` | `MATCH_SAVED` (1/match), `MATCHES_FETCHED` (1/season) | Yes |
+| 7 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_season_summary_on_matches_fetched` | `fifa-dataset-season-summary` | `FetchSeasonSummary` | — | Yes |
+| 8 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_standings_on_matches_fetched` | `fifa-dataset-standings` | `FetchStandings` | — | Yes |
+| 9 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_third_place_on_matches_fetched` | `fifa-dataset-third-place` | `FetchThirdPlaceStandings` | — | Yes |
+| 10 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_top_scorers_on_matches_fetched` | `fifa-dataset-top-scorers` | `FetchTopScorers` | — | Yes |
+| 11 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_top_attempts_on_matches_fetched` | `fifa-dataset-top-attempts` | `FetchTopAttempts` | — | Yes |
+| 12 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_top_cards_on_matches_fetched` | `fifa-dataset-top-cards` | `FetchTopCards` | — | Yes |
+| 13 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_top_savers_on_matches_fetched` | `fifa-dataset-top-savers` | `FetchTopSavers` | — | Yes |
+| 14 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_season_awards_on_matches_fetched` | `fifa-dataset-season-awards` | `FetchSeasonAwards` | — | Yes |
+| 15 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_qualified_teams_on_matches_fetched` | `fifa-dataset-qualified-teams` | `FetchQualifiedTeams` | — | Yes |
+| 16 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_broadcasts_on_matches_fetched` | `fifa-dataset-broadcasts` | `FetchBroadcasts` | — | Yes |
+| 17 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_season_statistics_on_matches_fetched` | `fifa-dataset-season-statistics` | `FetchSeasonStatistics` | — | Yes |
+| 18 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_match_team_statistics_on_matches_fetched` | `fifa-dataset-match-team-statistics` | `FetchMatchTeamStatistics` | — | Yes |
+| 19 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_match_player_statistics_on_matches_fetched` | `fifa-dataset-match-player-statistics` | `FetchMatchPlayerStatistics` | — | Yes |
+| 20 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_match_power_ranking_on_matches_fetched` | `fifa-dataset-match-power-ranking` | `FetchMatchPowerRanking` | — | Yes |
+| 21 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_player_photos_on_matches_fetched` | `fifa-dataset-player-photos` | `FetchPlayerPhotos` | `PLAYER_PHOTO_SAVED` (1/picture) | Yes |
+| 22 | `pipelineBindings` | `MATCHES_FETCHED` | `fetch_coaches_on_matches_fetched` | `fifa-dataset-coaches` | `FetchCoaches` | — | Yes |
+| 23 | `pipelineBindings` | `PLAYER_PHOTO_SAVED` | `download_player_photo_on_player_photo_saved` | `fifa-dataset-player-photo-download` | `FetchPlayerPhoto` | — | No |
+| 24 | `pipelineBindings` | `MATCH_SAVED` | `fetch_match_details_on_match_saved` | `fifa-dataset-match-details` | `FetchMatchDetails` | — | No |
+| 25 | `pipelineBindings` | `MATCH_SAVED` | `fetch_match_timeline_on_match_saved` | `fifa-dataset-match-timeline` | `FetchMatchTimeline` | — | No |
+| 26 | `adminBindings` | `SEASON_STATS_RECOMPUTE_REQUESTED` | `recompute_season_stats_on_requested` | `fifa-dataset-season-stats-recompute` | `RunSeasonStatsRecompute` | — | No (`admin_job_run`) |
+| 27 | `adminBindings` | `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` | `download_stadium_photos_on_requested` | `fifa-dataset-stadium-photos` | `RunStadiumPhotosDownload` | — | No (`admin_job_run`) |
+| 28 | `adminBindings` | `BROADCASTS_REFRESH_REQUESTED` | `refresh_broadcasts_on_requested` | `fifa-dataset-broadcasts-refresh` | `RunBroadcastsRefresh` | — | No (`admin_job_run`) |
+| 29 | `adminBindings` | `TEAM_RANKINGS_REFRESH_REQUESTED` | `refresh_team_rankings_on_requested` | `fifa-dataset-team-rankings` | `RunTeamRankingsRefresh` | — | No (`admin_job_run`) |
 
 ---
 
@@ -183,7 +232,7 @@ sequenceDiagram
 
 ---
 
-## 4. Detailed Flows — The 10 `cmd/consumer` Handlers
+## 4. Detailed Flows — `cmd/worker` Ingestion Handlers
 
 ### Handler 1: `fetch_stages_on_season_saved`
 - **Stream**: `SEASON_SAVED` | **Consumer Group**: `fifa-dataset-stages` | **Usecase**: `FetchStages`
@@ -455,7 +504,7 @@ sequenceDiagram
     H->>CR: SaveSeasonStatistics
     CR->>CR: TX + batch INSERT season_team_stat, season_player_stat, season_power_ranking ON CONFLICT DO UPDATE
 
-    Note over H: The three match steps are separate consumer groups and run at the same time; each does one resource
+    Note over H: The three match steps are separate consumer groups and run at the same time — each does one resource
     H->>CR: ListMatchesMissingTeamStatistics / ...PlayerStatistics / ...PowerRanking (seasonID)
     CR-->>H: played matches with ifes_id and no row in match_team_stat / match_player_stat / match_power_ranking
     loop Each such match
@@ -578,7 +627,7 @@ sequenceDiagram
             CC->>F: GET /live/football/{matchID}
             H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer, SavePlayers (see Missing players)
             H->>CR: SaveMatchDetails(details)
-            CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away; a substitution without a player goes to match_substitution_review)
+            CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away — a substitution without a player goes to match_substitution_review)
             Note over CR,DB: Atomic rollback on error — never leaves a half-saved match
             CR->>R: SET ingest:match_details:{matchID} "1" (30m)
         end
@@ -704,7 +753,7 @@ Every ingestion started from the admin is a row of `admin_job_run` (`job_type = 
 
 The worker runs `RunIngestion`: `StartJobRun`, then `Backfill` with the run in the context. `Backfill` seeds `admin_job_step` (one row per season and step, `pending`) for every season **before** publishing the first `SEASON_SAVED`, so the run cannot end while a season is still to start. A failure of `Backfill` itself closes the run `failed` (a retry reuses the row). If it succeeds, `SettleIngestionRun` closes a run that has no step left (no seasons).
 
-The steps are the 21 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details and timelines are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
+The steps are the 21 season-chain handlers, keyed by their handler name (`football.IngestionSteps()`; match details, match timelines, and player photo downloads are not tracked). The run id travels in `message.Metadata` (`run_id`, plus `season_id` on season events): the `StepTracker` middleware, inside `Retry`, puts it in the handler's context so every publisher copies it to what it publishes, and marks the step `running` on each attempt, `done` on success (keeping the error of a failed attempt meanwhile). When retries run out, `FailedEventMiddleware` parks the event and tells the tracker, which marks the step `failed`. After every step change the run is settled: when no step is `pending` or `running` it becomes `failed` if any step failed, else `succeeded` (a redelivered event that finally succeeds turns a `failed` run into `succeeded`). Tracking errors are logged, never fail the handler.
 
 The trace crosses the same hop: `Publisher.publish` opens a `publish <event>` span and injects the W3C `traceparent` into `message.Metadata`, next to `run_id`/`season_id`; `event.TraceMiddleware`, the outermost of the worker router (outside `Retry`, so one span covers every attempt), extracts it and opens `consume <event>`. Everything a handler does and every event it publishes then hangs under that span, so an admin ingestion is a single trace from the API request to the last season step. Without telemetry configured the tracer is a no-op and nothing is injected.
 
