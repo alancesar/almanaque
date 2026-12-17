@@ -320,12 +320,12 @@ export default function MatchPage() {
   }
 
   const tabTrigger =
-    'h-auto min-h-11 flex-none shrink-0 rounded-none px-1 py-2 text-sm text-nav-muted hover:text-white data-[state=active]:text-white after:bg-accent group-data-[orientation=horizontal]/tabs:after:bottom-0 group-data-[orientation=horizontal]/tabs:after:h-[3px] md:min-h-9'
+    'h-auto min-h-12 flex-none shrink-0 rounded-none border-0 px-0! py-0! text-sm text-nav-muted hover:text-white data-[state=active]:text-white after:bg-accent group-data-[orientation=horizontal]/tabs:after:bottom-0 group-data-[orientation=horizontal]/tabs:after:h-[3px]'
 
   return (
     <main className="pb-16">
       <section className="bg-ink text-white">
-        <div className="page-x pb-6 md:pb-8">
+        <div className="page-x pb-4 md:pb-5">
           <div className="flex items-center justify-between gap-3 pt-4 md:pt-2">
             <Link
               to={`/seasons/${seasonId}`}
@@ -384,17 +384,19 @@ export default function MatchPage() {
             )}
           </div>
         </div>
-        <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="min-w-0">
-          <TabsList
-            variant="line"
-            className="flex w-full max-w-full scroll-px-4 flex-nowrap justify-start gap-5 overflow-x-auto border-b border-nav-border p-0 px-4 whitespace-nowrap text-nav-muted [scrollbar-width:none] [&::-webkit-scrollbar]:hidden group-data-[orientation=horizontal]/tabs:h-auto md:justify-center md:gap-8 md:px-20"
-          >
-            <TabsTrigger value="timeline" className={tabTrigger}>Linha do tempo</TabsTrigger>
-            {hasTeamStats && <TabsTrigger value="stats" className={tabTrigger}>Estatísticas</TabsTrigger>}
-            <TabsTrigger value="lineups" className={`${tabTrigger} md:hidden`}>Escalações</TabsTrigger>
-            {hasHighlights && <TabsTrigger value="highlights" className={tabTrigger}>Destaques</TabsTrigger>}
-          </TabsList>
-        </Tabs>
+        <div className="border-y border-nav-border">
+          <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)} className="min-w-0">
+            <TabsList
+              variant="line"
+              className="mx-auto flex w-full max-w-[1440px] scroll-px-4 flex-nowrap justify-start gap-5 overflow-x-auto px-4 py-0 whitespace-nowrap text-nav-muted [scrollbar-width:none] [&::-webkit-scrollbar]:hidden group-data-[orientation=horizontal]/tabs:h-auto md:gap-8 md:px-20"
+            >
+              <TabsTrigger value="timeline" className={tabTrigger}>Linha do tempo</TabsTrigger>
+              {hasTeamStats && <TabsTrigger value="stats" className={tabTrigger}>Estatísticas</TabsTrigger>}
+              <TabsTrigger value="lineups" className={`${tabTrigger} md:hidden`}>Escalações</TabsTrigger>
+              {hasHighlights && <TabsTrigger value="highlights" className={tabTrigger}>Destaques</TabsTrigger>}
+            </TabsList>
+          </Tabs>
+        </div>
       </section>
 
       {!!broadcasts.data?.length && (
