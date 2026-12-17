@@ -14,12 +14,10 @@ The order of the ingestion streams mirrors the foreign-key graph of `backend/mig
 
 ```mermaid
 flowchart TD
-    API["POST /api/admin/competitions/{id}/ingest"]
-    API -->|"publish"| S0(("INGESTION_REQUESTED"))
-    S0 --> H0["backfill_on_ingestion_requested (RunIngestion / Backfill)"]
+    S0(("INGESTION_REQUESTED")) --> H0["backfill_on_ingestion_requested"]
     H0 -->|"1 per season"| S1(("SEASON_SAVED"))
 
-    subgraph SeqChain["Season FK Chain (5 tracked admin_job_step steps)"]
+    subgraph SeqChain["Season Chain (5 tracked steps)"]
         H1["fetch_stages_on_season_saved"]
         H2["fetch_groups_on_stages_fetched"]
         H3["fetch_stadiums_on_groups_fetched"]
@@ -39,10 +37,10 @@ flowchart TD
     S1 --> H1
 
     H5 -->|"1 per season"| S6(("MATCHES_FETCHED"))
-    S6 --> FANOUT["16 parallel season consumers (see §1.2 below)"]
+    S6 --> FANOUT["16 parallel consumers (see §1.2)"]
 
     H5 -->|"1 per match"| S7(("MATCH_SAVED"))
-    subgraph MatchFanout["Per-match fan-out (untracked in admin_job_step)"]
+    subgraph MatchFanout["Per-match fan-out (untracked)"]
         H23["fetch_match_details_on_match_saved"]
         H24["fetch_match_timeline_on_match_saved"]
         H23 ~~~ H24
@@ -57,7 +55,7 @@ flowchart TD
 flowchart LR
     S6(("MATCHES_FETCHED"))
 
-    subgraph MatchesFIFA["FIFA API v3 — CachedClient / CachedRepository (12 tracked admin_job_step steps)"]
+    subgraph Tracked["Tracked steps (16)"]
         H6["fetch_season_summary_on_matches_fetched"]
         H7["fetch_standings_on_matches_fetched"]
         H8["fetch_third_place_on_matches_fetched"]
@@ -68,15 +66,12 @@ flowchart LR
         H13["fetch_season_awards_on_matches_fetched"]
         H14["fetch_qualified_teams_on_matches_fetched"]
         H15["fetch_broadcasts_on_matches_fetched"]
-        H21["fetch_coaches_on_matches_fetched"]
-        H20["fetch_player_photos_on_matches_fetched"]
-    end
-
-    subgraph MatchesFDH["fdh-api — direct FDHClient + Postgres, paced by FDH_REQUEST_DELAY (4 tracked admin_job_step steps)"]
         H16["fetch_season_statistics_on_matches_fetched"]
         H17["fetch_match_team_statistics_on_matches_fetched"]
         H18["fetch_match_player_statistics_on_matches_fetched"]
         H19["fetch_match_power_ranking_on_matches_fetched"]
+        H21["fetch_coaches_on_matches_fetched"]
+        H20["fetch_player_photos_on_matches_fetched"]
     end
 
     S6 --> H6
@@ -89,12 +84,12 @@ flowchart LR
     S6 --> H13
     S6 --> H14
     S6 --> H15
-    S6 --> H21
-    S6 --> H20
     S6 --> H16
     S6 --> H17
     S6 --> H18
     S6 --> H19
+    S6 --> H21
+    S6 --> H20
 
     H20 -->|"1 per picture"| S8(("PLAYER_PHOTO_SAVED"))
     S8 --> H22["download_player_photo_on_player_photo_saved (untracked)"]
@@ -102,14 +97,14 @@ flowchart LR
 
 ### 1.3 Standalone Admin Commands (`adminBindings`)
 
-These 4 consumer groups run outside the ingestion chain and report on `admin_job_run` (not `admin_job_step`). Broadcasts and team rankings read straight from FIFA without the ingestion cache so scheduled updates are never served stale. Batch/single variants (`POST /api/admin/seasons/stats/recompute` for all seasons and `POST /api/admin/seasons/{id}/stadium-photos/{stadiumID}/download` for a single stadium) publish to the same respective streams.
+These 4 consumer groups run outside the ingestion chain and report on `admin_job_run` (not `admin_job_step`).
 
 ```mermaid
 flowchart LR
-    API_STATS["POST /api/admin/seasons/{id}/stats/recompute"] --> A1(("SEASON_STATS_RECOMPUTE_REQUESTED")) --> C1["recompute_season_stats_on_requested (Postgres)"]
-    API_STAD["POST /api/admin/seasons/{id}/stadium-photos/download"] --> A2(("STADIUM_PHOTOS_DOWNLOAD_REQUESTED")) --> C2["download_stadium_photos_on_requested (Disk + Postgres)"]
-    API_BCAST["POST /api/admin/seasons/{id}/broadcasts/refresh"] --> A3(("BROADCASTS_REFRESH_REQUESTED")) --> C3["refresh_broadcasts_on_requested (uncached FIFA + Postgres)"]
-    API_RANK["POST /api/admin/rankings/refresh"] --> A4(("TEAM_RANKINGS_REFRESH_REQUESTED")) --> C4["refresh_team_rankings_on_requested (uncached FIFA + Postgres)"]
+    A1(("SEASON_STATS_RECOMPUTE_REQUESTED")) --> C1["recompute_season_stats_on_requested"]
+    A2(("STADIUM_PHOTOS_DOWNLOAD_REQUESTED")) --> C2["download_stadium_photos_on_requested"]
+    A3(("BROADCASTS_REFRESH_REQUESTED")) --> C3["refresh_broadcasts_on_requested"]
+    A4(("TEAM_RANKINGS_REFRESH_REQUESTED")) --> C4["refresh_team_rankings_on_requested"]
 ```
 
 ### 1.4 Consumer Binding Inventory (29 Consumer Groups)
