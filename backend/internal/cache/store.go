@@ -11,8 +11,8 @@ import (
 )
 
 type (
-	// Store is the minimal key-value subset CachedRepository and CachedClient
-	// need from Redis.
+	// Store is the minimal key-value subset CachedRepository and the FIFA
+	// client cache decorators need from Redis.
 	Store interface {
 		Get(ctx context.Context, key string) ([]byte, bool, error)
 		MGet(ctx context.Context, keys []string) (map[string][]byte, error)

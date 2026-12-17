@@ -1,6 +1,6 @@
 # Ingestion Pipeline — Architecture, Redis Cache and Per-Handler Flows
 
-This document describes the macro event flow of `cmd/worker` (`admin/` → `cmd/api` → Redis Streams → `cmd/worker`), covering both the ingestion pipeline (`pipelineBindings`) and standalone admin command streams (`adminBindings`), the Redis cache decorators (`CachedRepository` and `CachedClient`) with a **30-minute** TTL (exclusive to ingestion; `cmd/api` reads straight from PostgreSQL with no cache), and detailed per-handler flows for `backend/cmd/worker/main.go`.
+This document describes the macro event flow of `cmd/worker` (`admin/` → `cmd/api` → Redis Streams → `cmd/worker`), covering both the ingestion pipeline (`pipelineBindings`) and standalone admin command streams (`adminBindings`), the Redis cache decorators (`CachedRepository` and the per-key FIFA client decorators) with a **30-minute** TTL (exclusive to ingestion; `cmd/api` reads straight from PostgreSQL with no cache), and detailed per-handler flows for `backend/cmd/worker/main.go`.
 
 ---
 
@@ -8,7 +8,7 @@ This document describes the macro event flow of `cmd/worker` (`admin/` → `cmd/
 
 `cmd/worker` registers **29 consumer groups** across **13 Redis Streams**: **25** in `pipelineBindings` (1 backfill entry, 21 season-chain steps tracked in `admin_job_step`, and 3 untracked per-match/per-photo fan-out consumers) plus **4** standalone admin command consumers in `adminBindings` (tracked in `admin_job_run` outside the ingestion chain).
 
-The order of the ingestion streams mirrors the foreign-key graph of `backend/migrations/01_schema.sql`, which guarantees that parent entities always exist before their children. Every `cmd/worker` handler runs under the router middleware stack in order (outermost to innermost): `TraceMiddleware` (propagates W3C trace context across attempts), `FailedEventMiddleware` (parks the event in `failed_event` once retries are exhausted and notifies the step tracker), `Retry` (5 attempts with exponential backoff from 1s to 30s), and `StepTracker` (records `admin_job_step` progress for the 21 tracked steps). Ingestion handlers targeting the FIFA Public API v3 read/write through the 30-minute fail-open Redis decorators (`CachedClient` / `CachedRepository`, detailed in §2).
+The order of the ingestion streams mirrors the foreign-key graph of `backend/migrations/01_schema.sql`, which guarantees that parent entities always exist before their children. Every `cmd/worker` handler runs under the router middleware stack in order (outermost to innermost): `TraceMiddleware` (propagates W3C trace context across attempts), `FailedEventMiddleware` (parks the event in `failed_event` once retries are exhausted and notifies the step tracker), `Retry` (5 attempts with exponential backoff from 1s to 30s), and `StepTracker` (records `admin_job_step` progress for the 21 tracked steps). Ingestion handlers targeting the FIFA Public API v3 read/write through the 30-minute fail-open Redis decorators (`CachedRepository` and the per-key FIFA client decorators for cached endpoints, or `*fifa.Client` directly for uncached endpoints; detailed in §2).
 
 ### 1.1 Ingestion Pipeline Spine
 
@@ -155,14 +155,16 @@ Every key uses the `ingest:` prefix and **fail-open** degradation (Redis failure
 | `CachedRepository` | `GetPlayerByID` / `SavePlayer` / `SavePlayers` | `ingest:player:{id}` | `Get`: read-through; `SavePlayers`: `MGet` filters the already cached ones → batch `INSERT` of the missing ones only → pipelined `Set` |
 | `CachedRepository` | `ListStagesBySeasonID` / `SaveStages` | `ingest:season_stages:{seasonID}` | `SaveStages` warms the cache per season; `FetchStandings` reads straight from Redis |
 | `CachedRepository` | `HasMatchDetails` / `SaveMatchDetails` | `ingest:match_details:{matchID}` | Stores `"1"` for positive hits only (never caches `false`) |
-| `CachedClient` | `GetStatsByCompetitionID` | `ingest:fifa:stats:{competitionID}` | Cuts ~23 calls (1 in `Backfill` + 22+ in `FetchSeasonSummary`) down to 1 |
-| `CachedClient` | `GetCountries` | `ingest:fifa:countries` | Read-through on backfill re-runs |
-| `CachedClient` | `GetConfederations` | `ingest:fifa:confederations` | Read-through on backfill re-runs |
-| `CachedClient` | `GetTeam` | `ingest:fifa:team:{teamID}` | Auxiliary read-through for direct calls |
-| `CachedClient` | `GetCity` | `ingest:fifa:city:{cityID}` | Auxiliary read-through for direct calls |
 | `CachedRepository` | `MissingPlayerIDs` | `ingest:player:{id}` (same keys) | `MGet` first; only the ids Redis does not know go to PostgreSQL (`SELECT player_id ... IN`). An id found in PostgreSQL is not warmed: there is no player to store under its key |
-| `CachedClient` | `GetPlayer` | `ingest:fifa:player:{id}` | Read-through, found players only: an unknown player (`null`) stays an error and is asked again |
-| `CachedClient` | `GetMatchTimeline` | `ingest:fifa:timeline:{matchID}` | Avoids re-fetching ~1,000+ timelines during the ingestion window |
+| `CachedStatsClient` | `GetStatsByCompetitionID` | `ingest:fifa:stats:{competitionID}` | Cuts ~23 calls (1 in `Backfill` + 22+ in `FetchSeasonSummary`) down to 1 |
+| `CachedCountriesClient` | `GetCountries` | `ingest:fifa:countries` | Read-through on backfill re-runs |
+| `CachedConfederationsClient` | `GetConfederations` | `ingest:fifa:confederations` | Read-through on backfill re-runs |
+| `CachedTeamClient` | `GetTeam` | `ingest:fifa:team:{teamID}` | Auxiliary read-through for direct calls (`FetchSquads`, `FetchQualifiedTeams`, `FetchCoaches`) |
+| `CachedCityClient` | `GetCity` | `ingest:fifa:city:{cityID}` | Auxiliary read-through for direct calls (`FetchStadiums`) |
+| `CachedPlayerClient` | `GetPlayer` | `ingest:fifa:player:{id}` | Read-through, found players only: an unknown player (`null`) stays an error and is asked again (`EnsurePlayers`) |
+| `CachedMatchTimelineClient` | `GetMatchTimeline` | `ingest:fifa:timeline:{matchID}` | Avoids re-fetching ~1,000+ timelines during the ingestion window (`FetchMatchTimeline`) |
+
+In `cmd/worker`, each FIFA client cache decorator wraps a single-method interface (`StatsClient`, `CountriesClient`, `ConfederationsClient`, `TeamClient`, `CityClient`, `PlayerClient`, `MatchTimelineClient`). Usecases that only call uncached FIFA endpoints receive `*fifa.Client` directly, purely cached usecases (`EnsurePlayers`, `FetchMatchTimeline`) receive their per-key decorator directly, and mixed usecases (`Backfill`, `FetchStadiums`, `FetchSquads`, `FetchSeasonSummary`, `FetchQualifiedTeams`, `FetchCoaches`) compose thin local 2-level embedding wrappers (`uncachedClient{ *fifa.Client }` + the relevant per-key decorators) so cached methods win selector resolution with no pass-through boilerplate.
 
 ---
 
@@ -171,13 +173,13 @@ Every key uses the `ingest:` prefix and **fail-open** degradation (Redis failure
 ```mermaid
 sequenceDiagram
     participant P as Backfill
-    participant CC as CachedClient
+    participant CC as Cache Decorators / fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
     participant DB as PostgreSQL
 
-    Note over P: 1. SystemSetup
+    Note over P: 1. SystemSetup (CachedCountriesClient + CachedConfederationsClient)
     P->>CC: GetCountries(ctx)
     CC->>R: GET ingest:fifa:countries
     alt Cache Miss
@@ -196,7 +198,7 @@ sequenceDiagram
     P->>CR: SaveConfederations(confederations)
     CR->>DB: TX + batch INSERT confederation ON CONFLICT DO NOTHING
 
-    Note over P: 2. FetchCompetition (DB/Cache before FIFA)
+    Note over P: 2. FetchCompetition (DB/Cache before FIFA; uncached fifa.Client)
     P->>CR: GetCompetitionByID(competitionID)
     CR->>R: GET ingest:competition:{id}
     alt Cache Miss
@@ -212,7 +214,7 @@ sequenceDiagram
         end
     end
 
-    Note over P: 3. Competition statistics (warms the cache for FetchSeasonSummary)
+    Note over P: 3. Competition statistics (CachedStatsClient warms cache for FetchSeasonSummary)
     P->>CC: GetStatsByCompetitionID(competitionID)
     CC->>R: GET ingest:fifa:stats:{competitionID}
     alt Cache Miss
@@ -220,7 +222,7 @@ sequenceDiagram
         CC->>R: SET ingest:fifa:stats:{competitionID} (30m)
     end
 
-    Note over P: 4. FetchSeason (for each season)
+    Note over P: 4. FetchSeason (for each season; uncached fifa.Client)
     loop Each season
         P->>CC: GetSeason(seasonID)
         CC->>F: GET /seasons/{seasonID}
@@ -240,14 +242,14 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchStages
-    participant CC as CachedClient
+    participant FC as fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
     participant DB as PostgreSQL
 
-    H->>CC: GetStagesBySeasonID(seasonID)
-    CC->>F: GET /stages?idSeason={seasonID}
+    H->>FC: GetStagesBySeasonID(seasonID)
+    FC->>F: GET /stages?idSeason={seasonID}
     H->>CR: SaveStages(stages)
     CR->>DB: TX + batch INSERT stage ON CONFLICT DO NOTHING
     CR->>R: SET ingest:season_stages:{seasonID} (30m)
@@ -262,14 +264,14 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchGroups
-    participant CC as CachedClient
+    participant FC as fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
     participant DB as PostgreSQL
 
-    H->>CC: GetGroupsBySeasonID(seasonID)
-    CC->>F: GET /competitiongroups?idSeason={seasonID}
+    H->>FC: GetGroupsBySeasonID(seasonID)
+    FC->>F: GET /competitiongroups?idSeason={seasonID}
     H->>CR: SaveGroups(groups)
     CR->>DB: TX + batch INSERT "group" ON CONFLICT DO NOTHING
     H->>R: XADD GROUPS_FETCHED
@@ -283,7 +285,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchStadiums
-    participant CC as CachedClient
+    participant CC as CachedCityClient / fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
@@ -326,7 +328,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchSquads
-    participant CC as CachedClient
+    participant CC as CachedTeamClient / fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
@@ -377,14 +379,14 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchMatches
-    participant CC as CachedClient
+    participant FC as fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
     participant DB as PostgreSQL
 
-    H->>CC: GetMatchesBySeasonID(seasonID)
-    CC->>F: GET /calendar/matches?idSeason={seasonID}&count=500
+    H->>FC: GetMatchesBySeasonID(seasonID)
+    FC->>F: GET /calendar/matches?idSeason={seasonID}&count=500
     H->>CR: SaveMatches(matches)
     CR->>DB: TX + batch INSERT match ON CONFLICT (match_id) DO UPDATE
 
@@ -403,7 +405,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchSeasonSummary
-    participant CC as CachedClient
+    participant CC as CachedStatsClient / fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
@@ -440,7 +442,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchStandings
-    participant CC as CachedClient
+    participant FC as fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
@@ -455,8 +457,8 @@ sequenceDiagram
     end
 
     loop Each stage of type GroupStage or League
-        H->>CC: GetStandings(seasonID, stageID)
-        CC->>F: GET /standings/season/{seasonID}/stage/{stageID}?count=500
+        H->>FC: GetStandings(seasonID, stageID)
+        FC->>F: GET /standings/season/{seasonID}/stage/{stageID}?count=500
         H->>CR: SaveStandings(standings)
         CR->>DB: TX + batch INSERT standing ON CONFLICT (stage_id, team_id) DO UPDATE
     end
@@ -470,15 +472,15 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchTopScorers
-    participant CC as CachedClient
+    participant FC as fifa.Client
     participant CR as CachedRepository
     participant F as FIFA API
     participant DB as PostgreSQL
 
-    H->>CC: GetTopScorers(seasonID)
-    CC->>F: GET /topseasonplayerstatistics/season/{seasonID}/topscorers
+    H->>FC: GetTopScorers(seasonID)
+    FC->>F: GET /topseasonplayerstatistics/season/{seasonID}/topscorers
     Note over H: Filters in memory, keeping only players with Goals > 0 (noise filter, like cards, attempts and saves)
-    H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer, SavePlayers (see Missing players)
+    H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer (CachedPlayerClient), SavePlayers (see Missing players)
     H->>CR: SaveTopScorers(scorers)
     CR->>DB: TX + batch INSERT season_top_scorer (source = 'fifa') ON CONFLICT (season_id, player_id) DO UPDATE<br/>WHERE season_top_scorer.source <> 'derived' OR EXCLUDED.matches_played > 0
     Note over DB: Same protection rule as season_stats: a 'derived' row is not zeroed by FIFA. A null GoalsScoredOnPenalty (2026) is stored as 0 and filled in later by the recompute.
@@ -490,7 +492,7 @@ sequenceDiagram
 
 - **Stream**: `MATCHES_FETCHED` | **Consumer Groups**: `fifa-dataset-season-statistics`, `fifa-dataset-match-team-statistics`, `fifa-dataset-match-player-statistics`, `fifa-dataset-match-power-ranking` | **Usecases**: `FetchSeasonStatistics`, `FetchMatchTeamStatistics`, `FetchMatchPlayerStatistics`, `FetchMatchPowerRanking`
 
-They read FIFA's undocumented `fdh-api.fifa.com/v1` through `fifa.FDHClient` (not through `CachedClient`) and are tracked steps like the others. A 404 is "no data": the client returns an empty result and the step still succeeds (coverage differs by edition: the season power ranking exists only for 285023, and the 2022 final has no match power ranking). Any other status fails the attempt and is retried. Between two requests the use cases wait `FDH_REQUEST_DELAY` (default `2s`).
+They read FIFA's undocumented `fdh-api.fifa.com/v1` through `fifa.FDHClient` (not through `fifa.Client` or the cache decorators) and are tracked steps like the others. A 404 is "no data": the client returns an empty result and the step still succeeds (coverage differs by edition: the season power ranking exists only for 285023, and the 2022 final has no match power ranking). Any other status fails the attempt and is retried. Between two requests the use cases wait `FDH_REQUEST_DELAY` (default `2s`).
 
 ```mermaid
 sequenceDiagram
@@ -523,18 +525,18 @@ Mapping rules (in `internal/fifa/fdh.go`): the `-1` team key is team 0 (not a te
 
 - **Stream**: `MATCHES_FETCHED` | **Consumer Group**: `fifa-dataset-player-photos` | **Usecase**: `FetchPlayerPhotos`
 
-Reads `GET /players/seasons/{id}?count=1000` through `CachedClient` (a pass-through, nothing cached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that leaves a row whose GUID is unchanged untouched. It runs after the squads, which created the players; one not stored is skipped. It then publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for **every** picture it listed, new or not: the events are at-least-once and the download consumer is the idempotent side (it skips a picture whose file is stored and whose GUID it already downloaded), so running an edition again costs one message per player and no download, and a publish that failed on an attempt is made up for on the retry. Only the 2022 and 2026 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds.
+Reads `GET /players/seasons/{id}?count=1000` directly through `fifa.Client` (uncached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that leaves a row whose GUID is unchanged untouched. It runs after the squads, which created the players; one not stored is skipped. It then publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for **every** picture it listed, new or not: the events are at-least-once and the download consumer is the idempotent side (it skips a picture whose file is stored and whose GUID it already downloaded), so running an edition again costs one message per player and no download, and a publish that failed on an attempt is made up for on the retry. Only the 2022 and 2026 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds.
 
 ```mermaid
 sequenceDiagram
     participant H as FetchPlayerPhotos
-    participant CC as CachedClient
+    participant FC as fifa.Client
     participant CR as Postgres
     participant R as Redis
     participant F as FIFA API
 
-    H->>CC: GetPlayerPhotos(seasonID)
-    CC->>F: GET /players/seasons/{seasonID}?count=1000
+    H->>FC: GetPlayerPhotos(seasonID)
+    FC->>F: GET /players/seasons/{seasonID}?count=1000
     H->>CR: SavePlayerPhotos(photos)
     loop Each picture
         H->>R: XADD PLAYER_PHOTO_SAVED
@@ -547,19 +549,19 @@ sequenceDiagram
 
 - **Stream**: `MATCHES_FETCHED` | **Consumer Group**: `fifa-dataset-coaches` | **Usecase**: `FetchCoaches`
 
-Reads `GET /coaches/season/{id}?count=500` through `CachedClient` (a pass-through) and stores every coach, managers and assistants, in `coach` (`(season_id, team_id, coach_id)`, `role` as the `football.CoachRole` name) with an upsert, so a rerun updates what FIFA corrected. A coach's team that is not stored yet is fetched first (`ensureTeam`, as `FetchQualifiedTeams` does); the participants already are, since the squads step saved them. Every edition checked answers (13 to 181 coaches); one without a list stores nothing and the step still succeeds. Served by `GET /api/teams/{id}/seasons/{seasonID}/coaches` (manager first, then the assistants by name; `404` for a hidden season, an empty list for a team without coaches).
+Reads `GET /coaches/season/{id}?count=500` through `fifa.Client` (with `CachedTeamClient` caching `GetTeam` lookups) and stores every coach, managers and assistants, in `coach` (`(season_id, team_id, coach_id)`, `role` as the `football.CoachRole` name) with an upsert, so a rerun updates what FIFA corrected. A coach's team that is not stored yet is fetched first (`ensureTeam`, as `FetchQualifiedTeams` does); the participants already are, since the squads step saved them. Every edition checked answers (13 to 181 coaches); one without a list stores nothing and the step still succeeds. Served by `GET /api/teams/{id}/seasons/{seasonID}/coaches` (manager first, then the assistants by name; `404` for a hidden season, an empty list for a team without coaches).
 
 ```mermaid
 sequenceDiagram
     participant H as FetchCoaches
-    participant CC as CachedClient
+    participant CC as CachedTeamClient / fifa.Client
     participant CR as Postgres
     participant F as FIFA API
 
     H->>CC: GetCoaches(seasonID)
     CC->>F: GET /coaches/season/{seasonID}?count=500
     loop Each distinct team
-        H->>CR: GetTeamByID (GetTeam + SaveTeam when missing)
+        H->>CR: GetTeamByID (GetTeam via CachedTeamClient + SaveTeam when missing)
     end
     H->>CR: SaveCoaches(coaches)
     CR->>CR: TX + batch INSERT coach ON CONFLICT DO UPDATE
@@ -607,7 +609,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchMatchDetails
-    participant CC as CachedClient
+    participant FC as fifa.Client
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
@@ -623,9 +625,9 @@ sequenceDiagram
             CR->>R: SET ingest:match_details:{matchID} "1" (30m)
             CR-->>H: true (0 GET FIFA)
         else Does not exist (false is not cached)
-            H->>CC: GetMatchDetails(matchID)
-            CC->>F: GET /live/football/{matchID}
-            H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer, SavePlayers (see Missing players)
+            H->>FC: GetMatchDetails(matchID)
+            FC->>F: GET /live/football/{matchID}
+            H->>CR: EnsurePlayers: MissingPlayerIDs(ids), GetPlayer (CachedPlayerClient), SavePlayers (see Missing players)
             H->>CR: SaveMatchDetails(details)
             CR->>DB: single TX + batch INSERT match_player, match_goal, match_booking, match_substitution (Home + Away — a substitution without a player goes to match_substitution_review)
             Note over CR,DB: Atomic rollback on error — never leaves a half-saved match
@@ -642,7 +644,7 @@ sequenceDiagram
 ```mermaid
 sequenceDiagram
     participant H as FetchMatchTimeline
-    participant CC as CachedClient
+    participant CC as CachedMatchTimelineClient
     participant CR as CachedRepository
     participant R as Redis
     participant F as FIFA API
