@@ -323,7 +323,7 @@ on a database ingested before it existed.
 
 Players the squads endpoint omits (one who played a match can be missing, as
 `58666`, Poland 1938) are not seeded: the handlers that save rows pointing at
-`player` call `usecase.EnsurePlayers` first, which fetches the missing ones from
+`player` call `player.EnsurePlayers` first, which fetches the missing ones from
 `GET /players/{id}` (`Client.GetPlayer`; FIFA answers an unknown id with `200`
 and `null`, which fails the event with `ErrRecordNotFound` instead of creating a
 placeholder). `squad_player` stays FIFA's list; `GetSquadByTeamAndSeasonID`
@@ -344,12 +344,12 @@ decided yet, and non-numeric `IdTeam` in standings. They are stored as plain
   (`PlaceHolderHome/Away` say which slot); the database stores NULL. Scores are
   NULL only for `ToBePlayed`.
 - `Backfill` loads every season, upcoming ones included; what the public API
-  shows is decided by `SeasonVisibility` (below).
+  shows is decided by `season.Visibility` (below).
 - `FetchMatches` publishes `MATCH_SAVED` only for matches that are neither
   `ToBePlayed` nor `Live`; `FetchStandings` drops lines whose `IdTeam` is not
   numeric.
-- **Visibility**: `usecase.SeasonVisibility`
-  (`pkg/usecase/season_visibility.go`) decides what the public API shows. A
+- **Visibility**: `season.Visibility`
+  (`pkg/usecase/season/visibility.go`) decides what the public API shows. A
   started season is always shown. Of the upcoming ones only the next of each
   competition is, and only while the `show-upcoming-seasons` flag is on. Flags
   live in the `feature_flag` table (seeded off in `01_schema.sql`) and are

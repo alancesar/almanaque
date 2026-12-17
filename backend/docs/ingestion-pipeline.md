@@ -676,7 +676,7 @@ The squads endpoint is the only source of the `player` table, and a player who p
 be missing from it (Szerfke, `58666`, Poland 1938). Every foreign key to `player` would then fail,
 so the handlers that save rows pointing at players (`FetchMatchDetails`, `FetchMatchTimeline`,
 `FetchTopScorers`, `FetchTopAttempts`, `FetchTopCards`, `FetchTopSavers`, `FetchSeasonAwards`) call
-`EnsurePlayers` (`pkg/usecase/ensure_players.go`, attached with `WithPlayerFallback`) right before
+`EnsurePlayers` (`pkg/usecase/player/ensure.go`, attached with `WithPlayerFallback`) right before
 the save: `MissingPlayerIDs` (Redis `MGet`, then PostgreSQL for the rest), then `GET /players/{id}`
 for each missing one, then `SavePlayers`. FIFA answers an unknown id with `200` and a bare `null`,
 which fails the handler with `ErrRecordNotFound` naming the id: no placeholder row is created, the
