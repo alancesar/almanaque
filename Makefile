@@ -207,7 +207,7 @@ build-admin: $(ADMIN_DIR)/node_modules ## Gera build de producao do admin
 	cd $(ADMIN_DIR) && $(NPM) run build
 
 test: ## Executa testes unitarios do backend (sem Postgres)
-	cd $(BACKEND_DIR) && $(GO) test -short ./...
+	cd $(BACKEND_DIR) && $(GO) test -race -short ./...
 
 test-frontend: $(FRONTEND_DIR)/node_modules ## Executa os testes unitarios do frontend (vitest)
 	cd $(FRONTEND_DIR) && $(NPM) test
@@ -215,7 +215,7 @@ test-frontend: $(FRONTEND_DIR)/node_modules ## Executa os testes unitarios do fr
 test-all: ## Sobe Postgres e executa toda a suite de testes do backend (com integracao)
 	$(COMPOSE) up -d postgres
 	@$(MAKE) --no-print-directory db-wait-postgres
-	cd $(BACKEND_DIR) && $(GO) test ./...
+	cd $(BACKEND_DIR) && $(GO) test -race ./...
 
 lint: lint-backend lint-frontend lint-admin ## Executa todos os linters (backend, frontend e admin)
 

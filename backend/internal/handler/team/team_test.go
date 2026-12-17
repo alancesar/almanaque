@@ -83,7 +83,6 @@ func TestHandler_Routes(t *testing.T) {
 	t.Parallel()
 
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-	h := team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes()
 
 	tests := []struct {
 		target string
@@ -114,6 +113,7 @@ func TestHandler_Routes(t *testing.T) {
 		t.Run(tt.target, func(t *testing.T) {
 			t.Parallel()
 
+			h := team.NewHandler(responder, fakeVisibility{hidden: map[uint]bool{289120: true}}, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).Routes()
 			rec := httptest.NewRecorder()
 			h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, tt.target, nil))
 
