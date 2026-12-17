@@ -1,4 +1,26 @@
 {
+  "permissions": {
+    "deny": [
+      "Read(.env)",
+      "Edit(.env)",
+      "Write(.env)",
+      "Edit(backend/docs/swagger_v1.json)",
+      "Write(backend/docs/swagger_v1.json)",
+      "Bash(git push --force*)",
+      "Bash(git push -f *)"
+    ],
+    "ask": [
+      "Edit(backend/migrations/*)",
+      "Write(backend/migrations/*)",
+      "Edit(backend/patches/*)",
+      "Write(backend/patches/*)",
+      "Bash(make reset*)",
+      "Bash(make docker-reset*)",
+      "Bash(docker compose down -v*)",
+      "Bash(git reset --hard*)",
+      "Bash(psql*)"
+    ]
+  },
   "hooks": {
     "PreToolUse": [
       {
