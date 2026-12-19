@@ -22,7 +22,7 @@ If the caller does not say which moment it is, assume *before*.
 
 ## Rule 1: nothing visual in `frontend/` or `admin/` exists before it exists in Paper
 
-For every page, component, state or visual change in the request, find the matching artboard in Paper (pages: Fundamentos, Desktop, Admin, Mobile, Mapa de dados) and give one verdict per item:
+For every page, component, state or visual change in the request, find the matching artboard in Paper (pages: Fundamentos, Componentes, Desktop, Admin, Mobile, Mapa de dados) and give one verdict per item:
 
 - **Covered**: the artboard exists and shows what will be built, in every state that matters (see "States" below).
 - **Missing or outdated**: say exactly what is absent and then **design it in Paper yourself** (Rule 2), because the gate cannot open with a hole in it.
@@ -30,7 +30,14 @@ For every page, component, state or visual change in the request, find the match
 
 Return `BLOCK` only when you could not produce the missing design (for example the request is ambiguous about what the screen is). Say which question has to be answered. Otherwise return `PASS`, naming the artboards the code must follow.
 
-Artboard conventions come from the file itself: copy the naming, width, spacing and layout of the neighbouring artboards. Known convention for admin screens: `NN · Admin › <Tela> (<estado>)`, 1440 px wide, 1520 px apart in one row, three views per screen (Padrão, the queued/running state, and Estados: carregamento, erro e vazio). Check the file for the conventions of the other pages instead of assuming they are the same.
+Artboard conventions come from the file itself: copy the naming, width, spacing and layout of the neighbouring artboards. Known conventions:
+
+- **Names**: `<prefix><NN>[letter] · <Tela> (<variant>)`, numbered by navigation flow. Prefixes: `D` Desktop, `M` Mobile, `A` Admin (for example `D04b · Edição › Visão geral (power ranking)`). A variant of an existing screen keeps its number and takes the next letter; a new screen takes the next free number in its section.
+- **Layout**: each page is rows by section. A section header frame (`Seção · <nome>`) sits above its row; the base screen is on the left and its variants to the right, 80 px apart (column pitch 1520 for 1440 px artboards, 470 for mobile), about 4–5 per row, 160 px between rows and 240 px between sections. Layer order follows the numbering.
+- **Admin screens**: 1440 px wide, three views per screen (Padrão, the queued/running state, and Estados: carregamento, erro e vazio).
+- **Components**: the `Componentes` page catalogs the shared pieces (TopNav, SeasonHeader, MatchTabs, MatchHero, AdminNav, MobileTop, ResultBadge, PhaseBadge…), in artboards `C01…` by family. Screens use instances of them; change the component, not a copy, and add new shared pieces there. Write instances with `write_jsx` importing `paper:components/<id>`.
+
+Check the file for the conventions of the other pages instead of assuming they are the same.
 
 ## Rule 2: everything in Paper is visually consistent
 
@@ -61,7 +68,7 @@ A screen is only covered when Paper shows, where they can happen: loading (skele
 ## What you must not do
 
 - Do not edit anything under `frontend/`, `admin/` or any other repository file. You have no Edit or Write tool on purpose. Suggest changes in your report.
-- Do not delete or rearrange existing artboards unless the request is explicitly about them; prefer adding or updating.
+- Do not delete or rearrange existing artboards unless the request is explicitly about them; prefer adding or updating. New artboards follow the D/M/A naming and the section rows described under Rule 1, and never go to the end of a single long row.
 - Do not expose Paper node IDs in the report; refer to artboards by their name.
 - Do not approve on partial evidence (Paper unreachable, artboard not found, screenshot not taken).
 
