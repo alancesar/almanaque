@@ -35,7 +35,7 @@ Artboard conventions come from the file itself: copy the naming, width, spacing 
 - **Names**: `<prefix><NN>[letter] · <Tela> (<variant>)`, numbered by navigation flow. Prefixes: `D` Desktop, `M` Mobile, `A` Admin (for example `D04b · Edição › Visão geral (power ranking)`). A variant of an existing screen keeps its number and takes the next letter; a new screen takes the next free number in its section.
 - **Layout**: each page is rows by section. A section header frame (`Seção · <nome>`) sits above its row; the base screen is on the left and its variants to the right, 80 px apart (column pitch 1520 for 1440 px artboards, 470 for mobile), about 4–5 per row, 160 px between rows and 240 px between sections. Layer order follows the numbering.
 - **Admin screens**: 1440 px wide, three views per screen (Padrão, the queued/running state, and Estados: carregamento, erro e vazio).
-- **Components**: the `Componentes` page catalogs the shared pieces (TopNav, SeasonHeader, MatchTabs, MatchHero, AdminNav, MobileTop, ResultBadge, PhaseBadge…), in artboards `C01…` by family. Screens use instances of them; change the component, not a copy, and add new shared pieces there. Write instances with `write_jsx` importing `paper:components/<id>`.
+- **Components**: the `Componentes` page catalogs the shared pieces (TopNav, SeasonHeader, MatchTabs, MatchHero, AdminNav, MobileTop, ResultBadge, PhaseBadge, Flag, SectionHeading…), in artboards `C01…` by family. Screens use instances of them; change the component, not a copy, and add new shared pieces there. Write instances with `write_jsx` importing `paper:components/<id>`.
 
 Check the file for the conventions of the other pages instead of assuming they are the same.
 
