@@ -25,7 +25,7 @@ export function ChampionPath({ title, teamId, matches }: { title: string; teamId
           const penText = pen ? ` (${home ? pen.home : pen.away}–${home ? pen.away : pen.home})` : ''
           return (
             <li key={m.match_id} className="flex h-11 items-center gap-3 border-b border-border text-sm">
-              {upcoming ? <span className="w-6 shrink-0" /> : <Ved k={pathResult(m, teamId)} />}
+              {upcoming ? <span className="w-6 shrink-0" /> : <Ved result={pathResult(m, teamId)} />}
               <span className="w-[72px] shrink-0 truncate text-xs text-muted-foreground">
                 {m.group ? groupName(m.group.name) : stageShort(m.stage)}
               </span>
