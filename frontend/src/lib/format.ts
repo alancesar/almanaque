@@ -1,4 +1,4 @@
-import type { Coach, MatchEntry, Match, Stage, Team } from './types'
+import type { Coach, MatchEntry, Match, Stadium, Stage, Team } from './types'
 
 // FIFA 3-letter codes → flagcdn codes. A code without one falls back to FIFA's own flag
 // (fifaFlagUrl), and only a code FIFA lacks too renders a neutral box.
@@ -326,6 +326,29 @@ export const SHOOTOUT = 11
 // photo has nothing to ask for.
 export function stadiumPhotoUrl(s: { stadium_id: number; photo_url?: string }): string | undefined {
   return s.photo_url ? `/api/stadiums/${s.stadium_id}/photo` : undefined
+}
+
+const LOWER_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'la', 'el', 'del', 'du', 'of', 'the', 'on', 'upon'])
+
+// FIFA often sends city names in upper case ("ATLANTA", "MEXICO CITY"). A name that
+// is all caps becomes Title Case, with the small linking words ("de", "of", "upon") lower case
+// unless first, and hyphen, apostrophe and slash parts capitalized; any other name is returned as is.
+export function titleCaseCity(s: string): string {
+  if (!s || s !== s.toUpperCase() || s === s.toLowerCase()) return s
+  return s
+    .split(' ')
+    .map((word, i) => {
+      const lower = word.toLocaleLowerCase('pt-BR')
+      if (i > 0 && LOWER_WORDS.has(lower)) return lower
+      return lower.replace(/(^|[-'’/])(\p{L})/gu, (_, sep: string, c: string) => sep + c.toLocaleUpperCase('pt-BR'))
+    })
+    .join(' ')
+}
+
+// "Estádio · Cidade, País" for a match header; parts the API did not send are left out.
+export function venueLabel(stadium: Pick<Stadium, 'name' | 'city_name' | 'country_name'>): string {
+  const place = [titleCaseCity(stadium.city_name ?? ''), stadium.country_name].filter(Boolean).join(', ')
+  return [stadium.name, place].filter(Boolean).join(' · ')
 }
 
 export const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase())

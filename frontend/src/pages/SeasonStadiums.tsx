@@ -33,7 +33,7 @@ function MobileStadiumRow({ s }: { s: StadiumSummary }) {
         </Link>
         <div className="min-w-0 flex-1">
           <div className="flex items-start gap-2">
-            <Flag code={s.country_code} className="mt-0.5" />
+            <Flag code={s.country_code ?? ''} className="mt-0.5" />
             <Link
               to={`/stadiums/${s.stadium_id}`}
               className="min-w-0 break-words text-sm font-semibold leading-5 text-foreground hover:underline"
@@ -101,7 +101,7 @@ function DesktopStadiumRow({ s }: { s: StadiumSummary }) {
         </Link>
         <span className="min-w-0">
           <span className="flex items-center gap-2">
-            <Flag code={s.country_code} />
+            <Flag code={s.country_code ?? ''} />
             <Link to={`/stadiums/${s.stadium_id}`} className="truncate font-semibold hover:underline">
               {s.name}
             </Link>

@@ -11,7 +11,7 @@ import { SectionHeading } from '@/components/SectionHeading'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMatch, useMatchBroadcasts, useMatchDetails, useMatchStatistics, useOverview, useTeam, useTimeline } from '@/lib/api'
-import { fmtInt, fmtTime, fmtWeekday, isUpcoming, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear } from '@/lib/format'
+import { fmtInt, fmtTime, fmtWeekday, isUpcoming, minuteValue, periodOf, SHOOTOUT, stageName, teamName, winnerOf, seasonYear, venueLabel } from '@/lib/format'
 import { pitchSpots, type PitchSide, type PitchSpot } from '@/lib/lineup'
 import { usePlayerNames } from '@/lib/players'
 import { teamStatRows } from '@/lib/teamStats'
@@ -370,7 +370,7 @@ export default function MatchPage() {
           <div className="mt-6 flex flex-col items-start gap-3 pt-4 text-sm text-nav-muted md:mt-8 md:flex-row md:items-center md:justify-between md:gap-6 md:border-t md:border-nav-border">
             <div className="flex min-w-0 flex-wrap gap-x-4 gap-y-1 text-xs md:gap-x-8 md:text-sm">
               <span>{fmtWeekday(m.local_date)} {season && seasonYear(season.start_date)} · {fmtTime(m.local_date)} local</span>
-              {m.stadium.name && <span>{m.stadium.name}</span>}
+              {m.stadium.name && <span>{venueLabel(m.stadium)}</span>}
               {m.attendance > 0 && <span>Público {fmtInt(m.attendance)}</span>}
               <span>Jogo nº {m.match_number}</span>
             </div>
