@@ -15,11 +15,9 @@ type (
 		Name      string        `db:"name"`
 		CityID    sql.NullInt64 `db:"city_id"`
 		StadiumMetadata
-		CityName        sql.NullString `db:"city_name"`
-		CountryCode     sql.NullString `db:"country_code"`
-		CountryName     sql.NullString `db:"country_name"`
-		MatchCount      uint           `db:"match_count"`
-		TotalAttendance uint           `db:"total_attendance"`
+		StadiumPlace
+		MatchCount      uint `db:"match_count"`
+		TotalAttendance uint `db:"total_attendance"`
 	}
 )
 
@@ -31,13 +29,11 @@ func (s StadiumSummary) ToDomain() football.StadiumSummary {
 		CityID:    uintVal(s.CityID),
 	}
 
-	s.applyTo(&stadium)
+	s.StadiumMetadata.applyTo(&stadium)
+	s.StadiumPlace.applyTo(&stadium)
 
 	summary := football.StadiumSummary{
 		Stadium:         stadium,
-		CityName:        s.CityName.String,
-		CountryCode:     s.CountryCode.String,
-		CountryName:     s.CountryName.String,
 		Matches:         s.MatchCount,
 		TotalAttendance: s.TotalAttendance,
 	}

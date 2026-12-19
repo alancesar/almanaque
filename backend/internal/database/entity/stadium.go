@@ -8,12 +8,14 @@ import (
 
 type (
 	// Stadium is the database row of the stadium table, optionally enriched
-	// with curated attributes from stadium_metadata on read queries.
+	// with curated attributes from stadium_metadata and its city and country
+	// on read queries.
 	Stadium struct {
 		StadiumID uint          `db:"stadium_id"`
 		Name      string        `db:"name"`
 		CityID    sql.NullInt64 `db:"city_id"`
 		StadiumMetadata
+		StadiumPlace
 		Timestamps
 	}
 )
@@ -35,7 +37,8 @@ func (s Stadium) ToDomain() football.Stadium {
 		CityID:    uintVal(s.CityID),
 	}
 
-	s.applyTo(&stadium)
+	s.StadiumMetadata.applyTo(&stadium)
+	s.StadiumPlace.applyTo(&stadium)
 
 	return stadium
 }

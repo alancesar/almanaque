@@ -17,10 +17,17 @@ type (
 		// its own competitions, so Atlanta's venue is "Atlanta Stadium".
 		Name string `json:"name"`
 		// CityID resolves through GetCity to the City the stadium sits in.
-		CityID     uint      `json:"city_id"`
-		Capacity   uint      `json:"capacity,omitempty"`
-		OpenedYear uint      `json:"opened_year,omitempty"`
-		Location   *Location `json:"location,omitempty"`
-		PhotoURL   string    `json:"photo_url,omitempty"`
+		CityID uint `json:"city_id"`
+		// CityName, CountryCode and CountryName say where the stadium is,
+		// resolved through its city. They stay empty when a read does not
+		// join them or the stadium has no city; FIFA often sends city names
+		// in upper case ("ATLANTA").
+		CityName    string    `json:"city_name,omitempty"`
+		CountryCode string    `json:"country_code,omitempty"`
+		CountryName string    `json:"country_name,omitempty"`
+		Capacity    uint      `json:"capacity,omitempty"`
+		OpenedYear  uint      `json:"opened_year,omitempty"`
+		Location    *Location `json:"location,omitempty"`
+		PhotoURL    string    `json:"photo_url,omitempty"`
 	}
 )
