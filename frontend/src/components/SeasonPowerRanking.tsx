@@ -44,7 +44,7 @@ export function SeasonPowerRanking({ seasonId }: { seasonId: number }) {
           </TabsList>
         </div>
       </Tabs>
-      <ol className="mt-2">
+      <ol className="mt-2" aria-busy={ranking.isPlaceholderData}>
         {entries.map((e) => (
           <li key={e.player.player_id} className="flex h-14 items-center gap-3 border-b border-border">
             <span className="w-5 text-sm text-muted-foreground">{e.rank}</span>
