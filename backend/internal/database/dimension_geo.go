@@ -290,8 +290,8 @@ func (p Postgres) countriesByCode(ctx context.Context, codes []string) (map[stri
 }
 
 // stadiumsByID returns the stored stadiums among ids, by ID, enriched with
-// stadium_metadata when present. An ID with no stadium is absent from the
-// result.
+// stadium_metadata, its city and its country when present. An ID with no
+// stadium is absent from the result.
 func (p Postgres) stadiumsByID(ctx context.Context, ids []uint) (map[uint]football.Stadium, error) {
 	stadiums := make(map[uint]football.Stadium, len(ids))
 	if len(ids) == 0 {
@@ -301,9 +301,12 @@ func (p Postgres) stadiumsByID(ctx context.Context, ids []uint) (map[uint]footba
 	query, args, err := sqlx.In(`
 		SELECT s.stadium_id, s.name, s.city_id,
 			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			c.name AS city_name, co.country_code, co.name AS country_name,
 			s.created_at, s.updated_at
 		FROM stadium s
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
+		LEFT JOIN city c ON c.city_id = s.city_id
+		LEFT JOIN country co ON co.country_code = c.country_code
 		WHERE s.stadium_id IN (?)`, ids)
 	if err != nil {
 		return nil, err

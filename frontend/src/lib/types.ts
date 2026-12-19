@@ -307,6 +307,10 @@ export type Stadium = {
   stadium_id: number
   name: string
   city_id: number
+  // Where the stadium is; absent when it has no city. city_name often arrives in upper case.
+  city_name?: string
+  country_code?: string
+  country_name?: string
   capacity?: number
   opened_year?: number
   location?: Location
@@ -474,9 +478,6 @@ export type SeasonTeam = Team & {
 }
 
 export type StadiumSummary = Stadium & {
-  city_name: string
-  country_code: string
-  country_name: string
   matches: number
   total_attendance: number
   average_attendance: number

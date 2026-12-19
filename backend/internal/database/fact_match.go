@@ -13,8 +13,10 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
-// GetMatchByID returns the match with the given ID, or an error wrapping
-// apperr.ErrRecordNotFound when there is none.
+// GetMatchByID returns the match with the given ID, its stadium filled in with
+// name, city, country and metadata when stored, or an error wrapping
+// apperr.ErrRecordNotFound when there is none. A stadium that is missing
+// leaves only its ID.
 func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Match, error) {
 	var m entity.Match
 	if err := p.db.GetContext(ctx, &m, `SELECT * FROM match WHERE match_id = $1`, matchID); err != nil {
@@ -25,7 +27,18 @@ func (p Postgres) GetMatchByID(ctx context.Context, matchID uint) (football.Matc
 		return football.Match{}, err
 	}
 
-	return m.ToDomain(), nil
+	match := m.ToDomain()
+
+	stadiums, err := p.stadiumsByID(ctx, []uint{m.StadiumID})
+	if err != nil {
+		return football.Match{}, err
+	}
+
+	if stadium, ok := stadiums[m.StadiumID]; ok {
+		match.Stadium = stadium
+	}
+
+	return match, nil
 }
 
 // ListMatches returns a season's matches in kickoff order, each with its

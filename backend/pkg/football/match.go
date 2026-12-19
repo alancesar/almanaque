@@ -120,7 +120,7 @@ type (
 		// PenaltyShootoutScore is the shootout tally, nil unless the match
 		// went to penalties (ResultType 2).
 		PenaltyShootoutScore *Score `json:"penalty_shootout_score,omitempty"`
-		// Stadium carries only StadiumID and Name from the calendar endpoint.
+		// Stadium is the venue, with its name, city and country when stored.
 		Stadium Stadium `json:"stadium"`
 		// MatchTime is the clock at the match's final event, e.g. "98'" —
 		// stoppage time included, so it overruns 90' and 120'. Nil until the
