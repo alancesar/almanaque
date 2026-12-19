@@ -124,7 +124,7 @@ function Timeline({ d, tl, names, homeId, codes }: { d: MatchDetails; tl?: Match
 
   return (
     <section>
-      <div className="hidden md:block"><SectionHeading title="Linha do tempo" note="Gol · Assistência · ▮ Cartão · → Entra · ← Sai" /></div>
+      <div className="hidden md:block"><SectionHeading title="Linha do tempo" /></div>
       {[...groups.entries()].sort((x, y) => x[0] - y[0]).map(([period, evs]) => {
         const upTo = events.slice(0, events.indexOf(evs[evs.length - 1]) + 1).filter((e) => e.kind === 'goal')
         const h = upTo.filter((e) => e.side === 'home').length
