@@ -98,8 +98,14 @@ export const useTeamRankings = (seasonId: number, metrics: TeamStatMetric[]) =>
   })
 export const useTeamProfiles = (seasonId: number) =>
   useGet<TeamProfile[]>(['team-profiles', seasonId], `/seasons/${seasonId}/team-profiles`, seasonId > 0)
+// Keeps the previous category's list while a new one loads, but never across seasons.
 export const usePowerRanking = (seasonId: number, category: PowerRankingCategory) =>
-  useGet<SeasonPowerRanking>(['power-ranking', seasonId, category], `/seasons/${seasonId}/power-ranking?category=${category}`, seasonId > 0)
+  useQuery({
+    queryKey: ['power-ranking', seasonId, category],
+    queryFn: () => get<SeasonPowerRanking>(`/seasons/${seasonId}/power-ranking?category=${category}`),
+    enabled: seasonId > 0,
+    placeholderData: (previous, previousQuery) => (previousQuery?.queryKey[1] === seasonId ? previous : undefined),
+  })
 export const usePlayer = (id: number) => useGet<PlayerProfile>(['player', id], `/players/${id}`, id > 0)
 export const useStandings = (id: number) => useGet<GroupStanding[]>(['standings', id], `/seasons/${id}/standings`)
 export const useThirdPlace = (id: number) => useGet<ThirdPlaceEntry[]>(['third-place', id], `/seasons/${id}/third-place`)
