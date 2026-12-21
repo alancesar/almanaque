@@ -3,7 +3,7 @@ module almanaque
 go 1.26.5
 
 require (
-	github.com/ThreeDotsLabs/watermill v1.5.2
+	github.com/ThreeDotsLabs/watermill v1.5.3
 	github.com/ThreeDotsLabs/watermill-redisstream v1.4.5
 	github.com/XSAM/otelsql v0.44.0
 	github.com/go-chi/chi/v5 v5.2.5
