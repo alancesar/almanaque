@@ -268,6 +268,9 @@ func (p Postgres) saveMatchSubstitutions(ctx context.Context, tx *sqlx.Tx, rows 
 			substitute_position = EXCLUDED.substitute_position`, rows)
 }
 
+// saveMatchOfficials stores the officials of a match. FIFA does not change them
+// after publishing, so a conflict is only the same details saved again (event
+// redelivery, or a payload without players) and the stored row is kept.
 func (p Postgres) saveMatchOfficials(ctx context.Context, tx *sqlx.Tx, rows []entity.MatchOfficial) error {
 	return execBatch(ctx, tx, `
 		INSERT INTO match_official (
@@ -277,11 +280,7 @@ func (p Postgres) saveMatchOfficials(ctx context.Context, tx *sqlx.Tx, rows []en
 			:match_id, :competition_id, :season_id, :stage_id, :group_id,
 			:official_id, :official_type, :name, :short_name, :country_code
 		)
-		ON CONFLICT (match_id, official_id, official_type) DO UPDATE SET
-			competition_id = EXCLUDED.competition_id, season_id = EXCLUDED.season_id,
-			stage_id = EXCLUDED.stage_id, group_id = EXCLUDED.group_id,
-			name = EXCLUDED.name, short_name = EXCLUDED.short_name,
-			country_code = EXCLUDED.country_code`, rows)
+		ON CONFLICT (match_id, official_id, official_type) DO NOTHING`, rows)
 }
 
 func appendPlayersInTeamSheet(players []entity.MatchPlayer, details *football.MatchDetails) {
