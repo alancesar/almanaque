@@ -61,7 +61,7 @@ func (rs Responder) RespondStatus(w http.ResponseWriter, r *http.Request, status
 
 // Error renders err as a JSON body: 400 for an invalid parameter or input,
 // 404 for a record that does not exist, 409 for a conflict with the current
-// state, 500 for anything else.
+// state, 502 for an outside source that did not answer, 500 for anything else.
 func (rs Responder) Error(w http.ResponseWriter, r *http.Request, err error) {
 	switch {
 	case errors.Is(err, ErrInvalidParam), errors.Is(err, apperr.ErrInvalidInput):
@@ -70,6 +70,10 @@ func (rs Responder) Error(w http.ResponseWriter, r *http.Request, err error) {
 		rs.write(w, r, http.StatusNotFound, "not found")
 	case errors.Is(err, apperr.ErrConflict):
 		rs.write(w, r, http.StatusConflict, err.Error())
+	case errors.Is(err, apperr.ErrUnavailable):
+		rs.logger.WarnContext(r.Context(), "source unavailable",
+			"method", r.Method, "path", r.URL.Path, "error", err)
+		rs.write(w, r, http.StatusBadGateway, apperr.ErrUnavailable.Error())
 	default:
 		rs.logger.ErrorContext(r.Context(), "request failed",
 			"method", r.Method, "path", r.URL.Path, "error", err)

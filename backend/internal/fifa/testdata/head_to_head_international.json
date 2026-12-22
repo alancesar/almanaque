@@ -1,0 +1,178 @@
+{
+  "Matches": [
+    {
+      "CompetitionClassificationCode": "FWC_Q",
+      "IdMatch": "400019525",
+      "IdMatchIfes": "147046",
+      "Date": "2025-03-26",
+      "IdCompetition": "520",
+      "IdSeason": "288315",
+      "IdStage": "288316",
+      "CompetitionName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Eliminatórias da Copa do Mundo da FIFA™"
+        }
+      ],
+      "SeasonName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Eliminatórias CONMEBOL da Copa do Mundo 2026™"
+        }
+      ],
+      "StageName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "1ª fase"
+        }
+      ],
+      "TeamAId": "43922",
+      "TeamBId": "43924",
+      "TeamAName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Argentina"
+        }
+      ],
+      "TeamBName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Brasil"
+        }
+      ],
+      "TeamAScore": 4,
+      "TeamBScore": 1,
+      "TeamAPenaltyScore": 0,
+      "TeamBPenaltyScore": 0,
+      "TeamACountryCode": "ARG",
+      "TeamBCountryCode": "BRA",
+      "ResultType": 1,
+      "Winner": "43922",
+      "MatchStatus": 0,
+      "IdStadium": "400222216",
+      "StadiumName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Estádio Monumental de Núñez (Estádio Monumental Antonio Vespucio Liberti)"
+        }
+      ],
+      "IsAMatchApproved": true
+    },
+    {
+      "CompetitionClassificationCode": "CF",
+      "IdMatch": null,
+      "IdMatchIfes": "37030",
+      "Date": "2004-07-25",
+      "IdCompetition": "8548",
+      "IdSeason": "8548",
+      "IdStage": "8606",
+      "CompetitionName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Final continental"
+        }
+      ],
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Copa America 2004"
+        }
+      ],
+      "StageName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Segunda fase"
+        }
+      ],
+      "TeamAId": "43922",
+      "TeamBId": "43924",
+      "TeamAName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Argentina"
+        }
+      ],
+      "TeamBName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Brasil"
+        }
+      ],
+      "TeamAScore": 2,
+      "TeamBScore": 2,
+      "TeamAPenaltyScore": 2,
+      "TeamBPenaltyScore": 4,
+      "TeamACountryCode": "ARG",
+      "TeamBCountryCode": "BRA",
+      "ResultType": 2,
+      "Winner": "43924",
+      "MatchStatus": 0,
+      "IdStadium": "5000251",
+      "StadiumName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Estádio Nacional"
+        }
+      ],
+      "IsAMatchApproved": true
+    },
+    {
+      "CompetitionClassificationCode": "CF",
+      "IdMatch": null,
+      "IdMatchIfes": "121832",
+      "Date": "2019-07-03",
+      "IdCompetition": "279541",
+      "IdSeason": "279541",
+      "IdStage": "283103",
+      "CompetitionName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Final continental"
+        }
+      ],
+      "SeasonName": [
+        {
+          "Locale": "en-GB",
+          "Description": "Copa America 2019"
+        }
+      ],
+      "StageName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Segunda fase"
+        }
+      ],
+      "TeamAId": "43924",
+      "TeamBId": "43922",
+      "TeamAName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Brasil"
+        }
+      ],
+      "TeamBName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Argentina"
+        }
+      ],
+      "TeamAScore": 2,
+      "TeamBScore": 0,
+      "TeamAPenaltyScore": 0,
+      "TeamBPenaltyScore": 0,
+      "TeamACountryCode": "BRA",
+      "TeamBCountryCode": "ARG",
+      "ResultType": 1,
+      "Winner": "43924",
+      "MatchStatus": 0,
+      "IdStadium": "771",
+      "StadiumName": [
+        {
+          "Locale": "pt-BR",
+          "Description": "Estádio Mineirão"
+        }
+      ],
+      "IsAMatchApproved": true
+    }
+  ]
+}

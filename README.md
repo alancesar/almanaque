@@ -231,6 +231,7 @@ All resource routes are mounted under `/api` and return JSON:
 | `GET` | `/api/teams/{teamID}` | Single team record. |
 | `GET` | `/api/teams/{teamID}/seasons/{seasonID}/squad` | Registered squad for a team in a given edition. |
 | `GET` | `/api/teams/{teamID}/head-to-head/{opponentID}` | Historical head-to-head record between two teams (wins, draws, shootout wins, goals, clean sheets, form, biggest wins, recent matches, competition breakdown, top scorers); optional query filters: `limit` (1–50, default 10), `competition_id`. |
+| `GET` | `/api/teams/{teamID}/head-to-head/{opponentID}/international` | Record and matches between two national teams in every competition, friendlies included, read from FIFA on demand and cached in Redis for 24 h; optional query filter: `limit` (latest matches only, the record always covers all). `502` when FIFA does not answer. |
 
 ---
 

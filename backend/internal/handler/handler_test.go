@@ -2,6 +2,7 @@ package handler_test
 
 import (
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -30,6 +31,7 @@ func TestResponder_Respond(t *testing.T) {
 		{"wrapped not found", nil, errors.Join(errors.New("ctx"), apperr.ErrRecordNotFound), http.StatusNotFound, `{"error":"not found"}`},
 		{"invalid param", nil, handler.ErrInvalidParam, http.StatusBadRequest, `{"error":"invalid parameter"}`},
 		{"invalid input", nil, apperr.ErrInvalidInput, http.StatusBadRequest, `{"error":"invalid input"}`},
+		{"unavailable source", nil, fmt.Errorf("%w: GET https://source", apperr.ErrUnavailable), http.StatusBadGateway, `{"error":"source unavailable"}`},
 		{"unexpected", nil, errors.New("db down"), http.StatusInternalServerError, `{"error":"internal error"}`},
 	}
 

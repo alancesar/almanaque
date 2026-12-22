@@ -12,6 +12,7 @@ import (
 	"almanaque/internal/adminevents"
 	"almanaque/internal/auth"
 	"almanaque/internal/bootstrap"
+	"almanaque/internal/cache"
 	eventadapter "almanaque/internal/event"
 	"almanaque/internal/featureflag"
 	"almanaque/internal/fifa"
@@ -48,6 +49,10 @@ const (
 
 	readHeaderTimeout = 5 * time.Second
 	shutdownTimeout   = 10 * time.Second
+
+	// internationalMatchesTTL is how long FIFA's list of matches between two
+	// teams is kept: it only changes when they play each other again.
+	internationalMatchesTTL = 24 * time.Hour
 
 	// streamMaxLen caps every stream via approximate XADD MAXLEN trimming so
 	// repeated ingestion commands don't grow Redis unboundedly.
@@ -194,7 +199,10 @@ func main() {
 			teamuc.NewGetHeadToHead(repository),
 			teamuc.NewListTeamSummaries(repository),
 			teamuc.NewGetTeamHistory(repository),
-		).WithCoaches(teamuc.NewListTeamCoaches(repository)).Routes(),
+		).WithCoaches(teamuc.NewListTeamCoaches(repository)).
+			WithInternationalHeadToHead(teamuc.NewGetInternationalHeadToHead(repository,
+				cache.NewCachedInternationalMatchesClient(fifaClient, cache.NewRedisStore(redisClient), internationalMatchesTTL),
+			)).Routes(),
 		Players: player.NewHandler(responder,
 			playeruc.NewListAwards(repository),
 			playeruc.NewGetPlayerProfile(repository),

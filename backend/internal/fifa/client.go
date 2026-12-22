@@ -638,6 +638,24 @@ func (e *StatusError) Error() string {
 	return fmt.Sprintf("fifa: GET %s: unexpected status %d", e.URL, e.StatusCode)
 }
 
+// GetInternationalMatches returns every match between two national teams,
+// newest first, with names in Brazilian Portuguese: the competitions go far
+// beyond the stored ones, so nothing here could translate them.
+//
+// GET /internationalMatches/headtohead/{teamA}/{teamB}/matches. Without
+// includeInheritance, the matches of a team that no longer exists are missing
+// (West Germany's for Germany). Youth teams and unknown IDs answer an empty list.
+func (c Client) GetInternationalMatches(ctx context.Context, teamAID, teamBID uint) ([]football.InternationalMatch, error) {
+	url := fmt.Sprintf("%s/internationalMatches/headtohead/%d/%d/matches?includeInheritance=true&language=pt", c.BasePath, teamAID, teamBID)
+
+	var response InternationalMatchesResponse
+	if err := c.doGet(ctx, url, &response); err != nil {
+		return nil, err
+	}
+
+	return mapSlice[football.InternationalMatch](response.Matches), nil
+}
+
 // GetApprovedRankings returns the latest approved FIFA world ranking of the
 // national football teams of gender, best first. The lines carry no
 // publication date: GetRankingPublication has it.

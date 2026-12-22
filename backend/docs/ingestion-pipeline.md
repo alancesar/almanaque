@@ -1,6 +1,6 @@
 # Ingestion Pipeline — Architecture, Redis Cache and Per-Handler Flows
 
-This document describes the macro event flow of `cmd/worker` (`admin/` → `cmd/api` → Redis Streams → `cmd/worker`), covering both the ingestion pipeline (`pipelineBindings`) and standalone admin command streams (`adminBindings`), the Redis cache decorators (per-key repository and FIFA client decorators) with a **30-minute** TTL (exclusive to ingestion; `cmd/api` reads straight from PostgreSQL with no cache), and detailed per-handler flows for `backend/cmd/worker/main.go`.
+This document describes the macro event flow of `cmd/worker` (`admin/` → `cmd/api` → Redis Streams → `cmd/worker`), covering both the ingestion pipeline (`pipelineBindings`) and standalone admin command streams (`adminBindings`), the Redis cache decorators (per-key repository and FIFA client decorators) with a **30-minute** TTL (exclusive to ingestion; `cmd/api` reads straight from PostgreSQL with no cache, except for the international head-to-head, see ADR-11 in `decisions.md`), and detailed per-handler flows for `backend/cmd/worker/main.go`.
 
 ---
 

@@ -16,6 +16,12 @@ const (
 )
 
 type (
+	fakeInternationalClient struct {
+		matches []football.InternationalMatch
+		err     error
+		asked   [][2]uint
+	}
+
 	fakeStatsClient struct {
 		stats football.CompetitionStats
 		err   error
@@ -58,6 +64,12 @@ type (
 		calls    int
 	}
 )
+
+func (f *fakeInternationalClient) GetInternationalMatches(_ context.Context, teamAID, teamBID uint) ([]football.InternationalMatch, error) {
+	f.asked = append(f.asked, [2]uint{teamAID, teamBID})
+
+	return f.matches, f.err
+}
 
 func (f *fakeStatsClient) GetStatsByCompetitionID(_ context.Context, _ uint) (football.CompetitionStats, error) {
 	f.calls++
@@ -315,5 +327,41 @@ func TestCachedMatchTimelineClient(t *testing.T) {
 
 	if gotTTL := store.ttls["ingest:fifa:timeline:400128145"]; gotTTL != testClientCacheTTL {
 		t.Errorf("ttl for ingest:fifa:timeline:400128145 = %v, want %v", gotTTL, testClientCacheTTL)
+	}
+}
+
+func TestCachedInternationalMatchesClient(t *testing.T) {
+	t.Parallel()
+
+	const key = "api:fifa:international:43922:43924"
+
+	store := newMemoryStore()
+	next := &fakeInternationalClient{err: errors.New("fifa down")}
+	client := NewCachedInternationalMatchesClient(next, store, testClientCacheTTL)
+
+	if _, err := client.GetInternationalMatches(t.Context(), 43924, 43922); !errors.Is(err, next.err) {
+		t.Fatalf("err = %v, want %v", err, next.err)
+	}
+
+	next.err = nil
+	next.matches = []football.InternationalMatch{{
+		MatchID: new(uint(25)), Date: "1990-06-24",
+		PenaltyShootout: &football.InternationalScore{Home: 1, Away: 2},
+	}}
+
+	// Either order is the same pair, and the failure above was not kept.
+	for _, pair := range [][2]uint{{43924, 43922}, {43922, 43924}, {43924, 43922}} {
+		got, err := client.GetInternationalMatches(t.Context(), pair[0], pair[1])
+		if err != nil || !reflect.DeepEqual(got, next.matches) {
+			t.Fatalf("matches = (%+v, %v), want %+v", got, err, next.matches)
+		}
+	}
+
+	if want := [][2]uint{{43922, 43924}, {43922, 43924}}; !reflect.DeepEqual(next.asked, want) {
+		t.Errorf("asked = %v, want %v", next.asked, want)
+	}
+
+	if store.ttls[key] != testClientCacheTTL {
+		t.Errorf("ttl for %s = %v, want %v", key, store.ttls[key], testClientCacheTTL)
 	}
 }
