@@ -43,6 +43,9 @@ type (
 	// TeamEdition is a team's campaign in one edition.
 	TeamEdition struct {
 		TeamRecord
+		// Team is the team that played it, which can be one the team inherited:
+		// West Germany in 1974, for Germany.
+		Team     Team      `json:"team"`
 		SeasonID uint      `json:"season_id"`
 		Year     uint      `json:"year"`
 		Hosts    []Country `json:"hosts"`

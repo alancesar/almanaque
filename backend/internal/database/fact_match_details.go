@@ -116,24 +116,26 @@ func (p Postgres) ListStoredMatchIDs(ctx context.Context, matchIDs []uint) ([]ui
 	return stored, nil
 }
 
-// ListHeadToHeadTopScorers returns up to limit top scorers across matchIDs,
+// ListHeadToHeadTopScorers returns up to limit top scorers across matchIDs, the
+// goals for a team that teamA or teamB inherited counting for its heir,
 // excluding own goals and penalty shootout kicks. An empty matchIDs slice or
 // zero limit returns an empty slice.
-func (p Postgres) ListHeadToHeadTopScorers(ctx context.Context, matchIDs []uint, limit uint) ([]football.HeadToHeadTopScorer, error) {
+func (p Postgres) ListHeadToHeadTopScorers(ctx context.Context, teamAID, teamBID uint, matchIDs []uint, limit uint) ([]football.HeadToHeadTopScorer, error) {
 	if len(matchIDs) == 0 || limit == 0 {
 		return []football.HeadToHeadTopScorer{}, nil
 	}
 
 	query, args, err := sqlx.In(`
-		SELECT player_id, player_team_id AS team_id, count(*) AS goals
-		FROM match_goal
+		SELECT g.player_id, COALESCE(h.heir_team_id, g.player_team_id) AS team_id, count(*) AS goals
+		FROM match_goal g
+		LEFT JOIN team_heir h ON h.team_id = g.player_team_id AND h.heir_team_id IN (?, ?)
 		WHERE match_id IN (?)
 		  AND period IS DISTINCT FROM ?
 		  AND type IS DISTINCT FROM ?
-		GROUP BY player_id, player_team_id
-		ORDER BY goals DESC, player_id
+		GROUP BY g.player_id, COALESCE(h.heir_team_id, g.player_team_id)
+		ORDER BY goals DESC, g.player_id
 		LIMIT ?`,
-		matchIDs, football.PenaltyShootout.String(), football.GoalTypeOwn.String(), limit)
+		teamAID, teamBID, matchIDs, football.PenaltyShootout.String(), football.GoalTypeOwn.String(), limit)
 	if err != nil {
 		return nil, err
 	}

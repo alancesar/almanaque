@@ -57,6 +57,10 @@ type (
 		StageName       string `json:"stage_name"`
 		HomeTeamName    string `json:"home_team_name"`
 		AwayTeamName    string `json:"away_team_name"`
+		// HomeCountryCode and AwayCountryCode are those of the team that played,
+		// which can be one that a side of the matchup inherited.
+		HomeCountryCode string `json:"home_country_code"`
+		AwayCountryCode string `json:"away_country_code"`
 	}
 
 	// HeadToHeadCompetition breaks down a head-to-head record for one
@@ -76,7 +80,8 @@ type (
 	// own goals and penalty shootout kicks.
 	HeadToHeadTopScorer struct {
 		Player Player `json:"player"`
-		TeamID uint   `json:"team_id"`
-		Goals  uint   `json:"goals"`
+		// TeamID is the side of the matchup the goals count for.
+		TeamID uint `json:"team_id"`
+		Goals  uint `json:"goals"`
 	}
 )

@@ -26,6 +26,7 @@ type (
 		// editions decided by a final league round instead of a final match;
 		// any other edition is absent.
 		ListSeasonRunnersUp(ctx context.Context, competitionID uint) (map[uint]uint, error)
+		ListTeamHeirs(ctx context.Context) (football.TeamHeirs, error)
 	}
 
 	// ListTeamSummaries reads every team's record across a competition.
@@ -54,7 +55,8 @@ func NewGetTeamHistory(r HistoryReader) *GetTeamHistory {
 }
 
 // Execute returns the record of every team that played the competition, by
-// team name.
+// team name. A team that no longer exists counts for its heir and is left out,
+// unless the heir never played the competition.
 func (uc ListTeamSummaries) Execute(ctx context.Context, competitionID uint) ([]football.TeamSummary, error) {
 	if competitionID == 0 {
 		return nil, fmt.Errorf("%w: competition_id is required", apperr.ErrInvalidInput)
@@ -70,11 +72,16 @@ func (uc ListTeamSummaries) Execute(ctx context.Context, competitionID uint) ([]
 		return nil, err
 	}
 
-	teams := groupResultsByTeam(results)
-	summaries := make([]football.TeamSummary, 0, len(teams))
+	heirs, err := uc.r.ListTeamHeirs(ctx)
+	if err != nil {
+		return nil, err
+	}
 
-	for _, group := range teams {
-		summaries = append(summaries, summarize(group, seasons))
+	teams, groups := groupResultsByTeam(results, heirs)
+	summaries := make([]football.TeamSummary, 0, len(groups))
+
+	for teamID, group := range groups {
+		summaries = append(summaries, summarize(teams[teamID], group, seasons, heirs))
 	}
 
 	slices.SortFunc(summaries, func(a, b football.TeamSummary) int {
@@ -85,7 +92,8 @@ func (uc ListTeamSummaries) Execute(ctx context.Context, competitionID uint) ([]
 }
 
 // Execute returns the team's record in the competition with one entry per
-// edition it played, newest first, or an error wrapping
+// edition it played, newest first, those of the teams it inherited included, or
+// an error wrapping
 // apperr.ErrRecordNotFound when it never played it.
 func (uc GetTeamHistory) Execute(ctx context.Context, teamID, competitionID uint) (football.TeamHistory, error) {
 	if competitionID == 0 {
@@ -97,8 +105,29 @@ func (uc GetTeamHistory) Execute(ctx context.Context, teamID, competitionID uint
 		return football.TeamHistory{}, err
 	}
 
-	group := groupResultsByTeam(results)[teamID]
-	if len(group) == 0 {
+	heirs, err := uc.r.ListTeamHeirs(ctx)
+	if err != nil {
+		return football.TeamHistory{}, err
+	}
+
+	var (
+		team     football.Team
+		group    []football.TeamMatchResult
+		bySeason = make(map[uint][]football.TeamMatchResult)
+	)
+
+	for _, result := range results {
+		if result.Team.TeamID == teamID {
+			team = result.Team
+		}
+
+		if heirs.Represents(result.Team.TeamID, teamID) {
+			group = append(group, result)
+			bySeason[result.SeasonID] = append(bySeason[result.SeasonID], result)
+		}
+	}
+
+	if team.TeamID == 0 {
 		return football.TeamHistory{}, fmt.Errorf("%w: team_id %d in competition_id %d", apperr.ErrRecordNotFound, teamID, competitionID)
 	}
 
@@ -112,12 +141,7 @@ func (uc GetTeamHistory) Execute(ctx context.Context, teamID, competitionID uint
 		return football.TeamHistory{}, err
 	}
 
-	bySeason := make(map[uint][]football.TeamMatchResult)
-	for _, result := range group {
-		bySeason[result.SeasonID] = append(bySeason[result.SeasonID], result)
-	}
-
-	history := football.TeamHistory{TeamSummary: summarize(group, seasons), Seasons: []football.TeamEdition{}}
+	history := football.TeamHistory{TeamSummary: summarize(team, group, seasons, heirs), Seasons: []football.TeamEdition{}}
 
 	// seasons come newest first.
 	for _, season := range seasons {
@@ -129,17 +153,30 @@ func (uc GetTeamHistory) Execute(ctx context.Context, teamID, competitionID uint
 	return history, nil
 }
 
-func groupResultsByTeam(results []football.TeamMatchResult) map[uint][]football.TeamMatchResult {
-	teams := make(map[uint][]football.TeamMatchResult)
+// groupResultsByTeam returns the teams that played and the results that count
+// for each: a team's results go to its heir when the heir is among them.
+func groupResultsByTeam(results []football.TeamMatchResult, heirs football.TeamHeirs) (map[uint]football.Team, map[uint][]football.TeamMatchResult) {
+	teams := make(map[uint]football.Team)
 	for _, result := range results {
-		teams[result.Team.TeamID] = append(teams[result.Team.TeamID], result)
+		teams[result.Team.TeamID] = result.Team
 	}
 
-	return teams
+	groups := make(map[uint][]football.TeamMatchResult)
+
+	for _, result := range results {
+		teamID := result.Team.TeamID
+		if _, played := teams[heirs[teamID]]; played {
+			teamID = heirs[teamID]
+		}
+
+		groups[teamID] = append(groups[teamID], result)
+	}
+
+	return teams, groups
 }
 
-func summarize(results []football.TeamMatchResult, seasons []football.SeasonSummary) football.TeamSummary {
-	summary := football.TeamSummary{Team: results[0].Team, TeamRecord: tally(results)}
+func summarize(team football.Team, results []football.TeamMatchResult, seasons []football.SeasonSummary, heirs football.TeamHeirs) football.TeamSummary {
+	summary := football.TeamSummary{Team: team, TeamRecord: tally(results)}
 
 	played := make(map[uint]bool)
 	for _, result := range results {
@@ -149,7 +186,7 @@ func summarize(results []football.TeamMatchResult, seasons []football.SeasonSumm
 	summary.Editions = uint(len(played))
 
 	for _, season := range seasons {
-		if !played[season.SeasonID] || season.Champion == nil || season.Champion.TeamID != summary.TeamID {
+		if !played[season.SeasonID] || season.Champion == nil || !heirs.Represents(season.Champion.TeamID, team.TeamID) {
 			continue
 		}
 
@@ -168,6 +205,7 @@ func summarize(results []football.TeamMatchResult, seasons []football.SeasonSumm
 // 0 otherwise.
 func edition(results []football.TeamMatchResult, season football.SeasonSummary, runnerUpID uint) football.TeamEdition {
 	e := football.TeamEdition{
+		Team:       results[0].Team,
 		TeamRecord: tally(results),
 		SeasonID:   season.SeasonID,
 		Year:       uint(season.StartDate.Year()),

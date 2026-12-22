@@ -500,6 +500,9 @@ export type HeadToHeadMatch = Match & {
   stage_name: string
   home_team_name: string
   away_team_name: string
+  // Of the team that played, which can be one a side inherited (FRG for Germany).
+  home_country_code: string
+  away_country_code: string
 }
 
 export type HeadToHeadSide = {
@@ -563,6 +566,8 @@ export type TeamSummary = Team &
   }
 
 export type TeamEdition = TeamRecord & {
+  // Who played it: West Germany in 1974, for Germany.
+  team: Team
   season_id: number
   year: number
   hosts: Country[]

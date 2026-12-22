@@ -56,6 +56,26 @@ numbers):
 
 ---
 
+## Teams That No Longer Exist (`team_heir`)
+
+FIFA keeps an extinct national team under its own ID, and says which one inherits
+its matches. `team_heir` holds those pairs, always with the last heir (Yugoslavia →
+Serbia, not Serbia and Montenegro), and `football.TeamHeirs` reads them:
+
+- The heir's team history, titles and head-to-head include the inherited team's
+  matches: Germany has West Germany's. Each edition carries the `team` that played it.
+- The inherited team keeps its own page, with its own matches only, and leaves the
+  team list (`/api/teams/summaries`) unless its heir never played the competition
+  (Dutch East Indies in 1938).
+- Match pages, squads and an edition's tables show the team that played.
+
+The rows are a seed in `01_schema.sql` and `patches/team_heir.sql`, from
+`BeneficiaryTeamIds` in `GET /teams/{id}?includeInheritance=true`. East Germany and
+the extinct youth teams have no heir there. There are no foreign keys, since a team
+is stored only when an edition it played is ingested.
+
+---
+
 ## Admin Background Jobs (`admin_job_run`)
 
 ### 1. Season Statistics Recompute (`job_type = 'season_stats_recompute'`)

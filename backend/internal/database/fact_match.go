@@ -165,8 +165,8 @@ func (p Postgres) ListKnockoutStages(ctx context.Context, seasonID uint) ([]foot
 	return bracket, nil
 }
 
-// ListHeadToHeadMatches returns every played match between teamA and teamB,
-// newest first, enriched with competition, season, stage, stadium and team
+// ListHeadToHeadMatches returns every played match between teamA and teamB, or
+// teams they inherited (team_heir), newest first, enriched with competition, season, stage, stadium and team
 // names. Optional competitionID, gender (Male or Female) and known ageType
 // narrow the query.
 func (p Postgres) ListHeadToHeadMatches(
@@ -188,13 +188,20 @@ func (p Postgres) ListHeadToHeadMatches(
 
 	var rows []entity.HeadToHeadMatch
 	if err := p.db.SelectContext(ctx, &rows, `
+		WITH side_a AS (
+			SELECT $1::bigint AS team_id UNION SELECT team_id FROM team_heir WHERE heir_team_id = $1
+		), side_b AS (
+			SELECT $2::bigint AS team_id UNION SELECT team_id FROM team_heir WHERE heir_team_id = $2
+		)
 		SELECT m.*,
 			c.name AS competition_name,
 			s.name AS season_name,
 			st.name AS stage_name,
 			sd.name AS stadium_name,
 			ht.name AS home_team_name,
-			at.name AS away_team_name
+			at.name AS away_team_name,
+			ht.country_code AS home_country_code,
+			at.country_code AS away_country_code
 		FROM match m
 		JOIN competition c ON c.competition_id = m.competition_id
 		JOIN season s ON s.season_id = m.season_id
@@ -202,8 +209,8 @@ func (p Postgres) ListHeadToHeadMatches(
 		JOIN stadium sd ON sd.stadium_id = m.stadium_id
 		JOIN team ht ON ht.team_id = m.home_team_id
 		JOIN team at ON at.team_id = m.away_team_id
-		WHERE ((m.home_team_id = $1 AND m.away_team_id = $2)
-		    OR (m.home_team_id = $2 AND m.away_team_id = $1))
+		WHERE ((m.home_team_id IN (SELECT team_id FROM side_a) AND m.away_team_id IN (SELECT team_id FROM side_b))
+		    OR (m.home_team_id IN (SELECT team_id FROM side_b) AND m.away_team_id IN (SELECT team_id FROM side_a)))
 		  AND m.match_status = $3
 		  AND ($4::bigint IS NULL OR m.competition_id = $4)
 		  AND ($5 = '' OR c.gender = $5)

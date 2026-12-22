@@ -25,6 +25,7 @@ type (
 	InternationalReader interface {
 		GetTeamByID(ctx context.Context, teamID uint) (football.Team, error)
 		ListStoredMatchIDs(ctx context.Context, matchIDs []uint) ([]uint, error)
+		ListTeamHeirs(ctx context.Context) (football.TeamHeirs, error)
 	}
 
 	// GetInternationalHeadToHead builds the record between two national teams
@@ -68,6 +69,11 @@ func (uc GetInternationalHeadToHead) Execute(ctx context.Context, teamAID, teamB
 		return football.InternationalHeadToHead{}, err
 	}
 
+	heirs, err := uc.r.ListTeamHeirs(ctx)
+	if err != nil {
+		return football.InternationalHeadToHead{}, err
+	}
+
 	fetchCtx, cancel := context.WithTimeout(ctx, internationalTimeout)
 	defer cancel()
 
@@ -76,7 +82,7 @@ func (uc GetInternationalHeadToHead) Execute(ctx context.Context, teamAID, teamB
 		return football.InternationalHeadToHead{}, fmt.Errorf("%w: %w", apperr.ErrUnavailable, err)
 	}
 
-	h2h := buildInternationalHeadToHead(teamA, teamB, matches)
+	h2h := buildInternationalHeadToHead(teamA, teamB, matches, heirs)
 	if limit != nil {
 		h2h.Matches = h2h.Matches[:min(*limit, uint(len(h2h.Matches)))]
 	}
@@ -122,7 +128,7 @@ func (uc GetInternationalHeadToHead) keepStoredIDs(ctx context.Context, matches 
 	return nil
 }
 
-func buildInternationalHeadToHead(teamA, teamB football.Team, matches []football.InternationalMatch) football.InternationalHeadToHead {
+func buildInternationalHeadToHead(teamA, teamB football.Team, matches []football.InternationalMatch, heirs football.TeamHeirs) football.InternationalHeadToHead {
 	h2h := football.InternationalHeadToHead{
 		TeamA:   football.InternationalSide{Team: teamA},
 		TeamB:   football.InternationalSide{Team: teamB},
@@ -130,7 +136,7 @@ func buildInternationalHeadToHead(teamA, teamB football.Team, matches []football
 	}
 
 	for _, m := range matches {
-		goalsA, goalsB, ok := goalsBySide(teamA, teamB, m)
+		goalsA, goalsB, ok := goalsBySide(teamA.TeamID, teamB.TeamID, m, heirs)
 		if !ok || m.Status != football.MatchStatusPlayed {
 			continue
 		}
@@ -155,11 +161,13 @@ func buildInternationalHeadToHead(teamA, teamB football.Team, matches []football
 
 // goalsBySide returns the goals of teamA and teamB in m, whichever side each
 // was on. One recognized side is enough; ok is false when neither is.
-func goalsBySide(teamA, teamB football.Team, m football.InternationalMatch) (goalsA, goalsB uint, ok bool) {
+func goalsBySide(teamAID, teamBID uint, m football.InternationalMatch, heirs football.TeamHeirs) (goalsA, goalsB uint, ok bool) {
+	home, away := m.HomeTeam.TeamID, m.AwayTeam.TeamID
+
 	switch {
-	case m.HomeTeam.Represents(teamA), m.AwayTeam.Represents(teamB):
+	case heirs.Represents(home, teamAID), heirs.Represents(away, teamBID):
 		return m.Score.Home, m.Score.Away, true
-	case m.HomeTeam.Represents(teamB), m.AwayTeam.Represents(teamA):
+	case heirs.Represents(home, teamBID), heirs.Represents(away, teamAID):
 		return m.Score.Away, m.Score.Home, true
 	default:
 		return 0, 0, false

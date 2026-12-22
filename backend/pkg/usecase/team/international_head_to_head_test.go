@@ -43,6 +43,10 @@ func (f fakeInternationalReader) ListStoredMatchIDs(_ context.Context, matchIDs 
 	return slices.DeleteFunc(slices.Clone(matchIDs), func(id uint) bool { return !slices.Contains(f.stored, id) }), nil
 }
 
+func (f fakeInternationalReader) ListTeamHeirs(context.Context) (football.TeamHeirs, error) {
+	return football.TeamHeirs{44025: czechiaID, 44026: russiaID}, nil
+}
+
 func (f *fakeInternationalClient) GetInternationalMatches(context.Context, uint, uint) ([]football.InternationalMatch, error) {
 	f.called = true
 

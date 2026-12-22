@@ -28,7 +28,8 @@ type (
 		GetTeamByID(ctx context.Context, teamID uint) (football.Team, error)
 		GetCompetitionByID(ctx context.Context, competitionID uint) (football.Competition, error)
 		ListHeadToHeadMatches(ctx context.Context, teamAID, teamBID uint, competitionID *uint, gender football.Gender, ageType football.AgeType) ([]football.HeadToHeadMatch, error)
-		ListHeadToHeadTopScorers(ctx context.Context, matchIDs []uint, limit uint) ([]football.HeadToHeadTopScorer, error)
+		ListHeadToHeadTopScorers(ctx context.Context, teamAID, teamBID uint, matchIDs []uint, limit uint) ([]football.HeadToHeadTopScorer, error)
+		ListTeamHeirs(ctx context.Context) (football.TeamHeirs, error)
 	}
 
 	// GetHeadToHead builds the historical record between two teams across
@@ -46,7 +47,8 @@ func NewGetHeadToHead(r HeadToHeadReader) *GetHeadToHead {
 }
 
 // Execute validates the team pair and optional filters, then returns the
-// aggregated head-to-head history between TeamAID and TeamBID.
+// aggregated head-to-head history between TeamAID and TeamBID, the matches of
+// the teams each inherited included.
 func (uc GetHeadToHead) Execute(ctx context.Context, filter football.HeadToHeadFilter) (football.HeadToHead, error) {
 	recentLimit, err := resolveRecentLimit(filter.RecentLimit)
 	if err != nil {
@@ -86,12 +88,17 @@ func (uc GetHeadToHead) Execute(ctx context.Context, filter football.HeadToHeadF
 		return football.HeadToHead{}, err
 	}
 
-	topScorers, err := uc.loadTopScorers(ctx, matches)
+	heirs, err := uc.r.ListTeamHeirs(ctx)
 	if err != nil {
 		return football.HeadToHead{}, err
 	}
 
-	return buildHeadToHead(teamA, teamB, matches, topScorers, recentLimit), nil
+	topScorers, err := uc.loadTopScorers(ctx, filter.TeamAID, filter.TeamBID, matches)
+	if err != nil {
+		return football.HeadToHead{}, err
+	}
+
+	return buildHeadToHead(teamA, teamB, matches, heirs, topScorers, recentLimit), nil
 }
 
 func (uc GetHeadToHead) validateCompetition(
@@ -122,7 +129,7 @@ func (uc GetHeadToHead) validateCompetition(
 	return nil
 }
 
-func (uc GetHeadToHead) loadTopScorers(ctx context.Context, matches []football.HeadToHeadMatch) ([]football.HeadToHeadTopScorer, error) {
+func (uc GetHeadToHead) loadTopScorers(ctx context.Context, teamAID, teamBID uint, matches []football.HeadToHeadMatch) ([]football.HeadToHeadTopScorer, error) {
 	if len(matches) == 0 {
 		return []football.HeadToHeadTopScorer{}, nil
 	}
@@ -132,7 +139,7 @@ func (uc GetHeadToHead) loadTopScorers(ctx context.Context, matches []football.H
 		matchIDs[i] = m.MatchID
 	}
 
-	return uc.r.ListHeadToHeadTopScorers(ctx, matchIDs, headToHeadTopScorersLimit)
+	return uc.r.ListHeadToHeadTopScorers(ctx, teamAID, teamBID, matchIDs, headToHeadTopScorersLimit)
 }
 
 func resolveRecentLimit(limit *uint) (int, error) {
@@ -186,6 +193,7 @@ func resolveMatchupAgeType(a, b football.AgeType) (football.AgeType, error) {
 func buildHeadToHead(
 	teamA, teamB football.Team,
 	matches []football.HeadToHeadMatch,
+	heirs football.TeamHeirs,
 	topScorers []football.HeadToHeadTopScorer,
 	recentLimit int,
 ) football.HeadToHead {
@@ -214,7 +222,7 @@ func buildHeadToHead(
 
 	compMap := make(map[uint]*football.HeadToHeadCompetition)
 	for _, m := range matches {
-		applyHeadToHeadMatch(&h2h, compMap, m)
+		applyHeadToHeadMatch(&h2h, compMap, heirs, m)
 	}
 
 	h2h.TotalGoals = h2h.TeamA.GoalsFor + h2h.TeamB.GoalsFor
@@ -230,9 +238,10 @@ func buildHeadToHead(
 func applyHeadToHeadMatch(
 	h2h *football.HeadToHead,
 	compMap map[uint]*football.HeadToHeadCompetition,
+	heirs football.TeamHeirs,
 	m football.HeadToHeadMatch,
 ) {
-	goalsA, goalsB := matchGoalsForSides(h2h.TeamA.Team.TeamID, m)
+	goalsA, goalsB := matchGoalsForSides(h2h.TeamA.Team.TeamID, heirs, m)
 
 	h2h.TeamA.GoalsFor += goalsA
 	h2h.TeamA.GoalsAgainst += goalsB
@@ -275,7 +284,7 @@ func applyHeadToHeadMatch(
 
 		appendForm(&h2h.TeamA.Form, formDraw)
 		appendForm(&h2h.TeamB.Form, formDraw)
-		recordShootoutWinner(h2h, m)
+		recordShootoutWinner(h2h, heirs, m)
 	}
 }
 
@@ -293,8 +302,8 @@ func competitionBucket(compMap map[uint]*football.HeadToHeadCompetition, m footb
 	return comp
 }
 
-func matchGoalsForSides(teamAID uint, m football.HeadToHeadMatch) (uint, uint) {
-	if m.HomeTeam.TeamID == teamAID {
+func matchGoalsForSides(teamAID uint, heirs football.TeamHeirs, m football.HeadToHeadMatch) (uint, uint) {
+	if heirs.Represents(m.HomeTeam.TeamID, teamAID) {
 		return m.RegularScore.Home, m.RegularScore.Away
 	}
 
@@ -307,15 +316,17 @@ func appendForm(form *[]string, outcome string) {
 	}
 }
 
-func recordShootoutWinner(h2h *football.HeadToHead, m football.HeadToHeadMatch) {
+func recordShootoutWinner(h2h *football.HeadToHead, heirs football.TeamHeirs, m football.HeadToHeadMatch) {
 	if m.ResultType != football.ResultTypePenaltyShootout {
 		return
 	}
 
-	switch shootoutWinnerID(m) {
-	case h2h.TeamA.Team.TeamID:
+	winnerID := shootoutWinnerID(m)
+
+	switch {
+	case heirs.Represents(winnerID, h2h.TeamA.Team.TeamID):
 		h2h.TeamA.PenaltyShootoutWins++
-	case h2h.TeamB.Team.TeamID:
+	case heirs.Represents(winnerID, h2h.TeamB.Team.TeamID):
 		h2h.TeamB.PenaltyShootoutWins++
 	}
 }

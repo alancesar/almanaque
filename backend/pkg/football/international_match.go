@@ -1,22 +1,5 @@
 package football
 
-var (
-	// successors maps the country code of a team that no longer exists to the one
-	// of the team that FIFA gives its history to. It is the full list of FIFA's
-	// GET /internationalMatches/teams/all?includeInheritance=true for both genders
-	// (BequeatherTeamIds, December 2026), less the teams that share the code of
-	// their heir (Burma and Myanmar, France B and France).
-	successors = map[string]string{
-		"FRG": "GER",
-		"URS": "RUS", "CIS": "RUS",
-		"YUG": "SRB", "SCG": "SRB",
-		"TCH": "CZE", "RCS": "CZE",
-		"FIS": "IRL", "EIR": "NIR",
-		"UVO": "BFA", "DAH": "BEN", "RHO": "ZIM",
-		"ANT": "CUW", "INH": "IDN", "ROC": "CHN", "TWN": "TPE", "WSM": "SAM",
-	}
-)
-
 type (
 	// InternationalMatch is a match between two national teams in any
 	// competition, friendlies included, as FIFA's record of international
@@ -73,10 +56,3 @@ type (
 		Goals uint `json:"goals"`
 	}
 )
-
-// Represents reports whether t played as team or as one whose history team
-// inherited.
-func (t InternationalTeam) Represents(team Team) bool {
-	return t.TeamID == team.TeamID ||
-		t.CountryCode != "" && (t.CountryCode == team.CountryCode || successors[t.CountryCode] == team.CountryCode)
-}

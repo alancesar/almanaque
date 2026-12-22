@@ -14,6 +14,8 @@ type (
 		StadiumName     string `db:"stadium_name"`
 		HomeTeamName    string `db:"home_team_name"`
 		AwayTeamName    string `db:"away_team_name"`
+		HomeCountryCode string `db:"home_country_code"`
+		AwayCountryCode string `db:"away_country_code"`
 	}
 )
 
@@ -29,5 +31,7 @@ func (h HeadToHeadMatch) ToDomain() football.HeadToHeadMatch {
 		StageName:       h.StageName,
 		HomeTeamName:    h.HomeTeamName,
 		AwayTeamName:    h.AwayTeamName,
+		HomeCountryCode: h.HomeCountryCode,
+		AwayCountryCode: h.AwayCountryCode,
 	}
 }

@@ -65,6 +65,25 @@ func (p Postgres) ListTeams(ctx context.Context, filter football.TeamFilter) ([]
 	return teams, nil
 }
 
+// ListTeamHeirs maps every team that no longer exists to the one that inherits
+// its matches, whether they are stored or not.
+func (p Postgres) ListTeamHeirs(ctx context.Context) (football.TeamHeirs, error) {
+	var rows []struct {
+		TeamID     uint `db:"team_id"`
+		HeirTeamID uint `db:"heir_team_id"`
+	}
+	if err := p.db.SelectContext(ctx, &rows, `SELECT team_id, heir_team_id FROM team_heir`); err != nil {
+		return nil, err
+	}
+
+	heirs := make(football.TeamHeirs, len(rows))
+	for _, row := range rows {
+		heirs[row.TeamID] = row.HeirTeamID
+	}
+
+	return heirs, nil
+}
+
 // SaveTeam stores the team; a row that already exists is left untouched.
 func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 	m := entity.NewTeam(team)

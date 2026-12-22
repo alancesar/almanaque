@@ -266,6 +266,7 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 - **`01_schema.sql`** — Core relational schema (explicit FIFA numeric primary keys, foreign keys, indexes, admin change triggers), plus the seed rows the application expects (the `show-upcoming-seasons` flag and `BRA` as the first broadcast country).
 - **`02_stadium_metadata.sql`** — Dedicated metadata table seeded with capacity, opening year, latitude/longitude, and photo URLs for all 214 World Cup stadiums (1930–2026), joined via `LEFT JOIN` on reads so fresh databases and tests retain curated metadata before ingestion.
 - **`backend/patches/match_substitution_review.sql`** — Patch (in [backend/patches](backend/patches), not mounted in `initdb.d`) for a database created before `match_substitution_review` existed. Substitutions FIFA sends without a player (the 8 old-World-Cup ones, where `IdPlayerOn` is blank) wait in that table for the admin's "Revisão" tab; the 8 known cases are listed in [backend/docs/historical-missing-substitutions.md](backend/docs/historical-missing-substitutions.md).
+- **`backend/patches/team_heir.sql`** — Patch for a database created before `team_heir` existed: the table and its rows. Run it before deploying the API that reads it.
 
 ### Stats Provenance (`source`)
 
