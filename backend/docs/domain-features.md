@@ -194,7 +194,9 @@ disappears when no row is left. Possession has one source per match, never both,
 because the `fdh-api` disagrees with `api.fifa.com` on the 2022 final (46.5 vs
 51.9): `api.fifa.com`'s (`match.home_possession` / `away_possession`, a
 percentage, `NULL` when FIFA sent none, as for every 2026 match) comes first and
-the `fdh-api`'s is the fallback.
+the `fdh-api`'s is the fallback. The `fdh-api`'s two sides leave the contested
+ball out (5% to 17% of every 2026 match), so the row shows the difference to 100%
+as a third bar, "em disputa"; `api.fifa.com`'s already make 100% and have none.
 
 ### Season Player Statistics
 
