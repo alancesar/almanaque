@@ -278,7 +278,8 @@ whose file is in `PLAYER_IMAGES_DIR` and whose GUID equals the one in Redis
 (`player_photo:{id}`, no expiry, fail-open: a lost marker only costs a repeated
 download), otherwise it downloads and then records the GUID. Only
 `https://digitalhub.fifa.com` URLs are fetched (the URL comes in an event);
-anything else fails with `ErrInvalidInput` and is parked. The router hands the
+anything else fails with `ErrInvalidInput` and is parked. A redirect that leaves
+that host or https is refused too (`ErrRedirectRefused`). The router hands the
 consumer one message at a time and the use case caps the downloads in flight; a
 429 returns `ErrRateLimited` and the router's retry (1 s to 30 s, 5 attempts)
 backs off. The counter

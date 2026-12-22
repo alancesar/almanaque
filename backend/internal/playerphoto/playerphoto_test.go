@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 
 	"almanaque/internal/playerphoto"
@@ -112,6 +113,37 @@ func TestStore(t *testing.T) {
 	body, err := os.ReadFile(store.Path(8))
 	if err != nil || string(body) != "png bytes" {
 		t.Errorf("stored file = %q, %v", body, err)
+	}
+}
+
+func TestStore_DoesNotFollowARedirectToAnotherHost(t *testing.T) {
+	t.Parallel()
+
+	var otherHits atomic.Int32
+
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		otherHits.Add(1)
+
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("png bytes"))
+	}))
+	defer other.Close()
+
+	source := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusFound))
+	defer source.Close()
+
+	store := playerphoto.NewStore(t.TempDir(), playerphoto.NewClient(nil))
+
+	if err := store.Download(t.Context(), 8, source.URL); !errors.Is(err, playerphoto.ErrRedirectRefused) {
+		t.Errorf("Download = %v, want ErrRedirectRefused", err)
+	}
+
+	if got := otherHits.Load(); got != 0 {
+		t.Errorf("requests to the other host = %d, want 0", got)
+	}
+
+	if store.Exists(8) {
+		t.Error("Exists after a refused redirect = true, want false")
 	}
 }
 

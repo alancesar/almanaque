@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -18,6 +19,9 @@ import (
 const (
 	maxPhotoBytes = 10 << 20
 	clientTimeout = 30 * time.Second
+
+	// maxRedirects is how many redirects a store with RedirectHosts follows.
+	maxRedirects = 3
 )
 
 var (
@@ -29,6 +33,10 @@ var (
 	// apperr.ErrRateLimited, which is what the usecases look for.
 	ErrRateLimited = apperr.ErrRateLimited
 
+	// ErrRedirectRefused is returned when the source redirects somewhere the
+	// store's Config does not allow, or too many times.
+	ErrRedirectRefused = errors.New("redirect refused")
+
 	// ErrUnexpectedStatus is returned when the source answers with a status
 	// other than 200.
 	ErrUnexpectedStatus = errors.New("unexpected status")
@@ -36,12 +44,17 @@ var (
 
 type (
 	// Config is what tells one kind of picture from another: the extension of
-	// its files and the User-Agent its downloads send.
+	// its files, the User-Agent its downloads send and where they may be
+	// redirected.
 	Config struct {
 		// Extension is the file extension, without the dot. Stored files have
 		// none that is meaningful: the API serves them sniffing the content type.
 		Extension string
 		UserAgent string
+
+		// RedirectHosts are the only hosts a download may be redirected to, and
+		// only over https. When empty, redirects are those of the client.
+		RedirectHosts []string
 	}
 
 	// Store is the photo store of a directory: it reports and downloads the
@@ -96,7 +109,7 @@ func Download(ctx context.Context, config Config, client *http.Client, dir strin
 
 	req.Header.Set("User-Agent", config.UserAgent)
 
-	resp, err := client.Do(req)
+	resp, err := restrictRedirects(config, client).Do(req)
 	if err != nil {
 		return err
 	}
@@ -150,4 +163,27 @@ func NewClient(transport http.RoundTripper) *http.Client {
 	}
 
 	return &http.Client{Timeout: clientTimeout, Transport: transport}
+}
+
+// restrictRedirects returns client refusing the redirects config does not
+// allow. It works on a copy, so the caller's client is left as it is.
+func restrictRedirects(config Config, client *http.Client) *http.Client {
+	if len(config.RedirectHosts) == 0 {
+		return client
+	}
+
+	restricted := *client
+	restricted.CheckRedirect = func(req *http.Request, via []*http.Request) error {
+		if len(via) > maxRedirects {
+			return fmt.Errorf("%w: more than %d redirects", ErrRedirectRefused, maxRedirects)
+		}
+
+		if req.URL.Scheme != "https" || req.URL.User != nil || !slices.Contains(config.RedirectHosts, req.URL.Hostname()) {
+			return fmt.Errorf("%w: %s://%s", ErrRedirectRefused, req.URL.Scheme, req.URL.Host)
+		}
+
+		return nil
+	}
+
+	return &restricted
 }
