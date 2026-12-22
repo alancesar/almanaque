@@ -12,6 +12,10 @@ const (
 	DefaultDir = "data/players"
 
 	userAgent = "almanaque-player-images/1.0"
+
+	// photoHost is FIFA's CDN. The FetchPlayerPhoto usecase checks the URL of the
+	// event against the same host; this covers where that request is redirected.
+	photoHost = "digitalhub.fifa.com"
 )
 
 var (
@@ -23,13 +27,17 @@ var (
 	// apperr.ErrRateLimited, which is what the usecases look for.
 	ErrRateLimited = photostore.ErrRateLimited
 
+	// ErrRedirectRefused is returned when the source redirects to anything but
+	// https on FIFA's CDN, or too many times.
+	ErrRedirectRefused = photostore.ErrRedirectRefused
+
 	// ErrUnexpectedStatus is returned when the source answers with a status
 	// other than 200.
 	ErrUnexpectedStatus = photostore.ErrUnexpectedStatus
 
 	// config names the files `<id>.img`, like the stadium photos, in a
 	// directory of their own.
-	config = photostore.Config{Extension: "img", UserAgent: userAgent}
+	config = photostore.Config{Extension: "img", UserAgent: userAgent, RedirectHosts: []string{photoHost}}
 )
 
 type (

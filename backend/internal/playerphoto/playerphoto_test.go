@@ -2,15 +2,26 @@ package playerphoto_test
 
 import (
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync/atomic"
 	"testing"
 
 	"almanaque/internal/playerphoto"
 	"almanaque/pkg/apperr"
 )
+
+type (
+	roundTripFunc func(*http.Request) (*http.Response, error)
+)
+
+func (f roundTripFunc) RoundTrip(req *http.Request) (*http.Response, error) {
+	return f(req)
+}
 
 func TestDownload(t *testing.T) {
 	t.Parallel()
@@ -112,6 +123,77 @@ func TestStore(t *testing.T) {
 	body, err := os.ReadFile(store.Path(8))
 	if err != nil || string(body) != "png bytes" {
 		t.Errorf("stored file = %q, %v", body, err)
+	}
+}
+
+func TestStore_DoesNotFollowARedirectToAnotherHost(t *testing.T) {
+	t.Parallel()
+
+	var otherHits atomic.Int32
+
+	other := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		otherHits.Add(1)
+
+		w.Header().Set("Content-Type", "image/png")
+		_, _ = w.Write([]byte("png bytes"))
+	}))
+	defer other.Close()
+
+	source := httptest.NewServer(http.RedirectHandler(other.URL, http.StatusFound))
+	defer source.Close()
+
+	store := playerphoto.NewStore(t.TempDir(), playerphoto.NewClient(nil))
+
+	if err := store.Download(t.Context(), 8, source.URL); !errors.Is(err, playerphoto.ErrRedirectRefused) {
+		t.Errorf("Download = %v, want ErrRedirectRefused", err)
+	}
+
+	if got := otherHits.Load(); got != 0 {
+		t.Errorf("requests to the other host = %d, want 0", got)
+	}
+
+	if store.Exists(8) {
+		t.Error("Exists after a refused redirect = true, want false")
+	}
+}
+
+func TestStore_FollowsRedirectsOnlyOnTheFIFAPhotoHost(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name     string
+		location string
+		wantErr  error
+	}{
+		{name: "same host", location: "https://digitalhub.fifa.com/b"},
+		{name: "another https host", location: "https://other.example.test/b", wantErr: playerphoto.ErrRedirectRefused},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := playerphoto.NewClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				resp := &http.Response{
+					StatusCode: http.StatusOK,
+					Header:     http.Header{"Content-Type": []string{"image/png"}},
+					Body:       io.NopCloser(strings.NewReader("png")),
+					Request:    req,
+				}
+
+				if req.URL.Path == "/a" {
+					resp.StatusCode = http.StatusFound
+					resp.Header.Set("Location", tt.location)
+				}
+
+				return resp, nil
+			}))
+			store := playerphoto.NewStore(t.TempDir(), client)
+
+			if err := store.Download(t.Context(), 8, "https://digitalhub.fifa.com/a"); !errors.Is(err, tt.wantErr) {
+				t.Errorf("Download() error = %v, want %v", err, tt.wantErr)
+			}
+		})
 	}
 }
 
