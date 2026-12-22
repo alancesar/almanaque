@@ -1,5 +1,29 @@
-import { describe, expect, it } from 'vitest'
-import { titleCaseCity, venueLabel } from '@/lib/format'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { hostName, regionName, teamName, titleCaseCity, venueLabel } from '@/lib/format'
+import type { Team } from '@/lib/types'
+
+describe('country names', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('calls China "China" whatever the browser calls it', () => {
+    vi.spyOn(Intl.DisplayNames.prototype, 'of').mockReturnValue('China continental')
+
+    expect(regionName('CN')).toBe('China')
+    expect(regionName('cn')).toBe('China')
+    expect(hostName({ country_code: 'CHN', iso_2_code: 'CN' })).toBe('China')
+    expect(teamName({ country_code: 'CHN', name: 'China PR' } as Team)).toBe('China')
+  })
+
+  it('takes the other names from the browser', () => {
+    expect(regionName('BR')).toBe('Brasil')
+    expect(teamName({ country_code: 'JPN', name: 'Japan' } as Team)).toBe('Japão')
+  })
+
+  it('falls back when the browser rejects the code', () => {
+    expect(regionName('')).toBe('')
+    expect(teamName({ country_code: 'XXX', name: 'Somewhere' } as Team)).toBe('Somewhere')
+  })
+})
 
 describe('titleCaseCity', () => {
   it('title-cases an all-caps name', () => {
