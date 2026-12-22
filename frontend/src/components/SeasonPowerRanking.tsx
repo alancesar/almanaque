@@ -17,7 +17,7 @@ const CATEGORIES: { key: PowerRankingCategory; label: string }[] = [
 function Move({ change }: { change?: number }) {
   if (!change) return <span className="w-8 text-center text-xs text-muted-foreground">–</span>
   return (
-    <span className={`w-8 text-center text-xs font-semibold ${change > 0 ? 'text-green-600' : 'text-red-600'}`}>
+    <span className={`w-8 text-center text-xs font-semibold ${change > 0 ? 'text-success' : 'text-destructive'}`}>
       {change > 0 ? '▲' : '▼'} {Math.abs(change)}
     </span>
   )
