@@ -179,6 +179,52 @@ func TestSaveMatchDetails_RollbackOnFailure(t *testing.T) {
 }
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestSaveMatchDetails_KeepsStoredOfficialsOnConflict(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	db := testdb.Open(t)
+	repository := database.NewPostgres(db)
+
+	testdb.SeedRecomputeSeason(t, db)
+
+	// Without players HasMatchDetails stays false, so the same match can be
+	// saved again and its officials conflict with the stored ones.
+	stored := football.MatchOfficial{OfficialID: 327975, Type: football.OfficialTypeMain, Name: "Szymon MARCINIAK", ShortName: "S. Marciniak", CountryCode: "POL"}
+	details := football.MatchDetails{
+		MatchKey:  football.MatchKey{MatchID: 1, CompetitionID: 17, SeasonID: testdb.RecomputeSeasonID, StageID: 285073},
+		HomeTeam:  football.TeamSheet{TeamID: testdb.RecomputeHomeID},
+		AwayTeam:  football.TeamSheet{TeamID: testdb.RecomputeAwayID},
+		Officials: []football.MatchOfficial{stored},
+	}
+
+	if err := repository.SaveMatchDetails(t.Context(), details); err != nil {
+		t.Fatal(err)
+	}
+
+	changed := stored
+	changed.Name = "Changed"
+	added := football.MatchOfficial{OfficialID: 314292, Type: football.OfficialTypeLineman1, Name: "Pawel SOKOLNICKI"}
+	details.Officials = []football.MatchOfficial{changed, added}
+
+	if err := repository.SaveMatchDetails(t.Context(), details); err != nil {
+		t.Fatalf("second SaveMatchDetails() = %v, want nil", err)
+	}
+
+	testdb.AssertCount(t, db, "match_official", 2)
+
+	var name string
+	if err := db.GetContext(t.Context(), &name, `SELECT name FROM match_official WHERE match_id = 1 AND official_id = $1`, stored.OfficialID); err != nil {
+		t.Fatal(err)
+	}
+
+	if name != stored.Name {
+		t.Errorf("name = %q after a conflict, want the stored %q", name, stored.Name)
+	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
 func TestFetchMatchDetails_Execute_FetchesPlayersTheSquadsOmitted(t *testing.T) {
 	if testing.Short() {
 		t.Skip("skipping integration tests in short mode.")
