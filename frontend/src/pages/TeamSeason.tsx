@@ -39,7 +39,6 @@ export default function TeamSeason() {
   const t = team.data
   const isFemale = t?.gender === 2 || competition?.gender === 2
   const positions = isFemale ? POSITIONS_F : POSITIONS_M
-  const final = list.find((m) => m.stage.name === 'Final')
   const champion = season?.champion?.team_id === teamId
   const group = list.find((m) => m.group)?.group
   const players = squad.data?.players ?? []
@@ -103,7 +102,7 @@ export default function TeamSeason() {
           <div className="flex flex-col gap-1 border-b-2 border-foreground pb-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
             <h2 className="font-display-title text-2xl leading-none">Elenco</h2>
             <span className="text-sm text-muted-foreground">
-              {players.length} {isFemale ? 'jogadoras' : 'jogadores'} · em negrito, titulares {final ? 'na final' : 'no último jogo'}
+              {players.length} {isFemale ? 'jogadoras' : 'jogadores'}
             </span>
           </div>
           <div className="mt-4 grid grid-cols-1 gap-y-6 md:grid-cols-2 md:gap-x-12">
@@ -116,7 +115,7 @@ export default function TeamSeason() {
                     <span>Gols</span>
                   </div>
                   {rows.map((p) => (
-                    <div key={p.player_id} className={`flex h-9 items-center gap-3 border-b border-border text-sm ${p.started ? 'font-semibold' : ''}`}>
+                    <div key={p.player_id} className="flex h-9 items-center gap-3 border-b border-border text-sm">
                       <span className="w-6 shrink-0 text-muted-foreground">{p.jersey_num ?? ''}</span>
                       <span className="flex min-w-0 flex-1 items-baseline gap-2">
                         <span className="min-w-0 truncate">{p.short_name || p.name}</span>

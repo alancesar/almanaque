@@ -45,7 +45,7 @@ const (
 	// squadPlayerStatsQuery derives, for each player of a team's squad ($1 team,
 	// $2 season, $3 the played match status), the goals scored in played matches
 	// (shootout kicks and own goals excluded, as in the season top scorers) and
-	// whether they started and captained the team's last played match.
+	// whether they captained the team's last played match.
 	squadPlayerStatsQuery = `WITH` + squadCTE + `,
 		team_matches AS (
 			SELECT match_id, date, match_number
@@ -61,9 +61,6 @@ const (
 				WHERE mg.team_id = $1 AND mg.player_id = sp.player_id
 					AND mg.match_id IN (SELECT match_id FROM team_matches)
 					AND mg.period <> 'PenaltyShootout' AND mg.type <> 'Own') AS goals,
-			EXISTS (SELECT 1 FROM match_player mp
-				WHERE mp.match_id = (SELECT match_id FROM last_match) AND mp.team_id = $1
-					AND mp.player_id = sp.player_id AND mp.status = 'Start') AS started,
 			EXISTS (SELECT 1 FROM match_player mp
 				WHERE mp.match_id = (SELECT match_id FROM last_match) AND mp.team_id = $1
 					AND mp.player_id = sp.player_id AND mp.captain) AS captain
