@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { editionTitle } from '@/components/EditionHeader'
-import { hostName, regionName, teamName, titleCaseCity, venueLabel } from '@/lib/format'
+import { hostName, regionName, stadiumCountry, teamName, titleCaseCity, venueLabel } from '@/lib/format'
 import type { SeasonSummary, Team } from '@/lib/types'
 
 const season = (country_code: string, iso_2_code: string, year: number) =>
@@ -63,6 +63,22 @@ describe('titleCaseCity', () => {
   })
 })
 
+describe('stadiumCountry', () => {
+  it('names the country in PT-BR', () => {
+    expect(stadiumCountry({ country_code: 'URU', country_name: 'Uruguay' })).toBe('Uruguai')
+    expect(stadiumCountry({ country_code: 'ENG', country_name: 'England' })).toBe('Inglaterra')
+  })
+
+  it('falls back to the name FIFA sent for a code without a translation', () => {
+    expect(stadiumCountry({ country_code: 'MAS', country_name: 'Malaysia' })).toBe('Malaysia')
+    expect(stadiumCountry({ country_name: 'Qatar' })).toBe('Qatar')
+  })
+
+  it('is empty without a country', () => {
+    expect(stadiumCountry({})).toBe('')
+  })
+})
+
 describe('venueLabel', () => {
   const base = { name: 'Atlanta Stadium', city_name: 'ATLANTA', country_name: 'EUA' }
 
@@ -79,5 +95,11 @@ describe('venueLabel', () => {
     expect(venueLabel({ name: 'Atlanta Stadium' })).toBe('Atlanta Stadium')
     expect(venueLabel({ ...base, country_name: undefined })).toBe('Atlanta Stadium · Atlanta')
     expect(venueLabel({ ...base, city_name: '' })).toBe('Atlanta Stadium · EUA')
+  })
+
+  it('shows the country in PT-BR, not the English name FIFA sends', () => {
+    expect(venueLabel({ name: 'Lusail Stadium', city_name: 'DOHA', country_code: 'QAT', country_name: 'Qatar' })).toBe(
+      'Lusail Stadium · Doha, Catar',
+    )
   })
 })

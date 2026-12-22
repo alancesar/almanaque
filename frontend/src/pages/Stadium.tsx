@@ -7,7 +7,7 @@ import { SectionHeading } from '@/components/SectionHeading'
 import { StadiumPhoto } from '@/components/StadiumPhoto'
 import { MatchRow } from '@/pages/SeasonMatches'
 import { useMatches, useSeasons, useStadium } from '@/lib/api'
-import { dayKey, fmtInt, fmtCoord, fmtWeekday, mapUrl, titleCase } from '@/lib/format'
+import { dayKey, fmtInt, fmtCoord, fmtWeekday, mapUrl, stadiumCountry, titleCase } from '@/lib/format'
 import type { Location, StadiumSeason } from '@/lib/types'
 
 function Stat({ value, label }: { value: string; label: string }) {
@@ -85,7 +85,7 @@ export default function Stadium() {
   if (stadium.isError) return <main className="page-x py-16 text-muted-foreground">Estádio não encontrado.</main>
   if (!s) return <main className="page-x py-16 text-muted-foreground">Carregando…</main>
 
-  const place = [titleCase(s.city_name ?? ''), s.country_name].filter(Boolean).join(', ')
+  const place = [titleCase(s.city_name ?? ''), stadiumCountry(s)].filter(Boolean).join(', ')
   const stats: [string, string][] = [
     [s.capacity ? fmtInt(s.capacity) : '—', 'Capacidade'],
     [s.opened_year ? String(s.opened_year) : '—', 'Inauguração'],
