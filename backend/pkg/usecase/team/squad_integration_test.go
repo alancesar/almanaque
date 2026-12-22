@@ -43,28 +43,15 @@ func TestSquad_GoalsExcludeShootoutOwnGoalsAndUnplayedMatches(t *testing.T) {
 }
 
 //nolint:paralleltest // shares the fifa_test database, which every test truncates on start
-func TestSquad_StartersAndCaptainComeFromTheLastPlayedMatch(t *testing.T) {
+func TestSquad_CaptainComesFromTheLastPlayedMatch(t *testing.T) {
 	squad := seededSquad(t, squadHomeID)
 
-	started := map[uint]bool{}
-	captain := map[uint]bool{}
-
+	// match 2 is the last played one: the captain of match 1 and the unplayed
+	// match 3 must not count.
 	for _, p := range squad.Players {
-		started[p.PlayerID] = p.Started
-		captain[p.PlayerID] = p.Captain
-	}
-
-	// match 2 is the last played one; the unplayed match 3 must not count.
-	if !started[squadCaptain] || !captain[squadCaptain] {
-		t.Errorf("player %d started=%v captain=%v, want both", squadCaptain, started[squadCaptain], captain[squadCaptain])
-	}
-
-	if started[squadScorer] || captain[squadScorer] {
-		t.Errorf("player %d started=%v captain=%v, want neither (only match 1)", squadScorer, started[squadScorer], captain[squadScorer])
-	}
-
-	if started[squadShootout] || started[squadUnused] {
-		t.Errorf("started = %v, want only the last played match's lineup", started)
+		if want := p.PlayerID == squadCaptain; p.Captain != want {
+			t.Errorf("player %d captain = %v, want %v", p.PlayerID, p.Captain, want)
+		}
 	}
 }
 

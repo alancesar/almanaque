@@ -383,7 +383,6 @@ export type SquadPlayer = Player & {
   jersey_num: number | null
   position: number
   goals: number
-  started: boolean
   captain: boolean
 }
 

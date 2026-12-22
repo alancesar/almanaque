@@ -42,9 +42,8 @@ type (
 		// Goals counts the player's goals for the team in the season's played
 		// matches, shootout kicks and own goals excluded.
 		Goals uint `json:"goals"`
-		// Started and Captain describe the team's last played match: whether
-		// the player began it and whether they wore the armband.
-		Started bool `json:"started"`
+		// Captain tells whether the player wore the armband in the team's last
+		// played match.
 		Captain bool `json:"captain"`
 	}
 
