@@ -261,7 +261,8 @@ by the API; the worker writes the same directory, so both must see it) with a
 week of public cache, and answers `404` when there is none, which is the normal
 case: only the 2022 and 2026 World Cups have pictures, so the frontend shows a
 placeholder on a `404`. The player reads carry no photo field (`football.Player`
-stays free of it); age comes from `birth_date`. Like the player search and
+stays free of it). The page shows `birth_date` and not today's age, since FIFA
+does not say who died. Like the player search and
 profile, the route does not check season visibility (the known leak below).
 
 The player pictures (`GET /players/seasons/{id}?count=1000`, `PlayerPicture`;

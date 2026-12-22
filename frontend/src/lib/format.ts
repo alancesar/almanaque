@@ -389,13 +389,6 @@ export function birthDay(iso?: string): Date | null {
   return Number.isNaN(d.getTime()) ? null : d
 }
 
-export function ageAt(birth: Date, now: Date = new Date()): number {
-  const years = now.getFullYear() - birth.getFullYear()
-  const hadBirthday =
-    now.getMonth() > birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() >= birth.getDate())
-  return hadBirthday ? years : years - 1
-}
-
 // football.CoachRole 0 is the manager; the API lists the manager first.
 export const MANAGER = 0
 export const headCoach = (coaches: Coach[]) => coaches.find((c) => c.role === MANAGER)
