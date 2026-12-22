@@ -188,21 +188,23 @@ two sources until that difference is understood.
 > the `idMatch` filter and returns the first match of the season. To find a
 > match, list the season (`count=500`) and filter by `IdMatch` on the client.
 
-### Rankings (used) and `internationalMatches` (unused)
+### Rankings and `internationalMatches`
 
 Evaluated for the pool ("bolão", #55) on 2026-12-13. Both families cover every
 national team and match, not only World Cup editions, so they hold what the
 stored `match` rows (World Cup matches only) cannot. `rankings/approved` and
 `rankingschedules/all` are now used by `RunTeamRankingsRefresh` (stored in
 `team_ranking`, feeding `GET /api/seasons/{id}/probabilities`); `byCountry` and
-the `internationalMatches` routes remain unused.
+most `internationalMatches` routes remain unused; `headtohead/.../matches` feeds
+`GET /api/teams/{id}/head-to-head/{opponentID}/international`.
 
 | Route | Status | Notes |
 |---|---|---|
 | `GET /fifarankings/rankings/approved?gender=2&sportType=0&count=400` | Used | Latest approved ranking of every team (205 for women), `ContinuationToken` null. Carries no publication date (fetched separately from `/rankingschedules/all?gender=&type=0`). |
 | `GET /fifarankings/rankings/byCountry/{CODE}?gender=2&sportType=0` | Unused | Whole history of a team: 97 publications from 2003-07-16 to 2026-12-07 (`IdRankingSchedule`, `PublicationDateUtc`, `Rank`, `PrevRank`, `TotalPoints`, `RatedMatches`). |
 | `GET /internationalMatches?gender=2&teamId={id}&count=&sortBy=2` | Unused | Paged list of a team's A-matches (`ContinuationToken`). |
-| `GET /internationalMatches/headtohead/{teamA}/{teamB}` and `/matches` | Unused | Totals and match list over every competition. |
+| `GET /internationalMatches/headtohead/{teamA}/{teamB}/matches?includeInheritance=true&language=pt` | Used | Match list over every competition, newest first, not paged, the same in either order. Read on demand by `cmd/api`. |
+| `GET /internationalMatches/headtohead/{teamA}/{teamB}` | Unused | Totals; they equal the ones counted from the list, a shootout being a draw. |
 | `GET /internationalMatches/statistics/{teamId}` | Unused | Totals: matches, wins, draws, defeats, goals for and against. |
 | `GET /internationalMatches/competitions?gender=2&teamId={id}&year=` | Unused | Competition classification codes with match counts (`FWWC`, `FWWC_Q`, `FSW`, `CW`, `WOFT`, `WOFT_Q`, `FW`). |
 
@@ -215,6 +217,17 @@ Things that differ from the swagger or catch you out:
 - Matches carry opaque alphanumeric `IdCompetition`, `IdSeason` and `IdStage`,
   not the numeric ids the rest of the API uses. `IdMatchIfes` is numeric and
   `TeamAId`/`TeamBId` are the same team ids the project stores.
+- **Inheritance**: without `includeInheritance=true` the matches of a team that no
+  longer exists are missing (Germany–France has 20 instead of 35). An inherited
+  team keeps its own ID and country code, so in Czechoslovakia–Soviet Union
+  neither ID is the one asked for (Czechia–Russia). `GET /teams/{id}` and
+  `/internationalMatches/teams/all` with the same parameter say who inherits from
+  whom (`BequeatherTeamIds`, `BeneficiaryTeamIds`).
+- `IdMatch` is `null` for most matches (88 of 106 for Brazil–Argentina); `Date`
+  has no time. Youth teams answered an empty list.
+- With `language=pt`, a continental cup is `Final continental` in
+  `CompetitionName`; `SeasonName` has the cup, sometimes only in English
+  (`Copa America 2019`).
 - `TeamName`, `CompetitionName` and the like are localized arrays
   (`LocalizedString`).
 

@@ -15,6 +15,7 @@ const (
 	keyPrefixFIFACity           = "ingest:fifa:city:"
 	keyPrefixFIFAPlayer         = "ingest:fifa:player:"
 	keyPrefixFIFATimeline       = "ingest:fifa:timeline:"
+	keyPrefixFIFAInternational  = "api:fifa:international:"
 )
 
 type (
@@ -51,6 +52,11 @@ type (
 	// MatchTimelineClient fetches a match's timeline from FIFA.
 	MatchTimelineClient interface {
 		GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error)
+	}
+
+	// InternationalMatchesClient fetches the matches between two teams from FIFA.
+	InternationalMatchesClient interface {
+		GetInternationalMatches(ctx context.Context, teamAID, teamBID uint) ([]football.InternationalMatch, error)
 	}
 
 	// CachedStatsClient decorates a StatsClient with a short-lived Redis cache
@@ -105,6 +111,15 @@ type (
 	// short-lived Redis cache keyed by match ID.
 	CachedMatchTimelineClient struct {
 		next  MatchTimelineClient
+		store Store
+		ttl   time.Duration
+	}
+
+	// CachedInternationalMatchesClient decorates an InternationalMatchesClient
+	// with a Redis cache keyed by the pair of teams, in either order. It is the
+	// one decorator cmd/api uses.
+	CachedInternationalMatchesClient struct {
+		next  InternationalMatchesClient
 		store Store
 		ttl   time.Duration
 	}
@@ -173,6 +188,15 @@ func NewCachedMatchTimelineClient(next MatchTimelineClient, store Store, ttl tim
 	}
 }
 
+// NewCachedInternationalMatchesClient wraps next with a Redis cache using ttl for every entry.
+func NewCachedInternationalMatchesClient(next InternationalMatchesClient, store Store, ttl time.Duration) *CachedInternationalMatchesClient {
+	return &CachedInternationalMatchesClient{
+		next:  next,
+		store: store,
+		ttl:   ttl,
+	}
+}
+
 // GetStatsByCompetitionID checks Redis before calling the FIFA API.
 func (c CachedStatsClient) GetStatsByCompetitionID(ctx context.Context, competitionID uint) (football.CompetitionStats, error) {
 	return cachedFetch(ctx, c.store, uintKey(keyPrefixFIFAStats, competitionID), c.ttl, func(ctx context.Context) (football.CompetitionStats, error) {
@@ -216,5 +240,16 @@ func (c CachedPlayerClient) GetPlayer(ctx context.Context, playerID uint) (footb
 func (c CachedMatchTimelineClient) GetMatchTimeline(ctx context.Context, matchID uint) (football.MatchTimeline, error) {
 	return cachedFetch(ctx, c.store, uintKey(keyPrefixFIFATimeline, matchID), c.ttl, func(ctx context.Context) (football.MatchTimeline, error) {
 		return c.next.GetMatchTimeline(ctx, matchID)
+	})
+}
+
+// GetInternationalMatches checks Redis before calling the FIFA API, which
+// answers the same list whichever team comes first.
+func (c CachedInternationalMatchesClient) GetInternationalMatches(ctx context.Context, teamAID, teamBID uint) ([]football.InternationalMatch, error) {
+	first, second := min(teamAID, teamBID), max(teamAID, teamBID)
+	key := uintKey(uintKey(keyPrefixFIFAInternational, first)+":", second)
+
+	return cachedFetch(ctx, c.store, key, c.ttl, func(ctx context.Context) ([]football.InternationalMatch, error) {
+		return c.next.GetInternationalMatches(ctx, first, second)
 	})
 }

@@ -11,6 +11,7 @@ import (
 
 	"almanaque/internal/handler"
 	"almanaque/internal/handler/team"
+	"almanaque/pkg/apperr"
 	"almanaque/pkg/football"
 )
 
@@ -31,6 +32,12 @@ type (
 
 	fakeHeadToHead struct {
 		filter football.HeadToHeadFilter
+	}
+
+	fakeInternational struct {
+		teamID, opponentID uint
+		limit              *uint
+		err                error
 	}
 
 	fakeSummaries struct{}
@@ -77,6 +84,12 @@ func (f *fakeSquad) Execute(_ context.Context, teamID, seasonID uint) (football.
 func (f *fakeHeadToHead) Execute(_ context.Context, filter football.HeadToHeadFilter) (football.HeadToHead, error) {
 	f.filter = filter
 	return football.HeadToHead{}, nil
+}
+
+func (f *fakeInternational) Execute(_ context.Context, teamAID, teamBID uint, limit *uint) (football.InternationalHeadToHead, error) {
+	f.teamID, f.opponentID, f.limit = teamAID, teamBID, limit
+
+	return football.InternationalHeadToHead{}, f.err
 }
 
 func TestHandler_Routes(t *testing.T) {
@@ -143,6 +156,39 @@ func TestHandler_List_PassesFilter(t *testing.T) {
 
 	if lister.filter.AgeType == nil || *lister.filter.AgeType != football.Main {
 		t.Errorf("age_type = %v, want Main", lister.filter.AgeType)
+	}
+}
+
+func TestHandler_InternationalHeadToHead(t *testing.T) {
+	t.Parallel()
+
+	const target = "/43924/head-to-head/43922/international"
+
+	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+	get := func(international *fakeInternational, target string) int {
+		rec := httptest.NewRecorder()
+		team.NewHandler(responder, fakeVisibility{}, &fakeLister{}, fakeGetter{}, &fakeSquad{}, &fakeHeadToHead{}, fakeSummaries{}, fakeHistory{}).
+			WithInternationalHeadToHead(international).Routes().
+			ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
+
+		return rec.Code
+	}
+
+	international := &fakeInternational{}
+	if code := get(international, target+"?limit=5"); code != http.StatusOK {
+		t.Errorf("status = %d, want 200", code)
+	}
+
+	if international.teamID != 43924 || international.opponentID != 43922 || international.limit == nil || *international.limit != 5 {
+		t.Errorf("asked for %+v, want 43924, 43922 and 5", international)
+	}
+
+	if code := get(&fakeInternational{}, target+"?limit=x"); code != http.StatusBadRequest {
+		t.Errorf("bad limit status = %d, want 400", code)
+	}
+
+	if code := get(&fakeInternational{err: apperr.ErrUnavailable}, target); code != http.StatusBadGateway {
+		t.Errorf("FIFA down status = %d, want 502", code)
 	}
 }
 

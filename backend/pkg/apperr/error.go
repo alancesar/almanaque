@@ -14,4 +14,7 @@ var (
 	// ErrRateLimited is what a photo source returns when it answers 429; the
 	// download is worth one retry after a pause.
 	ErrRateLimited = errors.New("rate limited")
+	// ErrUnavailable is what usecases return when an outside source they read
+	// on demand, such as FIFA's API, does not answer.
+	ErrUnavailable = errors.New("source unavailable")
 )

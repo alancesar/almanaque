@@ -40,6 +40,12 @@ type (
 		Execute(ctx context.Context, filter football.HeadToHeadFilter) (football.HeadToHead, error)
 	}
 
+	// InternationalHeadToHeadGetter is the usecase behind the matchup between
+	// two teams over every match FIFA has of them.
+	InternationalHeadToHeadGetter interface {
+		Execute(ctx context.Context, teamAID, teamBID uint, limit *uint) (football.InternationalHeadToHead, error)
+	}
+
 	// SummaryLister is the usecase behind every team's record in a competition.
 	SummaryLister interface {
 		Execute(ctx context.Context, competitionID uint) ([]football.TeamSummary, error)
@@ -61,6 +67,8 @@ type (
 		summaries  SummaryLister
 		history    HistoryGetter
 		coaches    CoachLister
+		// international is nil when the endpoint is not served.
+		international InternationalHeadToHeadGetter
 	}
 )
 
@@ -95,6 +103,14 @@ func (h Handler) WithCoaches(coaches CoachLister) *Handler {
 	return &h
 }
 
+// WithInternationalHeadToHead returns a Handler that also serves the matchup
+// over every match FIFA has of the two teams.
+func (h Handler) WithInternationalHeadToHead(international InternationalHeadToHeadGetter) *Handler {
+	h.international = international
+
+	return &h
+}
+
 // Routes returns the team routes, to be mounted at /teams.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
@@ -107,6 +123,9 @@ func (h Handler) Routes() chi.Router {
 		r.With(h.responder.RequireVisibleSeason(h.visibility)).Get("/{teamID}/seasons/{seasonID}/coaches", h.Coaches)
 	}
 	r.Get("/{teamID}/head-to-head/{opponentID}", h.HeadToHead)
+	if h.international != nil {
+		r.Get("/{teamID}/head-to-head/{opponentID}/international", h.InternationalHeadToHead)
+	}
 
 	return r
 }
@@ -215,6 +234,32 @@ func (h Handler) HeadToHead(w http.ResponseWriter, r *http.Request) {
 	}
 
 	h2h, err := h.headToHead.Execute(r.Context(), filter)
+	h.responder.Respond(w, r, h2h, err)
+}
+
+// InternationalHeadToHead serves the matchup between two national teams over
+// every match FIFA has of them, optionally with only the latest ones given by the
+// limit query parameter. It answers 502 when FIFA does not.
+func (h Handler) InternationalHeadToHead(w http.ResponseWriter, r *http.Request) {
+	teamID, err := handler.URLUint(r, "teamID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	opponentID, err := handler.URLUint(r, "opponentID")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	limit, err := handler.QueryUint(r, "limit")
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	h2h, err := h.international.Execute(r.Context(), teamID, opponentID, limit)
 	h.responder.Respond(w, r, h2h, err)
 }
 

@@ -97,6 +97,25 @@ func (p Postgres) GetMatchDetails(ctx context.Context, matchID uint) (football.M
 	return details, nil
 }
 
+// ListStoredMatchIDs returns which of matchIDs are stored matches.
+func (p Postgres) ListStoredMatchIDs(ctx context.Context, matchIDs []uint) ([]uint, error) {
+	if len(matchIDs) == 0 {
+		return []uint{}, nil
+	}
+
+	query, args, err := sqlx.In(`SELECT match_id FROM match WHERE match_id IN (?)`, matchIDs)
+	if err != nil {
+		return nil, err
+	}
+
+	var stored []uint
+	if err := p.db.SelectContext(ctx, &stored, p.db.Rebind(query), args...); err != nil {
+		return nil, err
+	}
+
+	return stored, nil
+}
+
 // ListHeadToHeadTopScorers returns up to limit top scorers across matchIDs,
 // excluding own goals and penalty shootout kicks. An empty matchIDs slice or
 // zero limit returns an empty slice.
