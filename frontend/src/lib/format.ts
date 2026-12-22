@@ -15,10 +15,14 @@ const FLAGS: Record<string, string> = {
   ZAI: 'cd', COD: 'cd', BIH: 'ba',
 }
 
+// The names that are not left to the browser (Intl.DisplayNames): the ones it does not know,
+// the ones the site words differently, and the ones that change with the browser (Safari calls
+// CHN "China continental").
 const NAMES_PT: Record<string, string> = {
   ENG: 'Inglaterra', SCO: 'Escócia', WAL: 'País de Gales', NIR: 'Irlanda do Norte', FRG: 'Alemanha Ocidental',
   GER: 'Alemanha', TCH: 'Tchecoslováquia', URS: 'União Soviética', YUG: 'Iugoslávia', GDR: 'Alemanha Oriental',
   ZAI: 'Zaire', TRI: 'Trinidad e Tobago', COD: 'RD Congo', BIH: 'Bósnia e Herzegovina', USA: 'EUA', KOR: 'Coreia do Sul', PRK: 'Coreia do Norte',
+  CHN: 'China',
 }
 
 const regionNames = new Intl.DisplayNames(['pt-BR'], { type: 'region' })

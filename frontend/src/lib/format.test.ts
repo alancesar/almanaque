@@ -1,5 +1,37 @@
-import { describe, expect, it } from 'vitest'
-import { titleCaseCity, venueLabel } from '@/lib/format'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { editionTitle } from '@/components/EditionHeader'
+import { hostName, regionName, teamName, titleCaseCity, venueLabel } from '@/lib/format'
+import type { SeasonSummary, Team } from '@/lib/types'
+
+const season = (country_code: string, iso_2_code: string, year: number) =>
+  ({ start_date: `${year}-06-13T00:00:00Z`, hosts: [{ country_code, iso_2_code }] }) as SeasonSummary
+
+describe('country names', () => {
+  afterEach(() => vi.restoreAllMocks())
+
+  it('calls China "China" whatever the browser calls it', () => {
+    vi.spyOn(Intl.DisplayNames.prototype, 'of').mockReturnValue('China continental')
+
+    expect(hostName({ country_code: 'CHN', iso_2_code: 'CN' })).toBe('China')
+    expect(teamName({ country_code: 'CHN', name: 'China PR' } as Team)).toBe('China')
+    expect(editionTitle(season('CHN', 'CN', 1991))).toBe('China 1991')
+  })
+
+  it('titles an edition by the FIFA code of its host, not by its alpha-2', () => {
+    expect(editionTitle(season('FRG', 'FR', 1974))).toBe('Alemanha Ocidental 1974')
+    expect(editionTitle(season('BRA', 'BR', 2014))).toBe('Brasil 2014')
+  })
+
+  it('takes the other names from the browser', () => {
+    expect(regionName('BR')).toBe('Brasil')
+    expect(teamName({ country_code: 'JPN', name: 'Japan' } as Team)).toBe('Japão')
+  })
+
+  it('falls back when the browser rejects the code', () => {
+    expect(regionName('')).toBe('')
+    expect(teamName({ country_code: 'XXX', name: 'Somewhere' } as Team)).toBe('Somewhere')
+  })
+})
 
 describe('titleCaseCity', () => {
   it('title-cases an all-caps name', () => {
