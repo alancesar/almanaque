@@ -196,6 +196,11 @@ func main() {
 		fdhDelay = parsed
 	}
 
+	seasonRefreshInterval, err := parseSeasonRefreshInterval(os.Getenv("SEASON_REFRESH_INTERVAL"))
+	if err != nil {
+		internallog.Fatal(logger, "parse SEASON_REFRESH_INTERVAL", err)
+	}
+
 	watermillLogger := internallog.NewWatermillAdapter(logger)
 
 	publisher, err := redisstream.NewPublisher(redisstream.PublisherConfig{
@@ -273,6 +278,8 @@ func main() {
 	defer stop()
 
 	startMetricsServer(ctx, metricsAddr, registry, logger)
+
+	go refreshSeasons(ctx, seasonRefreshInterval, season.NewRefreshRunning(repository, eventPublisher), logger)
 
 	if err := router.Run(ctx); err != nil {
 		internallog.Fatal(logger, "run watermill router", err)
