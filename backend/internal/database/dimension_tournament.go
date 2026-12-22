@@ -204,6 +204,26 @@ func (p Postgres) ListUpcomingSeasons(ctx context.Context) ([]football.Season, e
 	return seasons, nil
 }
 
+// ListRunningSeasons returns the stored seasons being played, by competition and
+// start date. A season still counts for a day after its end date, so the results
+// of its last match are picked up. One without dates is not running.
+func (p Postgres) ListRunningSeasons(ctx context.Context) ([]football.Season, error) {
+	var rows []entity.Season
+	if err := p.db.SelectContext(ctx, &rows, `
+		SELECT * FROM season
+		WHERE start_date <= now() AND end_date + interval '1 day' >= now()
+		ORDER BY competition_id, start_date, season_id`); err != nil {
+		return nil, err
+	}
+
+	seasons := make([]football.Season, len(rows))
+	for i, row := range rows {
+		seasons[i] = row.ToDomain()
+	}
+
+	return seasons, nil
+}
+
 // GetSeasonOverview returns a season's stored FIFA statistics, the attendance
 // its matches add up to and its stages in playing order, or an error wrapping
 // apperr.ErrRecordNotFound when the season is unknown.

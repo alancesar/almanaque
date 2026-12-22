@@ -60,6 +60,8 @@ flowchart LR
 8. `SEASON_STATS_RECOMPUTE_REQUESTED` (published by the admin API, outside the chain) → `RunSeasonStatsRecompute`
 9. `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` (published by the admin API, outside the chain) → `RunStadiumPhotosDownload`
 
+Set `SEASON_REFRESH_INTERVAL` (e.g. `10m`, at least `5m`; off by default) on `cmd/worker` to fetch the matches of the running editions again on that interval, entering the chain at step 5.
+
 Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s); exhausted messages are parked in `failed_event` and acknowledged so poison messages never stall a queue.
 
 ---

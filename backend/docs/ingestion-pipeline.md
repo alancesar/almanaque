@@ -141,6 +141,16 @@ flowchart LR
 | 28 | `adminBindings` | `BROADCASTS_REFRESH_REQUESTED` | `refresh_broadcasts_on_requested` | `fifa-dataset-broadcasts-refresh` | `RunBroadcastsRefresh` | — | No (`admin_job_run`) |
 | 29 | `adminBindings` | `TEAM_RANKINGS_REFRESH_REQUESTED` | `refresh_team_rankings_on_requested` | `fifa-dataset-team-rankings` | `RunTeamRankingsRefresh` | — | No (`admin_job_run`) |
 
+### 1.5 Scheduled Refresh of Running Editions
+
+With `SEASON_REFRESH_INTERVAL` set (e.g. `10m`; off when empty or `0`), `cmd/worker` runs `season.RefreshRunning` on that interval, the first time one interval after it starts. It republishes `SQUADS_FETCHED` for every stored season with `start_date <= now <= end_date + 1 day`, which fetches the matches again and runs everything that follows them (§1.2 and the per-match fan-out).
+
+- **Not a run**: the events carry no `run_id`, so the admin shows no ingestion for them. An event that exhausts its retries still lands in `failed_event`.
+- **Not refreshed**: stages, groups, stadiums and squads, which come before the matches in the chain, and match details already stored.
+- **Freshness**: what goes through the FIFA client cache (the season statistics, the timelines) is at most 30 minutes old, whatever the interval.
+- **Minimum of `5m`**: a match without a power ranking is asked for again on every refresh, `FDH_REQUEST_DELAY` apart, so a shorter interval could queue refreshes faster than they are handled. The worker does not start with a shorter one.
+- **Several workers**: each runs its own timer, so set the variable on one of them. A duplicate refresh is harmless, only wasteful.
+
 ---
 
 ## 2. Redis Key Map (`internal/cache`, TTL = `30m`)

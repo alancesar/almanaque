@@ -128,8 +128,9 @@ the others are untouched; removing a country from the list keeps what it
 stored). Two ways in: the chain step `fetch_broadcasts_on_matches_fetched`,
 which skips editions that have ended (their schedule no longer changes), and the
 admin's "Atualizar transmissões" run (`BROADCASTS_REFRESH_REQUESTED`,
-`RunBroadcastsRefresh`), which fetches any edition. There is no scheduler: a
-later refresh is the button, or the next ingestion. A country FIFA fails on is
+`RunBroadcastsRefresh`), which fetches any edition. A later
+refresh is the button, the next ingestion, or the scheduled refresh of a running
+edition ([`ingestion-pipeline.md`](ingestion-pipeline.md), §1.5). A country FIFA fails on is
 counted in the run's result (`failed`) and does not stop the others.
 `GET /api/matches/{id}/broadcasts?country=` serves a match's channels (Brazil by
 default, `400` for a country that is not on the list, `404` for a hidden season)
