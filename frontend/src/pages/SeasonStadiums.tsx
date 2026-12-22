@@ -6,7 +6,7 @@ import { SectionHeading } from '@/components/SectionHeading'
 import { StadiumPhoto } from '@/components/StadiumPhoto'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useStadiums } from '@/lib/api'
-import { fmtCoord, fmtInt, mapUrl, titleCase } from '@/lib/format'
+import { fmtCoord, fmtInt, mapUrl, stadiumCountry, titleCase } from '@/lib/format'
 import type { StadiumSummary } from '@/lib/types'
 
 const COLS = 'grid grid-cols-[minmax(0,1fr)_90px_130px_130px_150px] items-center gap-4'
@@ -16,7 +16,7 @@ function occupancyOf(s: StadiumSummary): number | null {
 }
 
 function stadiumMeta(s: StadiumSummary): string {
-  const place = [s.city_name ? titleCase(s.city_name) : '', s.country_name].filter(Boolean).join(', ')
+  const place = [s.city_name ? titleCase(s.city_name) : '', stadiumCountry(s)].filter(Boolean).join(', ')
   const built = s.opened_year ? `Inaug. ${s.opened_year}` : ''
   return [place, built].filter(Boolean).join(' · ')
 }

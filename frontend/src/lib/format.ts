@@ -42,18 +42,29 @@ export function flagUrl(code: string, width = 80): string | null {
   return iso ? `https://flagcdn.com/w${width}/${iso}.png` : fifaFlagUrl(code, width)
 }
 
-export function teamName(t?: Team | null): string {
-  if (!t) return '—'
-  if (NAMES_PT[t.country_code]) return NAMES_PT[t.country_code]
-  const iso = FLAGS[t.country_code]
+// PT-BR name of a FIFA country code, or fallback (the English name FIFA sent) for a code
+// without one.
+export function countryName(code: string, fallback: string): string {
+  if (NAMES_PT[code]) return NAMES_PT[code]
+  const iso = FLAGS[code]
   if (iso && iso.length === 2) {
     try {
-      return regionNames.of(iso.toUpperCase()) ?? t.name
+      return regionNames.of(iso.toUpperCase()) ?? fallback
     } catch {
-      return t.name
+      return fallback
     }
   }
-  return t.name
+  return fallback
+}
+
+export function teamName(t?: Team | null): string {
+  if (!t) return '—'
+  return countryName(t.country_code, t.name)
+}
+
+// Country of a stadium in PT-BR; empty when the API did not send one.
+export function stadiumCountry(s: Pick<Stadium, 'country_code' | 'country_name'>): string {
+  return countryName(s.country_code ?? '', s.country_name ?? '')
 }
 
 // Host countries come from FIFA's country table, where an extinct country can carry
@@ -350,8 +361,8 @@ export function titleCaseCity(s: string): string {
 }
 
 // "Estádio · Cidade, País" for a match header; parts the API did not send are left out.
-export function venueLabel(stadium: Pick<Stadium, 'name' | 'city_name' | 'country_name'>): string {
-  const place = [titleCaseCity(stadium.city_name ?? ''), stadium.country_name].filter(Boolean).join(', ')
+export function venueLabel(stadium: Pick<Stadium, 'name' | 'city_name' | 'country_code' | 'country_name'>): string {
+  const place = [titleCaseCity(stadium.city_name ?? ''), stadiumCountry(stadium)].filter(Boolean).join(', ')
   return [stadium.name, place].filter(Boolean).join(' · ')
 }
 
