@@ -15,22 +15,17 @@ const FLAGS: Record<string, string> = {
   ZAI: 'cd', COD: 'cd', BIH: 'ba',
 }
 
+// The names that are not left to the browser (Intl.DisplayNames): the ones it does not know,
+// the ones the site words differently, and the ones that change with the browser (Safari calls
+// CHN "China continental").
 const NAMES_PT: Record<string, string> = {
   ENG: 'Inglaterra', SCO: 'Escócia', WAL: 'País de Gales', NIR: 'Irlanda do Norte', FRG: 'Alemanha Ocidental',
   GER: 'Alemanha', TCH: 'Tchecoslováquia', URS: 'União Soviética', YUG: 'Iugoslávia', GDR: 'Alemanha Oriental',
   ZAI: 'Zaire', TRI: 'Trinidad e Tobago', COD: 'RD Congo', BIH: 'Bósnia e Herzegovina', USA: 'EUA', KOR: 'Coreia do Sul', PRK: 'Coreia do Norte',
+  CHN: 'China',
 }
 
 const regionNames = new Intl.DisplayNames(['pt-BR'], { type: 'region' })
-
-// Names that are not left to the browser, because they change with it: Chrome calls CN "China",
-// but "China continental" was seen on the site (#68), most likely Apple's own name for it.
-const REGIONS_PT: Record<string, string> = { CN: 'China' }
-
-function displayRegion(iso2: string): string | undefined {
-  const code = iso2.toUpperCase()
-  return REGIONS_PT[code] ?? regionNames.of(code)
-}
 
 // FIFA serves a flag per country code at /picture/flags-sq-{size}/{code}: PNGs of 42x28, 70x46,
 // 150x100 and 250x167 for sizes 1 to 4 (the other formats answer an empty 200). It covers 234 of
@@ -53,7 +48,7 @@ export function teamName(t?: Team | null): string {
   const iso = FLAGS[t.country_code]
   if (iso && iso.length === 2) {
     try {
-      return displayRegion(iso) ?? t.name
+      return regionNames.of(iso.toUpperCase()) ?? t.name
     } catch {
       return t.name
     }
@@ -70,7 +65,7 @@ export function hostName(c: { country_code: string; iso_2_code: string }): strin
 
 export function regionName(iso2: string): string {
   try {
-    return displayRegion(iso2) ?? iso2
+    return regionNames.of(iso2.toUpperCase()) ?? iso2
   } catch {
     return iso2
   }

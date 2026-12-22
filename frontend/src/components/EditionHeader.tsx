@@ -3,12 +3,12 @@ import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { Crumbs } from './Crumbs'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useCompetitions, useOverview, useSeasons } from '@/lib/api'
-import { competitionName, fmtUtcDayMonth, regionName, seasonYear, utcYear } from '@/lib/format'
+import { competitionName, fmtUtcDayMonth, hostName, seasonYear, utcYear } from '@/lib/format'
 import type { SeasonSummary } from '@/lib/types'
 
 export function editionTitle(s: SeasonSummary): string {
   const year = seasonYear(s.start_date)
-  return s.hosts.length === 1 ? `${regionName(s.hosts[0].iso_2_code)} ${year}` : `Copa ${year}`
+  return s.hosts.length === 1 ? `${hostName(s.hosts[0])} ${year}` : `Copa ${year}`
 }
 
 const TABS = [
