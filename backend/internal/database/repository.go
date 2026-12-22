@@ -25,17 +25,6 @@ func NewPostgres(db *sqlx.DB) *Postgres {
 	return &Postgres{db: db}
 }
 
-// SaveFailedEvent parks an event whose handler exhausted its retries; a
-// repeated eventID is ignored.
-func (p Postgres) SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error {
-	_, err := p.db.ExecContext(ctx, `
-		INSERT INTO failed_event (event_id, event_type, payload, reason, created_at)
-		VALUES ($1, $2, $3, $4, now())
-		ON CONFLICT (event_id) DO NOTHING`, eventID, eventType, payload, reason)
-
-	return err
-}
-
 func (p Postgres) withTx(ctx context.Context, fn func(tx *sqlx.Tx) error) error {
 	tx, err := p.db.BeginTxx(ctx, nil)
 	if err != nil {

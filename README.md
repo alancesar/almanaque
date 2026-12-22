@@ -215,6 +215,9 @@ All resource routes are mounted under `/api` and return JSON:
 | `GET` | `/api/admin/events` | Server-Sent Events stream: `event: changed` with `{"topic":"job"\|"photos"}` when a job run, a step or a stadium photo changes (no payload, re-read the endpoints), plus a ping every 25 s. |
 | `GET` | `/api/admin/rankings` | Latest stored FIFA ranking publication and team count per gender, and the last refresh run. |
 | `POST` | `/api/admin/rankings/refresh` | Enqueues a `TEAM_RANKINGS_REFRESH_REQUESTED` command that stores the approved FIFA ranking of both genders in `team_ranking` (`202 Accepted`; `409` while a refresh is queued or running). |
+| `GET` | `/api/admin/failed-events` | Newest 200 events parked in `failed_event` (stream, handler, error, payload, date) and the `total`. |
+| `POST` | `/api/admin/failed-events/{eventID}/republish?handler=` | Sends the event back to its stream for the handler it failed in and takes it off the list (`202 Accepted`; `404` when it is not parked). |
+| `DELETE` | `/api/admin/failed-events/{eventID}?handler=` | Drops the event without running it again (`204`; `404` when it is not parked). |
 | `GET` | `/api/competitions` | Lists competitions with edition, match, and goal counts (excluding shootout kicks). |
 | `GET` | `/api/competitions/{competitionID}/seasons` | Lists editions of a competition (newest first) with champion and host countries. |
 | `GET` | `/api/seasons/{seasonID}/overview` | Edition metadata, stored FIFA competition statistics, total attendance, and ordered stages. |
@@ -265,6 +268,7 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 - **`01_schema.sql`** — Core relational schema (explicit FIFA numeric primary keys, foreign keys, indexes, admin change triggers), plus the seed rows the application expects (the `show-upcoming-seasons` flag and `BRA` as the first broadcast country).
 - **`02_stadium_metadata.sql`** — Dedicated metadata table seeded with capacity, opening year, latitude/longitude, and photo URLs for all 214 World Cup stadiums (1930–2026), joined via `LEFT JOIN` on reads so fresh databases and tests retain curated metadata before ingestion.
 - **`backend/patches/match_substitution_review.sql`** — Patch (in [backend/patches](backend/patches), not mounted in `initdb.d`) for a database created before `match_substitution_review` existed. Substitutions FIFA sends without a player (the 8 old-World-Cup ones, where `IdPlayerOn` is blank) wait in that table for the admin's "Revisão" tab; the 8 known cases are listed in [backend/docs/historical-missing-substitutions.md](backend/docs/historical-missing-substitutions.md).
+- **`backend/patches/failed_event_handler.sql`** — Patch for a database created before `failed_event` had the `handler` and `metadata` columns. Run it before deploying the worker that writes them: without the columns it cannot park an event, which is then redelivered until it can.
 
 ### Stats Provenance (`source`)
 

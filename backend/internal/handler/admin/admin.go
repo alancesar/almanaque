@@ -141,6 +141,30 @@ type (
 		Resolver SubstitutionReviewResolver
 	}
 
+	// FailedEventsLister is the usecase behind the events parked after their
+	// retries ran out.
+	FailedEventsLister interface {
+		Execute(ctx context.Context) (job.FailedEvents, error)
+	}
+
+	// FailedEventRepublisher is the usecase that sends a parked event back to
+	// the consumer it failed in.
+	FailedEventRepublisher interface {
+		Execute(ctx context.Context, eventID, handler string) error
+	}
+
+	// FailedEventDiscarder is the usecase that drops a parked event.
+	FailedEventDiscarder interface {
+		Execute(ctx context.Context, eventID, handler string) error
+	}
+
+	// FailedEvents groups the usecases behind the failed event endpoints.
+	FailedEvents struct {
+		Lister      FailedEventsLister
+		Republisher FailedEventRepublisher
+		Discarder   FailedEventDiscarder
+	}
+
 	// TeamRankingsGetter is the usecase behind the state of the stored world
 	// rankings.
 	TeamRankingsGetter interface {
@@ -193,6 +217,7 @@ type (
 		flags        FeatureFlags
 		broadcasts   Broadcasts
 		reviews      SubstitutionReviews
+		failed       FailedEvents
 		events       EventSource
 	}
 )
@@ -242,6 +267,14 @@ func (h Handler) WithSubstitutionReviews(reviews SubstitutionReviews) *Handler {
 	return &h
 }
 
+// WithFailedEvents returns a Handler that also serves the failed event
+// endpoints.
+func (h Handler) WithFailedEvents(failed FailedEvents) *Handler {
+	h.failed = failed
+
+	return &h
+}
+
 // Routes returns the admin routes, to be mounted at /admin.
 func (h Handler) Routes() chi.Router {
 	r := chi.NewRouter()
@@ -264,6 +297,11 @@ func (h Handler) Routes() chi.Router {
 	if h.reviews.Lister != nil {
 		r.Get("/substitution-reviews", h.ListSubstitutionReviews)
 		r.Put("/substitution-reviews/{matchID}/{teamID}/{sequence}", h.ResolveSubstitutionReview)
+	}
+	if h.failed.Lister != nil {
+		r.Get("/failed-events", h.ListFailedEvents)
+		r.Post("/failed-events/{eventID}/republish", h.RepublishFailedEvent)
+		r.Delete("/failed-events/{eventID}", h.DiscardFailedEvent)
 	}
 	r.Get("/rankings", h.GetTeamRankings)
 	r.Post("/rankings/refresh", h.RefreshTeamRankings)
@@ -573,6 +611,35 @@ func (h Handler) ResolveSubstitutionReview(w http.ResponseWriter, r *http.Reques
 	h.responder.Respond(w, r, struct {
 		PlayerID uint `json:"player_id"`
 	}{body.PlayerID}, err)
+}
+
+// ListFailedEvents serves the newest events parked after their retries ran out
+// and how many there are in all.
+func (h Handler) ListFailedEvents(w http.ResponseWriter, r *http.Request) {
+	events, err := h.failed.Lister.Execute(r.Context())
+	h.responder.Respond(w, r, events, err)
+}
+
+// RepublishFailedEvent sends the parked event in the URL back to the consumer
+// named by the handler query parameter; one that is not parked answers 404.
+func (h Handler) RepublishFailedEvent(w http.ResponseWriter, r *http.Request) {
+	if err := h.failed.Republisher.Execute(r.Context(), chi.URLParam(r, "eventID"), r.URL.Query().Get("handler")); err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusAccepted)
+}
+
+// DiscardFailedEvent drops the parked event in the URL, identified like in
+// RepublishFailedEvent; one that is not parked answers 404.
+func (h Handler) DiscardFailedEvent(w http.ResponseWriter, r *http.Request) {
+	if err := h.failed.Discarder.Execute(r.Context(), chi.URLParam(r, "eventID"), r.URL.Query().Get("handler")); err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (Handler) seasonID(r *http.Request) (uint, error) {

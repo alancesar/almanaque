@@ -153,6 +153,10 @@ func main() {
 		}).WithSubstitutionReviews(admin.SubstitutionReviews{
 			Lister:   adminuc.NewListSubstitutionReviews(repository),
 			Resolver: adminuc.NewResolveSubstitutionReview(repository),
+		}).WithFailedEvents(admin.FailedEvents{
+			Lister:      adminuc.NewListFailedEvents(repository),
+			Republisher: adminuc.NewRepublishFailedEvent(repository, eventPublisher),
+			Discarder:   adminuc.NewDiscardFailedEvent(repository),
 		}).WithEvents(adminEvents).Routes(),
 		AdminAuth:  adminAuth.Routes(),
 		AdminGuard: adminAuth.RequireAdmin,

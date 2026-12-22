@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 
+	"almanaque/pkg/job"
+
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/prometheus/client_golang/prometheus"
 )
@@ -11,7 +13,7 @@ import (
 type (
 	// FailedEventSaver persists events whose handler exhausted its retries.
 	FailedEventSaver interface {
-		SaveFailedEvent(ctx context.Context, eventID, eventType, payload, reason string) error
+		SaveFailedEvent(ctx context.Context, event job.FailedEvent) error
 	}
 
 	// ParkedObserver is told about every event parked, with the reason.
@@ -55,7 +57,14 @@ func (m FailedEventMiddleware) Middleware(h message.HandlerFunc) message.Handler
 		}
 
 		eventType := message.SubscribeTopicFromCtx(msg.Context())
-		if saveErr := m.saver.SaveFailedEvent(msg.Context(), msg.UUID, eventType, string(msg.Payload), err.Error()); saveErr != nil {
+		if saveErr := m.saver.SaveFailedEvent(msg.Context(), job.FailedEvent{
+			EventID:   msg.UUID,
+			EventType: eventType,
+			Handler:   message.HandlerNameFromCtx(msg.Context()),
+			Metadata:  msg.Metadata,
+			Payload:   string(msg.Payload),
+			Reason:    err.Error(),
+		}); saveErr != nil {
 			// Keep the original cause alongside the save failure: the message
 			// nacks and redelivers, and losing err here would make the
 			// eventual park (or the logs) blame the wrong thing.

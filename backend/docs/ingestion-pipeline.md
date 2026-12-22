@@ -8,7 +8,7 @@ This document describes the macro event flow of `cmd/worker` (`admin/` → `cmd/
 
 `cmd/worker` registers **29 consumer groups** across **13 Redis Streams**: **25** in `pipelineBindings` (1 backfill entry, 21 season-chain steps tracked in `admin_job_step`, and 3 untracked per-match/per-photo fan-out consumers) plus **4** standalone admin command consumers in `adminBindings` (tracked in `admin_job_run` outside the ingestion chain).
 
-The order of the ingestion streams mirrors the foreign-key graph of `backend/migrations/01_schema.sql`, which guarantees that parent entities always exist before their children. Every `cmd/worker` handler runs under the router middleware stack in order (outermost to innermost): `TraceMiddleware` (propagates W3C trace context across attempts), `FailedEventMiddleware` (parks the event in `failed_event` once retries are exhausted and notifies the step tracker), `Retry` (5 attempts with exponential backoff from 1s to 30s), and `StepTracker` (records `admin_job_step` progress for the 21 tracked steps). Ingestion handlers targeting the FIFA Public API v3 read/write through the 30-minute fail-open Redis decorators (per-key repository and FIFA client decorators for cached operations, or `*database.Postgres` and `*fifa.Client` directly for uncached ones; detailed in §2).
+The order of the ingestion streams mirrors the foreign-key graph of `backend/migrations/01_schema.sql`, which guarantees that parent entities always exist before their children. Every `cmd/worker` handler runs under the router middleware stack in order (outermost to innermost): `TargetMiddleware` (skips an event republished for another handler, see §1.6), `TraceMiddleware` (propagates W3C trace context across attempts), `FailedEventMiddleware` (parks the event in `failed_event` once retries are exhausted and notifies the step tracker), `Retry` (5 attempts with exponential backoff from 1s to 30s), and `StepTracker` (records `admin_job_step` progress for the 21 tracked steps). Ingestion handlers targeting the FIFA Public API v3 read/write through the 30-minute fail-open Redis decorators (per-key repository and FIFA client decorators for cached operations, or `*database.Postgres` and `*fifa.Client` directly for uncached ones; detailed in §2).
 
 ### 1.1 Ingestion Pipeline Spine
 
@@ -150,6 +150,14 @@ With `SEASON_REFRESH_INTERVAL` set (e.g. `10m`; off when empty or `0`), `cmd/wor
 - **Freshness**: what goes through the FIFA client cache (the season statistics, the timelines) is at most 30 minutes old, whatever the interval.
 - **Minimum of `5m`**: a match without a power ranking is asked for again on every refresh, `FDH_REQUEST_DELAY` apart, so a shorter interval could queue refreshes faster than they are handled. The worker does not start with a shorter one.
 - **Several workers**: each runs its own timer, so set the variable on one of them. A duplicate refresh is harmless, only wasteful.
+
+### 1.6 Failed Events (`failed_event`)
+
+- **What is parked**: one row per event and handler (`event_id`, `handler`), with the payload, the last error and the message metadata (`run_id`, `season_id`, trace). The consumers of a stream share the event, and each can fail on its own.
+- **Republish** (`RepublishFailedEvent`): publishes a new message on the original stream with the same payload and metadata, plus a `handler` key. Every consumer group receives it and `TargetMiddleware` acks it in all but the one that failed. With its `run_id` back, the step tracker updates the ingestion run. The row is deleted in the same transaction, only after publishing succeeds; failing again parks a new row.
+- **Without a handler** (rows parked before the column existed): the event runs in every consumer of its stream and reports on no run.
+- **Renaming a handler**: a row parked under the old name matches no consumer, so republishing it does nothing. Republish or discard such rows before the rename.
+- **Discard** (`DiscardFailedEvent`): deletes the row; nothing runs.
 
 ---
 
