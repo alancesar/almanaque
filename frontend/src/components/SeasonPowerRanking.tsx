@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -49,10 +50,10 @@ export function SeasonPowerRanking({ seasonId }: { seasonId: number }) {
           <li key={e.player.player_id} className="flex h-14 items-center gap-3 border-b border-border">
             <span className="w-5 text-sm text-muted-foreground">{e.rank}</span>
             <Flag code={e.team.country_code} />
-            <div className="min-w-0 flex-1">
-              <div className="truncate text-sm font-semibold">{e.player.short_name || e.player.name}</div>
+            <Link to={`/players/${e.player.player_id}`} className="group/player min-w-0 flex-1">
+              <div className="truncate text-sm font-semibold group-hover/player:underline">{e.player.short_name || e.player.name}</div>
               <div className="text-xs text-muted-foreground">{teamName(e.team)}</div>
-            </div>
+            </Link>
             <Move change={e.rank_change} />
             <span className="w-12 text-right font-display text-2xl font-extrabold">{fmtDec(e.score, 1)}</span>
           </li>
