@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { EditionHeader, useEdition } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
 import { SectionHeading } from '@/components/SectionHeading'
@@ -141,12 +141,12 @@ function Podium({ items }: { items: RankingRow[] }) {
               </span>
               <Flag code={s.team.country_code} />
             </div>
-            <div className="min-w-0">
-              <div className="font-display-title truncate text-[24px] leading-none md:whitespace-normal md:text-[28px]">
+            <Link to={`/players/${s.player_id}`} className="group/player block min-w-0">
+              <div className="font-display-title truncate text-[24px] leading-none group-hover/player:underline md:whitespace-normal md:text-[28px]">
                 {playerName(s.player)}
               </div>
               <div className="mt-1 truncate text-xs text-nav-muted">{teamName(s.team)}</div>
-            </div>
+            </Link>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1 text-right md:flex-row md:flex-wrap md:items-end md:justify-between md:gap-x-3 md:gap-y-1 md:text-left">
             <span className="font-display-title text-[44px] leading-none tabular-nums md:text-[52px] lg:text-[64px]">
@@ -330,10 +330,10 @@ export default function SeasonTopScorers() {
                       <span className="font-mono text-xs tabular-nums text-muted-foreground">{s.rank}</span>
                       <span className="flex min-w-0 items-center gap-2.5">
                         <Flag code={s.team.country_code} w={20} h={14} />
-                        <span className="min-w-0">
-                          <span className="block truncate font-semibold leading-5">{playerName(s.player)}</span>
+                        <Link to={`/players/${s.player_id}`} className="group/player min-w-0">
+                          <span className="block truncate font-semibold leading-5 group-hover/player:underline">{playerName(s.player)}</span>
                           <span className="block truncate text-xs text-muted-foreground">{teamName(s.team)}</span>
-                        </span>
+                        </Link>
                       </span>
                       <span className="shrink-0 text-right font-mono text-sm tabular-nums text-muted-foreground">
                         {s.matches}
@@ -358,10 +358,10 @@ export default function SeasonTopScorers() {
                         <span className="tabular-nums text-muted-foreground">{s.rank}</span>
                         <span className="flex min-w-0 items-center gap-3">
                           <Flag code={s.team.country_code} />
-                          <span className="min-w-0">
-                            <span className="block truncate font-semibold">{playerName(s.player)}</span>
+                          <Link to={`/players/${s.player_id}`} className="group/player min-w-0">
+                            <span className="block truncate font-semibold group-hover/player:underline">{playerName(s.player)}</span>
                             <span className="block truncate text-xs text-muted-foreground">{teamName(s.team)}</span>
-                          </span>
+                          </Link>
                         </span>
                         {s.cols.map((v, i) => (
                           <span key={i} className="text-center tabular-nums text-muted-foreground">{v}</span>
