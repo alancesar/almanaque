@@ -134,10 +134,10 @@ export default function SeasonOverview() {
               <li key={s.player_id} className={`h-14 items-center gap-3 border-b border-border ${i >= 3 ? 'hidden md:flex' : 'flex'}`}>
                 <span className="w-5 text-sm text-muted-foreground">{i + 1}</span>
                 <Flag code={s.team.country_code} />
-                <div className="flex-1">
-                  <div className="text-sm font-semibold">{s.player.short_name || s.player.name}</div>
+                <Link to={`/players/${s.player_id}`} className="group/player flex-1">
+                  <div className="text-sm font-semibold group-hover/player:underline">{s.player.short_name || s.player.name}</div>
                   <div className="text-xs text-muted-foreground">{teamName(s.team)} · {s.assists} assist.</div>
-                </div>
+                </Link>
                 <span className="font-display text-[32px] font-extrabold">{s.goals}</span>
               </li>
             ))}
