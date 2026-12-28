@@ -18,6 +18,7 @@ import { useCompetitions, useHeadToHead, useTeams } from '@/lib/api'
 import {
   ageTypeLabel,
   competitionName,
+  countryName,
   fmtDateShort,
   fmtDec,
   genderLabel,
@@ -64,27 +65,23 @@ function teamMeta(t: Team): string {
   return [t.confederation_code, t.country_code].filter(Boolean).join(' · ')
 }
 
-function resolveSideName(teamId: number, fallback: string, teamA: Team, teamB: Team): string {
-  if (teamId === teamA.team_id) return teamName(teamA)
-  if (teamId === teamB.team_id) return teamName(teamB)
-  return fallback
+function homeName(m: HeadToHeadMatch): string {
+  return countryName(m.home_country_code, m.home_team_name)
 }
 
-function resolveSideCountryCode(teamId: number, teamA: Team, teamB: Team): string {
-  if (teamId === teamA.team_id) return teamA.country_code
-  if (teamId === teamB.team_id) return teamB.country_code
-  return ''
+function awayName(m: HeadToHeadMatch): string {
+  return countryName(m.away_country_code, m.away_team_name)
 }
 
-function shootoutWinnerCode(m: HeadToHeadMatch, teamA: Team, teamB: Team): string {
+function shootoutWinnerCode(m: HeadToHeadMatch): string {
   const pen = m.penalty_shootout_score
   let winnerId = m.winner_id ?? 0
   if (!winnerId && pen) {
     if (pen.home > pen.away) winnerId = m.home_team.team_id
     else if (pen.away > pen.home) winnerId = m.away_team.team_id
   }
-  if (winnerId === teamA.team_id) return teamCode(teamA)
-  if (winnerId === teamB.team_id) return teamCode(teamB)
+  if (winnerId === m.home_team.team_id) return m.home_country_code
+  if (winnerId === m.away_team.team_id) return m.away_country_code
   return ''
 }
 
@@ -149,13 +146,9 @@ function CompareBar({
 function BiggestWinRow({
   label,
   match,
-  teamA,
-  teamB,
 }: {
   label: string
   match?: HeadToHeadMatch | null
-  teamA: Team
-  teamB: Team
 }) {
   if (!match) {
     return (
@@ -169,8 +162,8 @@ function BiggestWinRow({
     )
   }
 
-  const home = resolveSideName(match.home_team.team_id, match.home_team_name, teamA, teamB)
-  const away = resolveSideName(match.away_team.team_id, match.away_team_name, teamA, teamB)
+  const home = homeName(match)
+  const away = awayName(match)
   const season = seasonShortLabel(match.season_name, match.competition_name)
   const stage = stageShort({ name: match.stage_name })
 
@@ -196,13 +189,9 @@ function BiggestWinRow({
 function MatchDetailBadge({
   match,
   isBiggestWin,
-  teamA,
-  teamB,
 }: {
   match: HeadToHeadMatch
   isBiggestWin: boolean
-  teamA: Team
-  teamB: Team
 }) {
   if (isBiggestWin) {
     return (
@@ -216,7 +205,7 @@ function MatchDetailBadge({
     const { home, away } = match.penalty_shootout_score
     const hi = Math.max(home, away)
     const lo = Math.min(home, away)
-    const code = shootoutWinnerCode(match, teamA, teamB)
+    const code = shootoutWinnerCode(match)
     return (
       <span className="whitespace-nowrap rounded-sm bg-muted px-[7px] py-[3px] font-mono text-[11px] font-semibold text-foreground">
         Pên. {hi}–{lo}{code ? ` ${code}` : ''}
@@ -637,10 +626,10 @@ function HeadToHeadContent({
                 <div className="md:hidden">
                   {data.recent_matches.map((m) => {
                     const isBiggest = biggestId !== undefined && m.match_id === biggestId && isRout(m)
-                    const home = resolveSideName(m.home_team.team_id, m.home_team_name, teamA, teamB)
-                    const away = resolveSideName(m.away_team.team_id, m.away_team_name, teamA, teamB)
-                    const homeCode = resolveSideCountryCode(m.home_team.team_id, teamA, teamB)
-                    const awayCode = resolveSideCountryCode(m.away_team.team_id, teamA, teamB)
+                    const home = homeName(m)
+                    const away = awayName(m)
+                    const homeCode = m.home_country_code
+                    const awayCode = m.away_country_code
                     const { home: hs, away: as } = m.regular_score
                     const draw = hs === as
                     const homeCls = draw
@@ -670,7 +659,7 @@ function HeadToHeadContent({
                             </span>
                           </div>
                           <span className="shrink-0">
-                            <MatchDetailBadge match={m} isBiggestWin={isBiggest} teamA={teamA} teamB={teamB} />
+                            <MatchDetailBadge match={m} isBiggestWin={isBiggest} />
                           </span>
                         </div>
 
@@ -708,8 +697,8 @@ function HeadToHeadContent({
                     <div>
                       {data.recent_matches.map((m) => {
                         const isBiggest = biggestId !== undefined && m.match_id === biggestId && isRout(m)
-                        const home = resolveSideName(m.home_team.team_id, m.home_team_name, teamA, teamB)
-                        const away = resolveSideName(m.away_team.team_id, m.away_team_name, teamA, teamB)
+                        const home = homeName(m)
+                        const away = awayName(m)
                         const { home: hs, away: as } = m.regular_score
                         const draw = hs === as
                         const homeCls = draw
@@ -756,7 +745,7 @@ function HeadToHeadContent({
                               </span>
                             </span>
                             <span className="flex w-[116px] shrink-0 justify-end">
-                              <MatchDetailBadge match={m} isBiggestWin={isBiggest} teamA={teamA} teamB={teamB} />
+                              <MatchDetailBadge match={m} isBiggestWin={isBiggest} />
                             </span>
                           </Link>
                         )
@@ -932,9 +921,9 @@ function HeadToHeadContent({
                   </span>
                 </div>
                 <div className="font-display-title break-words text-[28px] leading-8 text-foreground sm:text-[32px]">
-                  {resolveSideName(data.biggest_win.home_team.team_id, data.biggest_win.home_team_name, teamA, teamB)}{' '}
+                  {homeName(data.biggest_win)}{' '}
                   {data.biggest_win.regular_score.home} – {data.biggest_win.regular_score.away}{' '}
-                  {resolveSideName(data.biggest_win.away_team.team_id, data.biggest_win.away_team_name, teamA, teamB)}
+                  {awayName(data.biggest_win)}
                 </div>
                 <div className="text-xs text-muted-foreground">
                   {fmtDateShort(matchDate(data.biggest_win))} · {competitionName(data.biggest_win.competition_name)} ·{' '}
@@ -952,14 +941,10 @@ function HeadToHeadContent({
               <BiggestWinRow
                 label={`Maior vitória ${nameA}`}
                 match={sideA.biggest_win}
-                teamA={teamA}
-                teamB={teamB}
               />
               <BiggestWinRow
                 label={`Maior vitória ${nameB}`}
                 match={sideB.biggest_win}
-                teamA={teamA}
-                teamB={teamB}
               />
             </div>
           </section>

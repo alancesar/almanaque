@@ -222,7 +222,9 @@ Things that differ from the swagger or catch you out:
   team keeps its own ID and country code, so in Czechoslovakia–Soviet Union
   neither ID is the one asked for (Czechia–Russia). `GET /teams/{id}` and
   `/internationalMatches/teams/all` with the same parameter say who inherits from
-  whom (`BequeatherTeamIds`, `BeneficiaryTeamIds`).
+  whom (`BequeatherTeamIds`, `BeneficiaryTeamIds`), but only the extinct team's own
+  `BeneficiaryTeamIds` is complete: Zaire names Congo DR as its heir, and neither
+  Congo DR nor `/internationalMatches/teams/all` mentions Zaire.
 - `IdMatch` is `null` for most matches (88 of 106 for Brazil–Argentina); `Date`
   has no time. Youth teams answered an empty list.
 - With `language=pt`, a continental cup is `Final continental` in

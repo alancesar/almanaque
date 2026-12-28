@@ -62,10 +62,14 @@ func (f *fakeHeadToHeadReader) ListHeadToHeadMatches(
 	return f.matches, nil
 }
 
-func (f *fakeHeadToHeadReader) ListHeadToHeadTopScorers(_ context.Context, matchIDs []uint, _ uint) ([]football.HeadToHeadTopScorer, error) {
+func (f *fakeHeadToHeadReader) ListHeadToHeadTopScorers(_ context.Context, _, _ uint, matchIDs []uint, _ uint) ([]football.HeadToHeadTopScorer, error) {
 	f.gotScorerMatchID = matchIDs
 
 	return f.topScorers, nil
+}
+
+func (f *fakeHeadToHeadReader) ListTeamHeirs(context.Context) (football.TeamHeirs, error) {
+	return football.TeamHeirs{44023: 43948, 43975: 1902465}, nil
 }
 
 func TestGetHeadToHead_Execute_Aggregates(t *testing.T) {
@@ -289,6 +293,105 @@ func TestGetHeadToHead_Execute_Postgres(t *testing.T) {
 	}
 
 	assertHeadToHeadPostgresGuards(t, uc, repository)
+}
+
+// Germany v Serbia includes West Germany v Yugoslavia, with neither ID.
+func TestGetHeadToHead_Execute_CountsInheritedTeams(t *testing.T) {
+	t.Parallel()
+
+	const (
+		ger, frg uint = 43948, 44023
+		srb, yug uint = 1902465, 43975
+	)
+
+	played := func(home, away, homeGoals, awayGoals uint) football.HeadToHeadMatch {
+		return football.HeadToHeadMatch{Match: football.Match{
+			HomeTeam:     football.MatchTeam{TeamID: home},
+			AwayTeam:     football.MatchTeam{TeamID: away},
+			RegularScore: football.Score{Home: homeGoals, Away: awayGoals},
+			ResultType:   football.ResultTypeNormalResult,
+		}}
+	}
+
+	shootout := played(yug, frg, 1, 1)
+	shootout.ResultType = football.ResultTypePenaltyShootout
+	shootout.PenaltyShootoutScore = &football.Score{Home: 2, Away: 4}
+
+	reader := &fakeHeadToHeadReader{
+		teams:   map[uint]football.Team{ger: {TeamID: ger}, srb: {TeamID: srb}},
+		matches: []football.HeadToHeadMatch{played(ger, srb, 0, 1), shootout, played(yug, frg, 0, 2), played(frg, yug, 4, 1)},
+	}
+
+	got, err := NewGetHeadToHead(reader).Execute(t.Context(), football.HeadToHeadFilter{TeamAID: ger, TeamBID: srb})
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if a := got.TeamA; a.Wins != 2 || a.PenaltyShootoutWins != 1 || a.GoalsFor != 7 || a.GoalsAgainst != 3 {
+		t.Errorf("Germany = %+v, want 2 wins, 1 shootout, 7 goals for and 3 against", a)
+	}
+
+	if b := got.TeamB; b.Wins != 1 || b.PenaltyShootoutWins != 0 || got.Draws != 1 {
+		t.Errorf("Serbia = %+v with %d draws, want 1 win and 1 draw", b, got.Draws)
+	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestGetHeadToHead_Execute_InheritedMatchesFromDatabase(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	const ger, frg, arg uint = 43948, 44023, 1
+
+	db := testdb.Open(t)
+	repository := database.NewPostgres(db)
+	testdb.SeedWorldCup(t, repository)
+	testdb.Exec(t, db, `INSERT INTO country (country_code, name) VALUES ('GER', 'Germany'), ('FRG', 'Germany FR')`)
+	mustSaveTeam(t, repository, ger, "GER", "Germany", football.Male, football.Main)
+	mustSaveTeam(t, repository, frg, "FRG", "Germany FR", football.Male, football.Main)
+	testdb.Exec(t, db, `INSERT INTO stage (stage_id, season_id, competition_id, name, start_date, end_date, type, "order")
+		VALUES (1, 255711, 17, 'Final', '2022-12-18', '2022-12-18', 'Knockout', 6)`)
+	testdb.Exec(t, db, `INSERT INTO stadium (stadium_id, name) VALUES (0, 'Unknown')`)
+	testdb.Exec(t, db, `INSERT INTO player (player_id, name, short_name, birth_date, weight, height) VALUES (10, 'Lothar MATTHAUS', '', '1961-03-21', 0, 0)`)
+
+	var matches []football.Match
+	for id, home := range map[uint]uint{1: frg, 2: ger} {
+		matches = append(matches, football.Match{
+			MatchKey:     football.MatchKey{MatchID: id, CompetitionID: 17, SeasonID: 255711, StageID: 1},
+			HomeTeam:     football.MatchTeam{TeamID: home},
+			AwayTeam:     football.MatchTeam{TeamID: arg},
+			RegularScore: football.Score{Home: 1},
+			MatchStatus:  football.MatchStatusPlayed,
+		})
+	}
+
+	if err := repository.SaveMatches(t.Context(), matches); err != nil {
+		t.Fatal(err)
+	}
+
+	testdb.Exec(t, db, `INSERT INTO match_goal (match_id, competition_id, season_id, stage_id, team_id, sequence, player_id, player_team_id, type, minute, period) VALUES
+		(1, 17, 255711, 1, 44023, 0, 10, 44023, 'Goal', '1', 'FirstHalf'),
+		(2, 17, 255711, 1, 43948, 0, 10, 43948, 'Goal', '1', 'FirstHalf')`)
+
+	uc := NewGetHeadToHead(repository)
+
+	// The heir has both matches and one tally for the player; the inherited team
+	// keeps its own.
+	for teamID, want := range map[uint]uint{ger: 2, frg: 1} {
+		got, err := uc.Execute(t.Context(), football.HeadToHeadFilter{TeamAID: teamID, TeamBID: arg})
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got.TeamA.Wins != want || len(got.TopScorers) != 1 || got.TopScorers[0].Goals != want || got.TopScorers[0].TeamID != teamID {
+			t.Errorf("team %d: %d wins, scorers %+v, want %d and one scorer with as many", teamID, got.TeamA.Wins, got.TopScorers, want)
+		}
+
+		if last := got.FirstMatch; last.HomeCountryCode == "" || last.AwayCountryCode != "ARG" {
+			t.Errorf("team %d: country codes = %q and %q", teamID, last.HomeCountryCode, last.AwayCountryCode)
+		}
+	}
 }
 
 func assertHeadToHeadPostgresGuards(t *testing.T, uc *GetHeadToHead, repository *database.Postgres) {

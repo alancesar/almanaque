@@ -99,7 +99,7 @@ export default function TeamHistoryPage() {
             {h.seasons.map((e) => (
               <Link
                 key={e.season_id}
-                to={`/seasons/${e.season_id}/teams/${teamId}`}
+                to={`/seasons/${e.season_id}/teams/${e.team.team_id}`}
                 className={cn(
                   'flex items-center gap-3 border-b border-border py-3 text-sm transition-colors hover:bg-muted/50 md:h-12 md:gap-0 md:py-0',
                   e.champion && 'bg-accent/15',

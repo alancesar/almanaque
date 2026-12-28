@@ -155,6 +155,13 @@ CREATE TABLE team (
     CONSTRAINT team_pkey PRIMARY KEY (team_id)
 );
 
+-- No foreign keys: the pairs are known before either team is stored.
+CREATE TABLE team_heir (
+    team_id bigint NOT NULL,
+    heir_team_id bigint NOT NULL,
+    CONSTRAINT team_heir_pkey PRIMARY KEY (team_id)
+);
+
 CREATE TABLE squad_player (
     team_id bigint NOT NULL,
     player_id bigint NOT NULL,
@@ -1033,6 +1040,7 @@ CREATE INDEX idx_match_goal_competition ON match_goal (competition_id);
 CREATE INDEX idx_match_assist_season ON match_assist (season_id);
 CREATE INDEX idx_standing_season ON standing (season_id);
 CREATE INDEX idx_season_award_player ON season_award (player_id);
+CREATE INDEX idx_team_heir_heir ON team_heir (heir_team_id);
 CREATE INDEX idx_squad_player_team_season ON squad_player (team_id, season_id);
 CREATE INDEX idx_admin_job_run_last ON admin_job_run (season_id, job_type, requested_at DESC);
 CREATE INDEX idx_admin_job_run_last_competition ON admin_job_run (competition_id, requested_at DESC)
@@ -1074,9 +1082,42 @@ CREATE TRIGGER trg_stadium_photo_notify
     AFTER INSERT OR UPDATE ON stadium_photo
     FOR EACH STATEMENT EXECUTE FUNCTION notify_admin_change();
 
--- Seed rows: the only feature flag the admin toggles and the country whose
--- broadcasts are fetched until the admin edits the list.
+-- Seed rows: the only feature flag the admin toggles, the country whose
+-- broadcasts are fetched until the admin edits the list, and the heirs of the
+-- teams that no longer exist.
 
 INSERT INTO feature_flag (name, enabled) VALUES ('show-upcoming-seasons', false);
 
 INSERT INTO broadcast_country (country_code) VALUES ('BRA');
+
+-- Teams that no longer exist and the one that inherits their matches: the last
+-- of BeneficiaryTeamIds in FIFA's GET /teams/{id}?includeInheritance=true
+-- (2026-12-22). Extinct youth teams have no heir there.
+
+INSERT INTO team_heir (team_id, heir_team_id) VALUES
+    (44023, 43948), -- Germany FR, Germany
+    (43975, 1902465), -- Yugoslavia, Serbia
+    (1890244, 1902465), -- Serbia and Montenegro, Serbia
+    (44026, 43965), -- Soviet Union, Russia
+    (20005, 43965), -- CIS, Russia
+    (44025, 43995), -- Czechoslovakia, Czechia
+    (1887823, 43995), -- RCS, Czechia
+    (43890, 20014), -- Zaire, Congo DR
+    (1900949, 20014), -- Congo-Kinshasa, Congo DR
+    (44031, 43816), -- Dutch East Indies, Indonesia
+    (1896932, 43953), -- Irish Free State, Republic of Ireland
+    (1896930, 43952), -- Ireland, Northern Ireland
+    (1895294, 43845), -- Dahomey, Benin
+    (1895300, 43847), -- Upper Volta, Burkina Faso
+    (1895298, 43892), -- Rhodesia, Zimbabwe
+    (43912, 1895293), -- Netherlands Antilles, Curaçao
+    (1951313, 43812), -- Republic of China, China PR
+    (1919645, 43813), -- Taiwan, Chinese Taipei
+    (43983, 1882637), -- Western Samoa, Samoa
+    (1895291, 43829), -- Burma, Myanmar
+    (1889915, 43946), -- France B, France
+    (1888020, 1882879), -- Germany FR, Germany (women)
+    (1889079, 1883727), -- Soviet Union, Russia (women)
+    (1887824, 1883727), -- CIS, Russia (women)
+    (1887822, 1884878), -- RCS, Czechia (women)
+    (1888947, 1885039); -- Western Samoa, Samoa (women)
