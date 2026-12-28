@@ -49,7 +49,6 @@ func New(logger *slog.Logger, routes Routes) http.Handler {
 	r.Use(
 		middleware.RequestID,
 		tracing(),
-		middleware.RealIP,
 		requestLogger(logger),
 		middleware.Recoverer,
 		timeoutExcept(streamPath),
