@@ -21,7 +21,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go build -trimpath -ldflags="-s -w" -o /out/api ./cmd/api && \
     go build -trimpath -ldflags="-s -w" -o /out/worker ./cmd/worker
 
-FROM alpine:3.22 AS runtime
+FROM alpine:3.25 AS runtime
 # The photo directories exist (owned by `app`) so a fresh named volume mounted
 # on them inherits that owner: the worker writes there, the API reads.
 RUN apk add --no-cache ca-certificates tzdata && \
