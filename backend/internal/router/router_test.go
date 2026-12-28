@@ -111,6 +111,37 @@ func TestNew(t *testing.T) {
 	})
 }
 
+func TestNew_IgnoresForwardedClientIP(t *testing.T) {
+	t.Parallel()
+
+	var got string
+
+	h := router.New(slog.New(slog.NewTextHandler(io.Discard, nil)), router.Routes{
+		Competitions: http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) { got = r.RemoteAddr }),
+		AdminGuard:   func(next http.Handler) http.Handler { return next },
+		Admin:        http.NotFoundHandler(),
+		AdminAuth:    http.NotFoundHandler(),
+		Seasons:      http.NotFoundHandler(),
+		Stadiums:     http.NotFoundHandler(),
+		Matches:      http.NotFoundHandler(),
+		Teams:        http.NotFoundHandler(),
+		Players:      http.NotFoundHandler(),
+	})
+
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/api/competitions", nil)
+	want := req.RemoteAddr
+
+	for _, header := range []string{"True-Client-IP", "X-Real-IP", "X-Forwarded-For"} {
+		req.Header.Set(header, "203.0.113.9")
+	}
+
+	h.ServeHTTP(httptest.NewRecorder(), req)
+
+	if got != want {
+		t.Errorf("RemoteAddr = %q, want the connection address %q", got, want)
+	}
+}
+
 // It swaps the global TracerProvider, so it cannot run in parallel.
 //
 //nolint:paralleltest // the global TracerProvider is shared state.
