@@ -16,6 +16,7 @@ statistics derivations, media pipelines, and visibility rules across `backend/`,
 - **Transmissões**: countries whose broadcasts are fetched and a per-edition refresh (`RequestBroadcastsRefresh` / `RunBroadcastsRefresh`).
 - **Rankings**: last stored FIFA ranking per gender and queues its refresh (`RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`).
 - **Revisão**: substitutions FIFA sent without a player (`ListSubstitutionReviews` / `ResolveSubstitutionReview`).
+- **Failed events** (API only, no tab yet): events parked in `failed_event`, republished to the handler they failed in or discarded (`ListFailedEvents` / `RepublishFailedEvent` / `DiscardFailedEvent`; flow in `ingestion-pipeline.md` §1).
 - **Flags**: toggles seeded feature flags (`GET /api/admin/flags`, `PUT /api/admin/flags/{name}`).
 
 ---

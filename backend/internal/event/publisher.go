@@ -3,10 +3,12 @@ package event
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"strconv"
 
 	domainevent "almanaque/pkg/event"
 	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 
 	"github.com/ThreeDotsLabs/watermill"
 	"github.com/ThreeDotsLabs/watermill/message"
@@ -17,10 +19,12 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-// Metadata keys of the messages that belong to an ingestion run.
+// Metadata keys of the messages: the first two of those that belong to an
+// ingestion run, MetadataHandler of those meant for that handler alone.
 const (
 	MetadataRunID    = "run_id"
 	MetadataSeasonID = "season_id"
+	MetadataHandler  = "handler"
 )
 
 type (
@@ -139,6 +143,20 @@ func (p Publisher) PublishSquadsFetched(ctx context.Context, season football.Sea
 // every one of its matches is stored.
 func (p Publisher) PublishMatchesFetched(ctx context.Context, season football.Season) error {
 	return p.publishSeason(ctx, domainevent.MatchesFetched, season)
+}
+
+// RepublishFailedEvent sends a parked event back to its stream, addressed to the
+// handler it failed in, with the payload and metadata it had. It goes out as a
+// new message, so failing again parks it again.
+func (p Publisher) RepublishFailedEvent(ctx context.Context, event job.FailedEvent) error {
+	metadata := make(map[string]string, len(event.Metadata)+1)
+	maps.Copy(metadata, event.Metadata)
+
+	if event.Handler != "" {
+		metadata[MetadataHandler] = event.Handler
+	}
+
+	return p.publish(ctx, domainevent.Type(event.EventType), json.RawMessage(event.Payload), metadata)
 }
 
 func (p Publisher) publishSeason(ctx context.Context, t domainevent.Type, season football.Season) error {

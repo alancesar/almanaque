@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	internalmetrics "almanaque/internal/metrics"
+	"almanaque/pkg/job"
 
 	"github.com/ThreeDotsLabs/watermill/message"
 	"github.com/prometheus/client_golang/prometheus/testutil"
@@ -14,17 +15,17 @@ import (
 
 type (
 	fakeFailedEventSaver struct {
-		saved []struct{ eventID, eventType, payload, reason string }
+		saved []job.FailedEvent
 		err   error
 	}
 )
 
-func (f *fakeFailedEventSaver) SaveFailedEvent(_ context.Context, eventID, eventType, payload, reason string) error {
+func (f *fakeFailedEventSaver) SaveFailedEvent(_ context.Context, event job.FailedEvent) error {
 	if f.err != nil {
 		return f.err
 	}
 
-	f.saved = append(f.saved, struct{ eventID, eventType, payload, reason string }{eventID, eventType, payload, reason})
+	f.saved = append(f.saved, event)
 	return nil
 }
 
@@ -79,7 +80,7 @@ func TestFailedEventMiddleware_ParksFailedEvent(t *testing.T) {
 	if len(saver.saved) != 1 {
 		t.Fatalf("saved = %+v, want one record", saver.saved)
 	}
-	if saver.saved[0].eventID != "uuid-1" || saver.saved[0].reason != "handler failed" {
+	if saver.saved[0].EventID != "uuid-1" || saver.saved[0].Reason != "handler failed" {
 		t.Errorf("saved record = %+v", saver.saved[0])
 	}
 

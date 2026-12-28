@@ -233,7 +233,8 @@ func main() {
 		cache.NewPhotoMarker(cacheStore),
 	).WithObserver(playerPhotoDownloads)
 
-	// First middleware is outermost: the trace span covers every attempt, and
+	// First middleware is outermost: an event republished for another handler
+	// is skipped before anything else, the trace span covers every attempt, and
 	// a failing handler is retried with backoff first. Only after retries are
 	// exhausted is the event parked to failed_event and acked — a poison
 	// message can never stall its queue.
@@ -242,6 +243,7 @@ func main() {
 	stepTracker := eventadapter.NewStepTracker(repository, logger)
 
 	router.AddMiddleware(
+		eventadapter.TargetMiddleware,
 		eventadapter.TraceMiddleware,
 		eventadapter.NewFailedEventMiddleware(repository, parkedEvents).WithObserver(stepTracker).Middleware,
 		middleware.Retry{

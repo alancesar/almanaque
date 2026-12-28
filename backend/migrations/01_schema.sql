@@ -51,10 +51,12 @@ CREATE TABLE country (
 CREATE TABLE failed_event (
     event_id text NOT NULL,
     event_type text NOT NULL,
+    handler text NOT NULL DEFAULT '',
+    metadata jsonb NOT NULL DEFAULT '{}',
     payload text NOT NULL,
     reason text NOT NULL,
     created_at timestamp with time zone NOT NULL DEFAULT now(),
-    CONSTRAINT failed_event_pkey PRIMARY KEY (event_id)
+    CONSTRAINT failed_event_pkey PRIMARY KEY (event_id, handler)
 );
 
 CREATE TABLE "group" (
