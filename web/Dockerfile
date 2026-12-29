@@ -4,7 +4,7 @@
 # One nginx image serving both SPAs, routed by host: the public site and the
 # admin. The API is a separate container reached through API_UPSTREAM.
 
-FROM node:22-alpine AS site-build
+FROM node:26-alpine AS site-build
 WORKDIR /app
 COPY frontend/package.json frontend/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/root/.npm \
 COPY frontend/ .
 RUN npm run build
 
-FROM node:22-alpine AS admin-build
+FROM node:26-alpine AS admin-build
 WORKDIR /app
 COPY admin/package.json admin/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm \
