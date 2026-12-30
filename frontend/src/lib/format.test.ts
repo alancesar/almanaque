@@ -111,6 +111,7 @@ describe('playerName', () => {
     expect(name('Lionel MESSI')).toBe('Lionel Messi')
     expect(name('Kevin DE BRUYNE')).toBe('Kevin De Bruyne')
     expect(name('Riley McGREE')).toBe('Riley Mcgree')
+    expect(name('NEYMAR JR')).toBe('Neymar Jr')
     expect(name('Ivan PERIŠIĆ')).toBe('Ivan Perišić')
   })
 
