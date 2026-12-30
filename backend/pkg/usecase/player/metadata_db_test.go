@@ -28,14 +28,14 @@ func TestPlayerMetadata_NamesThePlayerOnReads(t *testing.T) {
 	}
 
 	testdb.Exec(t, db, `INSERT INTO player_metadata (player_id, fjelstul_id, name, short_name) VALUES
-		(1, 'P-00001', 'Ivan Perišić', 'PERIŠIĆ'), (2, 'P-00002', 'Ally McCoist', NULL)`)
+		(1, 'P-00001', 'Ivan Perišić', 'Perišić'), (2, 'P-00002', 'Ally McCoist', 'McCoist')`)
 
 	for _, tt := range []struct {
 		id              uint
 		name, shortName string
 	}{
-		{1, "Ivan Perišić", "PERIŠIĆ"},
-		{2, "Ally McCoist", "McCOIST"},
+		{1, "Ivan Perišić", "Perišić"},
+		{2, "Ally McCoist", "McCoist"},
 		{3, "Lamine YAMAL", "LAMINE YAMAL"},
 	} {
 		got, err := repository.GetPlayerByID(ctx, tt.id)

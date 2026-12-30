@@ -26,15 +26,25 @@ SOURCE_SHA256 = "080f60bec8fde7f85f8b11d3f7a231e0af9122619a1b00920233eb9c63b0ab7
 IDS_FILE = Path(__file__).with_name("player_ids.csv")
 DEFAULT_PSQL = "docker compose exec -T postgres psql -U fifa -d fifa"
 
+# A player known by one name has the given name "not applicable".
+FULL_NAME = "TRIM(CASE p.given_name WHEN 'not applicable' THEN '' ELSE p.given_name END || ' ' || p.family_name)"
+
+# True when a teammate of any edition has the same family name.
+SHARES_FAMILY_NAME = """p.player_id IN (
+    SELECT s.player_id FROM squads s
+    JOIN players sp ON sp.player_id = s.player_id
+    JOIN squads o ON o.tournament_id = s.tournament_id AND o.team_id = s.team_id AND o.player_id <> s.player_id
+    JOIN players op ON op.player_id = o.player_id AND op.family_name = sp.family_name)"""
+
 # Column of player_metadata -> SQL over player_ids (i) and the source's players
 # (p). To load a new field, add it to the table and here, for example:
 #   "wikipedia_url": "NULLIF(p.player_wikipedia_link, 'not available')",
 COLUMNS = {
     "player_id": "i.player_id",
     "fjelstul_id": "i.fjelstul_id",
-    # A player known by one name has the given name "not applicable".
-    "name": "TRIM(CASE p.given_name WHEN 'not applicable' THEN '' ELSE p.given_name END || ' ' || p.family_name)",
-    "short_name": "NULLIF(i.short_name, '')",
+    "name": FULL_NAME,
+    # The family name, unless it would not tell teammates apart (the eight Kims of South Korea 2006).
+    "short_name": f"CASE WHEN {SHARES_FAMILY_NAME} THEN {FULL_NAME} ELSE p.family_name END",
 }
 
 
@@ -52,10 +62,10 @@ def verify(path):
 def read_rows(source, ids_file):
     """Joins the ID map with the source's players, one tuple per CSV line."""
     with open(ids_file, newline="", encoding="utf-8") as f:
-        ids = [(int(r["player_id"]), r["fjelstul_id"], r["short_name"]) for r in csv.DictReader(f)]
+        ids = [(int(r["player_id"]), r["fjelstul_id"]) for r in csv.DictReader(f)]
 
-    source.execute("CREATE TEMP TABLE player_ids (player_id INTEGER PRIMARY KEY, fjelstul_id TEXT, short_name TEXT)")
-    source.executemany("INSERT INTO player_ids VALUES (?, ?, ?)", ids)
+    source.execute("CREATE TEMP TABLE player_ids (player_id INTEGER PRIMARY KEY, fjelstul_id TEXT)")
+    source.executemany("INSERT INTO player_ids VALUES (?, ?)", ids)
 
     unknown = [r[0] for r in source.execute(
         "SELECT fjelstul_id FROM player_ids WHERE fjelstul_id NOT IN (SELECT player_id FROM players)")]

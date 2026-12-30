@@ -10,7 +10,7 @@ CREATE TABLE player_metadata (
     -- FIFA gives a few players two IDs (Francisco Valdes is 59329 and 61449).
     fjelstul_id text NOT NULL,
     name text NOT NULL CHECK (name <> ''),
-    -- NULL where FIFA's own short name needs no correction.
-    short_name text CHECK (short_name <> ''),
+    -- The family name, or the full name when a teammate has the same family name.
+    short_name text NOT NULL CHECK (short_name <> ''),
     CONSTRAINT player_metadata_pkey PRIMARY KEY (player_id)
 );

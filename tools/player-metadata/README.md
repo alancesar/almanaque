@@ -17,11 +17,11 @@ table: the next load would undo a manual change.
 - **`player_ids.csv`** — which Fjelstul player (`fjelstul_id`) each FIFA player
   (`player_id`) is: 10,113 players of the men's World Cups of 1930–2022 and the
   women's of 1991–2019, matched by team, edition, shirt number, birth date and
-  name. 242 doubtful matches are left out. `short_name` corrects FIFA's own and
-  is empty where it needs no correction; it is here because the source has no
-  short names. Five Fjelstul IDs appear twice: FIFA gave those players two IDs.
+  name. 242 doubtful matches are left out. Five Fjelstul IDs appear twice: FIFA
+  gave those players two IDs.
 - **`load.py`** — downloads the source's SQLite file at a pinned commit, checks its
-  hash, joins it with the CSV and sends the result to `psql`.
+  hash, joins it with the CSV and sends the result to `psql`. The short name
+  is the family name, or the full name when a teammate has the same family name.
 
 ## Adding a field
 
