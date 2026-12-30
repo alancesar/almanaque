@@ -419,4 +419,7 @@ export const AWARDS: Record<number, { label: string; short: string }> = {
 // MAIN_AWARDS are the awards shown on the players landing, in display order.
 export const MAIN_AWARDS = [4, 1, 7, 8]
 export const awardLabel = (kind: number) => AWARDS[kind]?.label ?? 'Prêmio'
-export const playerName = (p: { name: string; short_name: string }) => titleCase(p.name || p.short_name)
+// FIFA shouts the surname ("Lionel MESSI") and the curated names do not ("Virgil van Dijk",
+// "Ally McCoist"), so only the words with capitals in a row are recased.
+export const playerName = (p: { name: string; short_name: string }) =>
+  (p.name || p.short_name).split(' ').map((w) => (/\p{Lu}{2}/u.test(w) ? titleCase(w) : w)).join(' ')

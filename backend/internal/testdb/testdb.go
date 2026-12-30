@@ -43,7 +43,8 @@ var (
 // Open connects to the dedicated fifa_test database, creating it and applying
 // backend/migrations/*.sql on first use, then truncating every runtime table so
 // each test starts from a clean slate regardless of what a previous run left
-// behind. A Postgres session advisory lock serializes concurrent test packages.
+// behind. That includes the seed of player_metadata: FIFA's IDs start at 1, so
+// the curated names would rename the fixtures. A Postgres session advisory lock serializes concurrent test packages.
 // Requires `docker compose up postgres` running.
 func Open(t *testing.T) *sqlx.DB {
 	t.Helper()
@@ -74,7 +75,7 @@ func Open(t *testing.T) *sqlx.DB {
 	if _, err := db.ExecContext(t.Context(), `TRUNCATE TABLE
 		match_assist, match_penalty, match_substitution, match_booking, match_goal, match_player, match,
 		squad_player, team, stadium, "group", stage, season, competition, confederation, country,
-		city, referee, player, failed_event, season_stats, season_top_scorer
+		city, referee, player, player_metadata, failed_event, season_stats, season_top_scorer
 		RESTART IDENTITY CASCADE`); err != nil {
 		_ = db.Close()
 		t.Fatal(err)
@@ -233,7 +234,7 @@ func ensureSchema(t *testing.T, db *sqlx.DB) {
 		return
 	}
 
-	for _, file := range []string{"01_schema.sql", "02_stadium_metadata.sql"} {
+	for _, file := range []string{"01_schema.sql", "02_stadium_metadata.sql", "03_player_metadata.sql"} {
 		body, err := fs.ReadFile(migrationsDir, file)
 		if err != nil {
 			t.Fatalf("read %s: %v", file, err)

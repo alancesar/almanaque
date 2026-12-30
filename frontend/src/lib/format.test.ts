@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { editionTitle } from '@/components/EditionHeader'
-import { hostName, regionName, stadiumCountry, teamName, titleCaseCity, venueLabel } from '@/lib/format'
+import { hostName, playerName, regionName, stadiumCountry, teamName, titleCaseCity, venueLabel } from '@/lib/format'
 import type { SeasonSummary, Team } from '@/lib/types'
 
 const season = (country_code: string, iso_2_code: string, year: number) =>
@@ -101,5 +101,22 @@ describe('venueLabel', () => {
     expect(venueLabel({ name: 'Lusail Stadium', city_name: 'DOHA', country_code: 'QAT', country_name: 'Qatar' })).toBe(
       'Lusail Stadium · Doha, Catar',
     )
+  })
+})
+
+describe('playerName', () => {
+  const name = (n: string) => playerName({ name: n, short_name: '' })
+
+  it("recases FIFA's upper-case words", () => {
+    expect(name('Lionel MESSI')).toBe('Lionel Messi')
+    expect(name('Kevin DE BRUYNE')).toBe('Kevin De Bruyne')
+    expect(name('Riley McGREE')).toBe('Riley Mcgree')
+    expect(name('Ivan PERIŠIĆ')).toBe('Ivan Perišić')
+  })
+
+  it('keeps a curated name as it is', () => {
+    for (const n of ['Virgil van Dijk', 'Ally McCoist', "Heather O'Reilly", 'Kim Jin-su', 'DeAndre Yedlin']) {
+      expect(name(n)).toBe(n)
+    }
   })
 })

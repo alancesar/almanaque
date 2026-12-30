@@ -22,9 +22,10 @@ const (
 	// false (anyone no other substitution took off), $4 the review's known
 	// player, who is never the other half of the same substitution.
 	reviewCandidatesQuery = `
-		SELECT mp.player_id, p.name, mp.shirt_number, mp."position" AS position
+		SELECT mp.player_id, COALESCE(pm.name, p.name) AS name, mp.shirt_number, mp."position" AS position
 		FROM match_player mp
 		JOIN player p ON p.player_id = mp.player_id
+		LEFT JOIN player_metadata pm ON pm.player_id = p.player_id
 		WHERE mp.match_id = $1 AND mp.team_id = $2
 		  AND ($3 = false OR mp.status = 'Sub')
 		  AND mp.player_id <> $4
@@ -36,7 +37,7 @@ const (
 			SELECT 1 FROM match_substitution_review r
 			WHERE r.match_id = mp.match_id AND r.team_id = mp.team_id
 			  AND CASE WHEN $3 THEN r.player_on_id ELSE r.player_off_id END = mp.player_id)
-		ORDER BY mp.shirt_number, p.name`
+		ORDER BY mp.shirt_number, COALESCE(pm.name, p.name)`
 )
 
 // ListSubstitutionReviews returns the substitutions waiting for the admin to
@@ -48,9 +49,9 @@ func (p Postgres) ListSubstitutionReviews(ctx context.Context) ([]job.Substituti
 		SELECT r.match_id, r.season_id, s.name AS season_name,
 		       ht.name AS home_team_name, at.name AS away_team_name,
 		       r.team_id, t.name AS team_name, r.sequence, r.minute, r.period,
-		       r.player_off_id, poff.name AS player_off_name,
+		       r.player_off_id, COALESCE(pmoff.name, poff.name) AS player_off_name,
 		       moff.shirt_number AS player_off_shirt, moff."position" AS player_off_position,
-		       r.player_on_id, pon.name AS player_on_name,
+		       r.player_on_id, COALESCE(pmon.name, pon.name) AS player_on_name,
 		       mon.shirt_number AS player_on_shirt, mon."position" AS player_on_position
 		FROM match_substitution_review r
 		JOIN match m ON m.match_id = r.match_id
@@ -59,9 +60,11 @@ func (p Postgres) ListSubstitutionReviews(ctx context.Context) ([]job.Substituti
 		LEFT JOIN team ht ON ht.team_id = m.home_team_id
 		LEFT JOIN team at ON at.team_id = m.away_team_id
 		LEFT JOIN player poff ON poff.player_id = r.player_off_id
+		LEFT JOIN player_metadata pmoff ON pmoff.player_id = r.player_off_id
 		LEFT JOIN match_player moff ON moff.match_id = r.match_id AND moff.team_id = r.team_id
 		  AND moff.player_id = r.player_off_id
 		LEFT JOIN player pon ON pon.player_id = r.player_on_id
+		LEFT JOIN player_metadata pmon ON pmon.player_id = r.player_on_id
 		LEFT JOIN match_player mon ON mon.match_id = r.match_id AND mon.team_id = r.team_id
 		  AND mon.player_id = r.player_on_id
 		ORDER BY r.season_id, r.match_id, r.team_id, r.sequence`); err != nil {
