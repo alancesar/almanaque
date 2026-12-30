@@ -283,7 +283,8 @@ export type SeasonPowerRanking = {
 }
 
 export type PlayerProfile = {
-  player: Player & { birth_date: string }
+  // full_name is missing when unknown.
+  player: Player & { birth_date: string; full_name?: string }
   awards: AwardEntry[]
 }
 

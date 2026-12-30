@@ -17,7 +17,7 @@ import (
 const (
 	// selectPlayers reads players with their curated names, for a PlayerListing.
 	selectPlayers = `
-		SELECT p.*, pm.name AS curated_name, pm.short_name AS curated_short_name
+		SELECT p.*, pm.name AS curated_name, pm.short_name AS curated_short_name, pm.full_name
 		FROM player p
 		LEFT JOIN player_metadata pm ON pm.player_id = p.player_id`
 )

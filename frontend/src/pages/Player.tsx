@@ -5,7 +5,7 @@ import { PlayerPhoto } from '@/components/PlayerPhoto'
 import { PlayerStatistics } from '@/components/PlayerStatistics'
 import { Skeleton } from '@/components/ui/skeleton'
 import { usePlayer } from '@/lib/api'
-import { awardLabel, birthDay, fmtBirth, playerName, teamName } from '@/lib/format'
+import { awardLabel, birthDay, fmtBirth, playerFullName, playerName, teamName } from '@/lib/format'
 
 export default function PlayerPage() {
   const id = Number(useParams().playerId)
@@ -31,6 +31,7 @@ export default function PlayerPage() {
   const { player, awards } = profile.data
   const team = awards[0]?.team
   const birth = birthDay(player.birth_date)
+  const fullName = playerFullName(player)
 
   return (
     <main className="pb-16">
@@ -52,6 +53,7 @@ export default function PlayerPage() {
             <h1 className="font-display-title text-[44px] leading-[44px] md:text-[80px] md:leading-[76px]">
               {playerName(player)}
             </h1>
+            {fullName && <p className="text-sm leading-[18px] md:text-lg md:leading-6">{fullName}</p>}
             {birth && (
               // No age: FIFA does not say who died, so today's would be wrong for many.
               <p className="font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">

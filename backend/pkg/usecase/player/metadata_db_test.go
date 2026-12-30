@@ -23,28 +23,31 @@ func TestPlayerMetadata_NamesThePlayerOnReads(t *testing.T) {
 		{PlayerID: 1, Name: "Ivan PERISIC", ShortName: "PERISIC"},
 		{PlayerID: 2, Name: "Ally McCOIST", ShortName: "McCOIST"},
 		{PlayerID: 3, Name: "Lamine YAMAL", ShortName: "LAMINE YAMAL"},
+		{PlayerID: 4, Name: "Matej KOVAR", ShortName: "KOVAR"},
 	}); err != nil {
 		t.Fatal(err)
 	}
 
-	testdb.Exec(t, db, `INSERT INTO player_metadata (player_id, fjelstul_id, name, short_name) VALUES
-		(1, 'P-00001', 'Ivan Perišić', 'Perišić'), (2, 'P-00002', 'Ally McCoist', 'McCoist')`)
+	testdb.Exec(t, db, `INSERT INTO player_metadata (player_id, fjelstul_id, name, short_name, full_name) VALUES
+		(1, 'P-00001', 'Ivan Perišić', 'Perišić', NULL), (2, 'P-00002', 'Ally McCoist', 'McCoist', 'Alistair Murdoch McCoist'),
+		(4, NULL, 'Matěj Kovář', NULL, NULL)`)
 
 	for _, tt := range []struct {
-		id              uint
-		name, shortName string
+		id                        uint
+		name, shortName, fullName string
 	}{
-		{1, "Ivan Perišić", "Perišić"},
-		{2, "Ally McCoist", "McCoist"},
-		{3, "Lamine YAMAL", "LAMINE YAMAL"},
+		{1, "Ivan Perišić", "Perišić", ""},
+		{2, "Ally McCoist", "McCoist", "Alistair Murdoch McCoist"},
+		{3, "Lamine YAMAL", "LAMINE YAMAL", ""},
+		{4, "Matěj Kovář", "KOVAR", ""},
 	} {
 		got, err := repository.GetPlayerByID(ctx, tt.id)
 		if err != nil {
 			t.Fatal(err)
 		}
 
-		if got.Name != tt.name || got.ShortName != tt.shortName {
-			t.Errorf("player %d = %q / %q, want %q / %q", tt.id, got.Name, got.ShortName, tt.name, tt.shortName)
+		if got.Name != tt.name || got.ShortName != tt.shortName || got.FullName != tt.fullName {
+			t.Errorf("player %d = %q / %q / %q, want %q / %q / %q", tt.id, got.Name, got.ShortName, got.FullName, tt.name, tt.shortName, tt.fullName)
 		}
 	}
 
