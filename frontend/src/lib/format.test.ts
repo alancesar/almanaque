@@ -115,7 +115,7 @@ describe('playerName', () => {
   })
 
   it('keeps a curated name as it is', () => {
-    for (const n of ['Virgil van Dijk', 'Ally McCoist', "Heather O'Reilly", 'Kim Jin-su', 'DeAndre Yedlin']) {
+    for (const n of ['Virgil van Dijk', 'Ally McCoist', "Heather O'Reilly", 'Kim Jin-su', 'DeAndre Yedlin', 'CJ Bott']) {
       expect(name(n)).toBe(n)
     }
   })
