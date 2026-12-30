@@ -43,8 +43,7 @@ var (
 // Open connects to the dedicated fifa_test database, creating it and applying
 // backend/migrations/*.sql on first use, then truncating every runtime table so
 // each test starts from a clean slate regardless of what a previous run left
-// behind. That includes the seed of player_metadata: FIFA's IDs start at 1, so
-// the curated names would rename the fixtures. A Postgres session advisory lock serializes concurrent test packages.
+// behind. A Postgres session advisory lock serializes concurrent test packages.
 // Requires `docker compose up postgres` running.
 func Open(t *testing.T) *sqlx.DB {
 	t.Helper()
