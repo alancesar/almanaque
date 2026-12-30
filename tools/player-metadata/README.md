@@ -29,7 +29,8 @@ table: the next load would undo a manual change.
 - **`collect.py`** — reads the pages. Run it only to update `wikipedia.csv`, and
   review the diff: it takes about ten minutes because Wikipedia limits the
   requests. It leaves out, and lists, the pages that are missing, are not of a
-  person or are of someone born more than five years apart.
+  person or are of someone born more than five years apart. That last check needs a
+  `fjelstul_id`, where the birth date comes from.
 - **`load.py`** — downloads the source's SQLite file at a pinned commit, checks its
   hash, joins it with the two CSVs and sends the result to `psql`. The short name
   is the family name, or the given and family names when a teammate has the same

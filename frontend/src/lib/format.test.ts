@@ -134,5 +134,6 @@ describe('playerFullName', () => {
     expect(fullName('Pelé')).toBeUndefined()
     expect(fullName('Ivan PERISIC', 'Ivan Perišić')).toBeUndefined()
     expect(fullName('Hee-chan Hwang', 'Hwang Hee-chan')).toBeUndefined()
+    expect(fullName('Anne Dot Eggers Nielsen', 'Anne Nielsen')).toBeUndefined()
   })
 })

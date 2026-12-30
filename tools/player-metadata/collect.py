@@ -66,7 +66,11 @@ def fetch(titles):
         except urllib.error.HTTPError as error:
             if error.code not in (429, 503):
                 raise
-            time.sleep(int(error.headers.get("Retry-After") or 30) + 1)
+            wait = error.headers.get("Retry-After") or ""
+            time.sleep(int(wait) + 1 if wait.isdigit() else 30)
+            continue
+        except OSError:  # no answer in time, or a dropped connection
+            time.sleep(5)
             continue
         if "error" not in answer:
             return answer["query"]
