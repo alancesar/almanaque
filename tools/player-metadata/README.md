@@ -36,19 +36,6 @@ table: the next load would undo a manual change.
   is the family name, or the given and family names when a teammate has the same
   family name. It is empty, which keeps FIFA's, for who is not in that database.
 
-## An existing table
-
-A table created before `wikidata_id` and `full_name` existed needs them once,
-before the API that reads them is deployed:
-
-```sql
-ALTER TABLE player_metadata
-    ADD COLUMN wikidata_id text,
-    ADD COLUMN full_name text CHECK (full_name <> ''),
-    ALTER COLUMN fjelstul_id DROP NOT NULL,
-    ALTER COLUMN short_name DROP NOT NULL;
-```
-
 ## Adding a field
 
 1. Add the column to `backend/migrations/03_player_metadata.sql`, and to existing
