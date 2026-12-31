@@ -73,6 +73,8 @@ All docs under `backend/docs/` are written in English (new docs too):
 - **Go conventions, `sqlx` entities, migrations, adding an endpoint, known gaps** → `backend/docs/conventions.md`
 - **Accepted architectural decisions (ADRs — read before structural changes)** → `backend/docs/decisions.md`
 - **Features, admin jobs, SSE, `fdh-api` stats/profiles, photos, coaches, upcoming seasons** → `backend/docs/domain-features.md`
+- **HTTP routes and admin authentication** → `backend/docs/http-api.md`
+- **Schema scripts, CI/CD, deploy, observability** → `backend/docs/operations.md`
 - **Ingestion pipeline, events, Redis cache, `admin_job_step` tracking** → `backend/docs/ingestion-pipeline.md`
 - **FIFA Public API (`api.fifa.com/api/v3`) live quirks & routes** → `backend/docs/fifa-api.md` (+ `backend/docs/swagger_v1.json`)
 - **FIFA FDH API (`fdh-api.fifa.com/v1`) undocumented routes & metrics** → `backend/docs/fdh-api.md`

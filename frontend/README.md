@@ -1,6 +1,6 @@
 # Frontend
 
-React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR. Design: Paper file linked in the root README.
+React + Vite + Tailwind v4 + shadcn/ui, UI in PT-BR. The screens are designed in Paper first (file "Almanaque — Frontend").
 
 ```
 npm install
