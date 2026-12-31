@@ -11,7 +11,7 @@ vi.mock('@/components/TopNav', () => ({ TopNav: () => null }))
 it('credits FIFA and the source of the player names on every page', () => {
   const html = renderToStaticMarkup(createElement(MemoryRouter, null, createElement(Layout)))
 
-  expect(html).toContain('Dados das partidas e fotos dos jogadores: FIFA.')
+  expect(html).toContain('Dados das partidas: FIFA. Fotos dos jogadores: FIFA e Wikimedia Commons, com o crédito junto de cada foto.')
   expect(html).toContain('sem vínculo com a FIFA')
   expect(html).toContain('© 2023 Joshua C. Fjelstul, Ph.D.')
   expect(html).toContain('href="https://www.github.com/jfjelstul/worldcup"')

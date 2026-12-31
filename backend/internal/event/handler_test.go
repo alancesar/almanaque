@@ -34,6 +34,10 @@ type (
 		err  error
 	}
 
+	fakePlayerPhotosExecutor struct {
+		runID uint
+	}
+
 	fakePhotosExecutor struct {
 		runs []domainevent.StadiumPhotosDownloadRun
 		err  error
@@ -65,6 +69,12 @@ func (f *fakeSeasonExecutor) Execute(_ context.Context, season football.Season) 
 	}
 
 	f.seasons = append(f.seasons, season)
+	return nil
+}
+
+func (f *fakePlayerPhotosExecutor) Execute(_ context.Context, run domainevent.PlayerPhotosDownloadRun) error {
+	f.runID = run.RunID
+
 	return nil
 }
 
@@ -419,6 +429,21 @@ func TestTeamRankingsRefreshRequestedHandler_Handle(t *testing.T) {
 			t.Errorf("err = %v, want %v", err, wantErr)
 		}
 	})
+}
+
+func TestPlayerPhotosDownloadRequestedHandler_Handle(t *testing.T) {
+	t.Parallel()
+
+	exec := &fakePlayerPhotosExecutor{}
+	h := NewPlayerPhotosDownloadRequestedHandler(exec)
+
+	if err := h.Handle(message.NewMessage("1", []byte(`{"type":"PLAYER_PHOTOS_DOWNLOAD_REQUESTED","payload":{"run_id":9}}`))); err != nil || exec.runID != 9 {
+		t.Errorf("run = %d, err = %v, want 9", exec.runID, err)
+	}
+
+	if err := h.Handle(message.NewMessage("2", []byte("{"))); err == nil {
+		t.Error("a payload that is not JSON was accepted")
+	}
 }
 
 func TestPlayerPhotoHandler_Handle(t *testing.T) {

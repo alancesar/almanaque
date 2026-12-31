@@ -23,6 +23,7 @@ type (
 
 	fakeProfile struct {
 		playerID uint
+		credit   *football.PhotoCredit
 		err      error
 	}
 
@@ -43,7 +44,7 @@ func (fakeAwards) Execute(context.Context) ([]football.AwardEntry, error) {
 
 func (f *fakeProfile) Execute(_ context.Context, playerID uint) (football.PlayerProfile, error) {
 	f.playerID = playerID
-	return football.PlayerProfile{Player: football.Player{PlayerID: playerID}}, f.err
+	return football.PlayerProfile{Player: football.Player{PlayerID: playerID}, PhotoCredit: f.credit}, f.err
 }
 
 func (f *fakeSearch) Execute(_ context.Context, query string) ([]football.Player, error) {
@@ -176,11 +177,61 @@ func TestHandler_Photo(t *testing.T) {
 		t.Errorf("body = %q, want the stored bytes", rec.Body.String())
 	}
 
-	// no photo is the normal case (only 2022 and 2026 have pictures), not an error
+	// no photo is the normal case (few editions have pictures), not an error
 	for target, status := range map[string]int{"/8/photo": http.StatusNotFound, "/abc/photo": http.StatusBadRequest} {
 		if rec := get(t, h, target); rec.Code != status {
 			t.Errorf("%s status = %d, want %d", target, rec.Code, status)
 		}
+	}
+}
+
+// FIFA's picture wins over the one from Wikimedia Commons, and only the latter is
+// credited: the credit has to be of the photo that is served.
+func TestHandler_Photo_FallsBackToCommonsWithCredit(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+
+	for path, body := range map[string]string{
+		playerphoto.Path(dir, 1):        "fifa",
+		playerphoto.CommonsPath(dir, 1): "commons",
+		playerphoto.CommonsPath(dir, 2): "commons",
+	} {
+		if err := os.WriteFile(path, []byte(body), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	profile := &fakeProfile{credit: &football.PhotoCredit{Author: "Harry Pot", License: "CC0"}}
+	h := player.NewHandler(newResponder(), fakeAwards{}, profile, &fakeSearch{}, &fakeStatistics{}).WithPhotos(dir).Routes()
+
+	for _, tt := range []struct {
+		name     string
+		id       string
+		photo    string
+		credited bool
+	}{
+		{"FIFA's over Commons", "1", "fifa", false},
+		{"Commons without FIFA's", "2", "commons", true},
+		{"credit without a file", "3", "404 page not found\n", false},
+	} {
+		if got := get(t, h, "/"+tt.id+"/photo").Body.String(); got != tt.photo {
+			t.Errorf("%s: photo = %q, want %q", tt.name, got, tt.photo)
+		}
+
+		if got := strings.Contains(get(t, h, "/"+tt.id).Body.String(), `"photo_credit":{"author":"Harry Pot"`); got != tt.credited {
+			t.Errorf("%s: credited = %v, want %v", tt.name, got, tt.credited)
+		}
+	}
+
+	// A picture from FIFA can take over at any time, and the credit goes with it.
+	if got := get(t, h, "/2/photo").Header().Get("Cache-Control"); got != "no-cache" {
+		t.Errorf("Cache-Control = %q, want no-cache", got)
+	}
+
+	profile.credit = nil
+	if rec := get(t, h, "/2/photo"); rec.Code != http.StatusNotFound {
+		t.Errorf("a Commons photo with no credit: status = %d, want 404", rec.Code)
 	}
 }
 
@@ -193,10 +244,12 @@ func TestHandler_Photo_NotMountedWithoutDir(t *testing.T) {
 	}
 }
 
-func newServer(profile *fakeProfile, search *fakeSearch, stats *fakeStatistics) http.Handler {
-	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+func newResponder() *handler.Responder {
+	return handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+}
 
-	return player.NewHandler(responder, fakeAwards{}, profile, search, stats).Routes()
+func newServer(profile *fakeProfile, search *fakeSearch, stats *fakeStatistics) http.Handler {
+	return player.NewHandler(newResponder(), fakeAwards{}, profile, search, stats).Routes()
 }
 
 func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder {
@@ -209,7 +262,5 @@ func get(t *testing.T, h http.Handler, target string) *httptest.ResponseRecorder
 }
 
 func newPhotoServer(dir string) http.Handler {
-	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
-
-	return player.NewHandler(responder, fakeAwards{}, &fakeProfile{}, &fakeSearch{}, &fakeStatistics{}).WithPhotos(dir).Routes()
+	return player.NewHandler(newResponder(), fakeAwards{}, &fakeProfile{}, &fakeSearch{}, &fakeStatistics{}).WithPhotos(dir).Routes()
 }

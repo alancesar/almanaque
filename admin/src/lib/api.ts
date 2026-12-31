@@ -121,6 +121,14 @@ export type JobRun = {
     skipped: number
     failed: number
   }
+  // What a player photos run did; absent until it finishes. rate_limited is
+  // whether it stopped before the end because Wikimedia kept refusing requests.
+  player_photos?: {
+    downloaded: number
+    skipped: number
+    failed: number
+    rate_limited: boolean
+  }
   // What a broadcasts refresh stored; absent until it finishes.
   broadcasts?: {
     countries: number
@@ -219,6 +227,58 @@ export async function downloadStadiumPhotos(seasonId: number, stadiumId?: number
       ? `/api/admin/seasons/${seasonId}/stadium-photos/download`
       : `/api/admin/seasons/${seasonId}/stadium-photos/${stadiumId}/download`
   const res = await apiFetch(path, { method: 'POST' })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<JobRun>
+}
+
+// The stored players by photo: each one is in a single count.
+export type PlayerPhotosStatus = {
+  fifa: number
+  commons: number
+  pending: number
+  failed: number
+  no_source: number
+  // The first of the failed ones, by name.
+  failures: { player_id: number; name: string; error: string }[]
+  last_run: JobRun | null
+}
+
+export type PlayerPhotosImport = {
+  run: JobRun
+  players: number
+  // Players of the file left out for not being in player_metadata.
+  unknown: number
+}
+
+export async function getPlayerPhotos(): Promise<PlayerPhotosStatus> {
+  const res = await apiFetch('/api/admin/player-photos')
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<PlayerPhotosStatus>
+}
+
+// Stores the photo sources of the CSV and queues the download of the ones that
+// are not stored yet.
+export async function importPlayerPhotos(file: File): Promise<PlayerPhotosImport> {
+  const res = await apiFetch('/api/admin/player-photos', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'text/csv' },
+    body: file,
+  })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<PlayerPhotosImport>
+}
+
+export async function downloadPlayerPhotos(): Promise<JobRun> {
+  const res = await apiFetch('/api/admin/player-photos/download', { method: 'POST' })
   if (!res.ok) {
     throw new Error(await parseError(res))
   }

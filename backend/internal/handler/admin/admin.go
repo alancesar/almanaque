@@ -3,6 +3,7 @@ package admin
 import (
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"strings"
 	"time"
@@ -22,6 +23,10 @@ const (
 
 	// maxBodyBytes caps a request body; the admin bodies are a few bytes.
 	maxBodyBytes = 1 << 10
+
+	// maxPlayerPhotosBytes caps the CSV of player photos, which has 2 MB.
+	// web/default.conf.template lets the same through.
+	maxPlayerPhotosBytes = 10 << 20
 )
 
 type (
@@ -83,6 +88,30 @@ type (
 	StadiumPhotos struct {
 		Lister    StadiumPhotosLister
 		Requester StadiumPhotosRequester
+	}
+
+	// PlayerPhotosGetter is the usecase behind the state of the player photos.
+	PlayerPhotosGetter interface {
+		Execute(ctx context.Context) (job.PlayerPhotosStatus, error)
+	}
+
+	// PlayerPhotosImporter is the usecase that stores the photo sources of a CSV
+	// and queues their download.
+	PlayerPhotosImporter interface {
+		Execute(ctx context.Context, file io.Reader) (job.PlayerPhotosImport, error)
+	}
+
+	// PlayerPhotosRequester is the usecase that queues the download of the photos
+	// not stored yet.
+	PlayerPhotosRequester interface {
+		Execute(ctx context.Context) (job.Run, error)
+	}
+
+	// PlayerPhotos groups the usecases behind the player photo endpoints.
+	PlayerPhotos struct {
+		Getter    PlayerPhotosGetter
+		Importer  PlayerPhotosImporter
+		Requester PlayerPhotosRequester
 	}
 
 	// BroadcastsLister is the usecase behind what is stored of a season's
@@ -213,6 +242,7 @@ type (
 		ingestion    IngestionGetter
 		stats        SeasonStats
 		photos       StadiumPhotos
+		playerPhotos PlayerPhotos
 		rankings     TeamRankings
 		flags        FeatureFlags
 		broadcasts   Broadcasts
@@ -259,6 +289,13 @@ func (h Handler) WithBroadcasts(broadcasts Broadcasts) *Handler {
 	return &h
 }
 
+// WithPlayerPhotos returns a Handler that also serves the player photo endpoints.
+func (h Handler) WithPlayerPhotos(photos PlayerPhotos) *Handler {
+	h.playerPhotos = photos
+
+	return &h
+}
+
 // WithSubstitutionReviews returns a Handler that also serves the substitution
 // review endpoints.
 func (h Handler) WithSubstitutionReviews(reviews SubstitutionReviews) *Handler {
@@ -287,6 +324,11 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/seasons/{seasonID}/stadium-photos", h.ListStadiumPhotos)
 	r.Post("/seasons/{seasonID}/stadium-photos/download", h.DownloadStadiumPhotos)
 	r.Post("/seasons/{seasonID}/stadium-photos/{stadiumID}/download", h.DownloadStadiumPhoto)
+	if h.playerPhotos.Getter != nil {
+		r.Get("/player-photos", h.GetPlayerPhotos)
+		r.Put("/player-photos", h.ImportPlayerPhotos)
+		r.Post("/player-photos/download", h.DownloadPlayerPhotos)
+	}
 	if h.broadcasts.Lister != nil {
 		r.Get("/broadcast-countries", h.ListBroadcastCountries)
 		r.Put("/broadcast-countries/{countryCode}", h.AddBroadcastCountry)
@@ -438,6 +480,28 @@ func (h Handler) DownloadStadiumPhoto(w http.ResponseWriter, r *http.Request) {
 	}
 
 	run, err := h.photos.Requester.Execute(r.Context(), seasonID, stadiumID)
+	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
+}
+
+// GetPlayerPhotos serves how many players have a photo and where from, the
+// downloads that failed and the last download run.
+func (h Handler) GetPlayerPhotos(w http.ResponseWriter, r *http.Request) {
+	status, err := h.playerPhotos.Getter.Execute(r.Context())
+	h.responder.Respond(w, r, status, err)
+}
+
+// ImportPlayerPhotos stores the photo sources of the CSV in the request body and
+// queues their download. A file with anything wrong answers 400 and changes
+// nothing; a player photos run still active answers 409.
+func (h Handler) ImportPlayerPhotos(w http.ResponseWriter, r *http.Request) {
+	result, err := h.playerPhotos.Importer.Execute(r.Context(), http.MaxBytesReader(w, r.Body, maxPlayerPhotosBytes))
+	h.responder.RespondStatus(w, r, http.StatusAccepted, result, err)
+}
+
+// DownloadPlayerPhotos queues the download of the photos not stored yet; a player
+// photos run still active answers 409.
+func (h Handler) DownloadPlayerPhotos(w http.ResponseWriter, r *http.Request) {
+	run, err := h.playerPhotos.Requester.Execute(r.Context())
 	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
 }
 

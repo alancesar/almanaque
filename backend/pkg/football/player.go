@@ -30,7 +30,8 @@ type (
 
 	// PlayerPhoto is the picture FIFA publishes for a player, as listed in
 	// GET /players/seasons/{idSeason}. A player without a picture has no
-	// PlayerPhoto: FIFA sends one for the 2022 and 2026 World Cups only.
+	// PlayerPhoto: FIFA sends one for the men's 2022 and 2026 and the women's 2023
+	// World Cups only.
 	PlayerPhoto struct {
 		PlayerID uint `json:"player_id"`
 		// PictureGUID identifies the picture version, not the player: it changes
@@ -39,5 +40,17 @@ type (
 		PictureGUID string `json:"picture_guid"`
 		// PictureURL points to FIFA's digitalhub CDN.
 		PictureURL string `json:"picture_url"`
+	}
+
+	// PhotoCredit is the attribution a photo from Wikimedia Commons is shown with.
+	PhotoCredit struct {
+		// Author is empty when unknown.
+		Author string `json:"author,omitempty"`
+		// SourceURL is the file's page on Commons.
+		SourceURL string `json:"source_url"`
+		// License is the licence as Commons names it, "CC BY-SA 4.0".
+		License string `json:"license"`
+		// LicenseURL is empty for a licence with no text, "Public domain".
+		LicenseURL string `json:"license_url,omitempty"`
 	}
 )

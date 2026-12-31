@@ -98,12 +98,21 @@ def read_rows(source, ids_file, wikipedia_file):
 
 
 def to_sql(rows):
-    """Writes the psql script that replaces the table's rows, all or nothing."""
+    """Writes the psql script that leaves in player_metadata only these players, all or nothing.
+
+    The columns that are not in COLUMNS, the photos the admin loads, stay as they are.
+    """
+    columns = ", ".join(COLUMNS)
+    updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in COLUMNS if c != "player_id")
     out = io.StringIO()
-    out.write("\\set ON_ERROR_STOP on\nBEGIN;\nDELETE FROM player_metadata;\n")
-    out.write(f"COPY player_metadata ({', '.join(COLUMNS)}) FROM STDIN WITH (FORMAT csv);\n")
+    out.write("\\set ON_ERROR_STOP on\nBEGIN;\n")
+    out.write("CREATE TEMP TABLE loaded (LIKE player_metadata) ON COMMIT DROP;\n")
+    out.write(f"COPY loaded ({columns}) FROM STDIN WITH (FORMAT csv);\n")
     csv.writer(out, lineterminator="\n").writerows(rows)  # None becomes an empty field, which COPY reads as NULL
-    out.write("\\.\nCOMMIT;\n")
+    out.write("\\.\n")
+    out.write("DELETE FROM player_metadata WHERE player_id NOT IN (SELECT player_id FROM loaded);\n")
+    out.write(f"INSERT INTO player_metadata ({columns}) SELECT {columns} FROM loaded\n")
+    out.write(f"ON CONFLICT (player_id) DO UPDATE SET {updates};\nCOMMIT;\n")
 
     return out.getvalue()
 
@@ -130,7 +139,6 @@ def main():
     result = subprocess.run(shlex.split(args.psql), input=sql.encode(), check=False)
     if result.returncode != 0:
         raise SystemExit(f"psql exited with {result.returncode}: nothing was changed")
-
     print(f"player_metadata: {len(rows)} players")
 
 

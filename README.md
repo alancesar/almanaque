@@ -18,7 +18,7 @@ flowchart LR
 
     ADMIN["Admin UI\n(admin/ Vite :5174)"] -- "/api/admin/* proxy" --> API
     API -- "INGESTION_REQUESTED" --> REDIS[("Redis Streams\n(Watermill)")]
-    REDIS -- "29 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
+    REDIS -- "30 consumer groups\n(FK-ordered pipeline + admin)" --> CONS
     CONS -- "retry + dead-letter\n(failed_event)" --> DB[("PostgreSQL 17\n(fifa)")]
 
     DB --> API["HTTP API\n(backend/cmd/api :8080)"]
@@ -46,7 +46,7 @@ flowchart LR
 
 ### Event-Driven Ingestion Pipeline
 
-`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **29 consumer groups** (25 in the ingestion pipeline plus the admin's statistics recompute, stadium photo download, broadcasts refresh and team rankings refresh) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
+`admin/` triggers ingestion via `POST /api/admin/competitions/{competitionID}/ingest` on `cmd/api`, which publishes an `INGESTION_REQUESTED` command to Redis Streams. `cmd/worker` runs **30 consumer groups** (25 in the ingestion pipeline plus the admin's statistics recompute, stadium photo download, broadcasts refresh, team rankings refresh and player photo download) whose stream order mirrors the schema's foreign-key hierarchy so orphan FKs cannot occur:
 
 0. `INGESTION_REQUESTED` → `Backfill` (countries, confederations, competition, seasons → `SEASON_SAVED`)
 1. `SEASON_SAVED` → `FetchStages` (`STAGES_FETCHED`)
@@ -59,6 +59,7 @@ flowchart LR
 7. `MATCH_SAVED` → `FetchMatchDetails`, `FetchMatchTimeline` (in parallel)
 8. `SEASON_STATS_RECOMPUTE_REQUESTED` (published by the admin API, outside the chain) → `RunSeasonStatsRecompute`
 9. `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` (published by the admin API, outside the chain) → `RunStadiumPhotosDownload`
+10. `PLAYER_PHOTOS_DOWNLOAD_REQUESTED` (published by the admin API, outside the chain) → `RunPlayerPhotosDownload`
 
 Set `SEASON_REFRESH_INTERVAL` (e.g. `10m`, at least `5m`; off by default) on `cmd/worker` to fetch the matches of the running editions again on that interval, entering the chain at step 5.
 
@@ -70,7 +71,7 @@ Handlers are wrapped in exponential-backoff retries (up to 5 attempts, 1s–30s)
 
 | Path | Description |
 |------|-------------|
-| [backend/cmd/worker](backend/cmd/worker) | Runs the Watermill/Redis Streams ingestion pipeline (the ingestion consumer groups, starting from `INGESTION_REQUESTED`, plus the admin's statistics recompute, stadium photo download and team rankings refresh) and exposes Prometheus metrics on `:2112/metrics`. |
+| [backend/cmd/worker](backend/cmd/worker) | Runs the Watermill/Redis Streams ingestion pipeline (the ingestion consumer groups, starting from `INGESTION_REQUESTED`, plus the admin's statistics recompute, stadium photo download, team rankings refresh and player photo download) and exposes Prometheus metrics on `:2112/metrics`. |
 | [backend/cmd/api](backend/cmd/api) | HTTP/JSON API serving `/api/*`, `/api/admin/*`, and `/healthz` on `:8080`. |
 | [backend/cmd/layout](backend/cmd/layout) | Custom static analyzer verifying code structure and entity layout conventions. |
 | [backend/internal](backend/internal) | Transport (`fifa`), persistence (`database`), pub/sub (`event`), HTTP (`handler`, `router`), `bootstrap`, `log`, `metrics`, `layout`. |
@@ -129,7 +130,7 @@ Services started by [compose.yml](compose.yml):
 
 ### 2. Ingest Data
 
-Postgres initializes the schema, `stadium_metadata` and the seed rows automatically on first boot from [backend/migrations](backend/migrations) via `/docker-entrypoint-initdb.d/`. The curated player names are loaded apart, with `python3 tools/player-metadata/load.py` (see [its README](tools/player-metadata/README.md)).
+Postgres initializes the schema, `stadium_metadata` and the seed rows automatically on first boot from [backend/migrations](backend/migrations) via `/docker-entrypoint-initdb.d/`. The curated player names are loaded apart, with `python3 tools/player-metadata/load.py` (see [its README](tools/player-metadata/README.md), which also covers the player photos from Wikimedia Commons).
 
 Start the worker daemon (listens on `INGESTION_REQUESTED` and all downstream pipeline streams):
 
@@ -157,7 +158,7 @@ npm install
 npm run dev
 ```
 
-Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below); the Fotos tab lists the stadiums of an edition with the state of each photo and queues the download of the missing ones, or the retry of one stadium. The worker writes the photos and the API serves them from the same `STADIUM_IMAGES_DIR` (default `data/stadiums`), so both must see the same directory (a shared volume if they run as separate containers). Player photos follow the same rule with `PLAYER_IMAGES_DIR` (default `data/players`): the worker's `FetchPlayerPhoto` consumer writes them and the API serves them at `GET /api/players/{id}/photo` (`404` when there is none).
+Vite serves the admin interface on `http://localhost:5174` (proxying `/api` to `http://localhost:8080`). Select any FIFA competition to enqueue an `INGESTION_REQUESTED` command for `cmd/worker`; the Estatísticas tab lists every edition with where its statistics came from and queues the recompute of one or all of them (see below); the Estádios tab lists the stadiums of an edition with the state of each photo and queues the download of the missing ones, or the retry of one stadium. The worker writes the photos and the API serves them from the same `STADIUM_IMAGES_DIR` (default `data/stadiums`), so both must see the same directory (a shared volume if they run as separate containers). Player photos follow the same rule with `PLAYER_IMAGES_DIR` (default `data/players`): the worker's `FetchPlayerPhoto` consumer writes them and the API serves them at `GET /api/players/{id}/photo` (`404` when there is none). For the players FIFA has no picture of, the Jogadores tab takes a CSV of Wikimedia Commons photos with their credits ([tools/player-metadata/photos.csv](tools/player-metadata/photos.csv)) and queues their download to the same directory.
 
 ### 5. Run the Frontend
 
@@ -212,6 +213,9 @@ All resource routes are mounted under `/api` and return JSON:
 | `GET` | `/api/admin/seasons/{seasonID}/stadium-photos` | Lists the stadiums of the edition's matches with the state of their photo (`stored`, `missing`, `failed`, no source), the last attempt of each and the last download run. |
 | `POST` | `/api/admin/seasons/{seasonID}/stadium-photos/download` | Enqueues a `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` command for the photos the edition is missing and records the run in `admin_job_run` (`202 Accepted`; `409` while any stadium photos run is queued or running, since the photo source's rate limit is global). |
 | `POST` | `/api/admin/seasons/{seasonID}/stadium-photos/{stadiumID}/download` | Does the same for one stadium, downloading its photo again even when stored (`404` if the stadium played no match in the edition, `400` without a source URL). |
+| `GET` | `/api/admin/player-photos` | How many players have a photo from FIFA, from Wikimedia Commons, pending, failed or none, and the last download run. |
+| `PUT` | `/api/admin/player-photos` | Takes the CSV of `tools/player-metadata/photos.csv` (up to 10 MB), stores the sources and credits in `player_metadata` and queues the download (`202 Accepted`; `400` with the line of a bad row; `409` while a download is queued or running). |
+| `POST` | `/api/admin/player-photos/download` | Enqueues a `PLAYER_PHOTOS_DOWNLOAD_REQUESTED` command for the photos still pending (`202 Accepted`; `409` while one is queued or running). |
 | `GET` | `/api/admin/events` | Server-Sent Events stream: `event: changed` with `{"topic":"job"\|"photos"}` when a job run, a step or a stadium photo changes (no payload, re-read the endpoints), plus a ping every 25 s. |
 | `GET` | `/api/admin/rankings` | Latest stored FIFA ranking publication and team count per gender, and the last refresh run. |
 | `POST` | `/api/admin/rankings/refresh` | Enqueues a `TEAM_RANKINGS_REFRESH_REQUESTED` command that stores the approved FIFA ranking of both genders in `team_ranking` (`202 Accepted`; `409` while a refresh is queued or running). |
@@ -268,7 +272,7 @@ Schema management uses hand-written SQL init scripts in [backend/migrations/](ba
 
 - **`01_schema.sql`** — Core relational schema (explicit FIFA numeric primary keys, foreign keys, indexes, admin change triggers), plus the seed rows the application expects (the `show-upcoming-seasons` flag and `BRA` as the first broadcast country).
 - **`02_stadium_metadata.sql`** — Dedicated metadata table seeded with capacity, opening year, latitude/longitude, and photo URLs for all 214 World Cup stadiums (1930–2026), joined via `LEFT JOIN` on reads so fresh databases and tests retain curated metadata before ingestion.
-- **`03_player_metadata.sql`** — Schema of the curated player names, joined via `LEFT JOIN` on reads, so `player` keeps FIFA's names. It starts empty: [tools/player-metadata](tools/player-metadata) fills it from the [Fjelstul World Cup Database](https://www.github.com/jfjelstul/worldcup) (© 2023 Joshua C. Fjelstul, Ph.D., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)) and Wikipedia (same license), and until then the API answers FIFA's names.
+- **`03_player_metadata.sql`** — Schema of the curated player names and of the photos from Wikimedia Commons, joined via `LEFT JOIN` on reads, so `player` keeps FIFA's names. It starts empty: [tools/player-metadata](tools/player-metadata) fills it from the [Fjelstul World Cup Database](https://www.github.com/jfjelstul/worldcup) (© 2023 Joshua C. Fjelstul, Ph.D., [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode)) and Wikipedia (same license), and until then the API answers FIFA's names.
 - **`backend/patches/team_heir.sql`** — Patch for a database created before `team_heir` existed: the table and its rows. Run it before deploying the API that reads it.
 - **`backend/patches/match_substitution_review.sql`** — Patch (in [backend/patches](backend/patches), not mounted in `initdb.d`) for a database created before `match_substitution_review` existed. Substitutions FIFA sends without a player (the 8 old-World-Cup ones, where `IdPlayerOn` is blank) wait in that table for the admin's "Revisão" tab; the 8 known cases are listed in [backend/docs/historical-missing-substitutions.md](backend/docs/historical-missing-substitutions.md).
 - **`backend/patches/failed_event_handler.sql`** — Patch for a database created before `failed_event` had the `handler` and `metadata` columns. Run it before deploying the worker that writes them: without the columns it cannot park an event, which is then redelivered until it can.
@@ -360,7 +364,7 @@ This dataset combines official public match data with curated open datasets to f
 | **FIFA Public API (v3)** | `https://api.fifa.com/api/v3` | Primary source for competitions, all 23 World Cup seasons (1930–2026), stages, groups, stadiums, cities, countries, confederations, teams, squads, referees, match calendars, match details (`/live/football/{id}`), match timelines (`/timelines/{id}` for missed/converted penalties and real assists), season brackets, competition statistics, standings, and top scorers. Live-verified route notes and payload quirks are documented in [backend/docs/fifa-api.md](backend/docs/fifa-api.md); reference spec saved at [backend/docs/swagger_v1.json](backend/docs/swagger_v1.json), downloaded as served from `https://api.fifa.com/ApiFdcpSwagger/docs/v1` (Swagger UI: `https://api.fifa.com/ApiFdcpSwagger/ui/index`) on 2026-12-13; 274 paths, 433 definitions. |
 | **FIFA FDH API (v1)** | `https://fdh-api.fifa.com/v1` | Undocumented advanced-statistics and power-ranking API used for per-match and per-season team/player metrics (xG, distances, linebreaks, phases of play, pitch control, power rankings), keyed by `IdIFES` on match routes. Documented in [backend/docs/fdh-api.md](backend/docs/fdh-api.md). |
 | **openfootball/worldcup** | https://github.com/openfootball/worldcup | Tournament capacities, geographic coordinates, and Wikipedia/Wikidata cross-references for 2014–2026 World Cup stadiums (`stadiums.csv`), plus venue lists for 1930–2010. |
-| **Wikidata, Wikipedia & Wikimedia Commons** | https://www.wikidata.org · https://en.wikipedia.org · https://commons.wikimedia.org | Historical 1930–2010 stadium capacities (`P1083`) and coordinates (`P625`), Arena Pantanal coordinates (2014), stadium opening years (`P1619` / `P571`), and venue photos (`P18` / Wikipedia thumbnails). |
+| **Wikidata, Wikipedia & Wikimedia Commons** | https://www.wikidata.org · https://en.wikipedia.org · https://commons.wikimedia.org | Historical 1930–2010 stadium capacities (`P1083`) and coordinates (`P625`), Arena Pantanal coordinates (2014), stadium opening years (`P1619` / `P571`), and venue photos (`P18` / Wikipedia thumbnails). Player photos too (`P18`), each under its own free licence and credited next to the photo. |
 | **Fjelstul World Cup Database** | https://github.com/jfjelstul/worldcup | Cross-reference used to recover the 8 missing incoming substitute players in 1970–1990 matches ([historical-missing-substitutions.md](backend/docs/historical-missing-substitutions.md)). |
 | **FlagCDN** | https://flagcdn.com | Country and national-team flag imagery rendered in the frontend. |
 | **FIFA flags** | https://api.fifa.com/api/v3/picture | Fallback for the codes FlagCDN has no flag for, the extinct countries (URS, YUG, TCH, GDR) among them ([backend/docs/fifa-api.md](backend/docs/fifa-api.md)). |

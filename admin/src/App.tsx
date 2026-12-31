@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { BroadcastsPage } from '@/pages/BroadcastsPage'
 import { CompetitionsPage } from '@/pages/CompetitionsPage'
 import { FeatureFlagsPage } from '@/pages/FeatureFlagsPage'
+import { PlayersPage } from '@/pages/PlayersPage'
 import { SeasonStatsPage } from '@/pages/SeasonStatsPage'
 import { StadiumPhotosPage } from '@/pages/StadiumPhotosPage'
 import { SubstitutionReviewsPage } from '@/pages/SubstitutionReviewsPage'
@@ -13,7 +14,8 @@ import { TeamRankingsPage } from '@/pages/TeamRankingsPage'
 const TABS = [
   { id: 'competitions', label: 'Competições' },
   { id: 'stats', label: 'Estatísticas' },
-  { id: 'photos', label: 'Fotos' },
+  { id: 'stadiums', label: 'Estádios' },
+  { id: 'players', label: 'Jogadores' },
   { id: 'broadcasts', label: 'Transmissões' },
   { id: 'rankings', label: 'Rankings' },
   { id: 'review', label: 'Revisão' },
@@ -98,7 +100,8 @@ export function App() {
 
       {tab === 'competitions' && <CompetitionsPage />}
       {tab === 'stats' && <SeasonStatsPage />}
-      {tab === 'photos' && <StadiumPhotosPage />}
+      {tab === 'stadiums' && <StadiumPhotosPage />}
+      {tab === 'players' && <PlayersPage />}
       {tab === 'broadcasts' && <BroadcastsPage />}
       {tab === 'rankings' && <TeamRankingsPage />}
       {tab === 'review' && <SubstitutionReviewsPage />}

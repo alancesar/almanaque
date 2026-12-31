@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"os"
 	"strings"
 	"testing"
 
@@ -130,5 +131,28 @@ func TestDownload_Redirects(t *testing.T) {
 				t.Error("Download changed the caller's client")
 			}
 		})
+	}
+}
+
+func TestDownload_TooLarge(t *testing.T) {
+	t.Parallel()
+
+	client := photostore.NewClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		return &http.Response{
+			StatusCode: http.StatusOK,
+			Header:     http.Header{"Content-Type": []string{"image/jpeg"}},
+			Body:       io.NopCloser(strings.NewReader(strings.Repeat("x", 10<<20+1))),
+			Request:    req,
+		}, nil
+	}))
+	dir := t.TempDir()
+
+	err := photostore.NewStore(photostore.Config{Extension: "img"}, dir, client).Download(t.Context(), 1, "https://photos.example.test/0")
+	if !errors.Is(err, photostore.ErrTooLarge) {
+		t.Errorf("Download() error = %v, want ErrTooLarge", err)
+	}
+
+	if files, _ := os.ReadDir(dir); len(files) != 0 {
+		t.Errorf("a photo cut short was stored: %v", files)
 	}
 }

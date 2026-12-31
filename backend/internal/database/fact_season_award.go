@@ -2,6 +2,8 @@ package database
 
 import (
 	"context"
+	"database/sql"
+	"errors"
 
 	"almanaque/internal/database/entity"
 	"almanaque/pkg/football"
@@ -55,7 +57,8 @@ func (p Postgres) ListSeasonAwards(ctx context.Context, seasonID uint) ([]footba
 	return p.listAwards(ctx, "WHERE a.season_id = $1", []any{seasonID})
 }
 
-// GetPlayerProfile returns a player with every award won, or an error wrapping
+// GetPlayerProfile returns a player with every award won and the credit of the
+// photo Wikimedia Commons has, if any, or an error wrapping
 // apperr.ErrRecordNotFound when the player is unknown.
 func (p Postgres) GetPlayerProfile(ctx context.Context, playerID uint) (football.PlayerProfile, error) {
 	player, err := p.GetPlayerByID(ctx, playerID)
@@ -68,7 +71,12 @@ func (p Postgres) GetPlayerProfile(ctx context.Context, playerID uint) (football
 		return football.PlayerProfile{}, err
 	}
 
-	return football.PlayerProfile{Player: player, Awards: awards}, nil
+	credit, err := p.getPhotoCredit(ctx, playerID)
+	if err != nil {
+		return football.PlayerProfile{}, err
+	}
+
+	return football.PlayerProfile{Player: player, Awards: awards, PhotoCredit: credit}, nil
 }
 
 // SearchPlayers returns up to 20 players whose name contains query, ignoring
@@ -110,6 +118,27 @@ func (p Postgres) listAwards(ctx context.Context, where string, args []any) ([]f
 		func(r entity.SeasonAwardYear, pl football.Player, t football.Team) football.AwardEntry {
 			return football.AwardEntry{SeasonAward: r.ToDomain(), CompetitionID: r.CompetitionID, Year: r.Year, Player: pl, Team: t}
 		})
+}
+
+// getPhotoCredit returns the credit of the player's Wikimedia Commons photo, or
+// nil when there is none or it was not downloaded yet: a credit is of the file that
+// is stored.
+func (p Postgres) getPhotoCredit(ctx context.Context, playerID uint) (*football.PhotoCredit, error) {
+	var row entity.PlayerPhotoCredit
+	if err := p.db.GetContext(ctx, &row, `
+		SELECT photo_source_url, photo_author, photo_license, photo_license_url
+		FROM player_metadata
+		WHERE player_id = $1 AND photo_url IS NOT NULL AND photo_downloaded_at IS NOT NULL`, playerID); err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, nil //nolint:nilnil // a player without a credit is the normal case, not an error
+		}
+
+		return nil, err
+	}
+
+	credit := row.ToDomain()
+
+	return &credit, nil
 }
 
 // escapeLike escapes the wildcards of a LIKE pattern so a search for "100%"

@@ -176,8 +176,8 @@ func (c Client) GetSquads(ctx context.Context, competitionID, seasonID uint) ([]
 // GET /players/seasons/{idSeason}?count=1000. The default page holds fewer
 // players than the 2022 World Cup's 831, so the page size is raised the way
 // GetCountries does; the list has no continuation token at that size. Only the
-// 2022 and 2026 World Cups carry pictures (checked on every men's edition), the
-// others come back as an empty slice.
+// men's 2022 and 2026 World Cups (of every men's edition) and the women's 2023
+// carry pictures, the others come back as an empty slice.
 func (c Client) GetPlayerPhotos(ctx context.Context, seasonID uint) ([]football.PlayerPhoto, error) {
 	url := fmt.Sprintf("%s/players/seasons/%d?count=%d", c.BasePath, seasonID, seasonPlayersPageSize)
 

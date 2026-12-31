@@ -52,13 +52,10 @@ def read_players(source, ids_file):
     return players
 
 
-def fetch(titles):
-    """The lead section of each page, as the API answers it."""
-    body = urllib.parse.urlencode({
-        "action": "query", "format": "json", "formatversion": 2, "maxlag": 5, "redirects": 1,
-        "prop": "revisions|pageprops", "rvprop": "content", "rvslots": "main", "rvsection": 0,
-        "ppprop": "wikibase_item", "titles": "|".join(titles)}).encode()
-    request = urllib.request.Request(API_URL, data=body, headers={"User-Agent": USER_AGENT})
+def ask(params, url=API_URL):
+    """The API's answer, waiting for as long as it asks to."""
+    body = urllib.parse.urlencode({"format": "json", "formatversion": 2, "maxlag": 5, **params}).encode()
+    request = urllib.request.Request(url, data=body, headers={"User-Agent": USER_AGENT})
 
     for _ in range(10):
         try:
@@ -74,12 +71,18 @@ def fetch(titles):
             time.sleep(5)
             continue
         if "error" not in answer:
-            return answer["query"]
+            return answer
         if answer["error"]["code"] != "maxlag":
             raise SystemExit(f"Wikipedia: {answer['error']['info']}")
         time.sleep(5)
 
     raise SystemExit("Wikipedia keeps refusing the requests: try again later")
+
+
+def fetch(titles):
+    """The lead section of each page, as the API answers it."""
+    return ask({"action": "query", "redirects": 1, "prop": "revisions|pageprops", "rvprop": "content", "rvslots": "main",
+                "rvsection": 0, "ppprop": "wikibase_item", "titles": "|".join(titles)})["query"]
 
 
 def pages_by_title(answer):

@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router-dom'
 import { Crumbs } from '@/components/Crumbs'
 import { Flag } from '@/components/Flag'
+import { PhotoCredit } from '@/components/PhotoCredit'
 import { PlayerPhoto } from '@/components/PlayerPhoto'
 import { PlayerStatistics } from '@/components/PlayerStatistics'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -28,7 +29,7 @@ export default function PlayerPage() {
     )
   }
 
-  const { player, awards } = profile.data
+  const { player, awards, photo_credit: photoCredit } = profile.data
   const team = awards[0]?.team
   const birth = birthDay(player.birth_date)
   const fullName = playerFullName(player)
@@ -39,6 +40,7 @@ export default function PlayerPage() {
         <Crumbs items={[{ label: 'Início', to: '/' }, { label: 'Jogadores', to: '/players' }, { label: playerName(player) }]} />
         <div className="flex items-end gap-5 pt-4 md:gap-8 md:pt-5">
           <PlayerPhoto
+            key={id}
             playerId={id}
             name={playerName(player)}
             className="h-[110px] w-[92px] md:h-[184px] md:w-[152px]"
@@ -62,6 +64,11 @@ export default function PlayerPage() {
             )}
           </div>
         </div>
+        {photoCredit && (
+          <div className="pt-3 md:pt-4">
+            <PhotoCredit credit={photoCredit} />
+          </div>
+        )}
       </div>
 
       <div className="page-x mt-6 flex flex-col gap-8 md:mt-10 md:gap-12">

@@ -125,6 +125,8 @@ func main() {
 	requestSeasonStats := adminuc.NewRequestSeasonStatsRecompute(repository, eventPublisher)
 	stadiumPhotos := stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient(httpTransport))
 
+	playerPhotos := playerphoto.NewCommonsStore(playerImagesDir, playerphoto.NewClient(httpTransport))
+
 	adminEvents := adminevents.NewHub(adminevents.PostgresListener(postgresDSN), logger)
 
 	api := router.New(logger, router.Routes{
@@ -162,6 +164,10 @@ func main() {
 			Lister:      adminuc.NewListFailedEvents(repository),
 			Republisher: adminuc.NewRepublishFailedEvent(repository, eventPublisher),
 			Discarder:   adminuc.NewDiscardFailedEvent(repository),
+		}).WithPlayerPhotos(admin.PlayerPhotos{
+			Getter:    adminuc.NewGetPlayerPhotosStatus(repository, playerPhotos),
+			Importer:  adminuc.NewImportPlayerPhotos(repository, eventPublisher),
+			Requester: adminuc.NewRequestPlayerPhotosDownload(repository, eventPublisher),
 		}).WithEvents(adminEvents).Routes(),
 		AdminAuth:  adminAuth.Routes(),
 		AdminGuard: adminAuth.RequireAdmin,

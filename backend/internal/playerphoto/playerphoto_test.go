@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"almanaque/internal/playerphoto"
 	"almanaque/pkg/apperr"
@@ -215,5 +216,42 @@ func TestNewClient_ForwardsTransport(t *testing.T) {
 	custom := &http.Transport{}
 	if got := playerphoto.NewClient(custom).Transport; got != custom {
 		t.Errorf("NewClient(custom).Transport = %T, want custom transport", got)
+	}
+}
+
+func TestCommonsStore(t *testing.T) {
+	t.Parallel()
+
+	dir := t.TempDir()
+	answers := []*http.Response{
+		{StatusCode: http.StatusTooManyRequests, Header: http.Header{"Retry-After": {"600"}}, Body: http.NoBody},
+		{StatusCode: http.StatusFound, Header: http.Header{"Location": {"https://evil.test/a.jpg"}}, Body: http.NoBody},
+		{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"image/jpeg"}}, Body: io.NopCloser(strings.NewReader("jpg"))},
+	}
+	store := playerphoto.NewCommonsStore(dir, playerphoto.NewClient(roundTripFunc(func(req *http.Request) (*http.Response, error) {
+		answer := answers[0]
+		answers = answers[1:]
+		answer.Request = req
+
+		return answer, nil
+	})))
+
+	download := func() error { return store.Download(t.Context(), 7, "https://upload.wikimedia.org/a.jpg") }
+
+	var limit apperr.RateLimitError
+	if err := download(); !errors.Is(err, apperr.ErrRateLimited) || !errors.As(err, &limit) || limit.RetryAfter != 10*time.Minute {
+		t.Errorf("err = %v, want rate limited for ten minutes", err)
+	}
+
+	if err := download(); !errors.Is(err, playerphoto.ErrRedirectRefused) {
+		t.Errorf("err = %v, want the redirect refused", err)
+	}
+
+	if err := download(); err != nil || !store.Exists(7) || !playerphoto.CommonsExists(dir, 7) || store.HasFIFA(7) {
+		t.Errorf("err = %v, exists = %v, FIFA = %v, want only the Commons photo stored", err, store.Exists(7), store.HasFIFA(7))
+	}
+
+	if err := os.WriteFile(playerphoto.Path(dir, 7), []byte("fifa"), 0o600); err != nil || !store.HasFIFA(7) {
+		t.Errorf("err = %v, want FIFA's photo known", err)
 	}
 }

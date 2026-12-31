@@ -16,6 +16,10 @@ import (
 
 const (
 	photoCacheControl = "public, max-age=604800"
+
+	// commonsPhotoCacheControl has the browser ask again every time: FIFA's
+	// picture can replace this one, and then the profile drops the credit.
+	commonsPhotoCacheControl = "no-cache"
 )
 
 type (
@@ -98,7 +102,8 @@ func (h Handler) Search(w http.ResponseWriter, r *http.Request) {
 	handler.RespondList(h.responder, w, r, players, err)
 }
 
-// Get serves a player with every award won.
+// Get serves a player with every award won, and the credit of the photo when the
+// one Photo serves is from Wikimedia Commons.
 func (h Handler) Get(w http.ResponseWriter, r *http.Request) {
 	playerID, err := handler.URLUint(r, "playerID")
 	if err != nil {
@@ -107,6 +112,10 @@ func (h Handler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 
 	profile, err := h.profile.Execute(r.Context(), playerID)
+	if !h.servesCommonsPhoto(playerID) {
+		profile.PhotoCredit = nil
+	}
+
 	h.responder.Respond(w, r, profile, err)
 }
 
@@ -123,9 +132,10 @@ func (h Handler) Statistics(w http.ResponseWriter, r *http.Request) {
 	handler.RespondList(h.responder, w, r, stats, err)
 }
 
-// Photo serves the stored photo of a player, or 404 when there is none: FIFA has
-// pictures for the 2022 and 2026 World Cups only, so the 404 is the normal
-// answer for most players and the frontend shows a placeholder for it.
+// Photo serves the stored photo of a player, FIFA's or else the one from
+// Wikimedia Commons with its credit, or 404 when there is none: FIFA has pictures
+// for the World Cups since 2022 only and Commons does not cover everyone, so the 404 is a normal
+// answer and the frontend shows a placeholder for it.
 func (h Handler) Photo(w http.ResponseWriter, r *http.Request) {
 	playerID, err := handler.URLUint(r, "playerID")
 	if err != nil {
@@ -133,13 +143,22 @@ func (h Handler) Photo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !playerphoto.Exists(h.photoDir, playerID) {
+	path, cacheControl := playerphoto.Path(h.photoDir, playerID), photoCacheControl
+	if h.servesCommonsPhoto(playerID) {
+		// Its licence asks for a credit, so without one the photo is not shown.
+		if profile, err := h.profile.Execute(r.Context(), playerID); err != nil || profile.PhotoCredit == nil {
+			http.NotFound(w, r)
+			return
+		}
+
+		path, cacheControl = playerphoto.CommonsPath(h.photoDir, playerID), commonsPhotoCacheControl
+	} else if !playerphoto.Exists(h.photoDir, playerID) {
 		http.NotFound(w, r)
 		return
 	}
 
 	//nolint:gosec // the path is photoDir plus a numeric player ID: nothing in it comes from the request as text
-	file, err := os.Open(playerphoto.Path(h.photoDir, playerID))
+	file, err := os.Open(path)
 	if err != nil {
 		http.NotFound(w, r)
 		return
@@ -152,8 +171,14 @@ func (h Handler) Photo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	w.Header().Set("Cache-Control", photoCacheControl)
-	// The file is stored as <id>.img: ServeContent with no name sniffs the bytes
-	// instead of trusting the host's mime database for that extension.
+	w.Header().Set("Cache-Control", cacheControl)
+	// The file is stored as <id>.img or <id>.commons: ServeContent with no name sniffs the bytes
+	// instead of trusting the host's mime database for the extension.
 	http.ServeContent(w, r, "", info.ModTime(), file)
+}
+
+// servesCommonsPhoto reports whether the photo served for the player is the one
+// from Wikimedia Commons: FIFA's, when stored, comes first.
+func (h Handler) servesCommonsPhoto(playerID uint) bool {
+	return h.photoDir != "" && !playerphoto.Exists(h.photoDir, playerID) && playerphoto.CommonsExists(h.photoDir, playerID)
 }

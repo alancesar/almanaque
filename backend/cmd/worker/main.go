@@ -258,7 +258,9 @@ func main() {
 
 	metrics.NewPrometheusMetricsBuilder(registry, "fifa_dataset", "consumer").AddPrometheusRouterMetrics(router)
 
-	bindings := append(pipelineBindings(fifaClient, cacheStore, fdhClient, fdhDelay, repository, eventPublisher, playerPhotos, logger), adminBindings(repository, fifaClient, stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient(httpTransport)))...)
+	bindings := append(pipelineBindings(fifaClient, cacheStore, fdhClient, fdhDelay, repository, eventPublisher, playerPhotos, logger), adminBindings(repository, fifaClient,
+		stadiumphoto.NewStore(stadiumImagesDir, stadiumphoto.NewClient(httpTransport)),
+		playerphoto.NewCommonsStore(playerImagesDir, playerphoto.NewClient(httpTransport)))...)
 	streamGroups := make([]internalmetrics.StreamGroup, 0, len(bindings))
 
 	for _, b := range bindings {
@@ -421,17 +423,21 @@ func pipelineBindings(
 	}
 }
 
-// adminBindings wires the 4 consumer groups of the commands the admin API
+// adminBindings wires the 5 consumer groups of the commands the admin API
 // publishes, which run outside the ingestion chain (see
 // backend/docs/ingestion-pipeline.md §1).
 // The rankings and the broadcasts are read straight from FIFA: they change on their
 // own schedule and the ingestion cache would serve a stale publication.
-func adminBindings(repository *database.Postgres, fifaClient *fifa.Client, photos admin.StadiumPhotoStore) []consumerBinding {
+func adminBindings(
+	repository *database.Postgres, fifaClient *fifa.Client, photos admin.StadiumPhotoStore, playerPhotos admin.PlayerPhotoStore,
+) []consumerBinding {
 	return []consumerBinding{
 		{"recompute_season_stats_on_requested", event.SeasonStatsRecomputeRequested, "fifa-dataset-season-stats-recompute",
 			eventadapter.NewSeasonStatsRecomputeRequestedHandler(admin.NewRunSeasonStatsRecompute(repository)).Handle},
 		{"download_stadium_photos_on_requested", event.StadiumPhotosDownloadRequested, "fifa-dataset-stadium-photos",
 			eventadapter.NewStadiumPhotosDownloadRequestedHandler(admin.NewRunStadiumPhotosDownload(repository, photos)).Handle},
+		{"download_player_photos_on_requested", event.PlayerPhotosDownloadRequested, "fifa-dataset-player-photos-commons",
+			eventadapter.NewPlayerPhotosDownloadRequestedHandler(admin.NewRunPlayerPhotosDownload(repository, playerPhotos)).Handle},
 		{"refresh_broadcasts_on_requested", event.BroadcastsRefreshRequested, "fifa-dataset-broadcasts-refresh",
 			eventadapter.NewBroadcastsRefreshRequestedHandler(admin.NewRunBroadcastsRefresh(fifaClient, repository)).Handle},
 		{"refresh_team_rankings_on_requested", event.TeamRankingsRefreshRequested, "fifa-dataset-team-rankings",

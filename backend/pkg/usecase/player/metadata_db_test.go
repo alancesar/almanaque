@@ -65,3 +65,41 @@ func TestPlayerMetadata_NamesThePlayerOnReads(t *testing.T) {
 		t.Errorf("stored name = %q, %v, want FIFA's", stored, err)
 	}
 }
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestPlayerPhoto_CreditsTheProfile(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	db := testdb.Open(t)
+	repository := database.NewPostgres(db)
+	ctx := t.Context()
+
+	if err := repository.SavePlayers(ctx, []football.Player{{PlayerID: 1, Name: "Lothar MATTHAEUS"}, {PlayerID: 2, Name: "Guillermo STABILE"}, {PlayerID: 3, Name: "PELE"}}); err != nil {
+		t.Fatal(err)
+	}
+
+	testdb.Exec(t, db, `INSERT INTO player_metadata (player_id, name, photo_url, photo_downloaded_at, photo_source_url, photo_author, photo_license, photo_license_url) VALUES
+		(1, 'A', 'a', now(), 'https://commons.wikimedia.org/wiki/File:A.jpg', 'Steffen Prößdorf', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0'),
+		(2, 'B', 'b', now(), 'https://commons.wikimedia.org/wiki/File:B.jpg', NULL, 'Public domain', NULL)`)
+	testdb.Exec(t, db, `INSERT INTO player_metadata (player_id, name) VALUES (3, 'C')`)
+
+	for id, want := range map[uint]*football.PhotoCredit{
+		1: {
+			SourceURL: "https://commons.wikimedia.org/wiki/File:A.jpg", Author: "Steffen Prößdorf",
+			License: "CC BY-SA 4.0", LicenseURL: "https://creativecommons.org/licenses/by-sa/4.0",
+		},
+		2: {SourceURL: "https://commons.wikimedia.org/wiki/File:B.jpg", License: "Public domain"},
+		3: nil,
+	} {
+		profile, err := NewGetPlayerProfile(repository).Execute(ctx, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+
+		if got := profile.PhotoCredit; (got == nil) != (want == nil) || got != nil && *got != *want {
+			t.Errorf("player %d credit = %+v, want %+v", id, got, want)
+		}
+	}
+}

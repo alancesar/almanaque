@@ -6,7 +6,7 @@ This document describes the macro event flow of `cmd/worker` (`admin/` → `cmd/
 
 ## 1. Pipeline Macro Flow
 
-`cmd/worker` registers **29 consumer groups** across **13 Redis Streams**: **25** in `pipelineBindings` (1 backfill entry, 21 season-chain steps tracked in `admin_job_step`, and 3 untracked per-match/per-photo fan-out consumers) plus **4** standalone admin command consumers in `adminBindings` (tracked in `admin_job_run` outside the ingestion chain).
+`cmd/worker` registers **30 consumer groups** across **14 Redis Streams**: **25** in `pipelineBindings` (1 backfill entry, 21 season-chain steps tracked in `admin_job_step`, and 3 untracked per-match/per-photo fan-out consumers) plus **5** standalone admin command consumers in `adminBindings` (tracked in `admin_job_run` outside the ingestion chain).
 
 The order of the ingestion streams mirrors the foreign-key graph of `backend/migrations/01_schema.sql`, which guarantees that parent entities always exist before their children. Every `cmd/worker` handler runs under the router middleware stack in order (outermost to innermost): `TargetMiddleware` (skips an event republished for another handler, see §1.6), `TraceMiddleware` (propagates W3C trace context across attempts), `FailedEventMiddleware` (parks the event in `failed_event` once retries are exhausted and notifies the step tracker), `Retry` (5 attempts with exponential backoff from 1s to 30s), and `StepTracker` (records `admin_job_step` progress for the 21 tracked steps). Ingestion handlers targeting the FIFA Public API v3 read/write through the 30-minute fail-open Redis decorators (per-key repository and FIFA client decorators for cached operations, or `*database.Postgres` and `*fifa.Client` directly for uncached ones; detailed in §2).
 
@@ -97,7 +97,7 @@ flowchart LR
 
 ### 1.3 Standalone Admin Commands (`adminBindings`)
 
-These 4 consumer groups run outside the ingestion chain and report on `admin_job_run` (not `admin_job_step`).
+These 5 consumer groups run outside the ingestion chain and report on `admin_job_run` (not `admin_job_step`).
 
 ```mermaid
 flowchart LR
@@ -105,9 +105,10 @@ flowchart LR
     A2(("STADIUM_PHOTOS_DOWNLOAD_REQUESTED")) --> C2["download_stadium_photos_on_requested"]
     A3(("BROADCASTS_REFRESH_REQUESTED")) --> C3["refresh_broadcasts_on_requested"]
     A4(("TEAM_RANKINGS_REFRESH_REQUESTED")) --> C4["refresh_team_rankings_on_requested"]
+    A5(("PLAYER_PHOTOS_DOWNLOAD_REQUESTED")) --> C5["download_player_photos_on_requested"]
 ```
 
-### 1.4 Consumer Binding Inventory (29 Consumer Groups)
+### 1.4 Consumer Binding Inventory (30 Consumer Groups)
 
 | # | Binding | Stream | Handler Name | Consumer Group | Usecase | Emits | `admin_job_step` |
 |---|---|---|---|---|---|---|---|
@@ -140,6 +141,7 @@ flowchart LR
 | 27 | `adminBindings` | `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` | `download_stadium_photos_on_requested` | `fifa-dataset-stadium-photos` | `RunStadiumPhotosDownload` | — | No (`admin_job_run`) |
 | 28 | `adminBindings` | `BROADCASTS_REFRESH_REQUESTED` | `refresh_broadcasts_on_requested` | `fifa-dataset-broadcasts-refresh` | `RunBroadcastsRefresh` | — | No (`admin_job_run`) |
 | 29 | `adminBindings` | `TEAM_RANKINGS_REFRESH_REQUESTED` | `refresh_team_rankings_on_requested` | `fifa-dataset-team-rankings` | `RunTeamRankingsRefresh` | — | No (`admin_job_run`) |
+| 30 | `adminBindings` | `PLAYER_PHOTOS_DOWNLOAD_REQUESTED` | `download_player_photos_on_requested` | `fifa-dataset-player-photos-commons` | `RunPlayerPhotosDownload` | — | No (`admin_job_run`) |
 
 ### 1.5 Scheduled Refresh of Running Editions
 
@@ -546,7 +548,7 @@ Mapping rules (in `internal/fifa/fdh.go`): the `-1` team key is team 0 (not a te
 
 - **Stream**: `MATCHES_FETCHED` | **Consumer Group**: `fifa-dataset-player-photos` | **Usecase**: `FetchPlayerPhotos`
 
-Reads `GET /players/seasons/{id}?count=1000` directly through `fifa.Client` (uncached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that leaves a row whose GUID is unchanged untouched. It runs after the squads, which created the players; one not stored is skipped. It then publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for **every** picture it listed, new or not: the events are at-least-once and the download consumer is the idempotent side (it skips a picture whose file is stored and whose GUID it already downloaded), so running an edition again costs one message per player and no download, and a publish that failed on an attempt is made up for on the retry. Only the 2022 and 2026 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds.
+Reads `GET /players/seasons/{id}?count=1000` directly through `fifa.Client` (uncached), keeps the players that have a `PlayerPicture` and stores the URL and GUID in `player.photo_url` / `player.photo_guid` with `SavePlayerPhotos`, one `UPDATE` that leaves a row whose GUID is unchanged untouched. It runs after the squads, which created the players; one not stored is skipped. It then publishes `PLAYER_PHOTO_SAVED` (envelope `event.PlayerPhoto`, payload `football.PlayerPhoto`) for **every** picture it listed, new or not: the events are at-least-once and the download consumer is the idempotent side (it skips a picture whose file is stored and whose GUID it already downloaded), so running an edition again costs one message per player and no download, and a publish that failed on an attempt is made up for on the retry. Only the men's 2022 and 2026 and the women's 2023 World Cups have pictures; for any other edition the step stores and publishes nothing and still succeeds.
 
 ```mermaid
 sequenceDiagram

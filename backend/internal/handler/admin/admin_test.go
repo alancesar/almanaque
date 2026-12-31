@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -60,6 +61,18 @@ type (
 	fakePhotosRequester struct {
 		calls [][2]uint
 		err   error
+	}
+
+	fakePlayerPhotosGetter struct{}
+
+	fakePlayerPhotos struct {
+		file    string
+		readErr error
+		err     error
+	}
+
+	fakePlayerPhotosRequester struct {
+		err error
 	}
 
 	fakeRankingsGetter struct {
@@ -140,6 +153,21 @@ func (f *fakePhotosRequester) Execute(_ context.Context, seasonID, stadiumID uin
 	f.calls = append(f.calls, [2]uint{seasonID, stadiumID})
 
 	return job.Run{RunID: 5, SeasonID: seasonID}, nil
+}
+
+func (fakePlayerPhotosGetter) Execute(context.Context) (job.PlayerPhotosStatus, error) {
+	return job.PlayerPhotosStatus{FIFA: 3}, nil
+}
+
+func (f *fakePlayerPhotos) Execute(_ context.Context, file io.Reader) (job.PlayerPhotosImport, error) {
+	content, err := io.ReadAll(file)
+	f.file, f.readErr = string(content), err
+
+	return job.PlayerPhotosImport{Run: job.Run{RunID: 8}, Players: 2}, f.err
+}
+
+func (f fakePlayerPhotosRequester) Execute(context.Context) (job.Run, error) {
+	return job.Run{RunID: 8}, f.err
 }
 
 func (f fakeRankingsGetter) Execute(context.Context) (job.TeamRankingsStatus, error) {
@@ -627,6 +655,59 @@ func TestHandler_ListStadiumPhotos(t *testing.T) {
 	if got.SeasonID != 255711 || len(lister.seasonIDs) != 1 || lister.seasonIDs[0] != 255711 {
 		t.Errorf("season = %d, lister called with %v", got.SeasonID, lister.seasonIDs)
 	}
+}
+
+func TestHandler_PlayerPhotos(t *testing.T) {
+	t.Parallel()
+
+	serve := func(photos *fakePlayerPhotos, method, target, body string) *httptest.ResponseRecorder {
+		responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+		h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{},
+			statsUsecases(nil), photosUsecases(nil), rankingsUsecases(nil), admin.FeatureFlags{}).
+			WithPlayerPhotos(admin.PlayerPhotos{Getter: fakePlayerPhotosGetter{}, Importer: photos, Requester: fakePlayerPhotosRequester{err: photos.err}}).Routes()
+		rec := httptest.NewRecorder()
+		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), method, target, strings.NewReader(body)))
+
+		return rec
+	}
+
+	for name, tt := range map[string]struct {
+		method, target string
+		err            error
+		status         int
+		body           string
+	}{
+		"status":               {http.MethodGet, "/player-photos", nil, http.StatusOK, `"fifa":3`},
+		"imports a file":       {http.MethodPut, "/player-photos", nil, http.StatusAccepted, `"players":2`},
+		"says what is wrong":   {http.MethodPut, "/player-photos", fmt.Errorf("%w: line 2: bad", apperr.ErrInvalidInput), http.StatusBadRequest, "line 2: bad"},
+		"import under a run":   {http.MethodPut, "/player-photos", apperr.ErrConflict, http.StatusConflict, "conflict"},
+		"queues the download":  {http.MethodPost, "/player-photos/download", nil, http.StatusAccepted, `"run_id":8`},
+		"download under a run": {http.MethodPost, "/player-photos/download", apperr.ErrConflict, http.StatusConflict, "conflict"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			photos := &fakePlayerPhotos{err: tt.err}
+			if rec := serve(photos, tt.method, tt.target, "csv"); rec.Code != tt.status || !strings.Contains(rec.Body.String(), tt.body) {
+				t.Errorf("answered %d %s, want %d with %s", rec.Code, rec.Body, tt.status, tt.body)
+			}
+
+			if tt.method == http.MethodPut && photos.file != "csv" {
+				t.Errorf("file = %q, want the body", photos.file)
+			}
+		})
+	}
+
+	t.Run("refuses a file that is too big", func(t *testing.T) {
+		t.Parallel()
+
+		photos := &fakePlayerPhotos{}
+		serve(photos, http.MethodPut, "/player-photos", strings.Repeat("x", 10<<20+1))
+
+		if photos.readErr == nil {
+			t.Error("the whole file was read")
+		}
+	})
 }
 
 func TestHandler_Events(t *testing.T) {
