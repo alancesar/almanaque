@@ -97,36 +97,30 @@ def read_rows(source, ids_file, wikipedia_file):
         "LEFT JOIN wikipedia w ON w.player_id = i.player_id ORDER BY i.player_id").fetchall()
 
 
-def to_sql(table, columns, rows):
-    """Writes the psql script that replaces the table's rows, all or nothing."""
+def to_sql(rows):
+    """Writes the psql script that leaves in player_metadata only these players, all or nothing.
+
+    The columns that are not in COLUMNS, the photos the admin loads, stay as they are.
+    """
+    columns = ", ".join(COLUMNS)
+    updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in COLUMNS if c != "player_id")
     out = io.StringIO()
-    out.write(f"\\set ON_ERROR_STOP on\nBEGIN;\nDELETE FROM {table};\n")
-    out.write(f"COPY {table} ({', '.join(columns)}) FROM STDIN WITH (FORMAT csv);\n")
+    out.write("\\set ON_ERROR_STOP on\nBEGIN;\n")
+    out.write("CREATE TEMP TABLE loaded (LIKE player_metadata) ON COMMIT DROP;\n")
+    out.write(f"COPY loaded ({columns}) FROM STDIN WITH (FORMAT csv);\n")
     csv.writer(out, lineterminator="\n").writerows(rows)  # None becomes an empty field, which COPY reads as NULL
-    out.write("\\.\nCOMMIT;\n")
+    out.write("\\.\n")
+    out.write("DELETE FROM player_metadata WHERE player_id NOT IN (SELECT player_id FROM loaded);\n")
+    out.write(f"INSERT INTO player_metadata ({columns}) SELECT {columns} FROM loaded\n")
+    out.write(f"ON CONFLICT (player_id) DO UPDATE SET {updates};\nCOMMIT;\n")
 
     return out.getvalue()
 
 
-def add_output_arguments(parser):
-    parser.add_argument("--psql", default=DEFAULT_PSQL, help="command that reads the SQL (default: %(default)s)")
-    parser.add_argument("--stdout", action="store_true", help="print the SQL instead of running it")
-
-
-def run(sql, args):
-    """Prints the SQL or sends it to psql, as asked in the arguments."""
-    if args.stdout:
-        sys.stdout.buffer.write(sql.encode())
-        return
-
-    result = subprocess.run(shlex.split(args.psql), input=sql.encode(), check=False)
-    if result.returncode != 0:
-        raise SystemExit(f"psql exited with {result.returncode}: nothing was changed")
-
-
 def main():
     parser = argparse.ArgumentParser(description="Fills player_metadata from the Fjelstul World Cup Database.")
-    add_output_arguments(parser)
+    parser.add_argument("--psql", default=DEFAULT_PSQL, help="command that reads the SQL (default: %(default)s)")
+    parser.add_argument("--stdout", action="store_true", help="print the SQL instead of running it")
     parser.add_argument("--sqlite", type=Path, help="use this copy of worldcup.db instead of downloading it")
     args = parser.parse_args()
 
@@ -137,9 +131,15 @@ def main():
         finally:
             source.close()
 
-    run(to_sql("player_metadata", COLUMNS, rows), args)
-    if not args.stdout:
-        print(f"player_metadata: {len(rows)} players")
+    sql = to_sql(rows)
+    if args.stdout:
+        sys.stdout.buffer.write(sql.encode())
+        return
+
+    result = subprocess.run(shlex.split(args.psql), input=sql.encode(), check=False)
+    if result.returncode != 0:
+        raise SystemExit(f"psql exited with {result.returncode}: nothing was changed")
+    print(f"player_metadata: {len(rows)} players")
 
 
 if __name__ == "__main__":

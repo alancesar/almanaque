@@ -163,9 +163,8 @@ func (p Player) ToDomain() football.Player { ... } // entity -> domain
 `backend/migrations/01_schema.sql` is the single source of truth for the schema
 (every table, primary key, and foreign key, hand-written — no `AutoMigrate`),
 followed by `backend/migrations/02_stadium_metadata.sql` for curated secondary
-stadium attributes, `03_player_metadata.sql` for curated player names and
-`04_player_photo.sql` for the credit of the photos from Wikimedia Commons. They
-read as the first load of a new database: no `IF NOT EXISTS`, no upgrade
+stadium attributes and `03_player_metadata.sql` for curated player names and
+the photos from Wikimedia Commons with their credit. They read as the first load of a new database: no `IF NOT EXISTS`, no upgrade
 blocks. All are mounted read-only into Postgres's
 `/docker-entrypoint-initdb.d/` in `compose.yml` so a fresh database volume is
 initialized automatically on first boot (integration tests apply them from disk

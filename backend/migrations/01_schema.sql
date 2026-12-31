@@ -671,8 +671,8 @@ CREATE TABLE season_power_ranking (
 -- season and its competition may not be stored yet, so competition_id carries no
 -- foreign key. The partial unique indexes below allow one active run per season for
 -- 'season_stats' and 'broadcasts', one per competition for 'ingestion' and a single
--- one overall for 'stadium_photos' (the photo source's rate limit is global) and
--- 'team_rankings', so two clicks never overlap.
+-- one overall for 'stadium_photos' and 'player_photos' (the photo source's rate limit
+-- is global) and 'team_rankings', so two clicks never overlap.
 CREATE TABLE admin_job_run (
     run_id bigint GENERATED ALWAYS AS IDENTITY,
     job_type text NOT NULL,
@@ -691,7 +691,7 @@ CREATE TABLE admin_job_run (
         OR (job_type = 'ingestion' AND competition_id IS NOT NULL)
         OR (job_type = 'stadium_photos' AND season_id IS NOT NULL)
         OR (job_type = 'broadcasts' AND season_id IS NOT NULL)
-        OR job_type = 'team_rankings')
+        OR job_type IN ('team_rankings', 'player_photos'))
 );
 
 -- The progress of an ingestion run: one row per season and step (the name of the
@@ -1056,6 +1056,8 @@ CREATE UNIQUE INDEX uq_admin_job_run_active_broadcasts ON admin_job_run (season_
     WHERE job_type = 'broadcasts' AND status IN ('queued', 'running');
 CREATE UNIQUE INDEX uq_admin_job_run_active_team_rankings ON admin_job_run ((true))
     WHERE job_type = 'team_rankings' AND status IN ('queued', 'running');
+CREATE UNIQUE INDEX uq_admin_job_run_active_player_photos ON admin_job_run ((true))
+    WHERE job_type = 'player_photos' AND status IN ('queued', 'running');
 
 -- The admin follows its jobs through Server-Sent Events (GET /api/admin/events):
 -- every change to the tables the worker writes progress to sends a NOTIFY on the

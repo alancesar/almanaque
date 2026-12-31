@@ -20,6 +20,7 @@ func TestType(t *testing.T) {
 		{job.StadiumPhotosJob, "stadium_photos"},
 		{job.TeamRankingsJob, "team_rankings"},
 		{job.BroadcastsJob, "broadcasts"},
+		{job.PlayerPhotosJob, "player_photos"},
 	}
 
 	for _, tc := range cases {

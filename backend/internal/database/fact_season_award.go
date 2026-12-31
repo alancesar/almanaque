@@ -121,10 +121,14 @@ func (p Postgres) listAwards(ctx context.Context, where string, args []any) ([]f
 }
 
 // getPhotoCredit returns the credit of the player's Wikimedia Commons photo, or
-// nil when player_photo has none.
+// nil when there is none or it was not downloaded yet: a credit is of the file that
+// is stored.
 func (p Postgres) getPhotoCredit(ctx context.Context, playerID uint) (*football.PhotoCredit, error) {
-	var row entity.PlayerPhoto
-	if err := p.db.GetContext(ctx, &row, `SELECT * FROM player_photo WHERE player_id = $1`, playerID); err != nil {
+	var row entity.PlayerPhotoCredit
+	if err := p.db.GetContext(ctx, &row, `
+		SELECT photo_source_url, photo_author, photo_license, photo_license_url
+		FROM player_metadata
+		WHERE player_id = $1 AND photo_url IS NOT NULL AND photo_downloaded_at IS NOT NULL`, playerID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, nil //nolint:nilnil // a player without a credit is the normal case, not an error
 		}

@@ -16,6 +16,11 @@ const (
 	// photoHost is FIFA's CDN. The FetchPlayerPhoto usecase checks the URL of the
 	// event against the same host; this covers where that request is redirected.
 	photoHost = "digitalhub.fifa.com"
+
+	// commonsHost and commonsThumbHost serve the files of Wikimedia Commons, in
+	// full size and reduced.
+	commonsHost      = "upload.wikimedia.org"
+	commonsThumbHost = "thumb.wikimedia.org"
 )
 
 var (
@@ -40,15 +45,36 @@ var (
 	config = photostore.Config{Extension: "img", UserAgent: userAgent, RedirectHosts: []string{photoHost}}
 
 	// commonsConfig names the files of the photos from Wikimedia Commons
-	// `<id>.commons`, next to FIFA's. Only tools/player-metadata writes them.
-	commonsConfig = photostore.Config{Extension: "commons"}
+	// `<id>.commons`, next to FIFA's.
+	commonsConfig = photostore.Config{
+		Extension: "commons", UserAgent: userAgent, RedirectHosts: []string{commonsHost, commonsThumbHost},
+	}
 )
 
 type (
 	// Store is the photo store of a directory: it reports and downloads the
 	// photos the usecases ask for.
 	Store = photostore.Store
+
+	// CommonsStore keeps the photos from Wikimedia Commons in the same directory
+	// as FIFA's, which it knows about: a player who has one needs no other.
+	CommonsStore struct {
+		*photostore.Store
+
+		dir string
+	}
 )
+
+// NewCommonsStore returns a CommonsStore that keeps the photos under dir and
+// downloads them with client.
+func NewCommonsStore(dir string, client *http.Client) *CommonsStore {
+	return &CommonsStore{Store: photostore.NewStore(commonsConfig, dir, client), dir: dir}
+}
+
+// HasFIFA reports whether the player's photo from FIFA is stored.
+func (s CommonsStore) HasFIFA(playerID uint) bool {
+	return Exists(s.dir, playerID)
+}
 
 // NewStore returns a Store that keeps the photos under dir and downloads them
 // with client.

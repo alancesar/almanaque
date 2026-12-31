@@ -44,6 +44,8 @@ func (j JobRun) ToDomain() job.Run {
 	switch run.JobType {
 	case job.StadiumPhotosJob:
 		run.StadiumPhotos = stadiumPhotosResultOf(j.Result)
+	case job.PlayerPhotosJob:
+		run.PlayerPhotos = playerPhotosResultOf(j.Result)
 	case job.TeamRankingsJob:
 		run.TeamRankings = teamRankingsResultOf(j.Result)
 	case job.BroadcastsJob:
@@ -87,6 +89,19 @@ func stadiumPhotosResultOf(raw []byte) *job.StadiumPhotosResult {
 	}
 
 	var result job.StadiumPhotosResult
+	if err := json.Unmarshal(raw, &result); err != nil {
+		return nil
+	}
+
+	return &result
+}
+
+func playerPhotosResultOf(raw []byte) *job.PlayerPhotosResult {
+	if len(raw) == 0 {
+		return nil
+	}
+
+	var result job.PlayerPhotosResult
 	if err := json.Unmarshal(raw, &result); err != nil {
 		return nil
 	}

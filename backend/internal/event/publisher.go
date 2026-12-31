@@ -80,6 +80,15 @@ func (p Publisher) PublishStadiumPhotosDownloadRequested(ctx context.Context, ru
 	}, nil)
 }
 
+// PublishPlayerPhotosDownloadRequested publishes the command that downloads the
+// player photos not stored yet, reporting on run runID.
+func (p Publisher) PublishPlayerPhotosDownloadRequested(ctx context.Context, runID uint) error {
+	return p.publish(ctx, domainevent.PlayerPhotosDownloadRequested, domainevent.PlayerPhotosDownload{
+		Type:    domainevent.PlayerPhotosDownloadRequested,
+		Payload: domainevent.PlayerPhotosDownloadRun{RunID: runID},
+	}, nil)
+}
+
 // PublishBroadcastsRefreshRequested publishes the command that refreshes the
 // broadcasts of seasonID, reporting on run runID.
 func (p Publisher) PublishBroadcastsRefreshRequested(ctx context.Context, runID, seasonID uint) error {

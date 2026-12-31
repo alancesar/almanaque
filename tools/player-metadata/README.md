@@ -4,8 +4,8 @@ Fills the `player_metadata` table (`backend/migrations/03_player_metadata.sql`)
 with the names of the [Fjelstul World Cup Database](https://www.github.com/jfjelstul/worldcup)
 and, from [Wikipedia](https://en.wikipedia.org), the full names and the names of
 who only played in 2023 or 2026, which that database does not cover.
-It also fills `player_photo` and downloads the players' photos from Wikimedia
-Commons (see [Photos](#photos)).
+It also holds the list of the players' photos from Wikimedia Commons, which the
+admin loads into the same table (see [Photos](#photos)).
 It is separate from the application: Python 3 and `psql`, no packages.
 
 ```bash
@@ -21,8 +21,9 @@ other, create it first:
 psql "$DSN" -v ON_ERROR_STOP=1 -f backend/migrations/03_player_metadata.sql
 ```
 
-The load replaces all of its rows in one transaction, so
-it can run again at any time and a failure changes nothing. Edit the CSV, not the
+The load leaves in the table only the players of the CSV, in one transaction, so
+it can run again at any time and a failure changes nothing. It does not touch the
+photos of who stays. Edit the CSV, not the
 table: the next load would undo a manual change.
 
 - **`player_ids.csv`** — who each FIFA player (`player_id`) is in the sources.
@@ -60,19 +61,11 @@ FIFA has pictures only of who played in the men's 2022 and 2026 or the women's
 item (P18), kept in Wikimedia Commons, and the page shows its author and licence
 below it.
 
-```bash
-psql "$DSN" -v ON_ERROR_STOP=1 -f backend/migrations/04_player_photo.sql  # when the table does not exist
-python3 tools/player-metadata/photos.py                                   # the credits, first
-python3 tools/player-metadata/photos.py --download backend/data/players   # then the files
-```
-
-`photos.py` takes the same `--psql` and `--stdout` as `load.py`. The directory is
-the API's `PLAYER_IMAGES_DIR`. The files go there as `<player_id>.commons`, and
-FIFA's `<player_id>.img` always comes first: who has one is skipped. The download
-takes a few hours, since Wikimedia limits the requests, and can be stopped: the
-next run gets only what is missing or has changed in `photos.csv`, and deletes
-the photos that are no longer there. `commons.txt`, in the same directory, is how
-it knows. A photo with no credit in the table is not served.
+After the load above, open the Jogadores tab of the admin, press "Enviar CSV" and
+choose `photos.csv`. The admin stores the sources and credits in `player_metadata`
+and the worker downloads the images. It takes a few hours, since Wikimedia limits
+the requests, and "Baixar pendentes" continues one that stopped. Only the players
+in the file change: send a row with an empty `image_url` to remove a photo.
 
 - **`photos.csv`** — each player's image and credit, written by
   `collect_photos.py`. It includes players who have a picture from FIFA, in case

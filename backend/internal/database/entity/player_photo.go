@@ -3,26 +3,28 @@ package entity
 import (
 	"database/sql"
 
-	"almanaque/pkg/football"
+	"almanaque/pkg/job"
 )
 
 type (
-	// PlayerPhoto is a player_photo row: the credit of a Wikimedia Commons photo.
+	// PlayerPhoto is a player with, LEFT JOINed, the state of the photo in
+	// player_metadata.
 	PlayerPhoto struct {
-		PlayerID   uint           `db:"player_id"`
-		SourceURL  string         `db:"source_url"`
-		Author     sql.NullString `db:"author"`
-		License    string         `db:"license"`
-		LicenseURL sql.NullString `db:"license_url"`
+		PlayerID     uint           `db:"player_id"`
+		Name         string         `db:"name"`
+		URL          sql.NullString `db:"photo_url"`
+		DownloadedAt sql.NullTime   `db:"photo_downloaded_at"`
+		Error        sql.NullString `db:"photo_error"`
 	}
 )
 
 // ToDomain maps the row to its domain entity.
-func (p PlayerPhoto) ToDomain() football.PhotoCredit {
-	return football.PhotoCredit{
-		Author:     p.Author.String,
-		SourceURL:  p.SourceURL,
-		License:    p.License,
-		LicenseURL: p.LicenseURL.String,
+func (p PlayerPhoto) ToDomain() job.PlayerPhoto {
+	return job.PlayerPhoto{
+		PlayerID:   p.PlayerID,
+		Name:       p.Name,
+		URL:        p.URL.String,
+		Downloaded: p.DownloadedAt.Valid,
+		Error:      p.Error.String,
 	}
 }

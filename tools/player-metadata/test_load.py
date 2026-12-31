@@ -51,9 +51,16 @@ class LoadTest(unittest.TestCase):
             self.rows("10,P-9,\n")
 
     def test_replaces_the_rows_in_one_transaction(self):
-        sql = load.to_sql("player_metadata", load.COLUMNS, [(10, "P-1", None, "Ivan Perišić", None, None)])
-        self.assertIn("10,P-1,,Ivan Perišić,,\n\\.\nCOMMIT;", sql)
+        sql = load.to_sql([(10, "P-1", None, "Ivan Perišić", None, None)])
+        self.assertIn("10,P-1,,Ivan Perišić,,\n\\.\n", sql)
         self.assertLess(sql.index("ON_ERROR_STOP"), sql.index("BEGIN"))
+        self.assertTrue(sql.endswith("COMMIT;\n"))
+
+    def test_keeps_the_photos(self):
+        sql = load.to_sql([])
+        self.assertNotIn("DELETE FROM player_metadata;", sql)
+        self.assertNotIn("photo", sql)
+        self.assertIn("name = EXCLUDED.name", sql)
 
 
 if __name__ == "__main__":

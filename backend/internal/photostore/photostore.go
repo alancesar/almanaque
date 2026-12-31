@@ -29,13 +29,18 @@ var (
 	// than an image.
 	ErrNotImage = errors.New("response is not an image")
 
-	// ErrRateLimited is returned when the source answers 429. It is
-	// apperr.ErrRateLimited, which is what the usecases look for.
+	// ErrRateLimited is matched by the apperr.RateLimitError returned when the
+	// source answers 429. It is apperr.ErrRateLimited, which is what the usecases
+	// look for.
 	ErrRateLimited = apperr.ErrRateLimited
 
 	// ErrRedirectRefused is returned when the source redirects somewhere the
 	// store's Config does not allow, or too many times.
 	ErrRedirectRefused = errors.New("redirect refused")
+
+	// ErrTooLarge is returned when the photo is over 10 MB, which would store it
+	// cut short.
+	ErrTooLarge = errors.New("photo is over 10 MB")
 
 	// ErrUnexpectedStatus is returned when the source answers with a status
 	// other than 200.
@@ -119,7 +124,7 @@ func Download(ctx context.Context, config Config, client *http.Client, dir strin
 	}()
 
 	if resp.StatusCode == http.StatusTooManyRequests {
-		return ErrRateLimited
+		return apperr.RateLimitError{RetryAfter: retryAfter(resp.Header.Get("Retry-After"))}
 	}
 
 	if resp.StatusCode != http.StatusOK {
@@ -143,13 +148,13 @@ func Download(ctx context.Context, config Config, client *http.Client, dir strin
 		_ = os.Remove(tmp.Name())
 	}()
 
-	if _, err := io.Copy(tmp, io.LimitReader(resp.Body, maxPhotoBytes)); err != nil {
-		_ = tmp.Close()
+	written, err := io.Copy(tmp, io.LimitReader(resp.Body, maxPhotoBytes+1))
+	if err := errors.Join(err, tmp.Close()); err != nil {
 		return err
 	}
 
-	if err := tmp.Close(); err != nil {
-		return err
+	if written > maxPhotoBytes {
+		return ErrTooLarge
 	}
 
 	return os.Rename(tmp.Name(), Path(config, dir, id))
@@ -163,6 +168,20 @@ func NewClient(transport http.RoundTripper) *http.Client {
 	}
 
 	return &http.Client{Timeout: clientTimeout, Transport: transport}
+}
+
+// retryAfter reads a Retry-After header, in seconds or as a date. It is zero when
+// the header is absent, unreadable or in the past.
+func retryAfter(value string) time.Duration {
+	if seconds, err := strconv.ParseUint(value, 10, 31); err == nil {
+		return time.Duration(seconds) * time.Second
+	}
+
+	if date, err := http.ParseTime(value); err == nil {
+		return max(time.Until(date), 0)
+	}
+
+	return 0
 }
 
 // restrictRedirects returns client refusing the redirects config does not

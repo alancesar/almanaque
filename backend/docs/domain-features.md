@@ -8,11 +8,12 @@ statistics derivations, media pipelines, and visibility rules across `backend/`,
 
 ## Admin Pages Overview
 
-`admin/` covers six operational tabs behind `/api/admin/*` (`auth.Service.RequireAdmin`):
+`admin/` covers eight operational tabs behind `/api/admin/*` (`auth.Service.RequireAdmin`):
 
 - **Estatísticas**: queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (`RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`).
 - **Ingestão**: ingestion runs per competition with progress per edition and step.
-- **Fotos**: stadiums of an edition with the state of each photo; queues downloading missing ones or retrying a single stadium (`ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`).
+- **Estádios**: stadiums of an edition with the state of each photo; queues downloading missing ones or retrying a single stadium (`ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`).
+- **Jogadores**: how many players have a photo from FIFA, from Wikimedia Commons, pending, failed or none; takes the CSV with the sources and credits and queues the download (`GetPlayerPhotosStatus` / `ImportPlayerPhotos` / `RequestPlayerPhotosDownload` / `RunPlayerPhotosDownload`).
 - **Transmissões**: countries whose broadcasts are fetched and a per-edition refresh (`RequestBroadcastsRefresh` / `RunBroadcastsRefresh`).
 - **Rankings**: last stored FIFA ranking per gender and queues its refresh (`RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`).
 - **Revisão**: substitutions FIFA sent without a player (`ListSubstitutionReviews` / `ResolveSubstitutionReview`).
@@ -105,7 +106,7 @@ when no step is pending or running (`SettleIngestionRun`). Details in
 
 ### 3. Stadium Photos (`job_type = 'stadium_photos'`)
 
-One `season_id`: the admin's Fotos tab lists the stadiums of an edition's
+One `season_id`: the admin's Estádios tab lists the stadiums of an edition's
 matches (`match.stadium_id`) with the state of each photo, and queues
 `STADIUM_PHOTOS_DOWNLOAD_REQUESTED` (the whole edition, or one stadium, which is
 downloaded again even when stored). The photo source's rate limit is global, so
@@ -171,6 +172,27 @@ change, and `internal/adminevents` listens on one dedicated connection and
 coalesces a burst into one event per topic per 300 ms. A reverse proxy must not
 buffer the stream (`web/default.conf.template` has the location, in the admin's
 server block).
+
+### 6. Player Photos of Wikimedia Commons (`job_type = 'player_photos'`)
+
+Global: one active run in the whole system, `409` for another. The admin's
+Jogadores tab sends a CSV (`PUT /api/admin/player-photos`, the file
+`tools/player-metadata/photos.csv`: `player_id`, `image_url`, `source_url`,
+`author`, `license`, `license_url`), which is stored in the `photo_*` columns of
+`player_metadata` and queues the download. One bad row refuses the whole file
+and names its line. A player who is not in the file keeps the photo, an empty
+`image_url` removes it, and a player without a row in `player_metadata` is
+counted in `unknown`. A new `photo_url` clears `photo_downloaded_at` and
+`photo_error`, so that player is pending again.
+
+The worker's `RunPlayerPhotosDownload` skips who has a photo from FIFA and the
+files already stored, and pauses 1 s between downloads. On a 429 it waits what
+`Retry-After` asks (30 s without one, 15 min at most); after five in a row it
+stops and the run succeeds with `rate_limited: true`, leaving the others pending
+for "Baixar pendentes". A photo that fails is recorded in `photo_error` and does
+not fail the run. A run takes hours, so its message is redelivered: one that
+already succeeded is left alone, and one interrupted by a restart of the worker
+continues from the files that are missing.
 
 ---
 
@@ -287,16 +309,16 @@ women's 2023 World Cups. For everyone else the route falls back to the
 photo of Wikimedia Commons, when there is one:
 
 - FIFA's file is `<id>.img`, written by the worker, and the one from Commons is
-  `<id>.commons`, written by `tools/player-metadata/photos.py --download`. The
-  route looks for them in that order on every request, so a picture FIFA
+  `<id>.commons`, written by the admin's download (Player Photos of
+  Wikimedia Commons, above). The route looks for them in that order on every request, so a picture FIFA
   publishes later takes over by itself; for the same reason the one from Commons
   is sent with `no-cache` and not a week of cache.
-- `player_photo` holds the author, the licence and the file's page of the photos
-  from Commons, loaded by the same script. The licences require the credit next
+- `player_metadata` holds the URL, the author, the licence and the file's page of
+  the photos from Commons, loaded by the admin's CSV. The licences require the credit next
   to the photo, so the profile (`GET /api/players/{id}`) carries `photo_credit`
-  when the photo served is the one from Commons, and only then. A file with no row in
-  `player_photo` is not served. `player.photo_url`
-  is unrelated: it is FIFA's.
+  when the photo served is the one from Commons, and only then. The file is
+  served only while `photo_url` and `photo_downloaded_at` are filled.
+  `player.photo_url` is unrelated: it is FIFA's.
 
 The player reads carry no photo field (`football.Player`
 stays free of it). The page shows `birth_date` and not today's age, since FIFA

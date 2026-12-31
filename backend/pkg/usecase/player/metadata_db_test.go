@@ -80,9 +80,10 @@ func TestPlayerPhoto_CreditsTheProfile(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	testdb.Exec(t, db, `INSERT INTO player_photo (player_id, source_url, author, license, license_url) VALUES
-		(1, 'https://commons.wikimedia.org/wiki/File:A.jpg', 'Steffen Prößdorf', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0'),
-		(2, 'https://commons.wikimedia.org/wiki/File:B.jpg', NULL, 'Public domain', NULL)`)
+	testdb.Exec(t, db, `INSERT INTO player_metadata (player_id, name, photo_url, photo_downloaded_at, photo_source_url, photo_author, photo_license, photo_license_url) VALUES
+		(1, 'A', 'a', now(), 'https://commons.wikimedia.org/wiki/File:A.jpg', 'Steffen Prößdorf', 'CC BY-SA 4.0', 'https://creativecommons.org/licenses/by-sa/4.0'),
+		(2, 'B', 'b', now(), 'https://commons.wikimedia.org/wiki/File:B.jpg', NULL, 'Public domain', NULL)`)
+	testdb.Exec(t, db, `INSERT INTO player_metadata (player_id, name) VALUES (3, 'C')`)
 
 	for id, want := range map[uint]*football.PhotoCredit{
 		1: {

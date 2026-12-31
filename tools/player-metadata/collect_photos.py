@@ -11,10 +11,14 @@ import re
 import time
 import urllib.parse
 from collections import defaultdict
+from pathlib import Path
 
 import collect
 import load
-import photos
+
+PHOTOS_FILE = Path(__file__).with_name("photos.csv")
+EXCLUDED_FILE = Path(__file__).with_name("photos_excluded.txt")
+FIELDS = ("image_url", "source_url", "author", "license", "license_url")
 
 WIKIDATA_URL = "https://www.wikidata.org/w/api.php"
 FILE_PAGE = "https://commons.wikimedia.org/wiki/File:"
@@ -103,7 +107,7 @@ def main():
 
     files = {player_id: image(entities[item]) for player_id, item in items.items()}
     files = {player_id: file for player_id, file in files.items() if file}
-    excluded = set(photos.EXCLUDED_FILE.read_text(encoding="utf-8").splitlines())
+    excluded = set(EXCLUDED_FILE.read_text(encoding="utf-8").splitlines())
     single = of_one_player(files, items, excluded)
 
     found = {}
@@ -115,15 +119,15 @@ def main():
         page = collect.pages_by_title(answer)
         found.update((file, read_photo(file, page("File:" + file))) for file in batch)
 
-    with open(photos.PHOTOS_FILE, "w", newline="", encoding="utf-8") as f:
+    with open(PHOTOS_FILE, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")
-        writer.writerow(("player_id", *photos.FIELDS))
+        writer.writerow(("player_id", *FIELDS))
         writer.writerows((player_id, *found[file][0]) for player_id, file in sorted(single.items()) if found[file][0])
 
     for file, (photo, reason) in sorted(found.items()):
         if not photo:
             print(f"left out {file}: {reason}")
-    print(f"{photos.PHOTOS_FILE.name}: {sum(bool(found[f][0]) for f in single.values())} of {len(files)} players with an image")
+    print(f"{PHOTOS_FILE.name}: {sum(bool(found[f][0]) for f in single.values())} of {len(files)} players with an image")
 
 
 if __name__ == "__main__":

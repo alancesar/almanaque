@@ -10,6 +10,7 @@ const (
 	StadiumPhotosJob Type = 2
 	TeamRankingsJob  Type = 3
 	BroadcastsJob    Type = 4
+	PlayerPhotosJob  Type = 5
 
 	Queued    Status = 0
 	Running   Status = 1
@@ -46,6 +47,8 @@ type (
 		Recompute *SeasonRecompute `json:"recompute,omitempty"`
 		// StadiumPhotos is what a stadium photos run did; nil until it finishes.
 		StadiumPhotos *StadiumPhotosResult `json:"stadium_photos,omitempty"`
+		// PlayerPhotos is what a player photos run did; nil until it finishes.
+		PlayerPhotos *PlayerPhotosResult `json:"player_photos,omitempty"`
 		// TeamRankings is what a team rankings refresh stored; nil until it finishes.
 		TeamRankings *TeamRankingsResult `json:"team_rankings,omitempty"`
 		// Broadcasts is what a broadcasts refresh stored; nil until it finishes.
@@ -108,6 +111,8 @@ func (t Type) String() string {
 		return "team_rankings"
 	case BroadcastsJob:
 		return "broadcasts"
+	case PlayerPhotosJob:
+		return "player_photos"
 	default:
 		return "Unknown"
 	}
@@ -152,6 +157,8 @@ func ParseType(s string) Type {
 		return TeamRankingsJob
 	case "broadcasts":
 		return BroadcastsJob
+	case "player_photos":
+		return PlayerPhotosJob
 	default:
 		return SeasonStatsJob
 	}
