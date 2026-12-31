@@ -686,12 +686,12 @@ function HeadToHeadContent({
                 </div>
 
                 <div className="hidden overflow-x-auto md:block">
-                  <div className="min-w-[740px]">
+                  <div className="min-w-[732px]">
                     <div className="flex items-center border-b border-border pb-2 pt-3 text-[11px] font-semibold uppercase tracking-[0.06em] text-muted-foreground">
-                      <span className="w-24 shrink-0">Data</span>
-                      <span className="w-[230px] shrink-0">Competição · Fase</span>
-                      <span className="flex-1 pl-[122px]">Placar</span>
-                      <span className="w-[116px] shrink-0 text-right">Detalhe</span>
+                      <span className="w-[88px] shrink-0">Data</span>
+                      <span className="w-[230px] min-w-[188px] shrink">Competição · Fase</span>
+                      <span className="min-w-[360px] flex-1 pl-[154px]">Placar</span>
+                      <span className="w-[96px] shrink-0 text-right">Detalhe</span>
                     </div>
 
                     <div>
@@ -718,10 +718,10 @@ function HeadToHeadContent({
                             to={`/matches/${m.match_id}`}
                             className="flex items-center border-b border-border py-3.5 transition-colors hover:bg-muted/50"
                           >
-                            <span className="w-24 shrink-0 font-mono text-xs text-muted-foreground">
+                            <span className="w-[88px] shrink-0 font-mono text-xs text-muted-foreground">
                               {fmtDateShort(matchDate(m))}
                             </span>
-                            <span className="flex w-[230px] shrink-0 flex-col gap-0.5 pr-3">
+                            <span className="flex w-[230px] min-w-[188px] shrink flex-col gap-0.5 pr-3">
                               <span className="truncate text-[13px] font-medium text-foreground">
                                 {competitionName(m.competition_name)}
                               </span>
@@ -729,8 +729,8 @@ function HeadToHeadContent({
                                 {seasonShortLabel(m.season_name, m.competition_name)} · {stageShort({ name: m.stage_name })}
                               </span>
                             </span>
-                            <span className="flex flex-1 items-center gap-2.5">
-                              <span className={`w-[112px] shrink-0 truncate text-right text-sm ${homeCls}`}>
+                            <span className="flex min-w-[360px] flex-1 items-center gap-2.5">
+                              <span className={`w-[144px] shrink-0 truncate text-right text-sm ${homeCls}`}>
                                 {home}
                               </span>
                               <span
@@ -740,11 +740,11 @@ function HeadToHeadContent({
                               >
                                 {hs} – {as}
                               </span>
-                              <span className={`w-[112px] shrink-0 truncate text-sm ${awayCls}`}>
+                              <span className={`w-[144px] shrink-0 truncate text-sm ${awayCls}`}>
                                 {away}
                               </span>
                             </span>
-                            <span className="flex w-[116px] shrink-0 justify-end">
+                            <span className="flex w-[96px] shrink-0 justify-end">
                               <MatchDetailBadge match={m} isBiggestWin={isBiggest} />
                             </span>
                           </Link>
