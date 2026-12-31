@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { editionTitle } from '@/components/EditionHeader'
-import { hostName, playerName, regionName, stadiumCountry, teamName, titleCaseCity, venueLabel } from '@/lib/format'
+import { hostName, playerFullName, playerName, regionName, stadiumCountry, teamName, titleCaseCity, venueLabel } from '@/lib/format'
 import type { SeasonSummary, Team } from '@/lib/types'
 
 const season = (country_code: string, iso_2_code: string, year: number) =>
@@ -119,5 +119,21 @@ describe('playerName', () => {
     for (const n of ['Virgil van Dijk', 'Ally McCoist', "Heather O'Reilly", 'Kim Jin-su', 'DeAndre Yedlin', 'CJ Bott']) {
       expect(name(n)).toBe(n)
     }
+  })
+})
+
+describe('playerFullName', () => {
+  const fullName = (name: string, full_name?: string) => playerFullName({ name, short_name: '', full_name })
+
+  it('answers a name that says more than the usual one', () => {
+    expect(fullName('Pelé', 'Edson Arantes do Nascimento')).toBe('Edson Arantes do Nascimento')
+    expect(fullName('Lionel Messi', 'Lionel Andrés Messi')).toBe('Lionel Andrés Messi')
+  })
+
+  it('answers nothing when there is none or it repeats the usual one', () => {
+    expect(fullName('Pelé')).toBeUndefined()
+    expect(fullName('Ivan PERISIC', 'Ivan Perišić')).toBeUndefined()
+    expect(fullName('Hee-chan Hwang', 'Hwang Hee-chan')).toBeUndefined()
+    expect(fullName('Anne Dot Eggers Nielsen', 'Anne Nielsen')).toBeUndefined()
   })
 })

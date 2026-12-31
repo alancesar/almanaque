@@ -17,7 +17,10 @@ type (
 		// FIFA writes it: "Matt TURNER".
 		Name string `json:"name"`
 		// ShortName is FIFA's abbreviated form for listings and scoreboards.
-		ShortName string    `json:"short_name"`
+		ShortName string `json:"short_name"`
+		// FullName is the player's name in full, "Edson Arantes do Nascimento" for
+		// Pelé. FIFA does not send it: it is empty unless curated.
+		FullName  string    `json:"full_name,omitempty"`
 		BirthDate time.Time `json:"birth_date"`
 		// Weight is in kilograms, 0 when FIFA has no figure.
 		Weight float32 `json:"width"`

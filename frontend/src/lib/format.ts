@@ -424,3 +424,10 @@ export const awardLabel = (kind: number) => AWARDS[kind]?.label ?? 'Prêmio'
 // consonants are initials ("CJ Bott"), while a trailing "JR" is not.
 export const playerName = (p: { name: string; short_name: string }) =>
   (p.name || p.short_name).split(' ').map((w, i) => (/\p{Lu}{2}/u.test(w) && !(i === 0 && /^[B-DF-HJ-NP-TV-XZ]{2}$/.test(w)) ? titleCase(w) : w)).join(' ')
+
+// The words of a name, so that "Hee-chan Hwang" and "Hwang Hee-chan" compare as the same.
+const nameWords = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().split(/[\s-]+/)
+
+/** The name in full ("Edson Arantes do Nascimento"), or undefined when playerName already says it all. */
+export const playerFullName = (p: { name: string; short_name: string; full_name?: string }) =>
+  p.full_name && nameWords(p.full_name).some((w) => !nameWords(playerName(p)).includes(w)) ? p.full_name : undefined

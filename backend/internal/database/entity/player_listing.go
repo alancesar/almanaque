@@ -13,6 +13,7 @@ type (
 		Player
 		CuratedName      sql.NullString `db:"curated_name"`
 		CuratedShortName sql.NullString `db:"curated_short_name"`
+		FullName         sql.NullString `db:"full_name"`
 	}
 )
 
@@ -27,6 +28,8 @@ func (p PlayerListing) ToDomain() football.Player {
 	if p.CuratedShortName.Valid {
 		player.ShortName = p.CuratedShortName.String
 	}
+
+	player.FullName = p.FullName.String
 
 	return player
 }

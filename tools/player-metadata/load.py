@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Fills player_metadata from the Fjelstul World Cup Database.
+"""Fills player_metadata from the Fjelstul World Cup Database and Wikipedia.
 
-player_ids.csv says which Fjelstul player each FIFA player is; everything else
-comes from the SQLite file, downloaded at a pinned commit. Needs only Python 3
-and psql. See README.md.
+player_ids.csv says who each FIFA player is in them. The names come from the
+SQLite file, downloaded at a pinned commit, and the full names from
+wikipedia.csv, which collect.py writes. Needs only Python 3 and psql. See
+README.md.
 """
 
 import argparse
@@ -24,6 +25,7 @@ SOURCE_URL = f"https://raw.githubusercontent.com/jfjelstul/worldcup/{SOURCE_COMM
 SOURCE_SHA256 = "080f60bec8fde7f85f8b11d3f7a231e0af9122619a1b00920233eb9c63b0ab70"
 
 IDS_FILE = Path(__file__).with_name("player_ids.csv")
+WIKIPEDIA_FILE = Path(__file__).with_name("wikipedia.csv")
 DEFAULT_PSQL = "docker compose exec -T postgres psql -U fifa -d fifa"
 
 # A player known by one name has the given name "not applicable".
@@ -36,15 +38,18 @@ SHARES_FAMILY_NAME = """p.player_id IN (
     JOIN squads o ON o.tournament_id = s.tournament_id AND o.team_id = s.team_id AND o.player_id <> s.player_id
     JOIN players op ON op.player_id = o.player_id AND op.family_name = sp.family_name)"""
 
-# Column of player_metadata -> SQL over player_ids (i) and the source's players
-# (p). To load a new field, add it to the table and here, for example:
+# Column of player_metadata -> SQL over player_ids (i), the source's players (p)
+# and wikipedia (w), where a player can be missing from either of the last two. To load a new field, add it to the table and here, for example:
 #   "wikipedia_url": "NULLIF(p.player_wikipedia_link, 'not available')",
 COLUMNS = {
     "player_id": "i.player_id",
-    "fjelstul_id": "i.fjelstul_id",
-    "name": FULL_NAME,
+    "fjelstul_id": "NULLIF(i.fjelstul_id, '')",
+    "wikidata_id": "NULLIF(w.wikidata_id, '')",
+    # The Wikipedia title for who is not in the source: "Danilo (footballer, born 2001)" is Danilo.
+    "name": f"COALESCE({FULL_NAME}, SUBSTR(i.wikipedia_title, 1, INSTR(i.wikipedia_title || ' (', ' (') - 1))",
     # The family name, unless it would not tell teammates apart (the eight Kims of South Korea 2006).
     "short_name": f"CASE WHEN {SHARES_FAMILY_NAME} THEN {FULL_NAME} ELSE p.family_name END",
+    "full_name": "NULLIF(w.full_name, '')",
 }
 
 
@@ -59,22 +64,37 @@ def verify(path):
         raise SystemExit(f"{path}: sha256 is {digest}, want {SOURCE_SHA256}")
 
 
-def read_rows(source, ids_file):
-    """Joins the ID map with the source's players, one tuple per CSV line."""
-    with open(ids_file, newline="", encoding="utf-8") as f:
-        ids = [(int(r["player_id"]), r["fjelstul_id"]) for r in csv.DictReader(f)]
+def open_source(path, tmp):
+    """Opens the source read-only: the copy at path, or a new download into tmp."""
+    if not path:
+        path = Path(tmp) / "worldcup.db"
+        download(path)
+    verify(path)
 
-    source.execute("CREATE TEMP TABLE player_ids (player_id INTEGER PRIMARY KEY, fjelstul_id TEXT)")
-    source.executemany("INSERT INTO player_ids VALUES (?, ?)", ids)
+    return sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+
+
+def read_csv(path):
+    with open(path, newline="", encoding="utf-8") as f:
+        return list(csv.DictReader(f))
+
+
+def read_rows(source, ids_file, wikipedia_file):
+    """Joins the ID map with the source and Wikipedia, one tuple per player."""
+    source.execute("CREATE TEMP TABLE player_ids (player_id INTEGER PRIMARY KEY, fjelstul_id TEXT, wikipedia_title TEXT)")
+    source.executemany("INSERT INTO player_ids VALUES (:player_id, :fjelstul_id, :wikipedia_title)", read_csv(ids_file))
+    source.execute("CREATE TEMP TABLE wikipedia (player_id INTEGER PRIMARY KEY, wikidata_id TEXT, full_name TEXT)")
+    source.executemany("INSERT INTO wikipedia VALUES (:player_id, :wikidata_id, :full_name)", read_csv(wikipedia_file))
 
     unknown = [r[0] for r in source.execute(
-        "SELECT fjelstul_id FROM player_ids WHERE fjelstul_id NOT IN (SELECT player_id FROM players)")]
+        "SELECT fjelstul_id FROM player_ids WHERE fjelstul_id <> '' AND fjelstul_id NOT IN (SELECT player_id FROM players)")]
     if unknown:
         raise SystemExit(f"not in the source: {', '.join(unknown)}")
 
     return source.execute(
         f"SELECT {', '.join(COLUMNS.values())} FROM player_ids i "
-        "JOIN players p ON p.player_id = i.fjelstul_id ORDER BY i.player_id").fetchall()
+        "LEFT JOIN players p ON p.player_id = i.fjelstul_id "
+        "LEFT JOIN wikipedia w ON w.player_id = i.player_id ORDER BY i.player_id").fetchall()
 
 
 def to_sql(rows):
@@ -96,14 +116,9 @@ def main():
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory() as tmp:
-        path = args.sqlite or Path(tmp) / "worldcup.db"
-        if not args.sqlite:
-            download(path)
-        verify(path)
-
-        source = sqlite3.connect(f"{path.resolve().as_uri()}?mode=ro", uri=True)
+        source = open_source(args.sqlite, tmp)
         try:
-            rows = read_rows(source, IDS_FILE)
+            rows = read_rows(source, IDS_FILE, WIKIPEDIA_FILE)
         finally:
             source.close()
 
