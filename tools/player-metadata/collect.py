@@ -2,8 +2,9 @@
 """Writes wikipedia.csv: the Wikidata item and the full name of each player.
 
 The pages come from the links of the Fjelstul World Cup Database, or from
-player_ids.csv for whoever has no link there. Needs only Python 3 and takes about
-ten minutes: Wikipedia limits how often an address can ask. See README.md.
+player_ids.csv for whoever has no link there. An item given in player_ids.csv is
+kept as it is. Needs only Python 3 and takes about ten minutes: Wikipedia limits
+how often an address can ask. See README.md.
 """
 
 import argparse
@@ -37,7 +38,7 @@ def linked_title(link):
 
 
 def read_players(source, ids_file):
-    """The page title and birth date of each player: {player_id: (title, birth_date)}."""
+    """What is known of each player: {player_id: (title, birth_date, wikidata_id)}."""
     links = {r[0]: (linked_title(r[1]), r[2]) for r in source.execute(
         "SELECT player_id, player_wikipedia_link, birth_date FROM players")}
 
@@ -45,8 +46,8 @@ def read_players(source, ids_file):
     for row in load.read_csv(ids_file):
         title, birth_date = links.get(row["fjelstul_id"], ("", ""))
         title = row["wikipedia_title"] or title
-        if title:
-            players[int(row["player_id"])] = (title, birth_date)
+        if title or row["wikidata_id"]:
+            players[int(row["player_id"])] = (title, birth_date, row["wikidata_id"])
 
     return players
 
@@ -139,12 +140,22 @@ def birth_year(wikitext):
     return int(match[1]) if match else None
 
 
-def read_page(page, birth_date):
-    """(wikidata_id, full_name) of the page, or why it is not the player's."""
+def read_page(page, birth_date, known_item=""):
+    """(wikidata_id, full_name) of the page, or why it is not the player's.
+
+    With a known item, the page only gives the full name, and only if it is that item's.
+    """
+    item = page.get("pageprops", {}).get("wikibase_item", "")
+    if known_item and ("revisions" not in page or item != known_item):
+        return (known_item, ""), None
+
     if "revisions" not in page:
         return None, "no such page"
 
     wikitext = page["revisions"][0]["slots"]["main"]["content"]
+    if known_item:
+        return (known_item, full_name(wikitext, page["title"])), None
+
     if not PERSON_INFOBOX.search(wikitext):
         return None, "not the page of a person"
 
@@ -152,12 +163,12 @@ def read_page(page, birth_date):
     if year and want and abs(year - int(want[0])) > MAX_YEARS_APART:
         return None, f"born in {year}, not {want[0]}"
 
-    return (page.get("pageprops", {}).get("wikibase_item", ""), full_name(wikitext, page["title"])), None
+    return (item, full_name(wikitext, page["title"])), None
 
 
 def collect(players):
     """The rows of wikipedia.csv and the players left out, with the reason."""
-    titles = sorted({title for title, _ in players.values()})
+    titles = sorted({title for title, _, _ in players.values() if title})
     found = {}
     for start in range(0, len(titles), BATCH):
         batch = titles[start:start + BATCH]
@@ -167,8 +178,8 @@ def collect(players):
         time.sleep(1)
 
     rows, left_out = [], []
-    for player_id, (title, birth_date) in sorted(players.items()):
-        row, reason = read_page(found[title], birth_date)
+    for player_id, (title, birth_date, known_item) in sorted(players.items()):
+        row, reason = read_page(found.get(title, {}), birth_date, known_item)
         if row:
             rows.append((player_id, *row))
         else:

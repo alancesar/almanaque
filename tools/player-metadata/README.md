@@ -24,20 +24,27 @@ it can run again at any time and a failure changes nothing. Edit the CSV, not th
 table: the next load would undo a manual change.
 
 - **`player_ids.csv`** — who each FIFA player (`player_id`) is in the sources.
-  10,113 have a `fjelstul_id`: players of the men's World Cups of 1930–2022 and the
+  10,360 have a `fjelstul_id`: players of the men's World Cups of 1930–2022 and the
   women's of 1991–2019, matched by team, edition, shirt number, birth date and
-  name. 242 doubtful matches are left out. Five Fjelstul IDs appear twice: FIFA
-  gave those players two IDs. The other 1,371 played only in 2023 or 2026 and have
-  a `wikipedia_title`, matched the same way with Wikipedia's squad lists. A
-  `wikipedia_title` next to a `fjelstul_id` replaces the source's link, which is
-  out of date for 95 players.
+  name. Where those disagree, as they often do up to 1950, the match was confirmed
+  by the FIFA player ID that Wikidata records (P1469) or by the player's page. Five
+  Fjelstul IDs appear twice: FIFA gave those players two IDs.
+  - `wikipedia_title` names the other 1,380, most of whom played only in 2023 or
+    2026. Next to a `fjelstul_id`, it replaces the source's link, which is out of
+    date for 161 players.
+  - `wikidata_id` is given only for the 110 whose item cannot be read from an
+    English page, mostly because they have none.
+  - Four players in FIFA's squads could not be identified and are left out: José
+    Flores (Peru 1930, 49485), Vlastimir Petković (Yugoslavia 1930, 314360),
+    Vicente Pérez (Argentina 1934, 69475) and Hany Kamel (Egypt 1934, 314593).
 - **`wikipedia.csv`** — each player's Wikidata item and full name. `collect.py`
   writes it, so a manual change is lost the next time that script runs.
 - **`collect.py`** — reads the pages. Run it only to update `wikipedia.csv`, and
   review the diff: it takes about ten minutes because Wikipedia limits the
   requests. It leaves out, and lists, the pages that are missing, are not of a
   person or are of someone born more than five years apart. That last check needs a
-  `fjelstul_id`, where the birth date comes from.
+  `fjelstul_id`, where the birth date comes from. A `wikidata_id` in
+  `player_ids.csv` skips the checks.
 - **`load.py`** — downloads the source's SQLite file at a pinned commit, checks its
   hash, joins it with the two CSVs and sends the result to `psql`. The short name
   is the family name, or the given and family names when a teammate has the same
