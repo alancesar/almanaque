@@ -224,7 +224,7 @@ function Pitch({ d, names, homeTactics, awayTactics }: { d: MatchDetails; names:
                   const badge = (
                     <span
                       className={`flex size-7 items-center justify-center rounded-full border text-xs font-bold ${
-                        side === 'home' ? 'border-foreground bg-ink text-white' : 'border-foreground bg-white text-foreground'
+                        side === 'home' ? 'border-foreground bg-ink text-white' : 'border-foreground bg-white text-ink'
                       } ${p.captain ? 'ring-2 ring-accent ring-offset-1' : ''}`}
                       tabIndex={p.captain ? 0 : undefined}
                       aria-label={p.captain ? 'Capitão' : undefined}
