@@ -16,6 +16,9 @@ type (
 	fakePhotoRepo struct {
 		seasons   map[uint]bool
 		photos    []job.StadiumPhoto
+		all       []job.StadiumPhoto
+		saved     []job.StadiumMetadata
+		saveErr   error
 		lastRun   *job.Run
 		createErr error
 
@@ -55,6 +58,16 @@ func (f *fakePhotoRepo) GetSeasonByID(_ context.Context, seasonID uint) (footbal
 
 func (f *fakePhotoRepo) ListSeasonStadiumPhotos(context.Context, uint) ([]job.StadiumPhoto, error) {
 	return append([]job.StadiumPhoto(nil), f.photos...), nil
+}
+
+func (f *fakePhotoRepo) ListStadiumPhotos(context.Context) ([]job.StadiumPhoto, error) {
+	return append([]job.StadiumPhoto(nil), f.all...), nil
+}
+
+func (f *fakePhotoRepo) SaveStadiumMetadata(_ context.Context, stadiums []job.StadiumMetadata) error {
+	f.saved = stadiums
+
+	return f.saveErr
 }
 
 func (f *fakePhotoRepo) GetLastStadiumPhotosRun(context.Context, uint) (job.Run, error) {
@@ -139,8 +152,10 @@ func TestListSeasonStadiumPhotos(t *testing.T) {
 			photos:  photoFixture(),
 			lastRun: &job.Run{RunID: 4},
 		}
-		// Stadium 3 failed before but its file is there now (put by hand).
-		store := &fakePhotoStore{stored: map[uint]bool{1: true, 3: true}}
+		// Stadium 3 was downloaded before its last attempt failed, and the file at 2 is
+		// of a photo it no longer has.
+		repo.photos[2].Downloaded = true
+		store := &fakePhotoStore{stored: map[uint]bool{1: true, 2: true, 3: true}}
 
 		got, err := NewListSeasonStadiumPhotos(repo, store).Execute(t.Context(), 9)
 		if err != nil {
@@ -239,7 +254,8 @@ func TestRunStadiumPhotosDownload_Season(t *testing.T) {
 	t.Parallel()
 
 	repo := &fakePhotoRepo{photos: photoFixture()}
-	store := &fakePhotoStore{stored: map[uint]bool{1: true}, responses: map[uint][]error{3: {errors.New("not an image")}}}
+	// The file at 2 is of the photo it had before.
+	store := &fakePhotoStore{stored: map[uint]bool{1: true, 2: true}, responses: map[uint][]error{3: {errors.New("not an image")}}}
 
 	err := runPhotos(t, repo, store, event.StadiumPhotosDownloadRun{RunID: 7, SeasonID: 9})
 	if err != nil {
@@ -272,35 +288,54 @@ func TestRunStadiumPhotosDownload_OneStadium(t *testing.T) {
 	}
 }
 
+func TestRunStadiumPhotosDownload_EveryStadium(t *testing.T) {
+	t.Parallel()
+
+	repo := &fakePhotoRepo{photos: photoFixture()[:1], all: photoFixture()}
+	store := &fakePhotoStore{stored: map[uint]bool{1: true}}
+
+	err := runPhotos(t, repo, store, event.StadiumPhotosDownloadRun{RunID: 7})
+	if err != nil || fmt.Sprint(store.calls) != "[2 3]" {
+		t.Fatalf("calls = %v, err = %v, want [2 3]", store.calls, err)
+	}
+}
+
 func TestRunStadiumPhotosDownload_RateLimit(t *testing.T) {
 	t.Parallel()
 
+	limited := []error{apperr.ErrRateLimited, apperr.ErrRateLimited, apperr.ErrRateLimited, apperr.ErrRateLimited, apperr.ErrRateLimited}
+
 	tests := []struct {
-		name     string
-		second   error
-		wantFail uint
+		name      string
+		responses []error
+		wantCalls string
+		want      job.StadiumPhotosResult
 	}{
-		{"then succeeds", nil, 0},
-		{"then fails", apperr.ErrRateLimited, 1},
+		{"then succeeds", limited[:4], "[2 2 2 2 2 3]", job.StadiumPhotosResult{Downloaded: 2}},
+		{"stops the run", limited, "[2 2 2 2 2]", job.StadiumPhotosResult{RateLimited: true}},
 	}
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 
-			repo := &fakePhotoRepo{photos: photoFixture()[1:2]}
-			store := &fakePhotoStore{responses: map[uint][]error{2: {apperr.ErrRateLimited, tt.second}}}
+			repo := &fakePhotoRepo{photos: photoFixture()[1:3]}
+			store := &fakePhotoStore{responses: map[uint][]error{2: tt.responses}}
 
 			if err := runPhotos(t, repo, store, event.StadiumPhotosDownloadRun{RunID: 7, SeasonID: 9}); err != nil {
 				t.Fatalf("Execute: %v", err)
 			}
 
-			if fmt.Sprint(store.calls) != "[2 2]" {
-				t.Errorf("downloads = %v, want two for stadium 2", store.calls)
+			if fmt.Sprint(store.calls) != tt.wantCalls {
+				t.Errorf("downloads = %v, want %s", store.calls, tt.wantCalls)
 			}
 
-			if got := repo.finished[0].result.Failed; got != tt.wantFail {
-				t.Errorf("failed = %d, want %d", got, tt.wantFail)
+			if got := repo.finished[0].result; got != tt.want {
+				t.Errorf("result = %+v, want %+v", got, tt.want)
+			}
+
+			if tt.want.RateLimited && len(repo.attempts) != 0 {
+				t.Errorf("attempts = %v, want none: the photo stays pending", repo.attempts)
 			}
 		})
 	}
@@ -354,7 +389,7 @@ func TestRunStadiumPhotosDownload_CancelledContext(t *testing.T) {
 
 func photoFixture() []job.StadiumPhoto {
 	return []job.StadiumPhoto{
-		{StadiumID: 1, Name: "Stored", PhotoURL: "https://x/1"},
+		{StadiumID: 1, Name: "Stored", PhotoURL: "https://x/1", Downloaded: true},
 		{StadiumID: 2, Name: "Missing", PhotoURL: "https://x/2"},
 		{StadiumID: 3, Name: "Failed", PhotoURL: "https://x/3", Status: job.PhotoFailed},
 		{StadiumID: 4, Name: "No source", Status: job.PhotoNoSource},

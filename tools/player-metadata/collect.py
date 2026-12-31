@@ -21,7 +21,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import load
+import names
 
 API_URL = "https://en.wikipedia.org/w/api.php"
 USER_AGENT = "almanaque-player-metadata/1.0"
@@ -43,7 +43,7 @@ def read_players(source, ids_file):
         "SELECT player_id, player_wikipedia_link, birth_date FROM players")}
 
     players = {}
-    for row in load.read_csv(ids_file):
+    for row in names.read_csv(ids_file):
         title, birth_date = links.get(row["fjelstul_id"], ("", ""))
         title = row["wikipedia_title"] or title
         if title or row["wikidata_id"]:
@@ -197,21 +197,21 @@ def main():
     args = parser.parse_args()
 
     with tempfile.TemporaryDirectory() as tmp:
-        source = load.open_source(args.sqlite, tmp)
+        source = names.open_source(args.sqlite, tmp)
         try:
-            players = read_players(source, load.IDS_FILE)
+            players = read_players(source, names.IDS_FILE)
         finally:
             source.close()
 
     rows, left_out = collect(players)
-    with open(load.WIKIPEDIA_FILE, "w", newline="", encoding="utf-8") as f:
+    with open(names.WIKIPEDIA_FILE, "w", newline="", encoding="utf-8") as f:
         writer = csv.writer(f, lineterminator="\n")
         writer.writerow(("player_id", "wikidata_id", "full_name"))
         writer.writerows(rows)
 
     for player_id, title, reason in left_out:
         print(f"left out {player_id} ({title}): {reason}")
-    print(f"{load.WIKIPEDIA_FILE.name}: {len(rows)} players, {sum(bool(r[2]) for r in rows)} with a full name")
+    print(f"{names.WIKIPEDIA_FILE.name}: {len(rows)} players, {sum(bool(r[2]) for r in rows)} with a full name")
 
 
 if __name__ == "__main__":

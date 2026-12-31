@@ -42,11 +42,11 @@ type (
 		PictureURL string `json:"picture_url"`
 	}
 
-	// PhotoCredit is the attribution a photo from Wikimedia Commons is shown with.
+	// PhotoCredit is the attribution a photo from Wikimedia is shown with.
 	PhotoCredit struct {
 		// Author is empty when unknown.
 		Author string `json:"author,omitempty"`
-		// SourceURL is the file's page on Commons.
+		// SourceURL is the file's page on Wikimedia Commons or Wikipedia.
 		SourceURL string `json:"source_url"`
 		// License is the licence as Commons names it, "CC BY-SA 4.0".
 		License string `json:"license"`

@@ -12,8 +12,8 @@ statistics derivations, media pipelines, and visibility rules across `backend/`,
 
 - **Estatísticas**: queues the recompute of `season_stats` and `season_top_scorer` from stored matches, per edition or for all (`RequestSeasonStatsRecompute` / `RunSeasonStatsRecompute` over `RecomputeSeasonStats`, SQL in `fact_season_aggregate.go`; runs recorded in `admin_job_run`, `fact_job_run.go`).
 - **Ingestão**: ingestion runs per competition with progress per edition and step.
-- **Estádios**: stadiums of an edition with the state of each photo; queues downloading missing ones or retrying a single stadium (`ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`).
-- **Jogadores**: how many players have a photo from FIFA, from Wikimedia Commons, pending, failed or none; takes the CSV with the sources and credits and queues the download (`GetPlayerPhotosStatus` / `ImportPlayerPhotos` / `RequestPlayerPhotosDownload` / `RunPlayerPhotosDownload`).
+- **Estádios**: stadiums of an edition with the state of each photo; queues downloading missing ones or retrying a single stadium, and takes the CSV of the curated stadiums (`ImportStadiums` / `ListSeasonStadiumPhotos` / `RequestStadiumPhotosDownload` / `RunStadiumPhotosDownload`).
+- **Jogadores**: how many players have a photo from FIFA, from Wikimedia Commons, pending, failed or none; takes the CSV of the names (`ImportPlayerNames`) and the CSV with the sources and credits of the photos, which queues the download (`GetPlayerPhotosStatus` / `ImportPlayerPhotos` / `RequestPlayerPhotosDownload` / `RunPlayerPhotosDownload`).
 - **Transmissões**: countries whose broadcasts are fetched and a per-edition refresh (`RequestBroadcastsRefresh` / `RunBroadcastsRefresh`).
 - **Rankings**: last stored FIFA ranking per gender and queues its refresh (`RequestTeamRankingsRefresh` / `RunTeamRankingsRefresh`).
 - **Revisão**: substitutions FIFA sent without a player (`ListSubstitutionReviews` / `ResolveSubstitutionReview`).
@@ -106,20 +106,34 @@ when no step is pending or running (`SettleIngestionRun`). Details in
 
 ### 3. Stadium Photos (`job_type = 'stadium_photos'`)
 
-One `season_id`: the admin's Estádios tab lists the stadiums of an edition's
-matches (`match.stadium_id`) with the state of each photo, and queues
-`STADIUM_PHOTOS_DOWNLOAD_REQUESTED` (the whole edition, or one stadium, which is
-downloaded again even when stored). The photo source's rate limit is global, so
-a partial unique index allows one active `stadium_photos` run in the whole
-system (`409` for another, whatever the season). The worker's
-`RunStadiumPhotosDownload` skips stored photos, pauses 1 s between downloads and
-retries once after 10 s on a 429. A download that fails does not fail the run:
-it is recorded on the stadium (`stadium_photo`: last attempt, error, attempts)
-and counted in the run's result (`downloaded`/`skipped`/`failed`); only a
-database or context error fails the run. The disk is the source of truth for
-"stored": a photo is stored when its file exists in `STADIUM_IMAGES_DIR`, and
-`stadium_photo` only records attempts, so a file deleted by hand reads as
-pending again. The API and the worker must see the same `STADIUM_IMAGES_DIR`.
+The admin's Estádios tab lists the stadiums of an edition's matches
+(`match.stadium_id`) with the state of each photo, and queues
+`STADIUM_PHOTOS_DOWNLOAD_REQUESTED` for one `season_id`: the whole edition, or
+one stadium, which is downloaded again even when stored. The photo source's rate
+limit is global, so a partial unique index allows one active `stadium_photos` run
+in the whole system (`409` for another, whatever the season).
+
+The same tab sends a CSV (`PUT /api/admin/stadiums`, the file
+`tools/stadium-metadata/stadiums.csv`), which is stored in `stadium_metadata` and
+queues one run of every stadium, recorded with no `season_id`. A row replaces
+everything about its stadium (an empty field clears it) and a stadium that is not
+in the file keeps what it has. One bad row refuses the whole file and names its
+line. A new `photo_url` deletes the stadium's `stadium_photo` row, so the photo is
+pending again.
+
+The worker's `RunStadiumPhotosDownload` skips stored photos and pauses 1 s between
+downloads, and treats a 429 like the player photos (§6): it waits what
+`Retry-After` asks and, after five in a row, stops with `rate_limited: true`,
+leaving the others pending. A download that fails does not fail the run: it is
+recorded on the stadium (`stadium_photo`: last attempt, error, attempts) and
+counted in the run's result (`downloaded`/`skipped`/`failed`); only a database or
+context error fails the run.
+
+A photo is stored when `stadium_photo.photo_updated_at` is set and its file exists
+in `STADIUM_IMAGES_DIR`, so a file deleted by hand reads as pending again. The API
+sends `photo_url` and `photo_credit`, and serves the file, only for the ones
+recorded as downloaded: an old file is never shown with the credit of the new
+source. The API and the worker must see the same `STADIUM_IMAGES_DIR`.
 
 ### 4. FIFA Team Rankings (`job_type = 'team_rankings'`)
 
@@ -193,6 +207,12 @@ for "Baixar pendentes". A photo that fails is recorded in `photo_error` and does
 not fail the run. A run takes hours, so its message is redelivered: one that
 already succeeded is left alone, and one interrupted by a restart of the worker
 continues from the files that are missing.
+
+The names of `player_metadata` come from another CSV of the same tab
+(`PUT /api/admin/players`, the file `tools/player-metadata/players.csv`), stored at
+once with no run. A row replaces the names of its player and keeps the photo, and a
+player who is not in the file does not change. Send it first: the photos are only
+stored for who has names.
 
 ---
 

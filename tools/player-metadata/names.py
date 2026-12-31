@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""Fills player_metadata from the Fjelstul World Cup Database and Wikipedia.
+"""Writes players.csv: the names of each player, from the Fjelstul World Cup Database and Wikipedia.
 
 player_ids.csv says who each FIFA player is in them. The names come from the
 SQLite file, downloaded at a pinned commit, and the full names from
-wikipedia.csv, which collect.py writes. Needs only Python 3 and psql. See
-README.md.
+wikipedia.csv, which collect.py writes. Needs only Python 3. See README.md.
 """
 
 import argparse
 import csv
 import hashlib
-import io
-import shlex
 import sqlite3
-import subprocess
-import sys
 import tempfile
 import urllib.request
 from pathlib import Path
@@ -26,7 +21,7 @@ SOURCE_SHA256 = "080f60bec8fde7f85f8b11d3f7a231e0af9122619a1b00920233eb9c63b0ab7
 
 IDS_FILE = Path(__file__).with_name("player_ids.csv")
 WIKIPEDIA_FILE = Path(__file__).with_name("wikipedia.csv")
-DEFAULT_PSQL = "docker compose exec -T postgres psql -U fifa -d fifa"
+NAMES_FILE = Path(__file__).with_name("players.csv")
 
 # A player known by one name has the given name "not applicable".
 FULL_NAME = "TRIM(CASE p.given_name WHEN 'not applicable' THEN '' ELSE p.given_name END || ' ' || p.family_name)"
@@ -39,8 +34,7 @@ SHARES_FAMILY_NAME = """p.player_id IN (
     JOIN players op ON op.player_id = o.player_id AND op.family_name = sp.family_name)"""
 
 # Column of player_metadata -> SQL over player_ids (i), the source's players (p)
-# and wikipedia (w), where a player can be missing from either of the last two. To load a new field, add it to the table and here, for example:
-#   "wikipedia_url": "NULLIF(p.player_wikipedia_link, 'not available')",
+# and wikipedia (w), where a player can be missing from either of the last two.
 COLUMNS = {
     "player_id": "i.player_id",
     "fjelstul_id": "NULLIF(i.fjelstul_id, '')",
@@ -97,30 +91,8 @@ def read_rows(source, ids_file, wikipedia_file):
         "LEFT JOIN wikipedia w ON w.player_id = i.player_id ORDER BY i.player_id").fetchall()
 
 
-def to_sql(rows):
-    """Writes the psql script that leaves in player_metadata only these players, all or nothing.
-
-    The columns that are not in COLUMNS, the photos the admin loads, stay as they are.
-    """
-    columns = ", ".join(COLUMNS)
-    updates = ", ".join(f"{c} = EXCLUDED.{c}" for c in COLUMNS if c != "player_id")
-    out = io.StringIO()
-    out.write("\\set ON_ERROR_STOP on\nBEGIN;\n")
-    out.write("CREATE TEMP TABLE loaded (LIKE player_metadata) ON COMMIT DROP;\n")
-    out.write(f"COPY loaded ({columns}) FROM STDIN WITH (FORMAT csv);\n")
-    csv.writer(out, lineterminator="\n").writerows(rows)  # None becomes an empty field, which COPY reads as NULL
-    out.write("\\.\n")
-    out.write("DELETE FROM player_metadata WHERE player_id NOT IN (SELECT player_id FROM loaded);\n")
-    out.write(f"INSERT INTO player_metadata ({columns}) SELECT {columns} FROM loaded\n")
-    out.write(f"ON CONFLICT (player_id) DO UPDATE SET {updates};\nCOMMIT;\n")
-
-    return out.getvalue()
-
-
 def main():
-    parser = argparse.ArgumentParser(description="Fills player_metadata from the Fjelstul World Cup Database.")
-    parser.add_argument("--psql", default=DEFAULT_PSQL, help="command that reads the SQL (default: %(default)s)")
-    parser.add_argument("--stdout", action="store_true", help="print the SQL instead of running it")
+    parser = argparse.ArgumentParser(description="Writes players.csv from the Fjelstul World Cup Database and Wikipedia.")
     parser.add_argument("--sqlite", type=Path, help="use this copy of worldcup.db instead of downloading it")
     args = parser.parse_args()
 
@@ -131,15 +103,11 @@ def main():
         finally:
             source.close()
 
-    sql = to_sql(rows)
-    if args.stdout:
-        sys.stdout.buffer.write(sql.encode())
-        return
-
-    result = subprocess.run(shlex.split(args.psql), input=sql.encode(), check=False)
-    if result.returncode != 0:
-        raise SystemExit(f"psql exited with {result.returncode}: nothing was changed")
-    print(f"player_metadata: {len(rows)} players")
+    with open(NAMES_FILE, "w", newline="", encoding="utf-8") as f:
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(COLUMNS)
+        writer.writerows(rows)
+    print(f"{NAMES_FILE.name}: {len(rows)} players")
 
 
 if __name__ == "__main__":

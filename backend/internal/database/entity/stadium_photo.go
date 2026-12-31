@@ -17,6 +17,7 @@ type (
 		LastError     sql.NullString `db:"last_error"`
 		Attempts      sql.NullInt64  `db:"attempts"`
 		LastAttemptAt sql.NullTime   `db:"last_attempt_at"`
+		UpdatedAt     sql.NullTime   `db:"photo_updated_at"`
 	}
 )
 
@@ -28,6 +29,7 @@ func (p StadiumPhoto) ToDomain() job.StadiumPhoto {
 		StadiumID:     p.StadiumID,
 		Name:          p.Name,
 		PhotoURL:      p.PhotoURL.String,
+		Downloaded:    p.PhotoURL.String != "" && p.UpdatedAt.Valid,
 		Attempts:      uintVal(p.Attempts),
 		LastAttemptAt: p.LastAttemptAt.Time,
 		LastError:     p.LastError.String,

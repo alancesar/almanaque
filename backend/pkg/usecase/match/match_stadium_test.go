@@ -35,7 +35,7 @@ func TestGetMatchByID_Stadium(t *testing.T) {
 		(2, 'Cityless Stadium', NULL, now(), now()),
 		(3, 'Vanishing Stadium', NULL, now(), now())`)
 	testdb.Exec(t, db, `DELETE FROM stadium_metadata WHERE stadium_id = 1`)
-	testdb.Exec(t, db, `INSERT INTO stadium_metadata (stadium_id, capacity) VALUES (1, 80000)`)
+	testdb.Exec(t, db, `INSERT INTO stadium_metadata (stadium_id, capacity, photo_url) VALUES (1, 80000, 'https://example.test/1.jpg')`)
 
 	for matchID, stadiumID := range map[uint]uint{1: 1, 2: 2, 3: 3} {
 		kickoff := time.Date(2022, 11, 20, 15, 0, 0, 0, time.UTC)

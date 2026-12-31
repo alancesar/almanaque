@@ -689,9 +689,8 @@ CREATE TABLE admin_job_run (
     CONSTRAINT admin_job_run_job_type_check CHECK (
         (job_type = 'season_stats' AND season_id IS NOT NULL)
         OR (job_type = 'ingestion' AND competition_id IS NOT NULL)
-        OR (job_type = 'stadium_photos' AND season_id IS NOT NULL)
         OR (job_type = 'broadcasts' AND season_id IS NOT NULL)
-        OR job_type IN ('team_rankings', 'player_photos'))
+        OR job_type IN ('team_rankings', 'stadium_photos', 'player_photos'))
 );
 
 -- The progress of an ingestion run: one row per season and step (the name of the
@@ -709,10 +708,12 @@ CREATE TABLE admin_job_step (
     CONSTRAINT admin_job_step_pkey PRIMARY KEY (run_id, season_id, step)
 );
 
--- The download attempts of a stadium's photo (the file itself lives on disk, in
--- STADIUM_IMAGES_DIR, and is what says a photo is stored: a row here never does).
--- status is the outcome of the last attempt; attempts counts them; photo_updated_at
--- is when a download last succeeded.
+-- The download attempts of a stadium's photo, stadium_metadata.photo_url (the file
+-- itself lives on disk, in STADIUM_IMAGES_DIR: while it is missing the photo is not
+-- stored, whatever a row here says). status is the outcome of the last attempt;
+-- attempts counts them; photo_updated_at is when a download last succeeded. A new
+-- photo_url deletes the row, so the old file is not shown with the credit of the new
+-- one.
 CREATE TABLE stadium_photo (
     stadium_id bigint NOT NULL,
     status text NOT NULL CHECK (status IN ('stored', 'failed')),

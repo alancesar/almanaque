@@ -78,6 +78,11 @@ func floatPtr(v sql.NullFloat64) *float64 {
 	return &f
 }
 
+// nullString maps an empty string to NULL.
+func nullString(v string) sql.NullString {
+	return sql.NullString{String: v, Valid: v != ""}
+}
+
 func nullStringPtr(v *string) sql.NullString {
 	if v == nil {
 		return sql.NullString{}

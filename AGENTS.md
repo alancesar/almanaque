@@ -61,8 +61,9 @@ provisioning only; OTLP export is opt-in via `OTEL_EXPORTER_OTLP_ENDPOINT`).
 | `backend/pkg/job` | Operational admin job runs, ingestion step tracking, substitution review, and admin status views |
 | `backend/pkg/event` | Pure domain event envelopes (`Type` + payload — no broker or FIFA awareness) |
 | `backend/pkg/usecase` | Domain subpackages (`competition`, `season`, `match`, `player`, `team`, `stadium`, `stats`, `admin`) over interfaces |
-| `backend/migrations/` | Hand-written init SQL (`01_schema.sql`, `02_stadium_metadata.sql`, `03_player_metadata.sql`) mounted in Postgres `initdb.d` |
-| `tools/player-metadata/` | Standalone Python loader of the names in `player_metadata` (FIFA × Fjelstul × Wikidata IDs in CSV), and `photos.csv`, the Wikimedia Commons photos uploaded to the admin, with the collectors of both; not part of the application |
+| `backend/migrations/` | Hand-written init SQL (`01_schema.sql`, `02_stadium_metadata.sql`, `03_player_metadata.sql`; schema only, the curated data is in `tools/`) mounted in Postgres `initdb.d` |
+| `tools/player-metadata/` | `players.csv` (names) and `photos.csv` (Wikimedia Commons photos), both uploaded to the admin's Jogadores tab, with the standalone Python scripts that write them; not part of the application |
+| `tools/stadium-metadata/` | `stadiums.csv` (capacity, opening year, coordinates, photo and its credit), edited by hand and uploaded to the admin's Estádios tab |
 | `backend/patches/` | One-off data patches for existing databases (not mounted) |
 | `frontend/` · `admin/` | Public explorer (`:5173`) and operational admin (`:5174`), React + Vite + Tailwind v4 + shadcn/ui (PT-BR) |
 

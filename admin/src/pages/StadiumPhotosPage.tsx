@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Download, Loader2, RefreshCw, RotateCw } from 'lucide-react'
 
+import { CsvUploadButton } from '@/components/CsvUploadButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +17,7 @@ import {
   STADIUM_PHOTO_STATUS,
   downloadStadiumPhotos,
   getSeasonStadiumPhotos,
+  importStadiums,
   listSeasonStats,
   type JobRun,
   type SeasonStadiumPhotos,
@@ -103,6 +105,7 @@ function RunSummary({ run }: { run: JobRun | null }) {
       {result && (
         <span className="text-xs text-muted-foreground">
           {result.downloaded} baixadas · {result.skipped} já salvas · {result.failed} com falha
+          {result.rate_limited && ' · interrompido pelo limite da Wikimedia'}
         </span>
       )}
       {run.status === JOB_STATUS.failed && run.error && (
@@ -118,7 +121,7 @@ export function StadiumPhotosPage() {
   const [data, setData] = useState<SeasonStadiumPhotos | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState<number | 'all' | null>(null)
+  const [submitting, setSubmitting] = useState<number | 'all' | 'csv' | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
 
@@ -206,6 +209,27 @@ export function StadiumPhotosPage() {
     }
   }
 
+  async function handleFile(file: File) {
+    setSubmitting('csv')
+    setFeedback(null)
+
+    try {
+      const { stadiums } = await importStadiums(file)
+      setFeedback({
+        kind: 'success',
+        message: `CSV recebido: ${stadiums} estádios salvos e download das fotos enviado para a fila.`,
+      })
+      reload()
+    } catch (err) {
+      setFeedback({
+        kind: 'error',
+        message: err instanceof Error ? `Erro ao enviar o CSV: ${err.message}` : 'Erro ao enviar o CSV.',
+      })
+    } finally {
+      setSubmitting(null)
+    }
+  }
+
   const photos = data?.photos ?? []
   const missing = photos.filter(
     (p) => p.status === STADIUM_PHOTO_STATUS.missing || p.status === STADIUM_PHOTO_STATUS.failed,
@@ -214,16 +238,16 @@ export function StadiumPhotosPage() {
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-10">
-      <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      <header className="mb-8 flex items-center justify-between gap-4 max-md:flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Fotos dos estádios</h1>
+          <h1 className="text-2xl font-semibold tracking-tight">Estádios</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Baixa as fotos dos estádios de uma edição. Só um download roda por vez, para respeitar o
-            limite de requisições da Wikimedia.
+            Capacidade, inauguração, localização e foto. O CSV traz os dados, de onde baixar cada foto e
+            quem creditar. Só um download roda por vez.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2 md:shrink-0">
           <Button
             variant="outline"
             size="sm"
@@ -237,6 +261,7 @@ export function StadiumPhotosPage() {
             Atualizar
           </Button>
           <Button
+            variant="outline"
             size="sm"
             disabled={busy || missing === 0}
             onClick={() => void handleDownload()}
@@ -244,6 +269,13 @@ export function StadiumPhotosPage() {
             {submitting === 'all' ? <Loader2 className="animate-spin" /> : <Download />}
             Baixar faltantes{missing > 0 ? ` (${missing})` : ''}
           </Button>
+          <CsvUploadButton
+            label="Enviar CSV"
+            inputLabel="CSV dos estádios"
+            disabled={busy}
+            submitting={submitting === 'csv'}
+            onFile={(file) => void handleFile(file)}
+          />
         </div>
       </header>
 

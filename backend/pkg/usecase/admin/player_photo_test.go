@@ -191,7 +191,7 @@ func TestImportPlayerPhotos_RefusesTheFile(t *testing.T) {
 
 	for name, tt := range map[string]struct{ file, want string }{
 		"empty":                 {"", "header"},
-		"no rows":               {photosHeader, "no players"},
+		"no rows":               {photosHeader, "no rows"},
 		"missing column":        {"player_id,image_url\n1,x\n", `"source_url"`},
 		"wrong number of cells": {photosHeader + "1,x\n", "line 2"},
 		"bad ID":                {photosHeader + photosRow + strings.Replace(photosRow, "1,", "x,", 1), "line 3"},
@@ -307,7 +307,7 @@ func TestRunPlayerPhotosDownload(t *testing.T) {
 		t.Parallel()
 
 		repo := &fakePlayerPhotoRepo{photos: playerPhotoFixture()}
-		store := partlyStored(map[uint][]error{5: slices.Repeat([]error{limited}, playerPhotoTries)})
+		store := partlyStored(map[uint][]error{5: slices.Repeat([]error{limited}, photoTries)})
 
 		if err := runDownload(t.Context(), repo, store); err != nil {
 			t.Fatal(err)

@@ -71,6 +71,16 @@ type (
 		err     error
 	}
 
+	fakeStadiumsImporter struct {
+		file string
+		err  error
+	}
+
+	fakeNamesImporter struct {
+		file string
+		err  error
+	}
+
 	fakePlayerPhotosRequester struct {
 		err error
 	}
@@ -164,6 +174,20 @@ func (f *fakePlayerPhotos) Execute(_ context.Context, file io.Reader) (job.Playe
 	f.file, f.readErr = string(content), err
 
 	return job.PlayerPhotosImport{Run: job.Run{RunID: 8}, Players: 2}, f.err
+}
+
+func (f *fakeStadiumsImporter) Execute(_ context.Context, file io.Reader) (job.StadiumsImport, error) {
+	content, err := io.ReadAll(file)
+	f.file = string(content)
+
+	return job.StadiumsImport{Stadiums: 3}, errors.Join(err, f.err)
+}
+
+func (f *fakeNamesImporter) Execute(_ context.Context, file io.Reader) (job.PlayerNamesImport, error) {
+	content, err := io.ReadAll(file)
+	f.file = string(content)
+
+	return job.PlayerNamesImport{Players: 4}, errors.Join(err, f.err)
 }
 
 func (f fakePlayerPhotosRequester) Execute(context.Context) (job.Run, error) {
@@ -708,6 +732,45 @@ func TestHandler_PlayerPhotos(t *testing.T) {
 			t.Error("the whole file was read")
 		}
 	})
+}
+
+func TestHandler_ImportsMetadata(t *testing.T) {
+	t.Parallel()
+
+	refused := fmt.Errorf("%w: line 2: bad", apperr.ErrInvalidInput)
+
+	for name, tt := range map[string]struct {
+		target string
+		err    error
+		status int
+		body   string
+	}{
+		"stadiums":             {"/stadiums", nil, http.StatusAccepted, `"stadiums":3`},
+		"stadiums under a run": {"/stadiums", apperr.ErrConflict, http.StatusConflict, "conflict"},
+		"bad stadiums":         {"/stadiums", refused, http.StatusBadRequest, "line 2: bad"},
+		"players":              {"/players", nil, http.StatusOK, `"players":4`},
+		"bad players":          {"/players", refused, http.StatusBadRequest, "line 2: bad"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
+			stadiums, names := &fakeStadiumsImporter{err: tt.err}, &fakeNamesImporter{err: tt.err}
+			h := admin.NewHandler(responder, fakeAvailableLister{}, &fakeRequester{}, fakeIngestionGetter{},
+				statsUsecases(nil), admin.StadiumPhotos{Importer: stadiums}, rankingsUsecases(nil), admin.FeatureFlags{}).WithPlayerNames(names).Routes()
+
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodPut, tt.target, strings.NewReader("csv")))
+
+			if rec.Code != tt.status || !strings.Contains(rec.Body.String(), tt.body) {
+				t.Errorf("answered %d %s, want %d with %s", rec.Code, rec.Body, tt.status, tt.body)
+			}
+
+			if got := stadiums.file + names.file; got != "csv" {
+				t.Errorf("file = %q, want the body", got)
+			}
+		})
+	}
 }
 
 func TestHandler_Events(t *testing.T) {
