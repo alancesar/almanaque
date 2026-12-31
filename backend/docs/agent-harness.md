@@ -13,12 +13,12 @@ be skimmed past.
 
 | Guardrail | Layer | Where | Failure class prevented |
 |---|---|---|---|
-| `golangci-lint` (33 linters + formatters) | Harness / Loop | `backend/.golangci.yml`, `.github/workflows/ci.yml` | Style drift, unchecked errors, leaked bodies, missing contexts, non-idiomatic Go |
-| `depguard` rules (4 import boundaries) | Harness / Loop | `backend/.golangci.yml` | `pkg/football`, `pkg/event`, `pkg/usecase`, or `internal/handler` accidentally importing lower infrastructure layers or `database/sql` |
+| `golangci-lint` (38 linters + 2 formatters) | Harness / Loop | `backend/.golangci.yml`, `.github/workflows/ci.yml` | Style drift, unchecked errors, leaked bodies, missing contexts, non-idiomatic Go |
+| `depguard` rules (7 import boundaries) | Harness / Loop | `backend/.golangci.yml` | `pkg/football`, `pkg/apperr`, `pkg/featureflag`, `pkg/job`, `pkg/event`, `pkg/usecase`, or `internal/handler` accidentally importing lower infrastructure layers or `database/sql` |
 | `cmd/layout` AST analyzer | Harness / Loop | `backend/internal/layout/`, `.github/workflows/ci.yml` | Entity structs declared outside `internal/database/entity`, wrong declaration/function order, stuttering constructor names |
-| `go test -race` + `make check` / `make check-all` | Loop | `Makefile`, `.github/workflows/ci.yml` | Data races, partial self-reported verification skipping `lint`, Vitest, or production builds |
-| `.claude/settings.json` `permissions.deny` | Harness (Wall) | `.claude/settings.json` | Reading/overwriting `.env` secrets, hand-editing the 775 KB upstream `swagger_v1.json`, `rm -rf`, or force-pushing |
-| `.claude/settings.json` `permissions.ask` | Harness / Graph (No-undo gate) | `.claude/settings.json` | Unapproved edits to `backend/migrations/*`, `backend/patches/*`, or dependency manifests (`go.mod`, `package.json`), wiping Postgres volumes (`make reset` / `docker compose down -v`), `git reset --hard`, or ad-hoc `psql` |
+| `go test -race` + `make check` / `make check-all` | Loop | `Makefile`, `.github/workflows/ci.yml` | Data races, partial self-reported verification skipping `lint`, `frontend`/`admin` Vitest suites, or production builds |
+| `.claude/settings.json` `permissions.deny` | Harness (Wall) | `.claude/settings.json` | Reading/overwriting `.env` / `.env.*` secrets, hand-editing the 775 KB upstream `swagger_v1.json`, `rm -rf`, or force-pushing |
+| `.claude/settings.json` `permissions.ask` | Harness / Graph (No-undo gate) | `.claude/settings.json` | Unapproved edits to `backend/migrations/*`, `backend/patches/*`, or dependency manifests (`go.mod`, `package.json`, `go get`, `npm install <pkg>`), wiping Postgres volumes (`make reset` / `docker compose down -v`), `git reset --hard`, or ad-hoc `psql` |
 | `design-gate.sh` (`PreToolUse`) | Harness / Graph | `.agents/hooks/design-gate.sh` (symlinked in `.claude/hooks/`) | Visual edits to `frontend/` or `admin/` landing before the screen exists in Paper (`Almanaque — Frontend`) |
 | `designer` subagent (`model: sonnet`, no `Edit`/`Write`) | Graph (L2 Judge) | `.agents/agents/designer.md` (symlinked in `.claude/agents/`) | Self-grading UI parity; structurally unable to edit app code |
 | `reviewer` subagent (`model: inherit`, no `Edit`/`Write`) | Graph (L2 Judge) | `.agents/agents/reviewer.md` (symlinked in `.claude/agents/`) | Same-context self-review blind spots on Cleanup-undo diffs (contract gaps, deleted tests, edge cases, auth/visibility, ADR regressions) |
