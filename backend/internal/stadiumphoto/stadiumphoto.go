@@ -27,10 +27,12 @@ var (
 	// other than 200.
 	ErrUnexpectedStatus = photostore.ErrUnexpectedStatus
 
-	// config keeps the files the stadium photos always had: `<id>.img`. It does
-	// not restrict redirects: the URLs are curated in stadium_metadata, and most
-	// are Wikimedia Commons links that redirect to upload.wikimedia.org.
-	config = photostore.Config{Extension: "img", UserAgent: userAgent}
+	// config keeps the files the stadium photos always had: `<id>.img`. The photos
+	// come from Wikimedia, in full size and reduced; Commons redirects to both.
+	config = photostore.Config{
+		Extension: "img", UserAgent: userAgent,
+		RedirectHosts: []string{"commons.wikimedia.org", "upload.wikimedia.org", "thumb.wikimedia.org"},
+	}
 )
 
 type (

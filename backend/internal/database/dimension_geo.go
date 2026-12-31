@@ -133,13 +133,13 @@ func (p Postgres) SaveCity(ctx context.Context, city football.City) error {
 }
 
 // GetStadiumByID returns the stadium with the given ID, enriched with
-// stadium_metadata when present, or an error wrapping
+// stadium_metadata when present, without the photo, or an error wrapping
 // apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetStadiumByID(ctx context.Context, stadiumID uint) (football.Stadium, error) {
 	var m entity.Stadium
 	if err := p.db.GetContext(ctx, &m, `
 		SELECT s.stadium_id, s.name, s.city_id,
-			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude,
 			s.created_at, s.updated_at
 		FROM stadium s
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
@@ -187,24 +187,25 @@ func (p Postgres) SaveStadiums(ctx context.Context, stadiums []football.Stadium)
 
 // ListStadiumSummaries returns the stadiums a season played matches at, by
 // name, with their curated metadata, city, country, number of matches and
-// attendance. Matches without a stadium are left out. An unknown season
-// returns an empty slice.
+// attendance. The photo is given once it was downloaded. Matches without a stadium
+// are left out. An unknown season returns an empty slice.
 func (p Postgres) ListStadiumSummaries(ctx context.Context, seasonID uint) ([]football.StadiumSummary, error) {
 	var rows []entity.StadiumSummary
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT s.stadium_id, s.name, s.city_id,
-			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude,
+			CASE WHEN sp.stadium_id IS NOT NULL THEN sm.photo_url END AS photo_url,
+			sm.photo_source_url, sm.photo_author, sm.photo_license, sm.photo_license_url,
 			c.name AS city_name, co.country_code, co.name AS country_name,
 			count(*) FILTER (WHERE m.match_status = $2) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
 		FROM match m
 		JOIN stadium s ON s.stadium_id = m.stadium_id
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
+		LEFT JOIN stadium_photo sp ON sp.stadium_id = s.stadium_id AND sp.photo_updated_at IS NOT NULL
 		LEFT JOIN city c ON c.city_id = s.city_id
 		LEFT JOIN country co ON co.country_code = c.country_code
 		WHERE m.season_id = $1 AND m.stadium_id <> 0
-		GROUP BY s.stadium_id, s.name, s.city_id,
-			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
-			c.name, co.country_code, co.name
+		GROUP BY s.stadium_id, sm.stadium_id, sp.stadium_id, c.city_id, co.country_code
 		ORDER BY s.name, s.stadium_id`, seasonID, football.MatchStatusPlayed.String()); err != nil {
 		return nil, err
 	}
@@ -225,18 +226,19 @@ func (p Postgres) GetStadiumDetails(ctx context.Context, stadiumID uint) (footba
 	var row entity.StadiumSummary
 	if err := p.db.GetContext(ctx, &row, `
 		SELECT s.stadium_id, s.name, s.city_id,
-			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude,
+			CASE WHEN sp.stadium_id IS NOT NULL THEN sm.photo_url END AS photo_url,
+			sm.photo_source_url, sm.photo_author, sm.photo_license, sm.photo_license_url,
 			c.name AS city_name, co.country_code, co.name AS country_name,
 			count(m.match_id) FILTER (WHERE m.match_status = $2) AS match_count, coalesce(sum(m.attendance), 0) AS total_attendance
 		FROM stadium s
 		LEFT JOIN match m ON m.stadium_id = s.stadium_id
 		LEFT JOIN stadium_metadata sm ON sm.stadium_id = s.stadium_id
+		LEFT JOIN stadium_photo sp ON sp.stadium_id = s.stadium_id AND sp.photo_updated_at IS NOT NULL
 		LEFT JOIN city c ON c.city_id = s.city_id
 		LEFT JOIN country co ON co.country_code = c.country_code
 		WHERE s.stadium_id = $1
-		GROUP BY s.stadium_id, s.name, s.city_id,
-			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
-			c.name, co.country_code, co.name`, stadiumID, football.MatchStatusPlayed.String()); err != nil {
+		GROUP BY s.stadium_id, sm.stadium_id, sp.stadium_id, c.city_id, co.country_code`, stadiumID, football.MatchStatusPlayed.String()); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.StadiumDetails{}, fmt.Errorf("%w: stadium_id %d", apperr.ErrRecordNotFound, stadiumID)
 		}
@@ -290,8 +292,8 @@ func (p Postgres) countriesByCode(ctx context.Context, codes []string) (map[stri
 }
 
 // stadiumsByID returns the stored stadiums among ids, by ID, enriched with
-// stadium_metadata, its city and its country when present. An ID with no
-// stadium is absent from the result.
+// stadium_metadata, its city and its country when present, without the photo. An
+// ID with no stadium is absent from the result.
 func (p Postgres) stadiumsByID(ctx context.Context, ids []uint) (map[uint]football.Stadium, error) {
 	stadiums := make(map[uint]football.Stadium, len(ids))
 	if len(ids) == 0 {
@@ -300,7 +302,7 @@ func (p Postgres) stadiumsByID(ctx context.Context, ids []uint) (map[uint]footba
 
 	query, args, err := sqlx.In(`
 		SELECT s.stadium_id, s.name, s.city_id,
-			sm.capacity, sm.opened_year, sm.latitude, sm.longitude, sm.photo_url,
+			sm.capacity, sm.opened_year, sm.latitude, sm.longitude,
 			c.name AS city_name, co.country_code, co.name AS country_name,
 			s.created_at, s.updated_at
 		FROM stadium s

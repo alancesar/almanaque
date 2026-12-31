@@ -24,9 +24,9 @@ const (
 	// maxBodyBytes caps a request body; the admin bodies are a few bytes.
 	maxBodyBytes = 1 << 10
 
-	// maxPlayerPhotosBytes caps the CSV of player photos, which has 2 MB.
-	// web/default.conf.template lets the same through.
-	maxPlayerPhotosBytes = 10 << 20
+	// maxCSVBytes caps a CSV, the largest of which has 2 MB. web/default.conf.template
+	// has the same limit.
+	maxCSVBytes = 10 << 20
 )
 
 type (
@@ -84,10 +84,22 @@ type (
 		Execute(ctx context.Context, seasonID, stadiumID uint) (job.Run, error)
 	}
 
-	// StadiumPhotos groups the usecases behind the stadium photo endpoints.
+	// StadiumsImporter is the usecase that stores the stadiums of a CSV and queues
+	// the download of their photos.
+	StadiumsImporter interface {
+		Execute(ctx context.Context, file io.Reader) (job.StadiumsImport, error)
+	}
+
+	// StadiumPhotos groups the usecases behind the stadium endpoints.
 	StadiumPhotos struct {
 		Lister    StadiumPhotosLister
 		Requester StadiumPhotosRequester
+		Importer  StadiumsImporter
+	}
+
+	// PlayerNamesImporter is the usecase that stores the names of a CSV.
+	PlayerNamesImporter interface {
+		Execute(ctx context.Context, file io.Reader) (job.PlayerNamesImport, error)
 	}
 
 	// PlayerPhotosGetter is the usecase behind the state of the player photos.
@@ -242,6 +254,7 @@ type (
 		ingestion    IngestionGetter
 		stats        SeasonStats
 		photos       StadiumPhotos
+		playerNames  PlayerNamesImporter
 		playerPhotos PlayerPhotos
 		rankings     TeamRankings
 		flags        FeatureFlags
@@ -289,6 +302,13 @@ func (h Handler) WithBroadcasts(broadcasts Broadcasts) *Handler {
 	return &h
 }
 
+// WithPlayerNames returns a Handler that also takes the names of the players.
+func (h Handler) WithPlayerNames(names PlayerNamesImporter) *Handler {
+	h.playerNames = names
+
+	return &h
+}
+
 // WithPlayerPhotos returns a Handler that also serves the player photo endpoints.
 func (h Handler) WithPlayerPhotos(photos PlayerPhotos) *Handler {
 	h.playerPhotos = photos
@@ -324,6 +344,10 @@ func (h Handler) Routes() chi.Router {
 	r.Get("/seasons/{seasonID}/stadium-photos", h.ListStadiumPhotos)
 	r.Post("/seasons/{seasonID}/stadium-photos/download", h.DownloadStadiumPhotos)
 	r.Post("/seasons/{seasonID}/stadium-photos/{stadiumID}/download", h.DownloadStadiumPhoto)
+	r.Put("/stadiums", h.ImportStadiums)
+	if h.playerNames != nil {
+		r.Put("/players", h.ImportPlayerNames)
+	}
 	if h.playerPhotos.Getter != nil {
 		r.Get("/player-photos", h.GetPlayerPhotos)
 		r.Put("/player-photos", h.ImportPlayerPhotos)
@@ -483,6 +507,21 @@ func (h Handler) DownloadStadiumPhoto(w http.ResponseWriter, r *http.Request) {
 	h.responder.RespondStatus(w, r, http.StatusAccepted, run, err)
 }
 
+// ImportStadiums stores the stadiums of the CSV in the request body and queues the
+// download of their photos. A file with anything wrong answers 400 and changes
+// nothing; a stadium photos run still active answers 409.
+func (h Handler) ImportStadiums(w http.ResponseWriter, r *http.Request) {
+	result, err := h.photos.Importer.Execute(r.Context(), http.MaxBytesReader(w, r.Body, maxCSVBytes))
+	h.responder.RespondStatus(w, r, http.StatusAccepted, result, err)
+}
+
+// ImportPlayerNames stores the names of the CSV in the request body. A file with
+// anything wrong answers 400 and changes nothing.
+func (h Handler) ImportPlayerNames(w http.ResponseWriter, r *http.Request) {
+	result, err := h.playerNames.Execute(r.Context(), http.MaxBytesReader(w, r.Body, maxCSVBytes))
+	h.responder.Respond(w, r, result, err)
+}
+
 // GetPlayerPhotos serves how many players have a photo and where from, the
 // downloads that failed and the last download run.
 func (h Handler) GetPlayerPhotos(w http.ResponseWriter, r *http.Request) {
@@ -494,7 +533,7 @@ func (h Handler) GetPlayerPhotos(w http.ResponseWriter, r *http.Request) {
 // queues their download. A file with anything wrong answers 400 and changes
 // nothing; a player photos run still active answers 409.
 func (h Handler) ImportPlayerPhotos(w http.ResponseWriter, r *http.Request) {
-	result, err := h.playerPhotos.Importer.Execute(r.Context(), http.MaxBytesReader(w, r.Body, maxPlayerPhotosBytes))
+	result, err := h.playerPhotos.Importer.Execute(r.Context(), http.MaxBytesReader(w, r.Body, maxCSVBytes))
 	h.responder.RespondStatus(w, r, http.StatusAccepted, result, err)
 }
 

@@ -327,6 +327,8 @@ export type Stadium = {
   opened_year?: number
   location?: Location
   photo_url?: string
+  // Missing when there is no photo.
+  photo_credit?: PhotoCredit
 }
 
 export type Match = {

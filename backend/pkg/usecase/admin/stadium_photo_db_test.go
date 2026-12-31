@@ -9,6 +9,7 @@ import (
 
 	"almanaque/internal/database"
 	"almanaque/pkg/apperr"
+	"almanaque/pkg/football"
 	"almanaque/pkg/job"
 
 	"github.com/jmoiron/sqlx"
@@ -113,6 +114,93 @@ func TestStadiumPhotos_OneRunAtATimeAcrossSeasons(t *testing.T) {
 	if last.Status != job.Succeeded || last.StadiumPhotos == nil || last.StadiumPhotos.Downloaded != 2 || last.StadiumPhotos.Failed != 1 {
 		t.Errorf("last run = %+v, want succeeded with 2 downloaded and 1 failed", last)
 	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestStadiumPhotos_SavesTheStadiums(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	ctx := t.Context()
+	db := newPhotosDB(t)
+	repository := database.NewPostgres(db)
+	stadium := job.StadiumMetadata{
+		StadiumID: 0, Capacity: 100, Location: &football.Location{Latitude: 1, Longitude: 2}, PhotoURL: "a",
+		Credit: football.PhotoCredit{SourceURL: "page", License: "CC0"},
+	}
+
+	for _, step := range []struct {
+		url, credited string
+		attempt       bool
+	}{
+		{"a", "", false},
+		{"a", "a", true},
+		{"a", "a", false}, // the same photo: nothing to download
+		{"b", "", false},  // the file is of the one before
+		{"b", "b", true},
+		{"", "", false},
+	} {
+		stadium.PhotoURL = step.url
+		if err := repository.SaveStadiumMetadata(ctx, []job.StadiumMetadata{stadium}); err != nil {
+			t.Fatal(err)
+		}
+
+		if step.attempt {
+			if err := repository.RecordStadiumPhotoAttempt(ctx, 0, ""); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		got, err := repository.GetStadiumDetails(ctx, 0)
+		if err != nil || got.Capacity != 100 || got.PhotoURL != step.credited || (got.PhotoCredit != nil) != (step.credited != "") {
+			t.Errorf("after %+v = %+v, %v", step, got.Stadium, err)
+		}
+
+		if has, err := repository.HasStadiumPhoto(ctx, 0); err != nil || has != (step.credited != "") {
+			t.Errorf("after %+v has a photo = %v, %v", step, has, err)
+		}
+	}
+
+	if photos, err := repository.ListStadiumPhotos(ctx); err != nil || len(photos) != 2 {
+		t.Errorf("every stadium = %+v, %v, want the 2 stored", photos, err)
+	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestStadiumPhotos_RunOfEveryStadium(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	repository := database.NewPostgres(newPhotosDB(t))
+
+	run, err := repository.CreateStadiumPhotosRun(t.Context(), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if last, err := repository.GetLastStadiumPhotosRun(t.Context(), testdb.RecomputeSeasonID); err != nil || last.RunID != run.RunID || last.SeasonID != 0 {
+		t.Errorf("the season's last run = %+v, %v, want the one of every stadium", last, err)
+	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestPlayerNames_KeepThePhotos(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	repository := newPlayerPhotosRepository(t)
+	savePhotoURL(t, repository, 1, "a", 1)
+
+	if err := repository.SavePlayerNames(t.Context(), []job.PlayerNames{{PlayerID: 1, Name: "Edson"}, {PlayerID: 3, Name: "Biro-Biro"}}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertPhoto(t, repository, job.PlayerPhoto{PlayerID: 1, Name: "Edson", URL: "a"})
+	assertPhoto(t, repository, job.PlayerPhoto{PlayerID: 2, Name: "Zico"})
+	assertPhoto(t, repository, job.PlayerPhoto{PlayerID: 3, Name: "Biro-Biro"})
 }
 
 // newPhotosDB seeds the recompute season, whose matches played at stadium 0,

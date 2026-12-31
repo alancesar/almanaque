@@ -338,9 +338,14 @@ export function periodOf(period: number, minute: string): number {
 export const SHOOTOUT = 11
 
 // The API serves the stadium photos it stored; a stadium without a source
-// photo has nothing to ask for.
+// photo has nothing to ask for. The version changes with the source, so that a
+// cached image is never shown with the credit of the one that replaced it.
 export function stadiumPhotoUrl(s: { stadium_id: number; photo_url?: string }): string | undefined {
-  return s.photo_url ? `/api/stadiums/${s.stadium_id}/photo` : undefined
+  if (!s.photo_url) return undefined
+
+  const source = s.photo_url.split('/').at(-1) ?? ''
+
+  return `/api/stadiums/${s.stadium_id}/photo?v=${encodeURIComponent(source)}`
 }
 
 const LOWER_WORDS = new Set(['de', 'da', 'do', 'das', 'dos', 'e', 'la', 'el', 'del', 'du', 'of', 'the', 'on', 'upon'])

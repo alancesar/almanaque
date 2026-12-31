@@ -14,7 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import collect
-import load
+import names
 
 PHOTOS_FILE = Path(__file__).with_name("photos.csv")
 EXCLUDED_FILE = Path(__file__).with_name("photos_excluded.txt")
@@ -97,7 +97,7 @@ def of_one_player(files, items, excluded):
 
 
 def main():
-    items = {int(r["player_id"]): r["wikidata_id"] for r in load.read_csv(load.WIKIPEDIA_FILE) if r["wikidata_id"]}
+    items = {int(r["player_id"]): r["wikidata_id"] for r in names.read_csv(names.WIKIPEDIA_FILE) if r["wikidata_id"]}
     entities = {}
     for batch in batches(items.values()):
         entities.update(collect.ask({

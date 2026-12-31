@@ -11,7 +11,8 @@ type (
 	// StadiumPhotosDownloadRequested command.
 	StadiumPhotosDownloadRun struct {
 		// RunID is the admin_job_run row the worker reports its result on.
-		RunID    uint `json:"run_id"`
+		RunID uint `json:"run_id"`
+		// SeasonID is zero for the stadiums of every season.
 		SeasonID uint `json:"season_id"`
 		// StadiumID narrows the run to one stadium, downloading its photo even
 		// when one is stored; zero downloads the ones the season is missing.

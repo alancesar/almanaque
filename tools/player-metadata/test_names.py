@@ -3,10 +3,10 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import load
+import names
 
 
-class LoadTest(unittest.TestCase):
+class NamesTest(unittest.TestCase):
     def setUp(self):
         self.source = sqlite3.connect(":memory:")
         self.addCleanup(self.source.close)
@@ -23,8 +23,8 @@ class LoadTest(unittest.TestCase):
             ids_file, wikipedia_file = Path(tmp) / "ids.csv", Path(tmp) / "wikipedia.csv"
             ids_file.write_text("player_id,fjelstul_id,wikipedia_title\n" + ids, encoding="utf-8")
             wikipedia_file.write_text("player_id,wikidata_id,full_name\n" + wikipedia, encoding="utf-8")
-            columns = list(load.COLUMNS)
-            return [dict(zip(columns, row)) for row in load.read_rows(self.source, ids_file, wikipedia_file)]
+            columns = list(names.COLUMNS)
+            return [dict(zip(columns, row)) for row in names.read_rows(self.source, ids_file, wikipedia_file)]
 
     def test_joins_the_names_with_the_ids(self):
         self.assertEqual([(r["player_id"], r["fjelstul_id"], r["name"], r["short_name"]) for r in self.rows("30,P-3,\n10,P-1,\n20,P-2,\n")], [
@@ -46,21 +46,9 @@ class LoadTest(unittest.TestCase):
     def test_two_fifa_ids_can_be_the_same_player(self):
         self.assertEqual([r["player_id"] for r in self.rows("10,P-1,\n11,P-1,\n")], [10, 11])
 
-    def test_an_unknown_fjelstul_id_stops_the_load(self):
+    def test_an_unknown_fjelstul_id_is_refused(self):
         with self.assertRaisesRegex(SystemExit, "P-9"):
             self.rows("10,P-9,\n")
-
-    def test_replaces_the_rows_in_one_transaction(self):
-        sql = load.to_sql([(10, "P-1", None, "Ivan Perišić", None, None)])
-        self.assertIn("10,P-1,,Ivan Perišić,,\n\\.\n", sql)
-        self.assertLess(sql.index("ON_ERROR_STOP"), sql.index("BEGIN"))
-        self.assertTrue(sql.endswith("COMMIT;\n"))
-
-    def test_keeps_the_photos(self):
-        sql = load.to_sql([])
-        self.assertNotIn("DELETE FROM player_metadata;", sql)
-        self.assertNotIn("photo", sql)
-        self.assertIn("name = EXCLUDED.name", sql)
 
 
 if __name__ == "__main__":

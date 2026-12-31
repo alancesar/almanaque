@@ -20,11 +20,18 @@ type (
 	fakeGetter struct {
 		stadiumID uint
 	}
+
+	fakePhotoChecker struct{}
 )
 
 func (f *fakeGetter) Execute(_ context.Context, stadiumID uint) (football.StadiumDetails, error) {
 	f.stadiumID = stadiumID
 	return football.StadiumDetails{}, nil
+}
+
+// Execute knows a photo of every stadium but 9.
+func (fakePhotoChecker) Execute(_ context.Context, stadiumID uint) (bool, error) {
+	return stadiumID != 9, nil
 }
 
 func TestHandler_Get(t *testing.T) {
@@ -58,8 +65,10 @@ func TestHandler_Photo(t *testing.T) {
 	t.Parallel()
 
 	dir := t.TempDir()
-	if err := os.WriteFile(stadiumphoto.Path(dir, 7), []byte("\x89PNG\r\n\x1a\nbody"), 0o600); err != nil {
-		t.Fatal(err)
+	for _, stadiumID := range []uint{7, 9} {
+		if err := os.WriteFile(stadiumphoto.Path(dir, stadiumID), []byte("\x89PNG\r\n\x1a\nbody"), 0o600); err != nil {
+			t.Fatal(err)
+		}
 	}
 
 	h, _ := newHandler(t, dir)
@@ -71,11 +80,12 @@ func TestHandler_Photo(t *testing.T) {
 		t.Errorf("status = %d, content type = %q, want 200 image/png", rec.Code, rec.Header().Get("Content-Type"))
 	}
 
-	if rec.Header().Get("Cache-Control") == "" {
-		t.Error("Cache-Control is empty, want a long-lived cache")
+	if got := rec.Header().Get("Cache-Control"); got != "public, no-cache" {
+		t.Errorf("Cache-Control = %q, want the browser to ask for a new photo", got)
 	}
 
-	for target, status := range map[string]int{"/8/photo": http.StatusNotFound, "/abc/photo": http.StatusBadRequest} {
+	// The file at 9 is of a photo the stadium no longer has.
+	for target, status := range map[string]int{"/8/photo": http.StatusNotFound, "/9/photo": http.StatusNotFound, "/abc/photo": http.StatusBadRequest} {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequestWithContext(t.Context(), http.MethodGet, target, nil))
 
@@ -91,5 +101,5 @@ func newHandler(t *testing.T, dir string) (http.Handler, *fakeGetter) {
 	getter := &fakeGetter{}
 	responder := handler.NewResponder(slog.New(slog.NewTextHandler(io.Discard, nil)))
 
-	return stadium.NewHandler(responder, getter, dir).Routes(), getter
+	return stadium.NewHandler(responder, getter, fakePhotoChecker{}, dir).Routes(), getter
 }

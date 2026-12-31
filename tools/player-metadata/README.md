@@ -1,30 +1,29 @@
 # Player metadata
 
-Fills the `player_metadata` table (`backend/migrations/03_player_metadata.sql`)
-with the names of the [Fjelstul World Cup Database](https://www.github.com/jfjelstul/worldcup)
-and, from [Wikipedia](https://en.wikipedia.org), the full names and the names of
-who only played in 2023 or 2026, which that database does not cover.
-It also holds the list of the players' photos from Wikimedia Commons, which the
-admin loads into the same table (see [Photos](#photos)).
-It is separate from the application: Python 3 and `psql`, no packages.
+The curated names and photos of the players, in two CSV files that the admin loads
+into the `player_metadata` table (`backend/migrations/03_player_metadata.sql`):
+
+- **`players.csv`** — the names: from the [Fjelstul World Cup Database](https://www.github.com/jfjelstul/worldcup)
+  and, for the full names and who only played in 2023 or 2026, which that database
+  does not cover, from [Wikipedia](https://en.wikipedia.org).
+- **`photos.csv`** — the photos from Wikimedia Commons (see [Photos](#photos)).
+
+The scripts only write these files. They are separate from the application and need
+Python 3 and no packages.
+
+## Names
+
+Open the Jogadores tab of the admin, press "Enviar nomes" and choose `players.csv`.
+It can be sent again at any time. A row replaces all the names of its player and
+keeps the photo; who is not in the file does not change. One bad row refuses the
+whole file and the message gives its line.
+
+`names.py` writes `players.csv` from the two files below, so correct a name there
+or in the script, run it and review the diff:
 
 ```bash
-python3 tools/player-metadata/load.py                       # the local compose database
-python3 tools/player-metadata/load.py --psql "psql $DSN"    # any other
-python3 tools/player-metadata/load.py --stdout > load.sql   # only the SQL
+python3 tools/player-metadata/names.py
 ```
-
-The table has to exist. `docker compose up` creates it with a new database; on any
-other, create it first:
-
-```bash
-psql "$DSN" -v ON_ERROR_STOP=1 -f backend/migrations/03_player_metadata.sql
-```
-
-The load leaves in the table only the players of the CSV, in one transaction, so
-it can run again at any time and a failure changes nothing. It does not touch the
-photos of who stays. Edit the CSV, not the
-table: the next load would undo a manual change.
 
 - **`player_ids.csv`** — who each FIFA player (`player_id`) is in the sources.
   10,363 have a `fjelstul_id`: players of the men's World Cups of 1930–2022 and the
@@ -49,8 +48,8 @@ table: the next load would undo a manual change.
   person or are of someone born more than five years apart. That last check needs a
   `fjelstul_id`, where the birth date comes from. A `wikidata_id` in
   `player_ids.csv` skips the checks.
-- **`load.py`** — downloads the source's SQLite file at a pinned commit, checks its
-  hash, joins it with the two CSVs and sends the result to `psql`. The short name
+- **`names.py`** — downloads the source's SQLite file at a pinned commit, checks its
+  hash, joins it with the two CSVs and writes `players.csv`. The short name
   is the family name, or the given and family names when a teammate has the same
   family name. It is empty, which keeps FIFA's, for who is not in that database.
 
@@ -61,8 +60,8 @@ FIFA has pictures only of who played in the men's 2022 and 2026 or the women's
 item (P18), kept in Wikimedia Commons, and the page shows its author and licence
 below it.
 
-After the load above, open the Jogadores tab of the admin, press "Enviar CSV" and
-choose `photos.csv`. The admin stores the sources and credits in `player_metadata`
+After sending the names, press "Enviar fotos" in the same tab and choose
+`photos.csv`. The admin stores the sources and credits in `player_metadata`
 and the worker downloads the images. It takes a few hours, since Wikimedia limits
 the requests, and "Baixar pendentes" continues one that stopped. Only the players
 in the file change: send a row with an empty `image_url` to remove a photo.
@@ -81,10 +80,12 @@ in the file change: send a row with an empty `image_url` to remove a photo.
 ## Adding a field
 
 1. Add the column to `backend/migrations/03_player_metadata.sql`.
-2. Add it to `COLUMNS` in `load.py`, with the expression that reads it. The
+2. Add it to `COLUMNS` in `names.py`, with the expression that reads it. The
    `players` table of the source also has `birth_date`, `list_tournaments` and
    `player_wikipedia_link`, among others.
-3. Run the load.
+3. Read it in `backend/pkg/usecase/admin/player_names.go` and store it in
+   `backend/internal/database/fact_player_names.go`.
+4. Run `names.py` and send `players.csv` again.
 
 ## Tests
 
@@ -96,12 +97,13 @@ cd tools/player-metadata && python3 -m unittest
 
 The source is © 2023 Joshua C. Fjelstul, Ph.D., under
 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode).
-`player_ids.csv` and the rows loaded with it derive from the source and are under
+`player_ids.csv` and `players.csv` derive from the source and are under
 the same license. Changes: only the player names and IDs are used, given and
 family name are joined, and each player is matched to FIFA's ID.
 
-`wikipedia.csv` and the `wikipedia_title` column come from Wikipedia, whose text is
-also under CC BY-SA 4.0. Wikidata's item IDs are in the public domain.
+`wikipedia.csv`, the `wikipedia_title` column and the names in `players.csv` that are
+not in the source come from Wikipedia, whose text is also under CC BY-SA 4.0.
+Wikidata's item IDs are in the public domain.
 
 Each photo has its own licence, which `photos.csv` gives with the author. The page
 crops the photos to fit and does not change them otherwise.
