@@ -142,6 +142,7 @@ func main() {
 			admin.StadiumPhotos{
 				Lister:    adminuc.NewListSeasonStadiumPhotos(repository, stadiumPhotos),
 				Requester: adminuc.NewRequestStadiumPhotosDownload(repository, eventPublisher),
+				Importer:  adminuc.NewImportStadiums(repository, eventPublisher),
 			},
 			admin.TeamRankings{
 				Getter:    adminuc.NewGetTeamRankingsStatus(repository),
@@ -164,7 +165,7 @@ func main() {
 			Lister:      adminuc.NewListFailedEvents(repository),
 			Republisher: adminuc.NewRepublishFailedEvent(repository, eventPublisher),
 			Discarder:   adminuc.NewDiscardFailedEvent(repository),
-		}).WithPlayerPhotos(admin.PlayerPhotos{
+		}).WithPlayerNames(adminuc.NewImportPlayerNames(repository)).WithPlayerPhotos(admin.PlayerPhotos{
 			Getter:    adminuc.NewGetPlayerPhotosStatus(repository, playerPhotos),
 			Importer:  adminuc.NewImportPlayerPhotos(repository, eventPublisher),
 			Requester: adminuc.NewRequestPlayerPhotosDownload(repository, eventPublisher),
@@ -195,7 +196,7 @@ func main() {
 			PowerRanking:   statsuc.NewListSeasonPowerRanking(repository),
 			Probabilities:  matchuc.NewListMatchProbabilities(repository),
 		}).Routes(),
-		Stadiums: stadium.NewHandler(responder, stadiumuc.NewGetStadium(repository), stadiumImagesDir).Routes(),
+		Stadiums: stadium.NewHandler(responder, stadiumuc.NewGetStadium(repository), stadiumuc.NewHasPhoto(repository), stadiumImagesDir).Routes(),
 		Matches: match.NewHandler(responder, visibility,
 			matchuc.NewGetMatch(repository),
 			matchuc.NewGetMatchDetails(repository),

@@ -44,6 +44,9 @@ func TestSeasonTabs_RoundTrip(t *testing.T) {
 	testdb.SaveReadModelMatch(t, repository, 2, groupStg, 70001, 2)
 	testdb.SaveReadModelMatch(t, repository, 3, groupStg, 10000, 3)
 	testdb.SaveReadModelMatch(t, repository, 4, groupStg, 5000, 4)
+	testdb.Exec(t, db, `INSERT INTO stadium_metadata (stadium_id, capacity, opened_year, latitude, longitude, photo_url)
+		VALUES (400090323, 88966, 2022, 25.42, 51.49, 'https://upload.wikimedia.org/a.jpg')`)
+	testdb.Exec(t, db, `INSERT INTO stadium_photo (stadium_id, status, photo_updated_at) VALUES (400090323, 'stored', now())`)
 	testdb.Exec(t, db, `UPDATE match SET stadium_id = 400090323 WHERE match_id IN (1, 2)`)
 	testdb.Exec(t, db, `UPDATE match SET stadium_id = 5 WHERE match_id = 4`)
 

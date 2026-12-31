@@ -23,6 +23,9 @@ type (
 		// PhotoURL is where the photo is downloaded from; empty when the
 		// stadium has no source.
 		PhotoURL string `json:"photo_url"`
+		// Downloaded is whether the photo at PhotoURL was stored; the file may be
+		// gone since.
+		Downloaded bool `json:"-"`
 		// Attempts counts the downloads tried; LastAttemptAt is zero and
 		// LastError empty when none was.
 		Attempts      uint      `json:"attempts"`
@@ -45,6 +48,9 @@ type (
 		Downloaded uint `json:"downloaded"`
 		Skipped    uint `json:"skipped"`
 		Failed     uint `json:"failed"`
+		// RateLimited is whether the run stopped before the end because the source
+		// kept refusing the requests.
+		RateLimited bool `json:"rate_limited"`
 	}
 )
 

@@ -13,7 +13,9 @@ import (
 )
 
 const (
-	photoCacheControl = "public, max-age=604800"
+	// photoCacheControl has the browser ask if the photo is still the same, so a new
+	// one is never shown as the old one next to its credit.
+	photoCacheControl = "public, no-cache"
 )
 
 type (
@@ -22,20 +24,27 @@ type (
 		Execute(ctx context.Context, stadiumID uint) (football.StadiumDetails, error)
 	}
 
+	// PhotoChecker is the usecase that says whether a stadium has a photo.
+	PhotoChecker interface {
+		Execute(ctx context.Context, stadiumID uint) (bool, error)
+	}
+
 	// Handler serves the stadium endpoints.
 	Handler struct {
 		responder *handler.Responder
 		stadium   Getter
+		photo     PhotoChecker
 		photoDir  string
 	}
 )
 
-// NewHandler returns a Handler backed by the stadium usecase, serving photos
+// NewHandler returns a Handler backed by the stadium usecases, serving photos
 // stored under photoDir.
-func NewHandler(responder *handler.Responder, stadium Getter, photoDir string) *Handler {
+func NewHandler(responder *handler.Responder, stadium Getter, photo PhotoChecker, photoDir string) *Handler {
 	return &Handler{
 		responder: responder,
 		stadium:   stadium,
+		photo:     photo,
 		photoDir:  photoDir,
 	}
 }
@@ -69,7 +78,13 @@ func (h Handler) Photo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if !stadiumphoto.Exists(h.photoDir, stadiumID) {
+	has, err := h.photo.Execute(r.Context(), stadiumID)
+	if err != nil {
+		h.responder.Error(w, r, err)
+		return
+	}
+
+	if !has || !stadiumphoto.Exists(h.photoDir, stadiumID) {
 		http.NotFound(w, r)
 		return
 	}

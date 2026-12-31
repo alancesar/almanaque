@@ -9,8 +9,8 @@ type (
 	}
 
 	// Stadium is a venue a match is played at. FIFA supplies StadiumID, Name
-	// and CityID; Capacity, OpenedYear, Location and PhotoURL come from
-	// secondary sources (openfootball/worldcup and Wikidata).
+	// and CityID; Capacity, OpenedYear, Location and the photo come from
+	// secondary sources (openfootball/worldcup and Wikimedia).
 	Stadium struct {
 		StadiumID uint `json:"stadium_id"`
 		// Name is the stadium's localized name. FIFA drops sponsor names for
@@ -29,5 +29,7 @@ type (
 		OpenedYear  uint      `json:"opened_year,omitempty"`
 		Location    *Location `json:"location,omitempty"`
 		PhotoURL    string    `json:"photo_url,omitempty"`
+		// PhotoCredit is nil when the read does not join it.
+		PhotoCredit *PhotoCredit `json:"photo_credit,omitempty"`
 	}
 )

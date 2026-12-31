@@ -14,11 +14,8 @@ import (
 )
 
 const (
-	// stadiumPhotoPause keeps a run under the photo source's rate limit;
-	// stadiumPhotoRetryWait is how long to wait before the one retry after a
-	// rate-limited answer.
-	stadiumPhotoPause     = time.Second
-	stadiumPhotoRetryWait = 10 * time.Second
+	// stadiumPhotoPause keeps a run under the photo source's rate limit.
+	stadiumPhotoPause = time.Second
 )
 
 type (
@@ -57,6 +54,7 @@ type (
 	// run besides the photo store itself.
 	StadiumPhotoRunStore interface {
 		StartJobRun(ctx context.Context, runID uint) (job.Status, error)
+		ListStadiumPhotos(ctx context.Context) ([]job.StadiumPhoto, error)
 		ListSeasonStadiumPhotos(ctx context.Context, seasonID uint) ([]job.StadiumPhoto, error)
 		RecordStadiumPhotoAttempt(ctx context.Context, stadiumID uint, failure string) error
 		FinishStadiumPhotosRun(ctx context.Context, runID uint, result job.StadiumPhotosResult, failure string) error
@@ -102,12 +100,12 @@ func NewRequestStadiumPhotosDownload(r StadiumPhotoRunRecorder, p StadiumPhotosD
 // repository and photo store, pausing between downloads to respect the source's
 // rate limit.
 func NewRunStadiumPhotosDownload(r StadiumPhotoRunStore, store StadiumPhotoStore) *RunStadiumPhotosDownload {
-	return &RunStadiumPhotosDownload{r: r, store: store, pause: stadiumPhotoPause, retryWait: stadiumPhotoRetryWait}
+	return &RunStadiumPhotosDownload{r: r, store: store, pause: stadiumPhotoPause, retryWait: photoRetryWait}
 }
 
-// Execute lists the stadiums of seasonID with the state of their photos. A
-// stadium whose file is stored reads as stored whatever its recorded attempts
-// say: the disk is the source of truth. An unknown season returns an error
+// Execute lists the stadiums of seasonID with the state of their photos. A photo
+// that was downloaded reads as stored while its file is there, whatever the last
+// attempt says: the disk is the source of truth. An unknown season returns an error
 // wrapping apperr.ErrRecordNotFound.
 func (uc ListSeasonStadiumPhotos) Execute(ctx context.Context, seasonID uint) (job.SeasonStadiumPhotos, error) {
 	if _, err := uc.r.GetSeasonByID(ctx, seasonID); err != nil {
@@ -120,7 +118,7 @@ func (uc ListSeasonStadiumPhotos) Execute(ctx context.Context, seasonID uint) (j
 	}
 
 	for i := range photos {
-		if uc.store.Exists(photos[i].StadiumID) {
+		if photos[i].Downloaded && uc.store.Exists(photos[i].StadiumID) {
 			photos[i].Status = job.PhotoStored
 		}
 	}
@@ -173,8 +171,8 @@ func (uc RequestStadiumPhotosDownload) Execute(ctx context.Context, seasonID, st
 	return run, nil
 }
 
-// Execute downloads the photos of the run's season, or of its one stadium, and
-// records the outcome. A run already succeeded (a redelivered command) is left
+// Execute downloads the photos of the run's season, of its one stadium, or of
+// every stadium when it has neither, and records the outcome. A run already succeeded (a redelivered command) is left
 // alone. A download that fails is recorded on its stadium and counted, not
 // returned: only an error that stops the run (the database, a cancelled
 // context) is recorded as the run's failure and returned, so the worker retries
@@ -220,23 +218,15 @@ func (uc RequestStadiumPhotosDownload) checkStadium(ctx context.Context, seasonI
 func (uc RunStadiumPhotosDownload) download(ctx context.Context, run event.StadiumPhotosDownloadRun) (job.StadiumPhotosResult, error) {
 	var result job.StadiumPhotosResult
 
-	photos, err := uc.r.ListSeasonStadiumPhotos(ctx, run.SeasonID)
+	photos, err := uc.list(ctx, run)
 	if err != nil {
 		return result, err
 	}
 
 	for _, photo := range photos {
-		if run.StadiumID != 0 && photo.StadiumID != run.StadiumID {
-			continue
-		}
-
-		if photo.PhotoURL == "" {
-			continue
-		}
-
 		// A stadium asked for by name is downloaded again even when a photo is
 		// stored; a whole season only fills what it is missing.
-		if run.StadiumID == 0 && uc.store.Exists(photo.StadiumID) {
+		if run.StadiumID == 0 && photo.Downloaded && uc.store.Exists(photo.StadiumID) {
 			result.Skipped++
 			continue
 		}
@@ -245,7 +235,23 @@ func (uc RunStadiumPhotosDownload) download(ctx context.Context, run event.Stadi
 			return result, err
 		}
 
-		failure := uc.fetch(ctx, photo)
+		downloadErr := fetchPhoto(ctx, uc.retryWait, func() error { return uc.store.Download(ctx, photo.StadiumID, photo.PhotoURL) })
+
+		// Neither is about the photo: it stays pending.
+		if err := ctx.Err(); err != nil {
+			return result, err
+		}
+
+		if errors.Is(downloadErr, apperr.ErrRateLimited) {
+			result.RateLimited = true
+			return result, nil
+		}
+
+		failure := ""
+		if downloadErr != nil {
+			failure = downloadErr.Error()
+		}
+
 		if err := uc.r.RecordStadiumPhotoAttempt(ctx, photo.StadiumID, failure); err != nil {
 			return result, err
 		}
@@ -264,24 +270,22 @@ func (uc RunStadiumPhotosDownload) download(ctx context.Context, run event.Stadi
 	return result, nil
 }
 
-// fetch downloads one photo, retrying once when the source rate-limits, and
-// returns why it failed, or an empty string.
-func (uc RunStadiumPhotosDownload) fetch(ctx context.Context, photo job.StadiumPhoto) string {
-	err := uc.store.Download(ctx, photo.StadiumID, photo.PhotoURL)
+// list returns the photos the run is about: the ones with a source.
+func (uc RunStadiumPhotosDownload) list(ctx context.Context, run event.StadiumPhotosDownloadRun) ([]job.StadiumPhoto, error) {
+	var (
+		photos []job.StadiumPhoto
+		err    error
+	)
 
-	if errors.Is(err, apperr.ErrRateLimited) {
-		if sleepErr := sleep(ctx, uc.retryWait); sleepErr != nil {
-			return sleepErr.Error()
-		}
-
-		err = uc.store.Download(ctx, photo.StadiumID, photo.PhotoURL)
+	if run.SeasonID == 0 {
+		photos, err = uc.r.ListStadiumPhotos(ctx)
+	} else {
+		photos, err = uc.r.ListSeasonStadiumPhotos(ctx, run.SeasonID)
 	}
 
-	if err != nil {
-		return err.Error()
-	}
-
-	return ""
+	return slices.DeleteFunc(photos, func(p job.StadiumPhoto) bool {
+		return p.PhotoURL == "" || run.StadiumID != 0 && p.StadiumID != run.StadiumID
+	}), err
 }
 
 // sleep waits d or until ctx is done, returning ctx's error in that case.

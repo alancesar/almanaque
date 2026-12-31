@@ -2,10 +2,10 @@
 -- case, most of the time without diacritics ("Ivan PERISIC"), and has pictures of
 -- the World Cups since 2022 only. FIFA's names and pictures stay in player.
 --
--- Only the schema is here. tools/player-metadata fills the names, before or after
--- FIFA ingestion populates player: there is no foreign key to it. While the table
--- is empty, the API answers FIFA's names. The photo_* columns come from the CSV
--- uploaded to the admin.
+-- Only the schema is here. The rows come from the CSVs uploaded to the admin
+-- (tools/player-metadata: players.csv, then photos.csv for the photo_* columns),
+-- before or after FIFA ingestion populates player: there is no foreign key to it.
+-- While the table is empty, the API answers FIFA's names.
 CREATE TABLE player_metadata (
     player_id bigint NOT NULL,
     -- The player's ID in the Fjelstul World Cup Database ("P-35894"), NULL when only

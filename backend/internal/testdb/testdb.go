@@ -74,7 +74,7 @@ func Open(t *testing.T) *sqlx.DB {
 	if _, err := db.ExecContext(t.Context(), `TRUNCATE TABLE
 		match_assist, match_penalty, match_substitution, match_booking, match_goal, match_player, match,
 		squad_player, team, stadium, "group", stage, season, competition, confederation, country,
-		city, referee, player, player_metadata, failed_event, season_stats, season_top_scorer
+		city, referee, player, player_metadata, stadium_metadata, failed_event, season_stats, season_top_scorer
 		RESTART IDENTITY CASCADE`); err != nil {
 		_ = db.Close()
 		t.Fatal(err)

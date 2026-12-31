@@ -16,18 +16,13 @@ const (
 	// playerPhotoPause keeps a run under Wikimedia's rate limit.
 	playerPhotoPause = time.Second
 
-	// playerPhotoRetryWait is how long to wait after a rate-limited answer that
-	// does not say, and playerPhotoMaxRetryWait the longest a run waits for one
-	// that does: Wikimedia asks for up to ten minutes.
-	playerPhotoRetryWait    = 30 * time.Second
-	playerPhotoMaxRetryWait = 15 * time.Minute
-
-	// playerPhotoTries is how many times in a row the source can refuse a photo
-	// before the run stops.
-	playerPhotoTries = 5
-
 	// maxPlayerPhotoFailures caps the failures listed.
 	maxPlayerPhotoFailures = 100
+)
+
+var (
+	// playerPhotoColumns are the columns of the CSV of photos.
+	playerPhotoColumns = []string{"player_id", "image_url", "source_url", "author", "license", "license_url"}
 )
 
 type (
@@ -132,7 +127,7 @@ func NewRequestPlayerPhotosDownload(r PlayerPhotoRunRecorder, p PlayerPhotosDown
 // NewRunPlayerPhotosDownload wires a RunPlayerPhotosDownload from its repository
 // and photo store, pausing between downloads to respect the source's rate limit.
 func NewRunPlayerPhotosDownload(r PlayerPhotoRunStore, store PlayerPhotoStore) *RunPlayerPhotosDownload {
-	return &RunPlayerPhotosDownload{r: r, store: store, pause: playerPhotoPause, retryWait: playerPhotoRetryWait}
+	return &RunPlayerPhotosDownload{r: r, store: store, pause: playerPhotoPause, retryWait: photoRetryWait}
 }
 
 // Execute counts the stored players by photo. A photo whose file is gone reads as
@@ -182,7 +177,7 @@ func (uc GetPlayerPhotosStatus) Execute(ctx context.Context) (job.PlayerPhotosSt
 // wrapping apperr.ErrInvalidInput and changes nothing; a player photos run still
 // active, one wrapping apperr.ErrConflict.
 func (uc ImportPlayerPhotos) Execute(ctx context.Context, file io.Reader) (job.PlayerPhotosImport, error) {
-	sources, err := parsePlayerPhotos(file)
+	sources, err := readCSV(file, playerPhotoColumns, parsePlayerPhoto)
 	if err != nil {
 		return job.PlayerPhotosImport{}, err
 	}
@@ -268,7 +263,7 @@ func (uc RunPlayerPhotosDownload) download(ctx context.Context) (job.PlayerPhoto
 			continue
 		}
 
-		downloadErr := uc.fetch(ctx, photo)
+		downloadErr := fetchPhoto(ctx, uc.retryWait, func() error { return uc.store.Download(ctx, photo.PlayerID, photo.URL) })
 
 		// Neither is about the photo: it stays pending.
 		if err := ctx.Err(); err != nil {
@@ -303,28 +298,6 @@ func (uc RunPlayerPhotosDownload) download(ctx context.Context) (job.PlayerPhoto
 	return result, nil
 }
 
-// fetch downloads one photo, waiting as long as the source asks when it
-// rate-limits. The error still wraps apperr.ErrRateLimited when it kept refusing.
-func (uc RunPlayerPhotosDownload) fetch(ctx context.Context, photo job.PlayerPhoto) error {
-	for try := 1; ; try++ {
-		err := uc.store.Download(ctx, photo.PlayerID, photo.URL)
-		if !errors.Is(err, apperr.ErrRateLimited) || try == playerPhotoTries {
-			return err
-		}
-
-		wait := uc.retryWait
-
-		var limit apperr.RateLimitError
-		if errors.As(err, &limit) && limit.RetryAfter > 0 {
-			wait = min(limit.RetryAfter, playerPhotoMaxRetryWait)
-		}
-
-		if err := sleep(ctx, wait); err != nil {
-			return err
-		}
-	}
-}
-
 func publishPlayerPhotosRun(ctx context.Context, r PlayerPhotoRunRecorder, p PlayerPhotosDownloadPublisher, runID uint) error {
 	if err := p.PublishPlayerPhotosDownloadRequested(ctx, runID); err != nil {
 		return errors.Join(err, failPlayerPhotosRun(ctx, r, runID, "publish command: "+err.Error()))
@@ -338,4 +311,16 @@ func publishPlayerPhotosRun(ctx context.Context, r PlayerPhotoRunRecorder, p Pla
 // when ctx is the reason it failed.
 func failPlayerPhotosRun(ctx context.Context, r PlayerPhotoRunRecorder, runID uint, failure string) error {
 	return r.FinishPlayerPhotosRun(context.WithoutCancel(ctx), runID, job.PlayerPhotosResult{}, failure)
+}
+
+// parsePlayerPhoto reads one row of tools/player-metadata/photos.csv.
+func parsePlayerPhoto(row map[string]string) (uint, job.PlayerPhotoSource, error) {
+	playerID, err := parseID(row, "player_id")
+	if err != nil {
+		return 0, job.PlayerPhotoSource{}, err
+	}
+
+	url, credit, err := parsePhoto(row)
+
+	return playerID, job.PlayerPhotoSource{PlayerID: playerID, URL: url, Credit: credit}, err
 }
