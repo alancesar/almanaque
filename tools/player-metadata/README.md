@@ -29,13 +29,14 @@ table: the next load would undo a manual change.
   name. Where those disagree, as they often do up to 1950, the match was confirmed
   by the FIFA player ID that Wikidata records (P1469) or by the player's page. Five
   Fjelstul IDs appear twice: FIFA gave those players two IDs.
-  - `wikipedia_title` names the other 1,380, most of whom played only in 2023 or
+  - `wikipedia_title` names the other 1,381, most of whom played only in 2023 or
     2026. Next to a `fjelstul_id`, it replaces the source's link, which is out of
     date for 161 players.
   - `wikidata_id` is given only for the 112 whose item cannot be read from an
     English page, mostly because they have none.
-  - Two players in FIFA's squads could not be identified and are left out: José
-    Flores (Peru 1930, 49485) and Vlastimir Petković (Yugoslavia 1930, 314360).
+  - Vlastimir Petković (Yugoslavia 1930, 314360) has only his name, since he has no
+    page. The sources list a Marković in his place, who is someone else.
+  - José Flores (Peru 1930, 49485) could not be identified and is left out.
 - **`wikipedia.csv`** — each player's Wikidata item and full name. `collect.py`
   writes it, so a manual change is lost the next time that script runs.
 - **`collect.py`** — reads the pages. Run it only to update `wikipedia.csv`, and
