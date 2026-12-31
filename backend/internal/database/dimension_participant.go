@@ -14,6 +14,14 @@ import (
 	"github.com/jmoiron/sqlx"
 )
 
+const (
+	// selectPlayers reads players with their curated names, for a PlayerListing.
+	selectPlayers = `
+		SELECT p.*, pm.name AS curated_name, pm.short_name AS curated_short_name
+		FROM player p
+		LEFT JOIN player_metadata pm ON pm.player_id = p.player_id`
+)
+
 // GetTeamByID returns the team with the given ID, or an error wrapping
 // apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetTeamByID(ctx context.Context, teamID uint) (football.Team, error) {
@@ -95,11 +103,12 @@ func (p Postgres) SaveTeam(ctx context.Context, team football.Team) error {
 	return err
 }
 
-// GetPlayerByID returns the player with the given ID, or an error wrapping
+// GetPlayerByID returns the player with the given ID, named by player_metadata
+// when present, or an error wrapping
 // apperr.ErrRecordNotFound when there is none.
 func (p Postgres) GetPlayerByID(ctx context.Context, playerID uint) (football.Player, error) {
-	var m entity.Player
-	if err := p.db.GetContext(ctx, &m, `SELECT * FROM player WHERE player_id = $1`, playerID); err != nil {
+	var m entity.PlayerListing
+	if err := p.db.GetContext(ctx, &m, selectPlayers+` WHERE p.player_id = $1`, playerID); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return football.Player{}, fmt.Errorf("%w: player_id %d", apperr.ErrRecordNotFound, playerID)
 		}
@@ -344,12 +353,12 @@ func (p Postgres) playersByID(ctx context.Context, ids []uint) (map[uint]footbal
 		return players, nil
 	}
 
-	query, args, err := sqlx.In(`SELECT * FROM player WHERE player_id IN (?)`, ids)
+	query, args, err := sqlx.In(selectPlayers+` WHERE p.player_id IN (?)`, ids)
 	if err != nil {
 		return nil, err
 	}
 
-	var rows []entity.Player
+	var rows []entity.PlayerListing
 	if err := p.db.SelectContext(ctx, &rows, p.db.Rebind(query), args...); err != nil {
 		return nil, err
 	}

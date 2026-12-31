@@ -72,15 +72,16 @@ func (p Postgres) GetPlayerProfile(ctx context.Context, playerID uint) (football
 }
 
 // SearchPlayers returns up to 20 players whose name contains query, ignoring
-// case, ordered by name.
+// case, ordered by name. FIFA's spelling and the curated one both match, so
+// "Perisic" and "Perišić" find the same player.
 func (p Postgres) SearchPlayers(ctx context.Context, query string) ([]football.Player, error) {
-	var rows []entity.Player
+	var rows []entity.PlayerListing
 
 	pattern := "%" + escapeLike(query) + "%"
-	if err := p.db.SelectContext(ctx, &rows, `
-		SELECT * FROM player
-		WHERE name ILIKE $1 OR short_name ILIKE $1
-		ORDER BY name, player_id
+	if err := p.db.SelectContext(ctx, &rows, selectPlayers+`
+		WHERE p.name ILIKE $1 OR p.short_name ILIKE $1
+		   OR pm.name ILIKE $1 OR pm.short_name ILIKE $1
+		ORDER BY COALESCE(pm.name, p.name), p.player_id
 		LIMIT $2`, pattern, searchPlayersLimit); err != nil {
 		return nil, err
 	}
