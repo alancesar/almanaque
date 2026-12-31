@@ -38,6 +38,10 @@ var (
 	// config names the files `<id>.img`, like the stadium photos, in a
 	// directory of their own.
 	config = photostore.Config{Extension: "img", UserAgent: userAgent, RedirectHosts: []string{photoHost}}
+
+	// commonsConfig names the files of the photos from Wikimedia Commons
+	// `<id>.commons`, next to FIFA's. Only tools/player-metadata writes them.
+	commonsConfig = photostore.Config{Extension: "commons"}
 )
 
 type (
@@ -55,6 +59,18 @@ func NewStore(dir string, client *http.Client) *Store {
 // Path returns where the photo of the player is stored under dir.
 func Path(dir string, playerID uint) string {
 	return photostore.Path(config, dir, playerID)
+}
+
+// CommonsPath returns where the photo Wikimedia Commons has of the player is
+// stored under dir. It is served only while there is none from FIFA.
+func CommonsPath(dir string, playerID uint) string {
+	return photostore.Path(commonsConfig, dir, playerID)
+}
+
+// CommonsExists reports whether the player's photo from Wikimedia Commons is
+// stored.
+func CommonsExists(dir string, playerID uint) bool {
+	return photostore.Exists(commonsConfig, dir, playerID)
 }
 
 // Exists reports whether the player's photo is already stored.

@@ -139,7 +139,8 @@ season (831 players in 2022, 181 coaches in 2026).
   picture, written `ED0D521C-8D83-45C7-ABFCAE45BF479906` (not a canonical
   UUID). Checked on every men's World Cup edition: **only 2022 (831 of 831
   players) and 2026 (528 of 528) have pictures**; 2018 and all the older ones
-  send `{Id: null, PictureUrl: null}` for every player. `BirthDate` is filled
+  send `{Id: null, PictureUrl: null}` for every player. Of the women's, 2023 has
+  them (735 of 736). `BirthDate` is filled
   for every player of every edition. `Client.GetPlayerPhotos` drops the players
   without a picture; `fetch_player_photos_on_matches_fetched` stores
   `player.photo_url` / `player.photo_guid` and publishes `PLAYER_PHOTO_SAVED`

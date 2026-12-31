@@ -51,7 +51,7 @@ class LoadTest(unittest.TestCase):
             self.rows("10,P-9,\n")
 
     def test_replaces_the_rows_in_one_transaction(self):
-        sql = load.to_sql([(10, "P-1", None, "Ivan Perišić", None, None)])
+        sql = load.to_sql("player_metadata", load.COLUMNS, [(10, "P-1", None, "Ivan Perišić", None, None)])
         self.assertIn("10,P-1,,Ivan Perišić,,\n\\.\nCOMMIT;", sql)
         self.assertLess(sql.index("ON_ERROR_STOP"), sql.index("BEGIN"))
 

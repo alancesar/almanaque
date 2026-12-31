@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { initials, playerPhotoUrl } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-// A player's photo, or their initials when the API has none (a 404: only the 2022 and
-// 2026 World Cups have photos). The block keeps its size either way.
+// A player's photo, or their initials when the API has none (a 404: neither FIFA nor
+// Wikimedia Commons has a photo of everyone). The block keeps its size either way.
 export function PlayerPhoto({
   playerId,
   name,

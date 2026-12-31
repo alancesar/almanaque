@@ -97,21 +97,36 @@ def read_rows(source, ids_file, wikipedia_file):
         "LEFT JOIN wikipedia w ON w.player_id = i.player_id ORDER BY i.player_id").fetchall()
 
 
-def to_sql(rows):
+def to_sql(table, columns, rows):
     """Writes the psql script that replaces the table's rows, all or nothing."""
     out = io.StringIO()
-    out.write("\\set ON_ERROR_STOP on\nBEGIN;\nDELETE FROM player_metadata;\n")
-    out.write(f"COPY player_metadata ({', '.join(COLUMNS)}) FROM STDIN WITH (FORMAT csv);\n")
+    out.write(f"\\set ON_ERROR_STOP on\nBEGIN;\nDELETE FROM {table};\n")
+    out.write(f"COPY {table} ({', '.join(columns)}) FROM STDIN WITH (FORMAT csv);\n")
     csv.writer(out, lineterminator="\n").writerows(rows)  # None becomes an empty field, which COPY reads as NULL
     out.write("\\.\nCOMMIT;\n")
 
     return out.getvalue()
 
 
-def main():
-    parser = argparse.ArgumentParser(description="Fills player_metadata from the Fjelstul World Cup Database.")
+def add_output_arguments(parser):
     parser.add_argument("--psql", default=DEFAULT_PSQL, help="command that reads the SQL (default: %(default)s)")
     parser.add_argument("--stdout", action="store_true", help="print the SQL instead of running it")
+
+
+def run(sql, args):
+    """Prints the SQL or sends it to psql, as asked in the arguments."""
+    if args.stdout:
+        sys.stdout.buffer.write(sql.encode())
+        return
+
+    result = subprocess.run(shlex.split(args.psql), input=sql.encode(), check=False)
+    if result.returncode != 0:
+        raise SystemExit(f"psql exited with {result.returncode}: nothing was changed")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Fills player_metadata from the Fjelstul World Cup Database.")
+    add_output_arguments(parser)
     parser.add_argument("--sqlite", type=Path, help="use this copy of worldcup.db instead of downloading it")
     args = parser.parse_args()
 
@@ -122,16 +137,9 @@ def main():
         finally:
             source.close()
 
-    sql = to_sql(rows)
-    if args.stdout:
-        sys.stdout.buffer.write(sql.encode())
-        return
-
-    result = subprocess.run(shlex.split(args.psql), input=sql.encode(), check=False)
-    if result.returncode != 0:
-        raise SystemExit(f"psql exited with {result.returncode}: nothing was changed")
-
-    print(f"player_metadata: {len(rows)} players")
+    run(to_sql("player_metadata", COLUMNS, rows), args)
+    if not args.stdout:
+        print(f"player_metadata: {len(rows)} players")
 
 
 if __name__ == "__main__":

@@ -7,7 +7,10 @@ export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-border">
       <div className="page-x flex flex-col gap-1 py-6 text-xs leading-5 text-muted-foreground">
-        <p>Dados das partidas e fotos dos jogadores: FIFA. Site independente, sem vínculo com a FIFA.</p>
+        <p>
+          Dados das partidas: FIFA. Fotos dos jogadores: FIFA e Wikimedia Commons, com o crédito junto de cada foto.
+          Site independente, sem vínculo com a FIFA.
+        </p>
         <p>
           Nomes dos jogadores:{' '}
           <a href="https://www.github.com/jfjelstul/worldcup" target="_blank" rel="noopener noreferrer" className={link}>

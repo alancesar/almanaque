@@ -281,9 +281,24 @@ page) and sort/compare (edition's teams) hide what comes back empty.
 
 `GET /api/players/{id}/photo` serves the stored photo (`PLAYER_IMAGES_DIR`, read
 by the API; the worker writes the same directory, so both must see it) with a
-week of public cache, and answers `404` when there is none, which is the normal
-case: only the 2022 and 2026 World Cups have pictures, so the frontend shows a
-placeholder on a `404`. The player reads carry no photo field (`football.Player`
+week of public cache, and answers `404` when there is none, where the frontend
+shows a placeholder. FIFA has pictures only for the men's 2022 and 2026 and the
+women's 2023 World Cups. For everyone else the route falls back to the
+photo of Wikimedia Commons, when there is one:
+
+- FIFA's file is `<id>.img`, written by the worker, and the one from Commons is
+  `<id>.commons`, written by `tools/player-metadata/photos.py --download`. The
+  route looks for them in that order on every request, so a picture FIFA
+  publishes later takes over by itself; for the same reason the one from Commons
+  is sent with `no-cache` and not a week of cache.
+- `player_photo` holds the author, the licence and the file's page of the photos
+  from Commons, loaded by the same script. The licences require the credit next
+  to the photo, so the profile (`GET /api/players/{id}`) carries `photo_credit`
+  when the photo served is the one from Commons, and only then. A file with no row in
+  `player_photo` is not served. `player.photo_url`
+  is unrelated: it is FIFA's.
+
+The player reads carry no photo field (`football.Player`
 stays free of it). The page shows `birth_date` and not today's age, since FIFA
 does not say who died. Like the player search and
 profile, the route does not check season visibility (the known leak below).
@@ -291,8 +306,7 @@ profile, the route does not check season visibility (the known leak below).
 The player pictures (`GET /players/seasons/{id}?count=1000`, `PlayerPicture`;
 see [`fifa-api.md`](fifa-api.md)) are read by the step
 `fetch_player_photos_on_matches_fetched` into `player.photo_url` and
-`player.photo_guid`; only the 2022 and 2026 World Cups have them. The step
-publishes `PLAYER_PHOTO_SAVED` for every picture it lists, new or not
+`player.photo_guid`. The step publishes `PLAYER_PHOTO_SAVED` for every picture it lists, new or not
 (at-least-once: the download consumer is the idempotent side and skips what it
 has). The cached `football.Player` does not carry the picture.
 

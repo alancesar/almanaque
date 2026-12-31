@@ -58,6 +58,9 @@ type (
 	PlayerProfile struct {
 		Player Player       `json:"player"`
 		Awards []AwardEntry `json:"awards"`
+		// PhotoCredit is who to credit for the player's photo, nil when it is
+		// FIFA's or there is none.
+		PhotoCredit *PhotoCredit `json:"photo_credit,omitempty"`
 	}
 )
 

@@ -4,6 +4,8 @@ Fills the `player_metadata` table (`backend/migrations/03_player_metadata.sql`)
 with the names of the [Fjelstul World Cup Database](https://www.github.com/jfjelstul/worldcup)
 and, from [Wikipedia](https://en.wikipedia.org), the full names and the names of
 who only played in 2023 or 2026, which that database does not cover.
+It also fills `player_photo` and downloads the players' photos from Wikimedia
+Commons (see [Photos](#photos)).
 It is separate from the application: Python 3 and `psql`, no packages.
 
 ```bash
@@ -51,6 +53,38 @@ table: the next load would undo a manual change.
   is the family name, or the given and family names when a teammate has the same
   family name. It is empty, which keeps FIFA's, for who is not in that database.
 
+## Photos
+
+FIFA has pictures only of who played in the men's 2022 and 2026 or the women's
+2023 World Cup. For the others, the API serves the photo of the player's Wikidata
+item (P18), kept in Wikimedia Commons, and the page shows its author and licence
+below it.
+
+```bash
+psql "$DSN" -v ON_ERROR_STOP=1 -f backend/migrations/04_player_photo.sql  # when the table does not exist
+python3 tools/player-metadata/photos.py                                   # the credits, first
+python3 tools/player-metadata/photos.py --download backend/data/players   # then the files
+```
+
+`photos.py` takes the same `--psql` and `--stdout` as `load.py`. The directory is
+the API's `PLAYER_IMAGES_DIR`. The files go there as `<player_id>.commons`, and
+FIFA's `<player_id>.img` always comes first: who has one is skipped. The download
+takes a few hours, since Wikimedia limits the requests, and can be stopped: the
+next run gets only what is missing or has changed in `photos.csv`, and deletes
+the photos that are no longer there. `commons.txt`, in the same directory, is how
+it knows. A photo with no credit in the table is not served.
+
+- **`photos.csv`** — each player's image and credit, written by
+  `collect_photos.py`. It includes players who have a picture from FIFA, in case
+  that one is missing.
+- **`photos_excluded.txt`** — the files to leave out, one name per line: photos of
+  a team or a match, where the player cannot be told apart, or of something else.
+  They came from looking at 440 of the widest photos, cropped as the page does, and
+  from the names of the others that are not portraits, so a few may be missing.
+- **`collect_photos.py`** — run it to update `photos.csv`, and review the diff. It
+  leaves out the files above, those that are the image of two players or more, and
+  those with no free licence or no author to credit.
+
 ## Adding a field
 
 1. Add the column to `backend/migrations/03_player_metadata.sql`.
@@ -75,3 +109,6 @@ family name are joined, and each player is matched to FIFA's ID.
 
 `wikipedia.csv` and the `wikipedia_title` column come from Wikipedia, whose text is
 also under CC BY-SA 4.0. Wikidata's item IDs are in the public domain.
+
+Each photo has its own licence, which `photos.csv` gives with the author. The page
+crops the photos to fit and does not change them otherwise.

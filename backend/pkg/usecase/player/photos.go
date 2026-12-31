@@ -47,7 +47,7 @@ func NewFetchPlayerPhotos(c PhotoClient, r PhotoRepository, p PhotoEventPublishe
 // picture whose file is stored and whose GUID it already downloaded, so a repeat
 // costs a message and no request, and a publish that failed on a previous
 // attempt is made up for on the retry. An edition without pictures (all but the
-// 2022 and 2026 World Cups) stores and publishes nothing.
+// men's 2022 and 2026 and the women's 2023 World Cups) stores and publishes nothing.
 func (uc FetchPlayerPhotos) Execute(ctx context.Context, season football.Season) error {
 	photos, err := uc.c.GetPlayerPhotos(ctx, season.SeasonID)
 	if err != nil {

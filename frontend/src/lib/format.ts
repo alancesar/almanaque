@@ -368,8 +368,8 @@ export function venueLabel(stadium: Pick<Stadium, 'name' | 'city_name' | 'countr
 
 export const titleCase = (s: string) => s.toLowerCase().replace(/(^|[\s-])\S/g, (c) => c.toUpperCase())
 
-// The API serves the photo it downloaded and answers 404 for the players it has none
-// for (every edition but the 2022 and 2026 World Cups), so the caller shows a placeholder.
+// The API serves the photo it has stored, FIFA's or else Wikimedia Commons', and answers 404
+// for the players it has none of, so the caller shows a placeholder.
 export const playerPhotoUrl = (playerId: number) => `/api/players/${playerId}/photo`
 
 // First letters of the first and last words of a name: "Kylian Mbappe" is "KM".

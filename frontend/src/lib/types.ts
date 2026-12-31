@@ -282,10 +282,21 @@ export type SeasonPowerRanking = {
   entries: SeasonPowerRankingEntry[]
 }
 
+// Of a Wikimedia Commons photo. The author is missing when unknown, and the license's URL when it
+// has no text to link to ("Public domain").
+export type PhotoCredit = {
+  author?: string
+  source_url: string
+  license: string
+  license_url?: string
+}
+
 export type PlayerProfile = {
   // full_name is missing when unknown.
   player: Player & { birth_date: string; full_name?: string }
   awards: AwardEntry[]
+  // Missing when the photo is FIFA's or there is none.
+  photo_credit?: PhotoCredit
 }
 
 // football.CoachRole: 0 manager, 1 assistant (FIFA also has 9999, unknown).

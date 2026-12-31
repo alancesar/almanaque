@@ -17,6 +17,7 @@ services:
       - ./backend/migrations/01_schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
       - ./backend/migrations/02_stadium_metadata.sql:/docker-entrypoint-initdb.d/02_stadium_metadata.sql:ro
       - ./backend/migrations/03_player_metadata.sql:/docker-entrypoint-initdb.d/03_player_metadata.sql:ro
+      - ./backend/migrations/04_player_photo.sql:/docker-entrypoint-initdb.d/04_player_photo.sql:ro
 
 volumes:
   postgres-data:
