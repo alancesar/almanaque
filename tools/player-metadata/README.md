@@ -12,7 +12,14 @@ python3 tools/player-metadata/load.py --psql "psql $DSN"    # any other
 python3 tools/player-metadata/load.py --stdout > load.sql   # only the SQL
 ```
 
-The table has to exist. The load replaces all of its rows in one transaction, so
+The table has to exist. `docker compose up` creates it with a new database; on any
+other, create it first:
+
+```bash
+psql "$DSN" -v ON_ERROR_STOP=1 -f backend/migrations/03_player_metadata.sql
+```
+
+The load replaces all of its rows in one transaction, so
 it can run again at any time and a failure changes nothing. Edit the CSV, not the
 table: the next load would undo a manual change.
 
@@ -38,8 +45,7 @@ table: the next load would undo a manual change.
 
 ## Adding a field
 
-1. Add the column to `backend/migrations/03_player_metadata.sql`, and to existing
-   databases with an `ALTER TABLE`.
+1. Add the column to `backend/migrations/03_player_metadata.sql`.
 2. Add it to `COLUMNS` in `load.py`, with the expression that reads it. The
    `players` table of the source also has `birth_date`, `list_tournaments` and
    `player_wikipedia_link`, among others.
