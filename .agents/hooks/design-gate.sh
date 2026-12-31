@@ -16,6 +16,6 @@ esac
 jq -n --arg app "$app" '{
   hookSpecificOutput: {
     hookEventName: "PreToolUse",
-    additionalContext: ("This change touches " + $app + ". Rule of this repo: nothing visual is built in frontend/ or admin/ before it exists in the Paper file \"FIFA Dataset — Frontend\". If you have not already run the Designer agent for this change in this session, call it now (Agent tool, subagent_type \"designer\") and follow its verdict before editing; call it again after the code to check for drift. Skip it only when the change is not visual (types, hooks, API client, tests, config).")
+    additionalContext: ("This change touches " + $app + ". Rule of this repo: nothing visual is built in frontend/ or admin/ before it exists in the Paper file \"Almanaque — Frontend\". If you have not already run the Designer agent for this change in this session, call it now (Agent tool, subagent_type \"designer\") and follow its verdict before editing; call it again after the code to check for drift. Skip it only when the change is not visual (types, hooks, API client, tests, config).")
   }
 }'

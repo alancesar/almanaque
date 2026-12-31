@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 import { useTheme } from '@/lib/theme'
 import { CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from '@/components/ui/command'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { BrandMark } from '@/components/BrandMark'
 import { Flag } from '@/components/Flag'
 import { useCompetitions, useCompetitionSeasons, usePlayerSearch, useTeamSummaries } from '@/lib/api'
 import { competitionName, playerName, seasonYear, teamName } from '@/lib/format'
@@ -85,7 +86,7 @@ export function TopNav() {
     <header className="bg-ink text-white">
       <div className="page-x flex h-[52px] items-center justify-between md:h-16">
         <Link to="/" className="flex shrink-0 items-center gap-2.5">
-          <span className="size-[22px] rounded-[3px] bg-accent" />
+          <BrandMark />
           <span className="font-display-title text-[26px] leading-none tracking-[0.02em]">Almanaque</span>
         </Link>
         <nav aria-label="Navegação principal" className="hidden items-center gap-8 text-sm font-medium md:flex">
@@ -144,7 +145,7 @@ export function TopNav() {
                 </DialogPrimitive.Description>
                 <div className="flex h-[52px] items-center justify-between border-b border-nav-border pl-4 pr-2">
                   <span className="flex items-center gap-2.5">
-                    <span className="size-[22px] rounded-[3px] bg-accent" />
+                    <BrandMark />
                     <span className="font-display-title text-[26px] leading-none tracking-[0.02em]">Almanaque</span>
                   </span>
                   <DialogPrimitive.Close asChild>
