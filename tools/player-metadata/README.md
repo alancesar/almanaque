@@ -24,7 +24,7 @@ it can run again at any time and a failure changes nothing. Edit the CSV, not th
 table: the next load would undo a manual change.
 
 - **`player_ids.csv`** — who each FIFA player (`player_id`) is in the sources.
-  10,362 have a `fjelstul_id`: players of the men's World Cups of 1930–2022 and the
+  10,363 have a `fjelstul_id`: players of the men's World Cups of 1930–2022 and the
   women's of 1991–2019, matched by team, edition, shirt number, birth date and
   name. Where those disagree, as they often do up to 1950, the match was confirmed
   by the FIFA player ID that Wikidata records (P1469) or by the player's page. Five
@@ -36,7 +36,8 @@ table: the next load would undo a manual change.
     English page, mostly because they have none.
   - Vlastimir Petković (Yugoslavia 1930, 314360) has only his name, since he has no
     page. The sources list a Marković in his place, who is someone else.
-  - José Flores (Peru 1930, 49485) could not be identified and is left out.
+  - José Flores (Peru 1930, 49485) is Juan Alfonso Valle: FIFA's old site had Valle in
+    that squad, and no other source knows a Flores.
 - **`wikipedia.csv`** — each player's Wikidata item and full name. `collect.py`
   writes it, so a manual change is lost the next time that script runs.
 - **`collect.py`** — reads the pages. Run it only to update `wikipedia.csv`, and
