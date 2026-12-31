@@ -17,4 +17,6 @@ it('credits FIFA and the source of the player names on every page', () => {
   expect(html).toContain('href="https://www.github.com/jfjelstul/worldcup"')
   expect(html).toContain('href="https://creativecommons.org/licenses/by-sa/4.0/legalcode"')
   expect(html).toContain('com alterações')
+  expect(html).toContain('Nomes completos e nomes dos jogadores de 2023 e 2026:')
+  expect(html).toContain('href="https://en.wikipedia.org"')
 })

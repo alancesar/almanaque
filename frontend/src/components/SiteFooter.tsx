@@ -1,6 +1,6 @@
 // FIFA's terms ask for attribution and forbid implying a link with it. The player names come from
-// a CC BY-SA 4.0 database, which asks for the author, the copyright notice, a link to the source
-// and to the license, and a note that the data was changed.
+// a database and from Wikipedia, both under CC BY-SA 4.0, which asks for the author, the copyright
+// notice, a link to the source and to the license, and a note that the data was changed.
 export function SiteFooter() {
   const link = 'text-foreground underline underline-offset-2'
 
@@ -14,6 +14,17 @@ export function SiteFooter() {
             Fjelstul World Cup Database
           </a>
           , © 2023 Joshua C. Fjelstul, Ph.D., licença{' '}
+          <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode" target="_blank" rel="noopener noreferrer" className={link}>
+            CC BY-SA 4.0
+          </a>
+          , com alterações.
+        </p>
+        <p>
+          Nomes completos e nomes dos jogadores de 2023 e 2026:{' '}
+          <a href="https://en.wikipedia.org" target="_blank" rel="noopener noreferrer" className={link}>
+            Wikipedia
+          </a>
+          , licença{' '}
           <a href="https://creativecommons.org/licenses/by-sa/4.0/legalcode" target="_blank" rel="noopener noreferrer" className={link}>
             CC BY-SA 4.0
           </a>
