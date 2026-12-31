@@ -1,6 +1,8 @@
 <p align="center">
-  <img src=".github/assets/social-preview.png" alt="Almanaque" width="820">
+  <img src="frontend/public/icon-512.png" alt="" width="128">
 </p>
+
+<h1 align="center">Almanaque</h1>
 
 <p align="center">
   <b>Every match, every goal, since 1930.</b><br>
