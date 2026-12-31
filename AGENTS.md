@@ -16,8 +16,9 @@ Go backend (`almanaque`) + React/Vite/Tailwind v4/shadcn/ui web apps (`frontend/
 - **Failing test first.** For bug fixes and behavior changes, write/run a test
   that fails on current code ("show the red") before fixing it.
 - **Evidence, not self-report.** Never claim "done" or "should pass" without
-  command output. Run `make check` (`lint` + `test` + `test-frontend` + `build`),
-  or `make check-all` when touching SQL/migrations/integration paths.
+  command output. Run `make check` (`lint` + `test` + `test-frontend` +
+  `test-admin` + `build`), or `make check-all` when touching
+  SQL/migrations/integration paths.
 - **Three honest exits.** Report `EXPECTED` vs `SAW` on failures:
   1. **Success** — every `done_when` item has passing command evidence.
   2. **Stall** — same failure twice: stop editing, summarize contract, tried
