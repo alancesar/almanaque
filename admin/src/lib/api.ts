@@ -115,14 +115,16 @@ export type JobRun = {
     male: number
     female: number
   }
-  // What a stadium photos run did; absent until it finishes.
+  // What a stadium photos run did; absent until it finishes. rate_limited is
+  // whether it stopped before the end because Wikimedia kept refusing requests.
   stadium_photos?: {
     downloaded: number
     skipped: number
     failed: number
+    rate_limited: boolean
   }
-  // What a player photos run did; absent until it finishes. rate_limited is
-  // whether it stopped before the end because Wikimedia kept refusing requests.
+  // What a player photos run did; absent until it finishes. rate_limited is the
+  // same as above.
   player_photos?: {
     downloaded: number
     skipped: number
@@ -193,6 +195,19 @@ export async function recomputeAllSeasonStats(force: boolean): Promise<SeasonSta
 // Numbering of football.StadiumPhotoStatus.
 export const STADIUM_PHOTO_STATUS = { missing: 0, stored: 1, failed: 2, noSource: 3 } as const
 
+async function putCSV<T>(url: string, file: File): Promise<T> {
+  const res = await apiFetch(url, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'text/csv' },
+    body: file,
+  })
+  if (!res.ok) {
+    throw new Error(await parseError(res))
+  }
+
+  return res.json() as Promise<T>
+}
+
 export type StadiumPhoto = {
   stadium_id: number
   name: string
@@ -234,6 +249,17 @@ export async function downloadStadiumPhotos(seasonId: number, stadiumId?: number
   return res.json() as Promise<JobRun>
 }
 
+export type StadiumsImport = {
+  run: JobRun
+  stadiums: number
+}
+
+// Stores the stadiums of the CSV and queues the download of the photos that are
+// not stored yet, of every season.
+export function importStadiums(file: File): Promise<StadiumsImport> {
+  return putCSV<StadiumsImport>('/api/admin/stadiums', file)
+}
+
 // The stored players by photo: each one is in a single count.
 export type PlayerPhotosStatus = {
   fifa: number
@@ -264,17 +290,13 @@ export async function getPlayerPhotos(): Promise<PlayerPhotosStatus> {
 
 // Stores the photo sources of the CSV and queues the download of the ones that
 // are not stored yet.
-export async function importPlayerPhotos(file: File): Promise<PlayerPhotosImport> {
-  const res = await apiFetch('/api/admin/player-photos', {
-    method: 'PUT',
-    headers: { 'Content-Type': 'text/csv' },
-    body: file,
-  })
-  if (!res.ok) {
-    throw new Error(await parseError(res))
-  }
+export function importPlayerPhotos(file: File): Promise<PlayerPhotosImport> {
+  return putCSV<PlayerPhotosImport>('/api/admin/player-photos', file)
+}
 
-  return res.json() as Promise<PlayerPhotosImport>
+// Stores the names of the CSV; the photos of the players are kept.
+export function importPlayerNames(file: File): Promise<{ players: number }> {
+  return putCSV<{ players: number }>('/api/admin/players', file)
 }
 
 export async function downloadPlayerPhotos(): Promise<JobRun> {

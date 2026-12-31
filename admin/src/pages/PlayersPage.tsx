@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Download, Loader2, RefreshCw, Upload } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { Download, Loader2, RefreshCw } from 'lucide-react'
 
+import { CsvUploadButton } from '@/components/CsvUploadButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -15,11 +16,14 @@ import {
   JOB_STATUS,
   downloadPlayerPhotos,
   getPlayerPhotos,
+  importPlayerNames,
   importPlayerPhotos,
   type JobRun,
   type PlayerPhotosStatus,
 } from '@/lib/api'
 import { useAdminEvents } from '@/lib/events'
+
+type Submission = 'names' | 'photos' | 'download'
 
 type Feedback = {
   kind: 'success' | 'error'
@@ -80,10 +84,9 @@ export function PlayersPage() {
   const [status, setStatus] = useState<PlayerPhotosStatus | null>(null)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
-  const [submitting, setSubmitting] = useState<'csv' | 'download' | null>(null)
+  const [submitting, setSubmitting] = useState<Submission | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
   const [refreshTick, setRefreshTick] = useState(0)
-  const fileInput = useRef<HTMLInputElement>(null)
 
   const reload = useCallback(() => setRefreshTick((n) => n + 1), [])
 
@@ -120,7 +123,7 @@ export function PlayersPage() {
     return () => clearInterval(timer)
   }, [active, reload])
 
-  async function submit(kind: 'csv' | 'download', send: () => Promise<string>) {
+  async function submit(kind: Submission, send: () => Promise<string>) {
     setSubmitting(kind)
     setFeedback(null)
 
@@ -128,15 +131,23 @@ export function PlayersPage() {
       setFeedback({ kind: 'success', message: await send() })
       reload()
     } catch (err) {
-      const what = kind === 'csv' ? 'Erro ao enviar o CSV' : 'Erro ao enfileirar'
+      const what = kind === 'download' ? 'Erro ao enfileirar' : 'Erro ao enviar o CSV'
       setFeedback({ kind: 'error', message: err instanceof Error ? `${what}: ${err.message}` : `${what}.` })
     } finally {
       setSubmitting(null)
     }
   }
 
-  function handleFile(file: File) {
-    return submit('csv', async () => {
+  function handleNames(file: File) {
+    return submit('names', async () => {
+      const { players } = await importPlayerNames(file)
+
+      return `CSV recebido: nomes de ${number.format(players)} jogadores salvos.`
+    })
+  }
+
+  function handlePhotos(file: File) {
+    return submit('photos', async () => {
       const { players, unknown } = await importPlayerPhotos(file)
       const ignored = unknown > 0 ? ` ${number.format(unknown)} fora da base foram ignorados.` : ''
 
@@ -172,8 +183,8 @@ export function PlayersPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Jogadores</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Fotos da Wikimedia Commons para quem não tem foto da FIFA. O CSV diz de onde baixar cada
-            foto e quem creditar. Só um download roda por vez, e pode levar horas.
+            Nomes e fotos, um CSV para cada. As fotos são da Wikimedia Commons, para quem não tem foto
+            da FIFA. Só um download roda por vez, e pode levar horas.
           </p>
         </div>
 
@@ -199,22 +210,20 @@ export function PlayersPage() {
             {submitting === 'download' ? <Loader2 className="animate-spin" /> : <Download />}
             Baixar pendentes{missing > 0 ? ` (${number.format(missing)})` : ''}
           </Button>
-          <Button size="sm" disabled={busy} onClick={() => fileInput.current?.click()}>
-            {submitting === 'csv' ? <Loader2 className="animate-spin" /> : <Upload />}
-            Enviar CSV
-          </Button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".csv,text/csv"
-            aria-label="CSV das fotos"
-            hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              // Lets the same file be chosen again after it is corrected.
-              e.target.value = ''
-              if (file) void handleFile(file)
-            }}
+          <CsvUploadButton
+            label="Enviar nomes"
+            inputLabel="CSV dos nomes"
+            variant="outline"
+            disabled={submitting !== null}
+            submitting={submitting === 'names'}
+            onFile={(file) => void handleNames(file)}
+          />
+          <CsvUploadButton
+            label="Enviar fotos"
+            inputLabel="CSV das fotos"
+            disabled={busy}
+            submitting={submitting === 'photos'}
+            onFile={(file) => void handlePhotos(file)}
           />
         </div>
       </header>
