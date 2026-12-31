@@ -13,8 +13,6 @@ Go backend (`almanaque`) + React/Vite/Tailwind v4/shadcn/ui web apps (`frontend/
   `package.json`) without explicit approval (dual-encoded in `.claude/settings.json`).
 - **Map, not manual.** Open only the docs in the **Documentation Map** below
   needed for the current task.
-- **Memory outside chat.** For long or multi-session tasks, record decisions,
-  dead ends, and next steps in local `PROGRESS.md` (gitignored).
 - **Failing test first.** For bug fixes and behavior changes, write/run a test
   that fails on current code ("show the red") before fixing it.
 - **Evidence, not self-report.** Never claim "done" or "should pass" without
@@ -31,8 +29,8 @@ Go backend (`almanaque`) + React/Vite/Tailwind v4/shadcn/ui web apps (`frontend/
 | Undo cost | Examples | Gate |
 |---|---|---|
 | **One-click undo** | Docs, unit tests, isolated bug fixes | Ship on green `make check` |
-| **Cleanup undo** | Shared helpers, auth, API contracts, `frontend/` or `admin/` visuals | Green checks + independent review (`designer` before & after visual UI edits; `reviewer` in a separate context for shared/auth/API changes) |
-| **No undo** | `backend/migrations/*`, `backend/patches/*`, destructive deletes (`make reset`, `docker compose down -v`), production VPS/CD, force push | Explicit human approval before executing (enforced via `.claude/settings.json`) |
+| **Cleanup undo** | Shared helpers, auth, API contracts | Green checks + independent review (`reviewer` in a separate context for shared/auth/API changes) |
+| **No undo** | `backend/migrations/*`, `backend/patches/*`, destructive deletes (`make reset`, `docker compose down -v`), production deploy/CD, force push | Explicit human approval before executing (enforced via `.claude/settings.json`) |
 
 ## Repository Map
 
@@ -90,16 +88,11 @@ All docs under `backend/docs/` are written in English (new docs too):
   `ADMIN_AUTH_DISABLED=true` is dev-only (`make api`) and never set in deploys.
 - **Agents & hooks layout.** Skills, subagents, and hooks live canonically under
   `.agents/{skills,agents,hooks}` and are symlinked into `.claude/`.
-- **Design gate.** Visual changes in `frontend/` or `admin/` must pass the
-  `designer` agent (`.agents/agents/designer.md`) against Paper before and after
-  implementation (enforced by `.agents/hooks/design-gate.sh`).
 - **Independent reviewer.** `@reviewer` (`.agents/agents/reviewer.md`, read-only)
   reviews diffs against contracts, edge cases, test integrity, and
   `backend/docs/decisions.md` for Cleanup-undo changes or when requested.
 - **Doc editor.** `@editor` (`.agents/agents/editor.md`) audits comments and
   `.md` prose **only when explicitly requested** — never invoke proactively.
 - **Commits & PRs.** Conventional commits (`feat:`, `refactor:`, `docs:`, `fix:`)
-  explaining *why* in the body; keep commits narrow. `origin` is GitHub
-  (`alancesar/almanaque`, use `gh`; runs `ci.yml` and `cd.yml` with VPS-local
-  compose). `gitea` (`gitea.alancesar.org`) is a secondary remote (use `gt`, not
-  `tea`).
+  explaining *why* in the body; keep commits narrow. CI/CD runs via GitHub
+  Actions (`.github/workflows/ci.yml` and `cd.yml`).
