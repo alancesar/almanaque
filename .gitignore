@@ -6,3 +6,6 @@ backend/data
 __pycache__
 .env
 PROGRESS.md
+AGENTS.local.md
+CLAUDE.local.md
+.agents/rules/local.md
