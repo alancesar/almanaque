@@ -32,9 +32,10 @@ class CollectTest(unittest.TestCase):
             ("P-1", "https://en.wikipedia.org/wiki/Zico", "1953-03-03"), ("P-2", "not available", "1950-01-01")])
         with tempfile.TemporaryDirectory() as tmp:
             ids = Path(tmp) / "ids.csv"
-            ids.write_text("player_id,fjelstul_id,wikipedia_title\n10,P-1,\n20,P-2,\n30,,Kaku\n40,P-1,Other\n", encoding="utf-8")
+            ids.write_text(
+                "player_id,fjelstul_id,wikipedia_title,wikidata_id\n10,P-1,,\n20,P-2,,\n30,,Kaku,\n40,P-1,Other,Q4\n50,P-2,,Q5\n", encoding="utf-8")
             self.assertEqual(collect.read_players(source, ids), {
-                10: ("Zico", "1953-03-03"), 30: ("Kaku", ""), 40: ("Other", "1953-03-03")})
+                10: ("Zico", "1953-03-03", ""), 30: ("Kaku", "", ""), 40: ("Other", "1953-03-03", "Q4"), 50: ("", "1950-01-01", "Q5")})
 
     def test_follows_renames_and_redirects(self):
         find = collect.pages_by_title({
@@ -51,6 +52,11 @@ class CollectTest(unittest.TestCase):
         self.assertIsNotNone(collect.read_page(page(PELE), "1938-10-23")[0])
         self.assertEqual(collect.read_page(page("{{Infobox given name|name=Juan}}"), "1940-10-23"), (None, "not the page of a person"))
         self.assertEqual(collect.read_page({"title": "Nobody", "missing": True}, ""), (None, "no such page"))
+
+    def test_keeps_a_known_item_whatever_the_page(self):
+        self.assertEqual(collect.read_page(page(PELE, "Q12897"), "1960-10-23", "Q12897"), (("Q12897", "Edson Arantes do Nascimento"), None))
+        self.assertEqual(collect.read_page(page(PELE, "Q12897"), "1940-10-23", "Q5"), (("Q5", ""), None))
+        self.assertEqual(collect.read_page({}, "", "Q5"), (("Q5", ""), None))
 
     def test_falls_back_to_a_birth_name_with_the_same_surname(self):
         def full_name(title, birth_name):
