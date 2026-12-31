@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react'
 import { Crumbs } from '@/components/Crumbs'
 import { editionTitle } from '@/components/EditionHeader'
 import { Flag } from '@/components/Flag'
+import { PhotoCredit } from '@/components/PhotoCredit'
 import { SectionHeading } from '@/components/SectionHeading'
 import { StadiumPhoto } from '@/components/StadiumPhoto'
 import { MatchRow } from '@/pages/SeasonMatches'
@@ -100,7 +101,10 @@ export default function Stadium() {
         <Crumbs items={[{ label: 'Competições', to: '/' }, { label: 'Estádios' }, { label: s.name }]} />
       </div>
       <div className="flex flex-col gap-6 pb-8 pt-4 md:flex-row md:items-end">
-        <StadiumPhoto stadium={s} className="h-40 w-full md:h-48 md:w-72" />
+        <div className="flex flex-col gap-2 md:w-72 md:shrink-0">
+          <StadiumPhoto stadium={s} className="h-40 w-full md:h-48" />
+          {s.photo_credit && <PhotoCredit credit={s.photo_credit} />}
+        </div>
         <div className="min-w-0">
           <h1 className="font-display-title text-[40px] leading-[44px] md:text-[64px] md:leading-[64px]">{s.name}</h1>
           <p className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">

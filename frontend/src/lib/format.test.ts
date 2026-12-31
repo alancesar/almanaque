@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { editionTitle } from '@/components/EditionHeader'
-import { hostName, playerFullName, playerName, regionName, stadiumCountry, teamName, titleCaseCity, venueLabel } from '@/lib/format'
+import { hostName, playerFullName, playerName, regionName, stadiumCountry, stadiumPhotoUrl, teamName, titleCaseCity, venueLabel } from '@/lib/format'
 import type { SeasonSummary, Team } from '@/lib/types'
 
 const season = (country_code: string, iso_2_code: string, year: number) =>
@@ -136,4 +136,12 @@ describe('playerFullName', () => {
     expect(fullName('Hee-chan Hwang', 'Hwang Hee-chan')).toBeUndefined()
     expect(fullName('Anne Dot Eggers Nielsen', 'Anne Nielsen')).toBeUndefined()
   })
+})
+
+it('changes the address of a stadium photo when its source changes', () => {
+  const url = (photo_url?: string) => stadiumPhotoUrl({ stadium_id: 7, photo_url })
+
+  expect(url('https://upload.wikimedia.org/a/A.jpg')).toBe('/api/stadiums/7/photo?v=A.jpg')
+  expect(url('https://upload.wikimedia.org/a/B%20(1).jpg')).not.toBe(url('https://upload.wikimedia.org/a/A.jpg'))
+  expect(url()).toBeUndefined()
 })

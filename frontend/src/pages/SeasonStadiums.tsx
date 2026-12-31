@@ -175,7 +175,7 @@ export default function SeasonStadiums() {
         )}
         <p className="mt-6 text-xs text-muted-foreground">
           Dados complementares (capacidade, ano de inauguração, coordenadas e fotos): openfootball/worldcup e Wikidata /
-          Wikimedia Commons.
+          Wikimedia Commons. O crédito de cada foto está na página do estádio.
         </p>
       </div>
     </main>
