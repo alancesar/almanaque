@@ -155,3 +155,7 @@ This dataset combines official public match data with curated open datasets to f
 > - Penalty shootout kicks are returned inside `Goals` with `Period = PenaltyShootout` and are filtered out of regular scores, match timelines, and top-scorer totals.
 > - `IdAssistPlayer` on `/live/football` goals holds the *conceding goalkeeper* in 2022 and `null` in 2026; real assists and missed penalties are ingested separately from `/timelines/{idMatch}`.
 > - Stadium `Capacity`, `Built`, `Latitude`, and `Longitude` are returned as `null` across World Cup seasons, which is why stadium attributes are enriched from `openfootball/worldcup` and Wikidata.
+
+## License
+
+The code is under the [MIT License](LICENSE). It does not cover third-party data and images: the curated player names derive from the [Fjelstul World Cup Database](https://github.com/jfjelstul/worldcup) (© 2023 Joshua C. Fjelstul, Ph.D.) and Wikipedia, with changes, and stay under [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/legalcode); each photo keeps the license credited next to it; and the match data belongs to FIFA.
