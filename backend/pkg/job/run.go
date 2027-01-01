@@ -83,6 +83,10 @@ type (
 		CompetitionName string      `json:"competition_name"`
 		StartDate       time.Time   `json:"start_date"`
 		StatsSource     StatsSource `json:"stats_source"`
+		// StatsMatchesPlayed is season_stats.matches_played (0 when missing or zeroed).
+		StatsMatchesPlayed uint `json:"stats_matches_played"`
+		// PlayedMatches is how many matches of the season have match_status = 'Played'.
+		PlayedMatches uint `json:"played_matches"`
 		// ScorersFIFA and ScorersDerived count the season's top scorer rows by
 		// where they came from.
 		ScorersFIFA    uint `json:"scorers_fifa"`

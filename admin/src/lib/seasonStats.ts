@@ -63,3 +63,15 @@ export function countSeasonStatsBySource(
 
   return counts
 }
+
+export function needsStatsRecompute(
+  season: Pick<SeasonStats, 'stats_source' | 'stats_matches_played' | 'played_matches'>,
+): boolean {
+  if (!(season.played_matches > 0)) return false
+  if (season.stats_source === STATS_SOURCE.fifa) return false
+  if (season.stats_source === STATS_SOURCE.derived) {
+    return season.stats_matches_played < season.played_matches
+  }
+
+  return true
+}
