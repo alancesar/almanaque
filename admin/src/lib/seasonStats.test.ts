@@ -5,6 +5,7 @@ import {
   countSeasonStatsBySource,
   filterSeasonStats,
   matchesStatsSource,
+  needsStatsRecompute,
   type StatsSourceFilter,
 } from '@/lib/seasonStats'
 
@@ -13,6 +14,8 @@ function makeSeason(overrides: Partial<SeasonStats> & Pick<SeasonStats, 'season_
     season_name: `Edição ${overrides.season_id}`,
     competition_id: 1,
     competition_name: 'Copa do Mundo',
+    stats_matches_played: overrides.stats_source === STATS_SOURCE.none ? 0 : 64,
+    played_matches: 64,
     scorers_fifa: 0,
     scorers_derived: 0,
     last_run: null,
@@ -114,5 +117,56 @@ describe('countSeasonStatsBySource', () => {
       none: 2,
       fifa: 2,
     })
+  })
+})
+
+describe('needsStatsRecompute', () => {
+  it('flags empty seasons that already have played matches', () => {
+    expect(
+      needsStatsRecompute(
+        makeSeason({ season_id: 285023, stats_source: STATS_SOURCE.none, stats_matches_played: 0, played_matches: 104 }),
+      ),
+    ).toBe(true)
+  })
+
+  it('does not flag upcoming seasons with no played matches or missing counts', () => {
+    expect(
+      needsStatsRecompute(
+        makeSeason({ season_id: 2027, stats_source: STATS_SOURCE.none, stats_matches_played: 0, played_matches: 0 }),
+      ),
+    ).toBe(false)
+    expect(
+      needsStatsRecompute({
+        stats_source: STATS_SOURCE.none,
+        stats_matches_played: undefined as unknown as number,
+        played_matches: undefined as unknown as number,
+      }),
+    ).toBe(false)
+  })
+
+  it('flags derived seasons whose stored match count lags behind played matches', () => {
+    expect(
+      needsStatsRecompute(
+        makeSeason({ season_id: 285023, stats_source: STATS_SOURCE.derived, stats_matches_played: 40, played_matches: 104 }),
+      ),
+    ).toBe(true)
+    expect(
+      needsStatsRecompute(
+        makeSeason({ season_id: 285023, stats_source: STATS_SOURCE.derived, stats_matches_played: 104, played_matches: 104 }),
+      ),
+    ).toBe(false)
+  })
+
+  it('never flags seasons with official FIFA statistics', () => {
+    expect(
+      needsStatsRecompute(
+        makeSeason({ season_id: 255711, stats_source: STATS_SOURCE.fifa, stats_matches_played: 64, played_matches: 64 }),
+      ),
+    ).toBe(false)
+    expect(
+      needsStatsRecompute(
+        makeSeason({ season_id: 1938, stats_source: STATS_SOURCE.fifa, stats_matches_played: 18, played_matches: 19 }),
+      ),
+    ).toBe(false)
   })
 })
