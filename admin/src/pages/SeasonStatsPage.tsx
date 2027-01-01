@@ -22,11 +22,25 @@ import {
   type SeasonStats,
 } from '@/lib/api'
 import { useAdminEvents } from '@/lib/events'
+import {
+  countSeasonStatsBySource,
+  matchesSeasonQuery,
+  matchesStatsSource,
+  type StatsSourceFilter,
+} from '@/lib/seasonStats'
 
 type Feedback = {
   kind: 'success' | 'error'
   message: string
 }
+
+const SOURCE_FILTERS: readonly { id: StatsSourceFilter; label: string; title?: string }[] = [
+  { id: 'all', label: 'Todas' },
+  { id: 'non-fifa', label: 'Sem FIFA', title: 'Derivadas ou vazias' },
+  { id: 'derived', label: 'Derivada' },
+  { id: 'none', label: 'Vazia' },
+  { id: 'fifa', label: 'FIFA' },
+]
 
 // The event stream pushes the changes; this slow poll only covers a stream that is down.
 const FALLBACK_POLL_MS = 30_000
@@ -113,6 +127,7 @@ export function SeasonStatsPage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [search, setSearch] = useState('')
+  const [sourceFilter, setSourceFilter] = useState<StatsSourceFilter>('all')
   const [submitting, setSubmitting] = useState<number | 'all' | null>(null)
   const [feedback, setFeedback] = useState<Feedback | null>(null)
 
@@ -154,17 +169,17 @@ export function SeasonStatsPage() {
     return () => clearInterval(timer)
   }, [hasActiveRun, reload])
 
-  const filtered = useMemo(() => {
-    const query = search.trim().toLowerCase()
-    if (!query) return seasons
+  const searched = useMemo(
+    () => seasons.filter((season) => matchesSeasonQuery(season, search)),
+    [seasons, search],
+  )
 
-    return seasons.filter(
-      (s) =>
-        s.competition_name.toLowerCase().includes(query) ||
-        s.season_name.toLowerCase().includes(query) ||
-        String(s.season_id).includes(query),
-    )
-  }, [seasons, search])
+  const sourceCounts = useMemo(() => countSeasonStatsBySource(searched), [searched])
+
+  const filtered = useMemo(
+    () => searched.filter((season) => matchesStatsSource(season.stats_source, sourceFilter)),
+    [searched, sourceFilter],
+  )
 
   async function handleRecompute(season: SeasonStats, force: boolean) {
     setSubmitting(season.season_id)
@@ -279,13 +294,41 @@ export function SeasonStatsPage() {
       )}
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <Input
-          type="search"
-          placeholder="Buscar por competição, edição ou ID..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="max-w-sm"
-        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Input
+            type="search"
+            placeholder="Buscar por competição, edição ou ID..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full sm:w-72"
+          />
+
+          <div
+            role="group"
+            aria-label="Filtrar por origem das estatísticas"
+            className="flex flex-wrap items-center gap-1.5"
+          >
+            {SOURCE_FILTERS.map((option) => {
+              const active = sourceFilter === option.id
+
+              return (
+                <Button
+                  key={option.id}
+                  size="sm"
+                  variant={active ? 'default' : 'outline'}
+                  aria-pressed={active}
+                  title={option.title}
+                  onClick={() => setSourceFilter(option.id)}
+                >
+                  {option.label}
+                  {!loading && !loadError && (
+                    <span className="tabular-nums opacity-75">{sourceCounts[option.id]}</span>
+                  )}
+                </Button>
+              )
+            })}
+          </div>
+        </div>
 
         {!loading && !loadError && (
           <p className="text-sm text-muted-foreground">
