@@ -94,13 +94,17 @@ func (p Postgres) FinishSeasonStatsRun(ctx context.Context, runID uint, result j
 
 // ListSeasonStatsStatus returns every season with the source of its stored
 // statistics and its last season stats run, newest competition editions first.
+// A season_stats row with matches_played = 0 (FIFA's placeholder for a running
+// edition) reports StatsNone so the admin treats it as empty.
 func (p Postgres) ListSeasonStatsStatus(ctx context.Context) ([]job.SeasonStatsStatus, error) {
 	var rows []entity.SeasonStatsStatus
 	if err := p.db.SelectContext(ctx, &rows, `
 		SELECT
 			s.season_id, s.name AS season_name, s.competition_id, c.name AS competition_name,
 			s.start_date,
-			st.source AS stats_source,
+			CASE WHEN st.matches_played > 0 THEN st.source END AS stats_source,
+			COALESCE(st.matches_played, 0) AS stats_matches_played,
+			COALESCE(pm.played_matches, 0) AS played_matches,
 			COUNT(sc.player_id) FILTER (WHERE sc.source = 'fifa') AS scorers_fifa,
 			COUNT(sc.player_id) FILTER (WHERE sc.source = 'derived') AS scorers_derived,
 			j.run_id AS last_run_id, j.force AS last_force, j.status AS last_status, j.result AS last_result,
@@ -109,14 +113,20 @@ func (p Postgres) ListSeasonStatsStatus(ctx context.Context) ([]job.SeasonStatsS
 		FROM season s
 		JOIN competition c ON c.competition_id = s.competition_id
 		LEFT JOIN season_stats st ON st.season_id = s.season_id
+		LEFT JOIN (
+			SELECT season_id, COUNT(*) AS played_matches
+			FROM match
+			WHERE match_status = 'Played'
+			GROUP BY season_id
+		) pm ON pm.season_id = s.season_id
 		LEFT JOIN season_top_scorer sc ON sc.season_id = s.season_id
 		LEFT JOIN LATERAL (
 			SELECT * FROM admin_job_run
 			WHERE season_id = s.season_id AND job_type = 'season_stats'
 			ORDER BY requested_at DESC, run_id DESC LIMIT 1
 		) j ON true
-		GROUP BY s.season_id, c.competition_id, st.season_id, j.run_id, j.force, j.status, j.result, j.error,
-			j.requested_at, j.started_at, j.finished_at
+		GROUP BY s.season_id, c.competition_id, st.season_id, pm.played_matches, j.run_id, j.force, j.status,
+			j.result, j.error, j.requested_at, j.started_at, j.finished_at
 		ORDER BY c.name, s.start_date DESC NULLS LAST, s.season_id DESC`); err != nil {
 		return nil, err
 	}

@@ -151,6 +151,8 @@ export type SeasonStats = {
   competition_id: number
   competition_name: string
   stats_source: number
+  stats_matches_played: number
+  played_matches: number
   scorers_fifa: number
   scorers_derived: number
   last_run: JobRun | null

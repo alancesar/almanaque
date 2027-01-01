@@ -289,14 +289,17 @@ func TestSeasonStatsAdmin_RunLifecycle(t *testing.T) {
 	repository := database.NewPostgres(db)
 	testdb.SeedRecomputeSeason(t, db)
 
+	// FIFA's running-season shape (matches_played = 0) counts as empty until real
+	// data arrives or a recompute fills it in.
 	if err := repository.SaveSeasonStats(ctx, football.SeasonStats{SeasonID: testdb.RecomputeSeasonID, AvgTotalAttempts: 12.5}); err != nil {
 		t.Fatal(err)
 	}
 
 	statuses := listStatuses(t, repository)
-	if statuses[0].LastRun != nil || statuses[0].StatsSource != job.StatsFIFA {
-		t.Fatalf("status = %+v, want FIFA statistics and no runs", statuses[0])
+	if statuses[0].LastRun != nil {
+		t.Fatalf("last run = %+v, want nil", statuses[0].LastRun)
 	}
+	assertStatsStatus(t, statuses[0], job.StatsNone, 0, 2)
 
 	run, err := repository.CreateSeasonStatsRun(ctx, testdb.RecomputeSeasonID, false)
 	if err != nil {
@@ -316,10 +319,24 @@ func TestSeasonStatsAdmin_RunLifecycle(t *testing.T) {
 
 	status := listStatuses(t, repository)[0]
 	assertSucceeded(t, status.LastRun)
+	assertStatsStatus(t, status, job.StatsDerived, 2, 2)
 
-	if status.StatsSource != job.StatsDerived || status.ScorersDerived == 0 {
-		t.Errorf("status = %+v, want derived stats and scorers", status)
+	if status.ScorersDerived == 0 {
+		t.Errorf("status = %+v, want derived scorers", status)
 	}
+
+	// A new played match makes derived stats lag behind played_matches.
+	testdb.Exec(t, db, `UPDATE match SET match_status = 'Played' WHERE match_id = 3`)
+	assertStatsStatus(t, listStatuses(t, repository)[0], job.StatsDerived, 2, 3)
+
+	// Real FIFA statistics (matches_played > 0) report StatsFIFA.
+	if err := repository.SaveSeasonStats(ctx, football.SeasonStats{
+		SeasonID: testdb.RecomputeSeasonID, MatchesPlayed: 64, GoalsScored: 172,
+	}); err != nil {
+		t.Fatal(err)
+	}
+
+	assertStatsStatus(t, listStatuses(t, repository)[0], job.StatsFIFA, 64, 3)
 
 	// A redelivered command leaves the finished run alone.
 	if err := runner.Execute(ctx, command); err != nil {
@@ -337,6 +354,20 @@ func TestSeasonStatsAdmin_RunLifecycle(t *testing.T) {
 	if err := runner.Execute(ctx, unknown); !errors.Is(err, apperr.ErrRecordNotFound) {
 		t.Errorf("unknown run err = %v, want ErrRecordNotFound", err)
 	}
+}
+
+//nolint:paralleltest // shares the fifa_test database, which every test truncates on start
+func TestSeasonStatsAdmin_UpcomingSeasonHasNoPlayedMatches(t *testing.T) {
+	if testing.Short() {
+		t.Skip("skipping integration tests in short mode.")
+	}
+
+	db := testdb.Open(t)
+	testdb.Exec(t, db, `INSERT INTO competition (competition_id, name) VALUES (17, 'FIFA World Cup')`)
+	testdb.Exec(t, db, `INSERT INTO season (season_id, competition_id, name) VALUES (285099, 17, 'Upcoming 2027')`)
+
+	statuses := listStatuses(t, database.NewPostgres(db))
+	assertStatsStatus(t, statuses[0], job.StatsNone, 0, 0)
 }
 
 func listStatuses(t *testing.T, repository *database.Postgres) []job.SeasonStatsStatus {
@@ -360,5 +391,14 @@ func assertSucceeded(t *testing.T, last *job.Run) {
 	if last == nil || last.Status != job.Succeeded || last.Recompute == nil || !last.Recompute.StatsWritten ||
 		last.StartedAt.IsZero() || last.FinishedAt.IsZero() {
 		t.Fatalf("last run = %+v, want a succeeded run with its result", last)
+	}
+}
+
+func assertStatsStatus(t *testing.T, got job.SeasonStatsStatus, source job.StatsSource, statsMatches, played uint) {
+	t.Helper()
+
+	if got.StatsSource != source || got.StatsMatchesPlayed != statsMatches || got.PlayedMatches != played {
+		t.Fatalf("status = %+v, want source=%s stats_matches_played=%d played_matches=%d",
+			got, source, statsMatches, played)
 	}
 }

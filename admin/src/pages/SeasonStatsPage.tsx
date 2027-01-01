@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Calculator, Loader2, RefreshCw, Zap } from 'lucide-react'
+import { AlertTriangle, Calculator, Loader2, RefreshCw, Zap } from 'lucide-react'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -26,6 +26,7 @@ import {
   countSeasonStatsBySource,
   matchesSeasonQuery,
   matchesStatsSource,
+  needsStatsRecompute,
   type StatsSourceFilter,
 } from '@/lib/seasonStats'
 
@@ -60,14 +61,41 @@ function formatDateTime(value: string): string {
   return date.getFullYear() <= 1 ? '—' : dateTime.format(date)
 }
 
-function SourceBadge({ source }: { source: number }) {
-  switch (source) {
+function formatMatches(count: number): string {
+  return count === 1 ? '1 jogo' : `${count} jogos`
+}
+
+function StatsStatus({ season }: { season: SeasonStats }) {
+  const needsRecompute = needsStatsRecompute(season)
+
+  switch (season.stats_source) {
     case STATS_SOURCE.fifa:
       return <Badge variant="secondary">FIFA</Badge>
     case STATS_SOURCE.derived:
-      return <Badge>Derivada</Badge>
+      return (
+        <div className="flex flex-col gap-1">
+          <Badge>Derivada</Badge>
+          {needsRecompute && (
+            <span className="text-xs font-medium text-amber-700">
+              {season.stats_matches_played} de {formatMatches(season.played_matches)} · recalcular
+            </span>
+          )}
+        </div>
+      )
     default:
-      return <Badge variant="outline">Vazia</Badge>
+      return needsRecompute ? (
+        <div className="flex flex-col gap-1">
+          <Badge className="border-amber-500/50 bg-amber-500/15 text-amber-900">
+            <AlertTriangle className="size-3" />
+            Vazia
+          </Badge>
+          <span className="text-xs font-medium text-amber-700">
+            {formatMatches(season.played_matches)} sem estatísticas
+          </span>
+        </div>
+      ) : (
+        <Badge variant="outline">Vazia</Badge>
+      )
   }
 }
 
@@ -373,7 +401,9 @@ export function SeasonStatsPage() {
                 </TableRow>
               ) : (
                 filtered.map((season) => {
-                  const disabled = busy || isActive(season.last_run)
+                  const active = isActive(season.last_run)
+                  const disabled = busy || active
+                  const needsRecompute = needsStatsRecompute(season)
 
                   return (
                     <TableRow key={season.season_id}>
@@ -386,8 +416,8 @@ export function SeasonStatsPage() {
                           {season.season_id}
                         </span>
                       </TableCell>
-                      <TableCell>
-                        <SourceBadge source={season.stats_source} />
+                      <TableCell className="whitespace-normal">
+                        <StatsStatus season={season} />
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {season.scorers_fifa + season.scorers_derived === 0
@@ -401,7 +431,7 @@ export function SeasonStatsPage() {
                         <div className="flex justify-end gap-2">
                           <Button
                             size="sm"
-                            variant="outline"
+                            variant={needsRecompute && !active ? 'default' : 'outline'}
                             disabled={disabled}
                             onClick={() => void handleRecompute(season, false)}
                           >
